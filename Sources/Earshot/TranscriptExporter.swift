@@ -57,7 +57,8 @@ enum TranscriptExporter {
             let text = entry.displayText(clean: clean)
             guard !text.isEmpty else { continue }
             let time = formatDuration(entry.startedAt.timeIntervalSince(session.startedAt ?? entry.startedAt))
-            lines.append("**\(session.speaker(for: entry.speaker).displayName)** · \(time)")
+            let star = entry.isHighlighted == true ? "⭐ " : ""
+            lines.append("\(star)**\(session.speaker(for: entry.speaker).displayName)** · \(time)")
             lines.append("")
             lines.append(text)
             if let translation = entry.translation, !translation.isEmpty {

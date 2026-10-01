@@ -8,7 +8,8 @@ struct GlobalHotKeyTests {
     @Test func shortcutsAreControlOptionLetters() {
         #expect(GlobalHotKey.Shortcut.toggleRecording.keyCode == UInt32(kVK_ANSI_E))
         #expect(GlobalHotKey.Shortcut.toggleSubtitles.keyCode == UInt32(kVK_ANSI_S))
-        for shortcut in [GlobalHotKey.Shortcut.toggleRecording, .toggleSubtitles] {
+        #expect(GlobalHotKey.Shortcut.highlight.keyCode == UInt32(kVK_ANSI_H))
+        for shortcut in [GlobalHotKey.Shortcut.toggleRecording, .toggleSubtitles, .highlight] {
             #expect(shortcut.modifiers == UInt32(controlKey | optionKey))
             #expect(shortcut.display.hasPrefix("⌃⌥"))
         }

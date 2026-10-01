@@ -7,6 +7,7 @@ struct ContentView: View {
     @State private var searchQuery = ""
     @State private var playback = PlaybackController()
     @State private var renaming: TranscriptSession?
+    @State private var showHighlightsOnly = false
     @State private var renameDraft = ""
 
     private var isSearching: Bool { !searchQuery.trimmingCharacters(in: .whitespaces).isEmpty }
@@ -183,6 +184,11 @@ struct ContentView: View {
             }
             .help("Write a Chinese summary, key points, and vocabulary with Apple's on-device model")
             .disabled(store.session.entries.isEmpty || store.isSummarizing)
+            Toggle(isOn: $showHighlightsOnly) {
+                Label("Highlights Only", systemImage: showHighlightsOnly ? "star.fill" : "star")
+            }
+            .help("Show only highlighted paragraphs (highlight with Control-Option-H while recording, or right-click a paragraph)")
+            .disabled(!store.session.entries.contains { $0.isHighlighted == true } && !showHighlightsOnly)
             Menu {
                 Button("Markdown Notes…") { export(.markdown) }
                 Menu("Subtitles (SRT)") {
@@ -256,7 +262,7 @@ struct ContentView: View {
                     }
                     ForEach(store.session.entries) { entry in
                         let text = entry.displayText(clean: clean)
-                        if !text.isEmpty {
+                        if !text.isEmpty, !showHighlightsOnly || entry.isHighlighted == true {
                             let location = PlaybackLocator.location(of: entry, in: store.session,
                                                                     audioDirectory: store.library.audioDirectory(for: store.session.id))
                             EntryView(entry: entry, text: text,
@@ -310,6 +316,7 @@ struct ContentView: View {
             assign: { store.assign(entry.id, to: $0) },
             assignToNewSpeaker: { store.assignToNewSpeaker(entry.id) },
             mergeSpeaker: { store.merge(entry.speaker, into: $0) },
+            toggleHighlight: { store.toggleHighlight(entry.id) },
             delete: { store.deleteEntry(entry.id) })
     }
 
@@ -484,6 +491,13 @@ private struct EntryView: View {
                 Image(systemName: entry.speaker.source.systemImage)
                     .foregroundStyle(.tertiary)
                     .help(entry.speaker.source.label)
+                if entry.isHighlighted == true {
+                    Button(action: actions.toggleHighlight) {
+                        Image(systemName: "star.fill").foregroundStyle(.yellow)
+                    }
+                    .buttonStyle(.plain)
+                    .help("Remove Highlight")
+                }
                 if let onPlay {
                     Button(action: onPlay) {
                         Label(timestamp, systemImage: isPlaying ? "speaker.wave.2.fill" : "play.fill")
@@ -538,6 +552,9 @@ private struct EntryView: View {
         .padding(isPlaying ? 6 : 0)
         .background(isPlaying ? AnyShapeStyle(.tint.opacity(0.12)) : AnyShapeStyle(.clear), in: RoundedRectangle(cornerRadius: 6))
         .contextMenu {
+            Button(entry.isHighlighted == true ? LocalizedStringKey("Remove Highlight") : LocalizedStringKey("Highlight")) {
+                actions.toggleHighlight()
+            }
             Button("Edit Text…") {
                 draftText = entry.text
                 isEditing = true
@@ -734,6 +751,7 @@ struct EntryActions {
     var assign: (SpeakerKey) -> Void
     var assignToNewSpeaker: () -> Void
     var mergeSpeaker: (SpeakerKey) -> Void
+    var toggleHighlight: () -> Void
     var delete: () -> Void
 }
 

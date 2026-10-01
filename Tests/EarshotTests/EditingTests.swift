@@ -121,3 +121,44 @@ struct ParagraphLengthTests {
         #expect(store.session.entries.count == 2)   // 0–90 s, then the rest
     }
 }
+
+struct HighlightTests {
+    private let key = SpeakerKey(run: 1, source: .system, slot: 0)
+
+    private func session() -> TranscriptSession {
+        var session = TranscriptSession()
+        session.speakers[key] = Speaker(number: 1)
+        session.startedAt = Date(timeIntervalSince1970: 1_000)
+        session.entries = ["一。", "二。"].map {
+            TranscriptEntry(speaker: key, startedAt: Date(timeIntervalSince1970: 1_000), text: $0,
+                            lastUpdate: Date(timeIntervalSince1970: 1_000), spokenLanguage: .japanese)
+        }
+        return session
+    }
+
+    @Test func togglesAHighlight() {
+        var session = session()
+        session.toggleHighlight(session.entries[0].id)
+        #expect(session.entries.map { $0.isHighlighted == true } == [true, false])
+        session.toggleHighlight(session.entries[0].id)
+        #expect(session.entries[0].isHighlighted == nil)
+    }
+
+    @Test func theShortcutHighlightsTheLatestParagraph() {
+        var session = session()
+        let highlighted = session.highlightLatest()
+        #expect(highlighted)
+        #expect(session.entries.map { $0.isHighlighted == true } == [false, true])
+        var empty = TranscriptSession()
+        let none = empty.highlightLatest()
+        #expect(!none)
+    }
+
+    @Test func highlightsAreStarredInMarkdown() {
+        var session = session()
+        session.toggleHighlight(session.entries[1].id)
+        let markdown = TranscriptExporter.markdown(session, clean: false)
+        #expect(markdown.contains("⭐ **Speaker 1** · 0:00\n\n二。"))
+        #expect(markdown.contains("\n**Speaker 1** · 0:00\n\n一。"))
+    }
+}

@@ -49,6 +49,8 @@ struct TranscriptEntry: Identifiable, Codable {
     var lastUpdate: Date
     /// Optional so transcripts saved before languages existed still load (as English).
     var spokenLanguage: TranscriptionLanguage?
+    /// Marked as important by the user.
+    var isHighlighted: Bool?
     /// What was said aloud for this paragraph by spoken translation, in the spoken language.
     var spokenTranslation: String?
     /// Chinese translation of `translationSource`, the clean text at the time it was translated.
@@ -186,6 +188,18 @@ struct TranscriptSession: Identifiable, Codable {
             entries[index].speaker = target
         }
         speakers[source] = nil
+    }
+
+    mutating func toggleHighlight(_ id: TranscriptEntry.ID) {
+        guard let index = entries.firstIndex(where: { $0.id == id }) else { return }
+        entries[index].isHighlighted = entries[index].isHighlighted == true ? nil : true
+    }
+
+    /// Highlights the paragraph being spoken now: the last one (the shortcut is pressed during the moment).
+    mutating func highlightLatest() -> Bool {
+        guard let index = entries.indices.last else { return false }
+        entries[index].isHighlighted = true
+        return true
     }
 
     mutating func deleteEntry(_ id: TranscriptEntry.ID) {

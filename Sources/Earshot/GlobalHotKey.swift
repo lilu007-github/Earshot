@@ -17,6 +17,8 @@ final class GlobalHotKey {
                                               display: "⌃⌥E")
         static let toggleSubtitles = Shortcut(keyCode: UInt32(kVK_ANSI_S), modifiers: UInt32(controlKey | optionKey),
                                               display: "⌃⌥S")
+        static let highlight = Shortcut(keyCode: UInt32(kVK_ANSI_H), modifiers: UInt32(controlKey | optionKey),
+                                        display: "⌃⌥H")
     }
 
     private static let signature: OSType = 0x4541_5253   // 'EARS'

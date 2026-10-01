@@ -57,6 +57,7 @@ private enum HotKeys {
         registered = [
             GlobalHotKey(.toggleRecording) { Task { await store.toggleRecording() } },
             GlobalHotKey(.toggleSubtitles) { store.showSubtitles.toggle() },
+            GlobalHotKey(.highlight) { store.highlightLatest() },
         ].compactMap { $0 }
     }
 }

@@ -39,6 +39,7 @@ private struct GeneralSettings: View {
                 .help("When Zoom, Teams, FaceTime, or another meeting app starts using the microphone, offer to start transcribing")
             LabeledContent("Start or Stop") { Text(verbatim: GlobalHotKey.Shortcut.toggleRecording.display) }
             LabeledContent("Subtitles") { Text(verbatim: GlobalHotKey.Shortcut.toggleSubtitles.display) }
+            LabeledContent("Highlight") { Text(verbatim: GlobalHotKey.Shortcut.highlight.display) }
         }
         .formStyle(.grouped)
     }

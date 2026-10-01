@@ -340,6 +340,16 @@ final class TranscriptStore {
         scheduleSave()
     }
 
+    func toggleHighlight(_ id: TranscriptEntry.ID) {
+        session.toggleHighlight(id)
+        scheduleSave()
+    }
+
+    /// Marks the latest paragraph as important (⌃⌥H while recording).
+    func highlightLatest() {
+        if session.highlightLatest() { scheduleSave() }
+    }
+
     func deleteEntry(_ id: TranscriptEntry.ID) {
         session.deleteEntry(id)
         scheduleSave()

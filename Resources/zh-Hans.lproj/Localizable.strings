@@ -230,3 +230,9 @@
 "Keep Going" = "继续转写";
 "Offer to Transcribe Meetings" = "会议开始时提示转写";
 "When Zoom, Teams, FaceTime, or another meeting app starts using the microphone, offer to start transcribing" = "当 Zoom、Teams、FaceTime 等会议软件开始使用麦克风时，提示开始转写";
+
+/* Highlights */
+"Highlight" = "标记为重点";
+"Remove Highlight" = "取消重点";
+"Highlights Only" = "只看重点";
+"Show only highlighted paragraphs (highlight with Control-Option-H while recording, or right-click a paragraph)" = "只显示标为重点的段落（录音时按 Control-Option-H，或右键段落来标记）";
