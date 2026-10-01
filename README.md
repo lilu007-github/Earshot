@@ -51,6 +51,7 @@ open build/Earshot.app
 | 操作 | 说明 |
 |---|---|
 | Start / Stop（空格键；任何程序里 ⌃⌥E） | 开始或停止转写 |
+| 设置（⌘,） | 通用、音频、说给会议听、字幕、模型与存储（查看并删除已下载的模型、查看转写和录音占用的空间） |
 | 菜单栏 Earshot 图标 | 开始/停止、语言、翻译、字幕、打开主窗口；录音时图标变成实心 |
 | 🌐 语言 | Automatic（每句自动判断，状态栏显示检测到的语言）、English、日本語、中文；录音时不能切换 |
 | 🎤 / 🔊 开关 | 选择转写麦克风、电脑声音，或两者都要；麦克风按钮的菜单里可以选用哪个麦克风 |
@@ -104,6 +105,7 @@ Sources/Earshot/
   Translator.swift                      翻译成中文（苹果 Translation 框架）
   SubtitlePanel.swift                   悬浮字幕窗
   Summarizer.swift                      中文摘要（苹果本机大模型）
+  SettingsView.swift, Storage.swift     设置窗口、模型与存储管理
   TranscriptExporter.swift              导出 Markdown 和 SRT
   TranscriptSearch.swift                搜索与高亮
   MenuBarMenu.swift, GlobalHotKey.swift 菜单栏菜单、全局快捷键

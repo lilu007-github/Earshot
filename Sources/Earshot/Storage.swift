@@ -1,0 +1,53 @@
+import Foundation
+
+/// Disk use: downloaded models and saved transcripts.
+enum Storage {
+    static let modelsDirectory = URL.applicationSupportDirectory
+        .appending(path: "FluidAudio", directoryHint: .isDirectory)
+        .appending(path: "Models", directoryHint: .isDirectory)
+
+    struct Model: Identifiable, Equatable {
+        let folder: URL
+        let bytes: Int64
+        var id: URL { folder }
+
+        /// What the model is for, from its folder name.
+        var purpose: String {
+            let name = folder.lastPathComponent.lowercased()
+            if name.hasPrefix("parakeet-ja") { return String(localized: "Japanese transcription (Parakeet)") }
+            if name.hasPrefix("parakeet") { return String(localized: "English transcription (Parakeet)") }
+            if name.hasPrefix("sensevoice") { return String(localized: "Chinese and language detection (SenseVoice)") }
+            if name.hasPrefix("sortformer") { return String(localized: "Speaker separation (Sortformer)") }
+            return folder.lastPathComponent
+        }
+    }
+
+    /// Downloaded models, largest first.
+    static func models(in directory: URL = modelsDirectory) -> [Model] {
+        let folders = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: [.isDirectoryKey])) ?? []
+        return folders
+            .filter { (try? $0.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true }
+            .map { Model(folder: $0, bytes: size(of: $0)) }
+            .sorted { $0.bytes > $1.bytes }
+    }
+
+    /// Total size of the files under `url`.
+    static func size(of url: URL) -> Int64 {
+        guard let enumerator = FileManager.default.enumerator(at: url, includingPropertiesForKeys: [.fileSizeKey, .isRegularFileKey])
+        else { return 0 }
+        var total: Int64 = 0
+        for case let file as URL in enumerator {
+            let values = try? file.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
+            if values?.isRegularFile == true { total += Int64(values?.fileSize ?? 0) }
+        }
+        return total
+    }
+
+    static func delete(_ model: Model) throws {
+        try FileManager.default.removeItem(at: model.folder)
+    }
+
+    static func format(_ bytes: Int64) -> String {
+        ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
+    }
+}

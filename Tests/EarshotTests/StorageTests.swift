@@ -1,0 +1,46 @@
+import Foundation
+import Testing
+@testable import Earshot
+
+struct StorageTests {
+    private let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
+
+    private func makeModel(_ name: String, bytes: Int) throws {
+        let folder = directory.appending(path: name).appending(path: "nested")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try Data(count: bytes).write(to: folder.appending(path: "weights.bin"))
+    }
+
+    @Test func listsModelsLargestFirstWithTheirPurpose() throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        try makeModel("sortformer", bytes: 2_000)
+        try makeModel("parakeet-tdt-0.6b-v2", bytes: 5_000)
+        try makeModel("parakeet-ja", bytes: 3_000)
+        try makeModel("sensevoice-small", bytes: 1_000)
+        try Data(count: 10).write(to: directory.appending(path: "stray-file.txt"))   // not a model folder
+
+        let models = Storage.models(in: directory)
+        #expect(models.map(\.folder.lastPathComponent) == ["parakeet-tdt-0.6b-v2", "parakeet-ja", "sortformer", "sensevoice-small"])
+        #expect(models.map(\.bytes) == [5_000, 3_000, 2_000, 1_000])
+        #expect(models.map(\.purpose) == ["English transcription (Parakeet)", "Japanese transcription (Parakeet)",
+                                          "Speaker separation (Sortformer)", "Chinese and language detection (SenseVoice)"])
+    }
+
+    @Test func deletesAModel() throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        try makeModel("sortformer", bytes: 100)
+        let model = try #require(Storage.models(in: directory).first)
+        try Storage.delete(model)
+        #expect(Storage.models(in: directory).isEmpty)
+    }
+
+    @Test func missingFoldersAreEmpty() {
+        #expect(Storage.models(in: directory).isEmpty)
+        #expect(Storage.size(of: directory) == 0)
+    }
+
+    @Test func formatsSizes() {
+        #expect(!Storage.format(0).isEmpty)   // "Zero KB"
+        #expect(Storage.format(450_000_000).contains("450"))
+    }
+}

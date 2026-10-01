@@ -173,3 +173,24 @@
 /* Interface language */
 "Interface Language" = "界面语言";
 "System" = "跟随系统";
+
+/* Settings */
+"Settings…" = "设置…";
+"General" = "通用";
+"Audio" = "音频";
+"Models & Storage" = "模型与存储";
+"Spoken Language" = "说话的语言";
+"Start or Stop" = "开始或停止";
+"Text Size" = "文字大小";
+"Models" = "模型";
+"Transcripts" = "转写";
+"No models downloaded yet. They download the first time they are needed." = "还没有下载模型。第一次需要时会自动下载。";
+"Show Models in Finder" = "在访达中显示模型";
+"Transcripts and Recordings" = "转写和录音";
+"Show Transcripts in Finder" = "在访达中显示转写";
+"Delete this model?" = "删除这个模型？";
+"It will be downloaded again the next time it is needed." = "下次需要时会重新下载。";
+"Japanese transcription (Parakeet)" = "日语转写（Parakeet）";
+"English transcription (Parakeet)" = "英语转写（Parakeet）";
+"Chinese and language detection (SenseVoice)" = "中文和语言识别（SenseVoice）";
+"Speaker separation (Sortformer)" = "区分说话人（Sortformer）";

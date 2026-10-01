@@ -1,0 +1,144 @@
+import SwiftUI
+
+/// The Settings window (⌘,).
+struct SettingsView: View {
+    @Bindable var store: TranscriptStore
+
+    var body: some View {
+        TabView {
+            GeneralSettings(store: store)
+                .tabItem { Label("General", systemImage: "gearshape") }
+            AudioSettings(store: store)
+                .tabItem { Label("Audio", systemImage: "mic") }
+            SpokenTranslationSettings(store: store)
+                .tabItem { Label("Speak to Meeting", systemImage: "person.wave.2") }
+            SubtitleSettings()
+                .tabItem { Label("Subtitles", systemImage: "captions.bubble") }
+            StorageSettings(store: store)
+                .tabItem { Label("Models & Storage", systemImage: "internaldrive") }
+        }
+        .frame(width: 560)
+        .disabled(!store.isIdle)
+    }
+}
+
+private struct GeneralSettings: View {
+    @Bindable var store: TranscriptStore
+    @AppStorage("cleanTranscript") private var clean = false
+
+    var body: some View {
+        Form {
+            InterfaceLanguageMenu(store: store)
+            Picker("Spoken Language", selection: $store.languageChoice) {
+                LanguageOptions(detected: nil)
+            }
+            Toggle("Translate to Chinese", isOn: $store.translateToChinese)
+            Toggle("Clean", isOn: $clean)
+            Toggle("Save Audio for Playback", isOn: $store.saveAudio)
+            LabeledContent("Start or Stop") { Text(verbatim: GlobalHotKey.Shortcut.toggleRecording.display) }
+            LabeledContent("Subtitles") { Text(verbatim: GlobalHotKey.Shortcut.toggleSubtitles.display) }
+        }
+        .formStyle(.grouped)
+    }
+}
+
+private struct AudioSettings: View {
+    @Bindable var store: TranscriptStore
+
+    var body: some View {
+        Form {
+            Section("Microphone") {
+                Toggle("Transcribe Microphone", isOn: $store.captureMicrophone)
+                MicrophonePicker(store: store).pickerStyle(.menu)
+                Toggle("Remove Speaker Echo", isOn: $store.removeSpeakerEcho)
+                VoiceProfileButton(store: store)
+            }
+            Section("System Audio") {
+                Toggle("Transcribe audio playing on this Mac", isOn: $store.captureSystemAudio)
+            }
+        }
+        .formStyle(.grouped)
+    }
+}
+
+private struct SpokenTranslationSettings: View {
+    @Bindable var store: TranscriptStore
+
+    var body: some View {
+        Form {
+            SpokenTranslationMenu(store: store)
+        }
+        .formStyle(.grouped)
+    }
+}
+
+private struct SubtitleSettings: View {
+    @AppStorage("subtitleFontSize") private var fontSize = 24.0
+    @AppStorage("subtitleShowsOriginal") private var showsOriginal = true
+
+    var body: some View {
+        Form {
+            LabeledContent("Text Size") {
+                Slider(value: $fontSize, in: 14...56, step: 2) { Text(verbatim: "\(Int(fontSize)) pt") }
+            }
+            Toggle("Show original", isOn: $showsOriginal)
+        }
+        .formStyle(.grouped)
+    }
+}
+
+private struct StorageSettings: View {
+    let store: TranscriptStore
+    @State private var models: [Storage.Model] = []
+    @State private var transcriptBytes: Int64 = 0
+    @State private var pendingDelete: Storage.Model?
+
+    var body: some View {
+        Form {
+            Section("Models") {
+                if models.isEmpty {
+                    Text("No models downloaded yet. They download the first time they are needed.")
+                        .foregroundStyle(.secondary)
+                }
+                ForEach(models) { model in
+                    LabeledContent {
+                        HStack {
+                            Text(verbatim: Storage.format(model.bytes)).monospacedDigit().foregroundStyle(.secondary)
+                            Button("Delete…", role: .destructive) { pendingDelete = model }
+                        }
+                    } label: {
+                        Text(verbatim: model.purpose)
+                    }
+                }
+                Button("Show Models in Finder") {
+                    NSWorkspace.shared.activateFileViewerSelecting([Storage.modelsDirectory])
+                }
+            }
+            Section("Transcripts") {
+                LabeledContent("Transcripts and Recordings") {
+                    Text(verbatim: Storage.format(transcriptBytes)).monospacedDigit().foregroundStyle(.secondary)
+                }
+                Button("Show Transcripts in Finder") {
+                    NSWorkspace.shared.activateFileViewerSelecting([store.library.directory])
+                }
+            }
+        }
+        .formStyle(.grouped)
+        .onAppear(perform: refresh)
+        .confirmationDialog("Delete this model?", isPresented: .constant(pendingDelete != nil), presenting: pendingDelete) { model in
+            Button("Delete", role: .destructive) {
+                try? Storage.delete(model)
+                pendingDelete = nil
+                refresh()
+            }
+            Button("Cancel", role: .cancel) { pendingDelete = nil }
+        } message: { _ in
+            Text("It will be downloaded again the next time it is needed.")
+        }
+    }
+
+    private func refresh() {
+        models = Storage.models()
+        transcriptBytes = Storage.size(of: store.library.directory)
+    }
+}

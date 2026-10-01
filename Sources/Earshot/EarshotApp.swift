@@ -29,6 +29,10 @@ struct EarshotApp: App {
             }
         }
 
+        Settings {
+            SettingsView(store: store)
+        }
+
         MenuBarExtra("Earshot", systemImage: store.isRunning ? "waveform.circle.fill" : "waveform") {
             MenuBarMenu(store: store)
         }

@@ -47,6 +47,8 @@ struct MenuBarMenu: View {
 
         InterfaceLanguageMenu(store: store)
 
+        SettingsLink { Text("Settings…") }
+            .keyboardShortcut(",")
         Button("Open Earshot Window") {
             openWindow(id: EarshotApp.mainWindowID)
             NSApp.activate()
