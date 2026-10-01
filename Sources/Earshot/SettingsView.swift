@@ -34,6 +34,7 @@ private struct GeneralSettings: View {
     @State private var loginError: String?
     @AppStorage(AppPresence.showInDockKey) private var showInDock = true
     @State private var calendarDenied = false
+    @AppStorage(MenuBarLabel.showsTimeKey) private var menuBarShowsTime = true
 
     var body: some View {
         Form {
@@ -59,6 +60,7 @@ private struct GeneralSettings: View {
             if let loginError {
                 Text(loginError).font(.caption).foregroundStyle(.orange)
             }
+            Toggle("Recording Time in Menu Bar", isOn: $menuBarShowsTime)
             Toggle("Show in Dock", isOn: $showInDock)
                 .onChange(of: showInDock) { AppPresence.applyDockPreference() }
                 .help("When off, Earshot lives in the menu bar only")

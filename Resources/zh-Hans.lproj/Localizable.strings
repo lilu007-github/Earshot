@@ -463,3 +463,4 @@
 "Works (%@, %@ s)" = "可以用（%1$@，%2$@ 秒）";
 "%@ failed: %@" = "%1$@ 出错：%2$@";
 "no details" = "没有详细信息";
+"Recording Time in Menu Bar" = "菜单栏显示录音时长";

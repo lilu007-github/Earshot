@@ -135,13 +135,18 @@ final class TranscriptStore {
     private(set) var levels: [AudioSource: Float] = [:]
     @ObservationIgnored private var levelWatch: Task<Void, Never>?
 
-    /// Samples each pipeline's loudness ten times a second for the meters.
+    /// Whole seconds recorded so far, for the menu bar; changes once a second while recording.
+    private(set) var elapsedSeconds = 0
+
+    /// Samples each pipeline's loudness ten times a second for the meters, and keeps the elapsed time.
     private func watchLevels() {
         levelWatch?.cancel()
         levelWatch = Task { [weak self] in
             while !Task.isCancelled {
                 guard let self else { return }
                 if !self.isPaused { self.levels = self.pipelines.mapValues(\.level) }
+                let elapsed = Int(Date.now.timeIntervalSince(self.pipelineStart))
+                if elapsed != self.elapsedSeconds { self.elapsedSeconds = elapsed }
                 try? await Task.sleep(for: .milliseconds(100))
             }
         }
@@ -1103,6 +1108,7 @@ final class TranscriptStore {
         levelWatch?.cancel()
         levelWatch = nil
         levels.removeAll()
+        elapsedSeconds = 0
         microphone?.stop()
         systemAudio?.stop()
         microphone = nil

@@ -260,3 +260,21 @@ struct SystemAudioAppPicker: View {
         }
     }
 }
+
+/// The menu bar icon, with the recording time next to it while recording (if wanted).
+struct MenuBarLabel: View {
+    let store: TranscriptStore
+    @AppStorage(MenuBarLabel.showsTimeKey) private var showsTime = true
+    static let showsTimeKey = "menuBarShowsTime"
+
+    var body: some View {
+        if store.isRunning {
+            Image(systemName: store.isPaused ? "pause.circle.fill" : "waveform.circle.fill")
+            if showsTime {
+                Text(verbatim: formatDuration(Double(store.elapsedSeconds))).monospacedDigit()
+            }
+        } else {
+            Image(systemName: "waveform")
+        }
+    }
+}

@@ -231,6 +231,14 @@ struct URLCommandTests {
 
 @MainActor
 struct PauseTests {
+    @Test func notRecordingShowsNoTime() {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
+        let store = TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: directory),
+                                    translator: FakeTranslator(), summarizer: FakeSummarizer())
+        #expect(store.elapsedSeconds == 0)
+        #expect(formatDuration(Double(754)) == "12:34")   // how the menu bar shows it
+    }
+
     @Test func onlyARunningRecordingCanPause() {
         let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
         let store = TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: directory),

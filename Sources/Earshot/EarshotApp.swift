@@ -63,8 +63,10 @@ struct EarshotApp: App {
         }
         .windowResizability(.contentSize)
 
-        MenuBarExtra("Earshot", systemImage: store.isRunning ? "waveform.circle.fill" : "waveform") {
+        MenuBarExtra {
             MenuBarMenu(store: store)
+        } label: {
+            MenuBarLabel(store: store)
         }
     }
 }
