@@ -24,6 +24,7 @@
 - **自动停止**：状态栏显示已录时长和麦克风、电脑声音的音量条（看得出有没有在收音）；15 分钟没人说话就自动停止并保存（可以改成 5–60 分钟或从不），会后忘了停也不怕。
 - **全局快捷键**（都可以改）：⌃⌥E 开始/停止，⌃⌥S 字幕，⌃⌥H 把刚说的那段标为重点。
 - **菜单栏**：不用切回 Earshot 就能开始、停止、换语言、开关翻译和字幕。可以隐藏程序坞图标、登录时自动打开。
+- **链接控制**：`earshot://start`、`stop`、`toggle`、`highlight`、`subtitles`、`note?text=…`，可以在快捷指令、Raycast、Alfred、Stream Deck 或终端（`open earshot://start`）里用。
 
 **整理和回顾**
 - **回放**：点任意一段的时间戳，从那里播放当时的原声。
@@ -157,6 +158,7 @@ Sources/Earshot/
   VoiceLibrary.swift                       按声音认人（声纹库）
   MeetingDetector.swift, CalendarEvents.swift   会议提醒、日历命名
   MenuBarMenu.swift, GlobalHotKey.swift, AppPresence.swift   菜单栏、快捷键、登录和程序坞
+  URLCommands.swift, ShortcutsView.swift   earshot:// 链接、快捷键一览
   SidebarGroups.swift                      转写列表分组
   SettingsView.swift, Storage.swift, WelcomeView.swift   设置、存储、欢迎页
   Diagnostics.swift, PCMConverter.swift    日志和诊断、音频格式转换

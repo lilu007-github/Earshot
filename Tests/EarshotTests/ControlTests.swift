@@ -203,3 +203,28 @@ struct ShortcutConflictTests {
         #expect(GlobalHotKey.Action.highlight.conflict(with: fresh, in: defaults) == nil)
     }
 }
+
+@MainActor
+struct URLCommandTests {
+    @Test func parsesCommands() {
+        #expect(URLCommand(URL(string: "earshot://start")!) == .start)
+        #expect(URLCommand(URL(string: "EARSHOT://Stop")!) == .stop)
+        #expect(URLCommand(URL(string: "earshot:toggle")!) == .toggle)
+        #expect(URLCommand(URL(string: "earshot://note?text=Ask%20about%20budget")!) == .note("Ask about budget"))
+        #expect(URLCommand(URL(string: "earshot://note?text=%20")!) == nil)
+        #expect(URLCommand(URL(string: "earshot://launch-missiles")!) == nil)
+        #expect(URLCommand(URL(string: "https://start")!) == nil)
+    }
+
+    @Test func addsNotesAndTogglesSubtitles() async {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
+        let store = TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: directory),
+                                    translator: FakeTranslator(), summarizer: FakeSummarizer())
+        await store.perform(.note("First"))
+        await store.perform(.note("Second"))
+        #expect(store.session.notes == "First\nSecond")
+        store.handle(.committed([.init(speaker: 0, text: "Hello.", start: 0)]), from: .system)
+        await store.perform(.highlight)
+        #expect(store.session.entries[0].isHighlighted == true)
+    }
+}

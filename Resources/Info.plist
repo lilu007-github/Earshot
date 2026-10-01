@@ -11,6 +11,17 @@
 	</array>
 	<key>CFBundleExecutable</key>
 	<string>Earshot</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.luli.Earshot</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>earshot</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleIdentifier</key>
 	<string>com.luli.Earshot</string>
 	<key>CFBundleIconFile</key>
