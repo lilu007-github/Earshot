@@ -218,3 +218,28 @@ struct PreviewTranslationTests {
         #expect(store.previewTranslations.isEmpty)
     }
 }
+
+@MainActor
+struct GrowingParagraphTranslationTests {
+    /// A paragraph that grows while its translation is running must be translated again once it returns.
+    @Test func retranslatesAParagraphThatGrewDuringTranslation() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let translator = GatedTranslator()
+        let store = TranscriptStore(library: SessionLibrary(directory: directory), translator: translator,
+                                    summarizer: FakeSummarizer())
+        store.translateToChinese = true
+        store.removeSpeakerEcho = false
+        store.handle(.committed([.init(speaker: 0, text: "会議です。", start: 0, language: .japanese)]), from: .system)
+        for _ in 0..<100 where await translator.calls.isEmpty { try await Task.sleep(for: .milliseconds(10)) }
+        // The same speaker keeps talking: the paragraph grows while its first translation is pending.
+        store.handle(.committed([.init(speaker: 0, text: "水曜日です。", start: 1, language: .japanese)]), from: .system)
+        await translator.releaseAll()
+        for _ in 0..<100 where await translator.calls.count < 2 { try await Task.sleep(for: .milliseconds(10)) }
+        await translator.releaseAll()
+        for _ in 0..<100 where store.session.entries[0].translation == nil { try await Task.sleep(for: .milliseconds(10)) }
+
+        #expect(await translator.calls == ["会議です。", "会議です。水曜日です。"])
+        #expect(store.session.entries[0].translation == "zh(会議です。水曜日です。)")
+    }
+}

@@ -512,13 +512,15 @@ final class TranscriptStore {
             translating.insert(entry.id)
             let (id, source, language, sessionID) = (entry.id, entry.textToTranslate, entry.language, session.id)
             Task {
-                defer { translating.remove(id) }
                 do {
                     let translation = try await translator.translate(source, from: language)
+                    // Clear the mark before looking again, or a paragraph that changed meanwhile is skipped.
+                    translating.remove(id)
                     guard session.id == sessionID else { return }
                     if session.applyTranslation(translation, of: source, to: id) { scheduleSave() }
                     translatePending()
                 } catch {
+                    translating.remove(id)
                     translationError = error.localizedDescription
                 }
             }
