@@ -375,33 +375,95 @@ final class TranscriptStore {
     var isIdle: Bool { !isRunning && !isBusy }
 
     // MARK: - Editing
+    //
+    // Every edit can be undone with ⌘Z. Undo restores just the paragraphs and speakers the edit touched,
+    // so paragraphs that arrived since (while recording) are kept.
 
-    func updateText(of id: TranscriptEntry.ID, to text: String) {
-        session.updateText(of: id, to: text)
+    /// The window's undo manager, set by the main view.
+    @ObservationIgnored var undoManager: UndoManager?
+
+    /// The state of some paragraphs and speakers; nil means "did not exist".
+    struct EditSnapshot {
+        let sessionID: UUID
+        let entries: [TranscriptEntry.ID: (index: Int, entry: TranscriptEntry)?]
+        let speakers: [SpeakerKey: Speaker?]
+    }
+
+    private func snapshot(entries ids: [TranscriptEntry.ID], speakers keys: [SpeakerKey]) -> EditSnapshot {
+        var entries: [TranscriptEntry.ID: (index: Int, entry: TranscriptEntry)?] = [:]
+        for id in ids {
+            // updateValue keeps a nil ("did not exist"); assigning nil would drop the key.
+            entries.updateValue(session.entries.firstIndex { $0.id == id }.map { ($0, session.entries[$0]) }, forKey: id)
+        }
+        var speakers: [SpeakerKey: Speaker?] = [:]
+        for key in keys { speakers.updateValue(session.speakers[key], forKey: key) }
+        return EditSnapshot(sessionID: session.id, entries: entries, speakers: speakers)
+    }
+
+    private func restore(_ snapshot: EditSnapshot) {
+        for (id, saved) in snapshot.entries.sorted(by: { ($0.value?.index ?? 0) < ($1.value?.index ?? 0) }) {
+            let current = session.entries.firstIndex { $0.id == id }
+            switch (saved, current) {
+            case (let saved?, let index?): session.entries[index] = saved.entry
+            case (let saved?, nil): session.entries.insert(saved.entry, at: min(saved.index, session.entries.count))
+            case (nil, let index?): session.entries.remove(at: index)
+            case (nil, nil): break
+            }
+        }
+        for (key, speaker) in snapshot.speakers { session.speakers[key] = speaker }
+    }
+
+    /// Makes a change undoable by remembering the paragraphs and speakers it may touch.
+    private func performEdit(_ name: String, entries ids: [TranscriptEntry.ID], speakers keys: [SpeakerKey] = [],
+                             _ change: () -> Void) {
+        let before = snapshot(entries: ids, speakers: keys)
+        change()
         scheduleSave()
         translatePending()
+        registerUndo(before, name: name)
+    }
+
+    private func registerUndo(_ snapshot: EditSnapshot, name: String) {
+        guard let undoManager else { return }
+        undoManager.registerUndo(withTarget: self) { store in
+            guard store.session.id == snapshot.sessionID else { return }
+            let redo = store.snapshot(entries: Array(snapshot.entries.keys), speakers: Array(snapshot.speakers.keys))
+            store.restore(snapshot)
+            store.scheduleSave()
+            store.translatePending()
+            store.registerUndo(redo, name: name)
+        }
+        undoManager.setActionName(name)
+    }
+
+    func updateText(of id: TranscriptEntry.ID, to text: String) {
+        performEdit(String(localized: "Edit Text"), entries: [id]) { session.updateText(of: id, to: text) }
     }
 
     func assign(_ id: TranscriptEntry.ID, to speaker: SpeakerKey) {
-        session.assign(id, to: speaker)
-        scheduleSave()
+        performEdit(String(localized: "Change Speaker"), entries: [id]) { session.assign(id, to: speaker) }
     }
 
     func assignToNewSpeaker(_ id: TranscriptEntry.ID) {
         guard let entry = session.entries.first(where: { $0.id == id }) else { return }
+        let before = snapshot(entries: [id], speakers: [])
         let key = session.addSpeaker(like: entry.speaker)
         session.assign(id, to: key)
         scheduleSave()
+        // The new speaker did not exist before, so undo removes it too.
+        registerUndo(EditSnapshot(sessionID: before.sessionID, entries: before.entries, speakers: [key: Speaker?.none]),
+                     name: String(localized: "New Speaker"))
     }
 
     func merge(_ source: SpeakerKey, into target: SpeakerKey) {
-        session.merge(source, into: target)
-        scheduleSave()
+        let affected = session.entries.filter { $0.speaker == source }.map(\.id)
+        performEdit(String(localized: "Merge Speakers"), entries: affected, speakers: [source, target]) {
+            session.merge(source, into: target)
+        }
     }
 
     func toggleHighlight(_ id: TranscriptEntry.ID) {
-        session.toggleHighlight(id)
-        scheduleSave()
+        performEdit(String(localized: "Highlight"), entries: [id]) { session.toggleHighlight(id) }
     }
 
     /// Marks the latest paragraph as important (⌃⌥H while recording).
@@ -410,8 +472,7 @@ final class TranscriptStore {
     }
 
     func deleteEntry(_ id: TranscriptEntry.ID) {
-        session.deleteEntry(id)
-        scheduleSave()
+        performEdit(String(localized: "Delete Paragraph"), entries: [id]) { session.deleteEntry(id) }
     }
 
     /// Renames a transcript; an empty name goes back to the date.
@@ -428,8 +489,9 @@ final class TranscriptStore {
 
     func rename(_ key: SpeakerKey, to name: String) {
         let trimmed = name.trimmingCharacters(in: .whitespaces)
-        session.speakers[key]?.name = trimmed.isEmpty ? nil : trimmed
-        scheduleSave()
+        performEdit(String(localized: "Rename Speaker"), entries: [], speakers: [key]) {
+            session.speakers[key]?.name = trimmed.isEmpty ? nil : trimmed
+        }
     }
 
     // MARK: - Transcripts

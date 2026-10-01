@@ -288,3 +288,9 @@
 "Click to show or hide translations; open the menu to choose their language" = "点按显示或隐藏翻译；打开菜单选择翻译语言";
 "Copy Text" = "复制文字";
 "Copy the transcript, or save it as notes, subtitles, or text" = "复制转写，或存成笔记、字幕、纯文本";
+
+/* Undo action names */
+"Edit Text" = "编辑文字";
+"Change Speaker" = "更改说话人";
+"Merge Speakers" = "合并说话人";
+"Rename Speaker" = "给说话人改名";

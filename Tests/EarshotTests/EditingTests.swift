@@ -162,3 +162,78 @@ struct HighlightTests {
         #expect(markdown.contains("\n**Speaker 1** · 0:00\n\n一。"))
     }
 }
+
+@MainActor
+struct UndoTests {
+    private let a = SpeakerKey(run: 1, source: .system, slot: 0)
+    private let b = SpeakerKey(run: 1, source: .system, slot: 1)
+
+    private func makeStore() -> (TranscriptStore, UndoManager) {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
+        let store = TranscriptStore(library: SessionLibrary(directory: directory), translator: FakeTranslator(),
+                                    summarizer: FakeSummarizer())
+        store.showTranslation = false
+        store.removeSpeakerEcho = false
+        store.handle(.committed([.init(speaker: 0, text: "One.", start: 0)]), from: .system)
+        store.handle(.committed([.init(speaker: 1, text: "Two.", start: 1)]), from: .system)
+        store.handle(.committed([.init(speaker: 0, text: "Three.", start: 2)]), from: .system)
+        let undo = UndoManager()
+        undo.groupsByEvent = false
+        store.undoManager = undo
+        return (store, undo)
+    }
+
+    private func undoable(_ undo: UndoManager, _ action: () -> Void) {
+        undo.beginUndoGrouping()
+        action()
+        undo.endUndoGrouping()
+    }
+
+    @Test func undoesAndRedoesADelete() {
+        let (store, undo) = makeStore()
+        let id = store.session.entries[1].id
+        undoable(undo) { store.deleteEntry(id) }
+        #expect(store.session.entries.map(\.text) == ["One.", "Three."])
+        #expect(undo.undoActionName == "Delete Paragraph")
+        undo.undo()
+        #expect(store.session.entries.map(\.text) == ["One.", "Two.", "Three."])
+        undo.redo()
+        #expect(store.session.entries.map(\.text) == ["One.", "Three."])
+    }
+
+    @Test func undoKeepsParagraphsThatArrivedSince() {
+        let (store, undo) = makeStore()
+        undoable(undo) { store.updateText(of: store.session.entries[0].id, to: "Uno.") }
+        store.handle(.committed([.init(speaker: 1, text: "Four.", start: 30)]), from: .system)   // still recording
+        undo.undo()
+        #expect(store.session.entries.map(\.text) == ["One.", "Two.", "Three.", "Four."])
+    }
+
+    @Test func undoesAMergeAndANewSpeaker() {
+        let (store, undo) = makeStore()
+        let keys = store.session.orderedSpeakers.map(\.key)
+        undoable(undo) { store.merge(keys[1], into: keys[0]) }
+        #expect(store.session.speakers.count == 1)
+        undo.undo()
+        #expect(store.session.speakers.count == 2)
+        #expect(store.session.entries[1].speaker == keys[1])
+
+        let id = store.session.entries[2].id
+        undoable(undo) { store.assignToNewSpeaker(id) }
+        #expect(store.session.speakers.count == 3)
+        undo.undo()
+        #expect(store.session.speakers.count == 2)
+        #expect(store.session.entries[2].speaker == keys[0])
+    }
+
+    @Test func undoesARenameAndAHighlight() {
+        let (store, undo) = makeStore()
+        let key = store.session.entries[0].speaker
+        undoable(undo) { store.rename(key, to: "Host") }
+        undoable(undo) { store.toggleHighlight(store.session.entries[0].id) }
+        undo.undo()
+        #expect(store.session.entries[0].isHighlighted == nil)
+        undo.undo()
+        #expect(store.session.speaker(for: key).name == nil)
+    }
+}

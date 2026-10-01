@@ -9,6 +9,7 @@ struct ContentView: View {
     @State private var renaming: TranscriptSession?
     @State private var showHighlightsOnly = false
     @State private var showChat = false
+    @Environment(\.undoManager) private var undoManager
     @State private var renameDraft = ""
 
     private var isSearching: Bool { !searchQuery.trimmingCharacters(in: .whitespaces).isEmpty }
@@ -34,6 +35,8 @@ struct ContentView: View {
             .toolbar { detailToolbar }
         }
         .frame(minWidth: 640, minHeight: 400)
+        .onAppear { store.undoManager = undoManager }
+        .onChange(of: undoManager) { store.undoManager = undoManager }
         .dropDestination(for: URL.self) { urls, _ in
             guard let url = urls.first, store.isIdle else { return false }
             Task { await store.importFile(url) }
