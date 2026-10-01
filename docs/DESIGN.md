@@ -240,4 +240,4 @@ NVIDIA 的端到端流式模型，直接输出每 80 ms 里 4 个"说话人槽�
 
 ## 以后可以做
 
-见 [BACKLOG.md](BACKLOG.md)：跨平台、用 Claude 润色翻译、记住说话人。
+见 [BACKLOG.md](BACKLOG.md)：跨平台、说中文让对方听英文、用 Claude 润色翻译、记住说话人。
