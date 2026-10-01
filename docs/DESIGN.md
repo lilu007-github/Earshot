@@ -118,6 +118,16 @@ NVIDIA 的端到端流式模型，直接输出每 80 ms 里 4 个"说话人槽�
 
 为什么不用 Claude 之类的大模型翻译：苹果的翻译对日常对话已经够好（"来週の会議の時間を変更したいんです" → "我想变更下周会议的时间"），而且不需要 API key、不产生费用、不上传内容。以后如果要更有上下文的翻译或润色，可以再加。
 
+### 悬浮字幕窗
+
+用户看网页视频时要同时看翻译，但有些网站（实测 Chrome 里的一个视频网站）一失去焦点就暂停视频，点 Earshot 或 Finder 都会停。所以字幕窗必须**完全不抢焦点**：
+
+- `NSPanel` 加 `.nonactivatingPanel`，并让 `canBecomeKey` / `canBecomeMain` 返回 false：点击、拖动都不会激活 Earshot，浏览器始终是当前程序。
+- `hidesOnDeactivate = false`：面板默认在程序失去焦点时隐藏，Earshot 本来就不在前台，必须关掉。
+- `level = .floating`，`collectionBehavior` 加 `.canJoinAllSpaces` 和 `.fullScreenAuxiliary`：浮在所有窗口上面，切换桌面和全屏视频时也在。
+- 内容是 SwiftUI（`NSHostingView`），直接观察 `TranscriptStore`；显示最近 3 段和灰色预览，底部对齐，旧内容从上面滚出去。
+- 打开翻译时中文大字在下，原文小字在上；可以设为只看中文。字号、位置和大小都会记住。
+
 ### 精简模式
 
 纯规则实现（`TextCleaner`），只改显示，不改保存的原文。

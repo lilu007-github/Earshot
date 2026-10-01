@@ -18,6 +18,8 @@ struct ContentView: View {
             .toolbar { detailToolbar }
         }
         .frame(minWidth: 640, minHeight: 400)
+        .onAppear { updateSubtitles() }
+        .onChange(of: store.showSubtitles) { updateSubtitles() }
         .confirmationDialog("Delete this transcript?", isPresented: .constant(pendingDelete != nil),
                             presenting: pendingDelete) { session in
             Button("Delete", role: .destructive) {
@@ -27,6 +29,14 @@ struct ContentView: View {
             Button("Cancel", role: .cancel) { pendingDelete = nil }
         } message: { session in
             Text("“\(session.title)” will be permanently deleted.")
+        }
+    }
+
+    private func updateSubtitles() {
+        if store.showSubtitles {
+            SubtitlePanelController.shared.show(store: store)
+        } else {
+            SubtitlePanelController.shared.hide()
         }
     }
 
@@ -102,6 +112,10 @@ struct ContentView: View {
             }
             .help(clean ? "Showing clean text without filler or repeated words. Click to show exactly what was said."
                         : "Hide filler words (um, uh) and repeated words")
+            Toggle(isOn: $store.showSubtitles) {
+                Label("Subtitles", systemImage: "captions.bubble")
+            }
+            .help("Floating subtitles that stay on top without taking focus from the video you are watching")
             Toggle(isOn: $store.translateToChinese) {
                 Label("Translate to Chinese", systemImage: "translate")
             }

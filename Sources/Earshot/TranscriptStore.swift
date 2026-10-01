@@ -42,6 +42,11 @@ final class TranscriptStore {
         }
     }
     private(set) var translationError: String?
+
+    /// The floating subtitle window.
+    var showSubtitles = UserDefaults.standard.bool(forKey: "showSubtitles") {
+        didSet { UserDefaults.standard.set(showSubtitles, forKey: "showSubtitles") }
+    }
     private let translator: any Translating
     private var translating: Set<TranscriptEntry.ID> = []
 

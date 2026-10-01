@@ -41,6 +41,8 @@ Only the Command Line Tools are installed (no Xcode): use SwiftPM, not `xcodebui
 - `Translator` (`AppleTranslator`, behind the `Translating` protocol): on-device translation of each paragraph's
   clean text into Simplified Chinese. `TranscriptStore.translatePending()` retranslates paragraphs whose text
   changed since their last translation (`TranscriptEntry.translationSource`).
+- `SubtitlePanel` / `SubtitlePanelController`: floating subtitles in a non-activating `NSPanel` that must never
+  take focus (some video sites pause when the browser loses focus). Keep `canBecomeKey == false`.
 - `TextCleaner`: the "Clean" reading mode (drops fillers, collapses stutters). Saved text stays verbatim.
 - `TranscriptStore` (UI state) → `TranscriptSession` (model) → `SessionLibrary` (JSON files in
   `~/Library/Application Support/Earshot/Transcripts`).
