@@ -1118,8 +1118,27 @@ final class TranscriptStore {
         }
     }
 
+    /// Set when the style changes while a summary is being written, so it is written again afterwards.
+    @ObservationIgnored private var resummarizeWhenDone = false
+
+    /// Chooses a summary style from the Summarize menu and rewrites the summary in it.
+    func chooseSummaryStyle(_ style: SummaryStyle) async {
+        summaryStyle = style
+        if isSummarizing {
+            resummarizeWhenDone = true
+        } else if !session.entries.isEmpty {
+            await summarize()
+        }
+    }
+
     func summarize(quietly: Bool = false) async {
         guard !isSummarizing, !session.entries.isEmpty else { return }
+        defer {
+            if resummarizeWhenDone {
+                resummarizeWhenDone = false
+                Task { await summarize() }
+            }
+        }
         let sessionID = session.id
         let lines = SummaryInput.lines(for: session)
         let entryCount = session.entries.count

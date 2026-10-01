@@ -254,7 +254,8 @@ struct ContentView: View {
             }
             .help("Ask questions about this transcript")
             Menu {
-                Picker("Summary Style", selection: $store.summaryStyle) {
+                Picker("Summary Style", selection: Binding(get: { store.summaryStyle },
+                                                           set: { style in Task { await store.chooseSummaryStyle(style) } })) {
                     ForEach(SummaryStyle.allCases) { style in
                         Label(style.title, systemImage: style.systemImage).tag(style)
                     }
@@ -265,7 +266,6 @@ struct ContentView: View {
             } primaryAction: {
                 Task { await store.summarize() }
             }
-            .onChange(of: store.summaryStyle) { Task { await store.summarize() } }
             .help("Write a summary, key points, action items, and vocabulary in the translation language with Apple's on-device model; open the menu to choose the kind of conversation")
             .disabled(store.session.entries.isEmpty || store.isSummarizing)
             Toggle(isOn: $showHighlightsOnly) {

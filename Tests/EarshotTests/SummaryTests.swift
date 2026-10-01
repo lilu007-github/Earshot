@@ -280,3 +280,33 @@ struct SummaryStyleTests {
         #expect(store.session.summary?.overview.hasSuffix("[meeting]") == true)
     }
 }
+
+@MainActor
+struct SummaryStyleChoiceTests {
+    @Test func choosingAStyleWhileSummarizingRewritesItAfterwards() async {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
+        let gate = GatedSummarizer()
+        let store = TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: directory),
+                                    translator: FakeTranslator(), summarizer: gate)
+        store.showTranslation = false
+        store.handle(.committed([.init(speaker: 0, text: "Let's decide.", start: 0)]), from: .system)
+        let first = Task { await store.summarize() }
+        for _ in 0..<200 where !store.isSummarizing { try? await Task.sleep(for: .milliseconds(5)) }
+        await store.chooseSummaryStyle(.interview)   // arrives mid-summary
+        await gate.open()
+        await first.value
+        for _ in 0..<200 where store.session.summary?.overview != "interview" { try? await Task.sleep(for: .milliseconds(10)) }
+        #expect(store.session.summary?.overview == "interview")
+    }
+}
+
+/// Blocks summaries until opened, then reports the style it was asked for.
+private actor GatedSummarizer: Summarizing {
+    private var isOpen = false
+    func open() { isOpen = true }
+    func summarize(lines: [String], in language: TranscriptionLanguage, style: SummaryStyle,
+                   progress: @escaping @Sendable (Int, Int) -> Void) async throws -> SummaryDraft {
+        while !isOpen { try await Task.sleep(for: .milliseconds(5)) }
+        return SummaryDraft(overview: style.rawValue, keyPoints: [], vocabulary: [])
+    }
+}
