@@ -8,6 +8,7 @@
 - **说中文，对方听英文**：会议中把你说的话翻译成英文（或日语、中文），用系统语音说进虚拟麦克风（BlackHole），Zoom 等软件把它当麦克风，对方就听到翻译。
 - **悬浮字幕**：一个浮在最上层、不抢焦点的半透明字幕窗，看网页视频时不用切换窗口（有些网站一失去焦点就暂停视频）。
 - **菜单栏和全局快捷键**：在任何程序里按 ⌃⌥E 开始/停止，⌃⌥S 显示/隐藏字幕；菜单栏图标里可以切换语言、翻译、字幕。不用切回 Earshot，视频不会暂停。
+- **导入文件**：把音频或视频文件（mp3、m4a、wav、mp4、mov……）拖进窗口或按 ⌘O，离线转写成一份以文件名命名的转写，同样区分说话人、自动识别语言、可翻译和摘要。
 - **两路声音**：麦克风（面对面对话）和电脑播放的声音（Zoom、YouTube、手机外放等）可以同时转写。
 - **区分说话人**：按声音特征自动标出 Speaker 1、Speaker 2……点名字可以改名。登记自己的声音后，你说的话每次都自动标成"我"。
 - **更准的定稿**：实时预览用苹果的语音识别，定稿用 NVIDIA Parakeet 重新识别。
@@ -55,6 +56,7 @@ open build/Earshot.app
 | 字幕按钮（任何程序里 ⌃⌥S） | 打开或关闭悬浮字幕窗；鼠标移上去可以调字号、只看中文、关闭；拖动可以移动，拖边缘可以改大小 |
 | 导出按钮 | Markdown 笔记，或 SRT 字幕（原文 / 中文 / 双语）。字幕时间从开始录音算起，要配回视频，开始录音时视频要正好从头播放 |
 | Speak to Meeting 菜单 | 打开 "Speak My Words Translated"，选对方听到的语言、语音、输出设备（默认 BlackHole），可选同时送出自己的原声。需要先安装 BlackHole（`brew install blackhole-2ch`）并重启 Mac，再在 Zoom 里把麦克风选成 BlackHole |
+| 导入按钮 / ⌘O / 拖文件进窗口 | 转写音频或视频文件；状态栏显示进度，可以取消 |
 | ✨ Summarize | 生成中文摘要，显示在转写最上面；有新内容后可以重新生成 |
 | Copy | 复制当前看到的版本（打开翻译时连同中文一起复制） |
 | 点说话人名字 | 改名，比如改成"ChatGPT" |
@@ -102,6 +104,7 @@ Sources/Earshot/
   MenuBarMenu.swift, GlobalHotKey.swift 菜单栏菜单、全局快捷键
   VoiceProfile.swift, VoiceSetupView.swift  登记"我"的声音
   SpeechOutput.swift                    说给会议听：合成语音送进 BlackHole
+  FileTranscriber.swift                 导入音频、视频文件转写
   PCMConverter.swift                    音频格式转换
 Tests/EarshotTests/                     Swift Testing 测试
 scripts/                                build.sh、test.sh

@@ -114,6 +114,16 @@ NVIDIA 的端到端流式模型，直接输出每 80 ms 里 4 个"说话人槽�
 
 聚合设备以当前的输出设备为时钟。输出设备一换（戴上或摘下 AirPods、在控制中心选了别的扬声器），旧设备就不再送音频。所以 `SystemAudioCapture` 监听系统默认输出设备的变化（`AudioDeviceObserver`，一连串通知合并成一次），一变就拆掉旧的聚合设备，在新设备上重建。蓝牙设备刚连上时可能还没准备好，失败了 1 秒后再试一次。
 
+### 导入文件
+
+`FileTranscriber` 用 `AVAssetReader` 解出任何 AVFoundation 能读的文件（包括视频）的音轨，直接转成 16 kHz 单声道。和实时录音不同，整段音频一开始就有：
+
+1. 先对整个文件做区分说话人（Sortformer `processComplete`）。
+2. 用和实时一样的 `SentenceAligner.nextCut` 规则切句（`FileTranscriber.windows`），已确认范围就是整个文件；在停顿或换人附近最安静处下刀，跳过静音。
+3. 每个窗口交给识别器（选定语言或自动识别），再按说话人分词、合并。
+
+结果放进一份新转写，`name` 是文件名，`sourceFile` 记下原文件。进度显示在状态栏，可以取消（窗口之间检查 `Task.isCancelled`）。整段音频放在内存里：1 小时约 230 MB。
+
 ### 说给会议听（语音翻译）
 
 用户说中文，Zoom 里的对方听到英文。macOS 不允许普通程序冒充麦克风，所以借助虚拟声卡 BlackHole：Earshot 把语音送进 BlackHole 的输出，Zoom 把 BlackHole 当麦克风。

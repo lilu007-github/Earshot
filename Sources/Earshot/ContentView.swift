@@ -21,6 +21,11 @@ struct ContentView: View {
             .toolbar { detailToolbar }
         }
         .frame(minWidth: 640, minHeight: 400)
+        .dropDestination(for: URL.self) { urls, _ in
+            guard let url = urls.first, store.isIdle else { return false }
+            Task { await store.importFile(url) }
+            return true
+        }
         .sheet(isPresented: $store.showVoiceSetup) { VoiceSetupView(store: store) }
         .confirmationDialog("Delete this transcript?", isPresented: .constant(pendingDelete != nil),
                             presenting: pendingDelete) { session in
@@ -147,6 +152,11 @@ struct ContentView: View {
                 Label("Translate to Chinese", systemImage: "translate")
             }
             .help(store.translateToChinese ? "Hide the Chinese translation" : "Show a Chinese translation under each paragraph")
+            Button("Import Audio or Video", systemImage: "square.and.arrow.down") {
+                if let url = MediaPicker.chooseFile() { Task { await store.importFile(url) } }
+            }
+            .help("Transcribe an audio or video file (you can also drop one on the window)")
+            .disabled(!store.isIdle)
             Button("Summarize", systemImage: "sparkles") {
                 Task { await store.summarize() }
             }
@@ -296,6 +306,9 @@ struct ContentView: View {
             case .preparing(let message):
                 ProgressView().controlSize(.small)
                 Text(message)
+                if store.isImporting {
+                    Button("Cancel") { store.cancelImport() }.controlSize(.small)
+                }
             case .running:
                 Image(systemName: "circle.fill").foregroundStyle(.red).font(.system(size: 8))
                 Text("Listening · " + store.language.displayName + (store.languageChoice == nil ? " (detected)" : ""))
@@ -526,5 +539,17 @@ private struct SummaryCard: View {
             parts += summary.vocabulary.map { "\($0.term)：\($0.meaning)" }
         }
         return parts.joined(separator: "\n")
+    }
+}
+
+enum MediaPicker {
+    /// Asks for an audio or video file to transcribe.
+    @MainActor
+    static func chooseFile() -> URL? {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.audio, .movie, .audiovisualContent]
+        panel.allowsMultipleSelection = false
+        panel.message = "Choose an audio or video file to transcribe"
+        return panel.runModal() == .OK ? panel.url : nil
     }
 }

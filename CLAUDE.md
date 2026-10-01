@@ -68,6 +68,8 @@ Only the Command Line Tools are installed (no Xcode): use SwiftPM, not `xcodebui
 - `SpeechOutput` (behind `Speaking`): spoken translation of the user's microphone words into a virtual device
   (BlackHole) that meeting apps use as a microphone. `TranscriptStore.speakTranslation(of:in:)` keeps order.
   `SystemAudioCapture` excludes Earshot's own process so this speech is not transcribed.
+- `FileTranscriber` (behind `FileTranscribing`): imports audio/video files; diarizes the whole file, then cuts
+  windows with the live `nextCut` rules. `TranscriptStore.importFile(_:)` makes a transcript named after the file.
 - `TextCleaner`: the "Clean" reading mode (drops fillers, collapses stutters). Saved text stays verbatim.
 - `TranscriptStore` (UI state) → `TranscriptSession` (model) → `SessionLibrary` (JSON files in
   `~/Library/Application Support/Earshot/Transcripts`).

@@ -80,6 +80,10 @@ struct TranscriptSession: Identifiable, Codable {
     var speakers: [SpeakerKey: Speaker] = [:]
     var runs = 0
     var summary: TranscriptSummary?
+    /// A custom title, such as the name of an imported file.
+    var name: String?
+    /// The imported audio or video file this transcript came from.
+    var sourceFile: URL?
 
     /// True when paragraphs were added after the summary was made.
     var summaryIsOutdated: Bool {
@@ -88,7 +92,7 @@ struct TranscriptSession: Identifiable, Codable {
     }
 
     var title: String {
-        (startedAt ?? createdAt).formatted(date: .abbreviated, time: .shortened)
+        name ?? (startedAt ?? createdAt).formatted(date: .abbreviated, time: .shortened)
     }
 
     var preview: String {

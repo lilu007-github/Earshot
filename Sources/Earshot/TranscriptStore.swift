@@ -147,6 +147,10 @@ final class TranscriptStore {
     }
     private let translator: any Translating
     private let summarizer: any Summarizing
+    private let fileTranscriber: any FileTranscribing
+    private var importTask: Task<Void, Never>?
+    /// True while an audio or video file is being transcribed.
+    var isImporting: Bool { importTask != nil }
     /// Progress of the summary being made, e.g. "2/5"; nil when not summarizing.
     private(set) var summaryProgress: String?
     private(set) var summaryError: String?
@@ -154,12 +158,63 @@ final class TranscriptStore {
     private var translating: Set<TranscriptEntry.ID> = []
 
     init(library: SessionLibrary, translator: any Translating = AppleTranslator(),
-         summarizer: any Summarizing = OnDeviceSummarizer(), voiceStore: VoiceProfileStore = VoiceProfileStore()) {
+         summarizer: any Summarizing = OnDeviceSummarizer(), voiceStore: VoiceProfileStore = VoiceProfileStore(),
+         fileTranscriber: any FileTranscribing = FileTranscriber()) {
         self.library = library
         self.translator = translator
         self.summarizer = summarizer
+        self.fileTranscriber = fileTranscriber
         self.voiceStore = voiceStore
         voiceProfile = voiceStore.load()
+    }
+
+    // MARK: - Importing files
+
+    /// Transcribes an audio or video file into a new transcript named after it.
+    func importFile(_ url: URL) async {
+        guard isIdle else { return }
+        saveNow()
+        let name = url.deletingPathExtension().lastPathComponent
+        var imported = TranscriptSession()
+        imported.name = name
+        imported.sourceFile = url
+        imported.startedAt = .now
+        imported.runs = 1
+        session = imported
+        previews.removeAll()
+        summaryError = nil
+        run = 1
+        pipelineStart = imported.startedAt ?? .now
+        microphoneMeSlot = nil
+        status = .preparing("Transcribing “\(name)”…")
+
+        let choice = languageChoice
+        let task = Task { [fileTranscriber] in
+            do {
+                let pieces = try await fileTranscriber.transcribe(url, language: choice) { fraction in
+                    Task { @MainActor [weak self] in
+                        guard let self, self.isImporting else { return }
+                        self.status = .preparing("Transcribing “\(name)”… \(Int(fraction * 100))%")
+                    }
+                }
+                for piece in pieces { add(piece, from: .system) }
+                if let language = pieces.last?.language, choice == nil { detectedLanguage = language }
+                saveNow()
+                translatePending()
+                status = .idle
+            } catch is CancellationError {
+                status = .idle
+            } catch {
+                status = .failed(error.localizedDescription)
+            }
+        }
+        importTask = task
+        await task.value
+        importTask = nil
+    }
+
+    func cancelImport() {
+        importTask?.cancel()
     }
 
     // MARK: - Voice profile

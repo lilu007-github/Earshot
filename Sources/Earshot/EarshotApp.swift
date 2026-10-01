@@ -19,6 +19,15 @@ struct EarshotApp: App {
             ContentView(store: store)
         }
         .defaultSize(width: 560, height: 640)
+        .commands {
+            CommandGroup(after: .newItem) {
+                Button("Import Audio or Video…") {
+                    if let url = MediaPicker.chooseFile() { Task { await store.importFile(url) } }
+                }
+                .keyboardShortcut("o")
+                .disabled(!store.isIdle)
+            }
+        }
 
         MenuBarExtra("Earshot", systemImage: store.isRunning ? "waveform.circle.fill" : "waveform") {
             MenuBarMenu(store: store)
