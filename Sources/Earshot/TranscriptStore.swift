@@ -1,65 +1,5 @@
-import AVFoundation
+import Foundation
 import Observation
-import SwiftUI
-
-enum AudioSource: CaseIterable {
-    case microphone
-    case system
-
-    var label: String {
-        switch self {
-        case .microphone: "Microphone"
-        case .system: "System Audio"
-        }
-    }
-
-    var systemImage: String {
-        switch self {
-        case .microphone: "mic"
-        case .system: "speaker.wave.2"
-        }
-    }
-}
-
-/// A voice found by diarization. Slots are per source, so the same slot number on the
-/// microphone and on system audio are different people.
-struct SpeakerKey: Hashable {
-    let source: AudioSource
-    let slot: Int
-}
-
-struct Speaker {
-    let number: Int
-    var name: String?
-
-    var displayName: String { name ?? "Speaker \(number)" }
-
-    var color: Color {
-        let palette: [Color] = [.blue, .orange, .green, .purple, .pink, .teal, .brown, .indigo]
-        return palette[(number - 1) % palette.count]
-    }
-}
-
-struct TranscriptEntry: Identifiable {
-    let id = UUID()
-    let speaker: SpeakerKey
-    let startedAt: Date
-    var text: String
-    var lastUpdate: Date
-}
-
-/// Text Apple has recognized but the accurate pass has not finalized yet.
-struct LivePreview {
-    var pending: [(id: UUID, text: String)] = []
-    var volatile = ""
-
-    var text: String {
-        (pending.map(\.text) + [volatile])
-            .map { $0.trimmingCharacters(in: .whitespaces) }
-            .filter { !$0.isEmpty }
-            .joined(separator: " ")
-    }
-}
 
 @MainActor
 @Observable
@@ -75,35 +15,75 @@ final class TranscriptStore {
     private static let paragraphGap: TimeInterval = 10
     private static let localeID = "en-US"
 
+    private static let saveDelay: Duration = .seconds(1)
+
+    let library: SessionLibrary
     var status: Status = .idle
-    var entries: [TranscriptEntry] = []
-    var speakers: [SpeakerKey: Speaker] = [:]
+    private(set) var session = TranscriptSession()
     var previews: [AudioSource: LivePreview] = [:]
     var captureMicrophone = true
     var captureSystemAudio = true
-    private(set) var sessionStart: Date?
 
     private var pipelines: [AudioSource: SourcePipeline] = [:]
     private var pipelineStart = Date.now
+    private var run = 0
     private var microphone: MicrophoneCapture?
     private var systemAudio: SystemAudioCapture?
+    private var pendingSave: Task<Void, Never>?
+
+    init(library: SessionLibrary) {
+        self.library = library
+    }
 
     var isRunning: Bool { status == .running }
     var isBusy: Bool { if case .preparing = status { true } else { false } }
-
-    var plainText: String {
-        entries
-            .map { "\(speakers[$0.speaker]?.displayName ?? "Speaker"): \($0.text)" }
-            .joined(separator: "\n\n")
-    }
-
-    func speaker(for key: SpeakerKey) -> Speaker {
-        speakers[key] ?? Speaker(number: 0)
-    }
+    /// Switching or deleting transcripts is only allowed while nothing is recording.
+    var isIdle: Bool { !isRunning && !isBusy }
 
     func rename(_ key: SpeakerKey, to name: String) {
         let trimmed = name.trimmingCharacters(in: .whitespaces)
-        speakers[key]?.name = trimmed.isEmpty ? nil : trimmed
+        session.speakers[key]?.name = trimmed.isEmpty ? nil : trimmed
+        scheduleSave()
+    }
+
+    // MARK: - Transcripts
+
+    func newSession() {
+        guard isIdle else { return }
+        saveNow()
+        session = TranscriptSession()
+        previews.removeAll()
+    }
+
+    func open(_ id: UUID) {
+        guard isIdle, id != session.id, let saved = library.sessions.first(where: { $0.id == id }) else { return }
+        saveNow()
+        session = saved
+        previews.removeAll()
+    }
+
+    func delete(_ id: UUID) {
+        guard isIdle else { return }
+        if id == session.id {
+            pendingSave?.cancel()
+            session = TranscriptSession()
+        }
+        library.delete(id)
+    }
+
+    private func scheduleSave() {
+        pendingSave?.cancel()
+        pendingSave = Task {
+            try? await Task.sleep(for: Self.saveDelay)
+            guard !Task.isCancelled else { return }
+            saveNow()
+        }
+    }
+
+    private func saveNow() {
+        pendingSave?.cancel()
+        pendingSave = nil
+        library.save(session)
     }
 
     func start() async {
@@ -132,6 +112,8 @@ final class TranscriptStore {
                 pipelines[source] = pipeline
             }
 
+            session.runs += 1
+            run = session.runs
             pipelineStart = .now
             if let pipeline = pipelines[.microphone] {
                 let capture = MicrophoneCapture()
@@ -144,7 +126,7 @@ final class TranscriptStore {
                 try capture.start { pipeline.append($0) }
             }
 
-            if sessionStart == nil { sessionStart = pipelineStart }
+            if session.startedAt == nil { session.startedAt = pipelineStart }
             status = .running
         } catch {
             await teardown()
@@ -156,15 +138,8 @@ final class TranscriptStore {
         guard isRunning else { return }
         status = .preparing("Finishing…")
         await teardown()
+        saveNow()
         status = .idle
-    }
-
-    func clear() {
-        guard !isRunning, !isBusy else { return }
-        entries.removeAll()
-        speakers.removeAll()
-        previews.removeAll()
-        sessionStart = nil
     }
 
     private func teardown() async {
@@ -194,23 +169,24 @@ final class TranscriptStore {
             for piece in pieces {
                 add(piece, from: source)
             }
+            if !pieces.isEmpty { scheduleSave() }
         }
     }
 
     private func add(_ piece: SourcePipeline.Piece, from source: AudioSource) {
         guard !piece.text.isEmpty else { return }
-        let key = SpeakerKey(source: source, slot: piece.speaker)
-        if speakers[key] == nil {
-            speakers[key] = Speaker(number: speakers.count + 1)
+        let key = SpeakerKey(run: run, source: source, slot: piece.speaker)
+        if session.speakers[key] == nil {
+            session.speakers[key] = Speaker(number: session.speakers.count + 1)
         }
 
         let time = pipelineStart.addingTimeInterval(piece.start)
-        if let last = entries.indices.last, entries[last].speaker == key,
-           time.timeIntervalSince(entries[last].lastUpdate) < Self.paragraphGap {
-            entries[last].text += " " + continuing(entries[last].text, with: piece.text)
-            entries[last].lastUpdate = max(time, entries[last].lastUpdate)
+        if let last = session.entries.indices.last, session.entries[last].speaker == key,
+           time.timeIntervalSince(session.entries[last].lastUpdate) < Self.paragraphGap {
+            session.entries[last].text += " " + continuing(session.entries[last].text, with: piece.text)
+            session.entries[last].lastUpdate = max(time, session.entries[last].lastUpdate)
         } else {
-            entries.append(TranscriptEntry(speaker: key, startedAt: time, text: piece.text, lastUpdate: time))
+            session.entries.append(TranscriptEntry(speaker: key, startedAt: time, text: piece.text, lastUpdate: time))
         }
     }
 

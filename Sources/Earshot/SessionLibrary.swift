@@ -1,0 +1,61 @@
+import Foundation
+import Observation
+
+/// Saved transcripts, one JSON file each in ~/Library/Application Support/Earshot/Transcripts.
+@MainActor
+@Observable
+final class SessionLibrary {
+    /// Newest first.
+    private(set) var sessions: [TranscriptSession] = []
+    private(set) var lastError: String?
+
+    let directory: URL
+
+    init() {
+        directory = URL.applicationSupportDirectory
+            .appending(path: "Earshot", directoryHint: .isDirectory)
+            .appending(path: "Transcripts", directoryHint: .isDirectory)
+        load()
+    }
+
+    func fileURL(for id: UUID) -> URL {
+        directory.appending(path: "\(id.uuidString).json")
+    }
+
+    func save(_ session: TranscriptSession) {
+        guard !session.entries.isEmpty else { return }
+        do {
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            let encoder = JSONEncoder()
+            encoder.dateEncodingStrategy = .iso8601
+            encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+            try encoder.encode(session).write(to: fileURL(for: session.id), options: .atomic)
+            lastError = nil
+        } catch {
+            lastError = "Could not save transcript: \(error.localizedDescription)"
+            return
+        }
+
+        if let index = sessions.firstIndex(where: { $0.id == session.id }) {
+            sessions[index] = session
+        } else {
+            sessions.append(session)
+            sessions.sort { $0.createdAt > $1.createdAt }
+        }
+    }
+
+    func delete(_ id: UUID) {
+        try? FileManager.default.removeItem(at: fileURL(for: id))
+        sessions.removeAll { $0.id == id }
+    }
+
+    private func load() {
+        let files = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        sessions = files
+            .filter { $0.pathExtension == "json" }
+            .compactMap { try? decoder.decode(TranscriptSession.self, from: Data(contentsOf: $0)) }
+            .sorted { $0.createdAt > $1.createdAt }
+    }
+}

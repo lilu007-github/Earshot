@@ -212,6 +212,17 @@ final class SourcePipeline: @unchecked Sendable {
         return words
     }
 
+    /// Parakeet sometimes writes the pronoun as a lowercase "i" ("i it's", "i'm").
+    private static func tidy(_ text: String) -> String {
+        text.trimmingCharacters(in: .whitespaces)
+            .split(separator: " ", omittingEmptySubsequences: false)
+            .map { word in
+                let bare = word.trimmingCharacters(in: .punctuationCharacters)
+                return bare == "i" || bare.hasPrefix("i'") ? word.replacingCharacters(in: word.range(of: "i")!, with: "I") : String(word)
+            }
+            .joined(separator: " ")
+    }
+
     private func group(_ words: [Word]) -> [Piece] {
         var pieces: [Piece] = []
         var text = ""
@@ -220,7 +231,7 @@ final class SourcePipeline: @unchecked Sendable {
         for word in words {
             let wordSpeaker = word.speaker ?? speaker
             if wordSpeaker != speaker, !text.isEmpty {
-                pieces.append(Piece(speaker: speaker, text: text.trimmingCharacters(in: .whitespaces), start: start))
+                pieces.append(Piece(speaker: speaker, text: Self.tidy(text), start: start))
                 text = ""
                 start = word.time
             }
@@ -228,7 +239,7 @@ final class SourcePipeline: @unchecked Sendable {
             text += word.text
         }
         if !text.isEmpty {
-            pieces.append(Piece(speaker: speaker, text: text.trimmingCharacters(in: .whitespaces), start: start))
+            pieces.append(Piece(speaker: speaker, text: Self.tidy(text), start: start))
         }
         return pieces
     }

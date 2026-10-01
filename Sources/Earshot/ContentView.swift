@@ -1,39 +1,94 @@
 import SwiftUI
 
 struct ContentView: View {
-    @State private var store = TranscriptStore()
+    @State private var store = TranscriptStore(library: SessionLibrary())
+    @State private var pendingDelete: TranscriptSession?
 
     var body: some View {
-        VStack(spacing: 0) {
-            transcript
-            Divider()
-            statusBar
+        NavigationSplitView {
+            sidebar
+        } detail: {
+            VStack(spacing: 0) {
+                transcript
+                Divider()
+                statusBar
+            }
+            .navigationTitle(store.session.entries.isEmpty ? "Earshot" : store.session.title)
+            .toolbar { detailToolbar }
         }
-        .frame(minWidth: 420, minHeight: 360)
-        .toolbar {
-            ToolbarItemGroup {
-                Toggle(isOn: $store.captureMicrophone) {
-                    Label("Microphone", systemImage: "mic")
-                }
-                .help("Transcribe your microphone")
-                .disabled(store.isRunning || store.isBusy)
-                Toggle(isOn: $store.captureSystemAudio) {
-                    Label("System Audio", systemImage: "speaker.wave.2")
-                }
-                .help("Transcribe audio playing on this Mac")
-                .disabled(store.isRunning || store.isBusy)
+        .frame(minWidth: 640, minHeight: 400)
+        .confirmationDialog("Delete this transcript?", isPresented: .constant(pendingDelete != nil),
+                            presenting: pendingDelete) { session in
+            Button("Delete", role: .destructive) {
+                store.delete(session.id)
+                pendingDelete = nil
             }
+            Button("Cancel", role: .cancel) { pendingDelete = nil }
+        } message: { session in
+            Text("“\(session.title)” will be permanently deleted.")
+        }
+    }
 
-            ToolbarItemGroup {
-                Button("Copy", systemImage: "doc.on.doc") {
-                    NSPasteboard.general.clearContents()
-                    NSPasteboard.general.setString(store.plainText, forType: .string)
-                }
-                .disabled(store.entries.isEmpty)
-                Button("Clear", systemImage: "trash") { store.clear() }
-                    .disabled(store.entries.isEmpty || store.isRunning || store.isBusy)
-                recordButton
+    // MARK: - Sidebar
+
+    /// Saved transcripts plus the open one, which is not in the library until it has text.
+    private var sidebarSessions: [TranscriptSession] {
+        var sessions = store.library.sessions.map { $0.id == store.session.id ? store.session : $0 }
+        if !sessions.contains(where: { $0.id == store.session.id }) {
+            sessions.insert(store.session, at: 0)
+        }
+        return sessions
+    }
+
+    private var sidebar: some View {
+        List(selection: Binding(get: { store.session.id }, set: { if let id = $0 { store.open(id) } })) {
+            ForEach(sidebarSessions) { session in
+                SessionRow(session: session, isRecording: session.id == store.session.id && store.isRunning)
+                    .tag(session.id)
+                    .contextMenu {
+                        if store.library.sessions.contains(where: { $0.id == session.id }) {
+                            Button("Show in Finder") {
+                                NSWorkspace.shared.activateFileViewerSelecting([store.library.fileURL(for: session.id)])
+                            }
+                            Button("Delete…", role: .destructive) { pendingDelete = session }
+                                .disabled(!store.isIdle)
+                        }
+                    }
             }
+        }
+        .disabled(!store.isIdle)
+        .navigationSplitViewColumnWidth(min: 180, ideal: 220)
+        .toolbar {
+            Button("New Transcript", systemImage: "square.and.pencil") { store.newSession() }
+                .disabled(!store.isIdle || store.session.entries.isEmpty)
+                .help("Start a new transcript")
+        }
+    }
+
+    // MARK: - Detail
+
+    @ToolbarContentBuilder
+    private var detailToolbar: some ToolbarContent {
+        ToolbarItemGroup {
+            Toggle(isOn: $store.captureMicrophone) {
+                Label("Microphone", systemImage: "mic")
+            }
+            .help("Transcribe your microphone")
+            .disabled(!store.isIdle)
+            Toggle(isOn: $store.captureSystemAudio) {
+                Label("System Audio", systemImage: "speaker.wave.2")
+            }
+            .help("Transcribe audio playing on this Mac")
+            .disabled(!store.isIdle)
+        }
+
+        ToolbarItemGroup {
+            Button("Copy", systemImage: "doc.on.doc") {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(store.session.plainText, forType: .string)
+            }
+            .disabled(store.session.entries.isEmpty)
+            recordButton
         }
     }
 
@@ -53,9 +108,9 @@ struct ContentView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 14) {
-                    ForEach(store.entries) { entry in
-                        EntryView(entry: entry, speaker: store.speaker(for: entry.speaker),
-                                  sessionStart: store.sessionStart) { store.rename(entry.speaker, to: $0) }
+                    ForEach(store.session.entries) { entry in
+                        EntryView(entry: entry, speaker: store.session.speaker(for: entry.speaker),
+                                  sessionStart: store.session.startedAt) { store.rename(entry.speaker, to: $0) }
                             .id(entry.id)
                     }
                     ForEach(AudioSource.allCases, id: \.self) { source in
@@ -68,14 +123,15 @@ struct ContentView: View {
                 .padding(16)
             }
             .overlay {
-                if store.entries.isEmpty && store.previews.values.allSatisfy({ $0.text.isEmpty }) {
+                if store.session.entries.isEmpty && store.previews.values.allSatisfy({ $0.text.isEmpty }) {
                     ContentUnavailableView("No transcript yet",
                                            systemImage: "waveform",
                                            description: Text("Press Start or the space bar, then speak or play audio."))
                 }
             }
-            .onChange(of: store.entries.last?.text) { proxy.scrollTo("bottom", anchor: .bottom) }
+            .onChange(of: store.session.entries.last?.text) { proxy.scrollTo("bottom", anchor: .bottom) }
             .onChange(of: store.previews.values.map(\.text)) { proxy.scrollTo("bottom", anchor: .bottom) }
+            .onChange(of: store.session.id) { proxy.scrollTo("bottom", anchor: .bottom) }
         }
     }
 
@@ -83,7 +139,12 @@ struct ContentView: View {
         HStack(spacing: 6) {
             switch store.status {
             case .idle:
-                Text(store.entries.isEmpty ? "Ready" : "Stopped")
+                if let error = store.library.lastError {
+                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow)
+                    Text(error).lineLimit(2)
+                } else {
+                    Text(store.session.entries.isEmpty ? "Ready" : "Saved")
+                }
             case .preparing(let message):
                 ProgressView().controlSize(.small)
                 Text(message)
@@ -101,6 +162,46 @@ struct ContentView: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
     }
+}
+
+private struct SessionRow: View {
+    let session: TranscriptSession
+    let isRecording: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 4) {
+                if isRecording {
+                    Image(systemName: "circle.fill").foregroundStyle(.red).font(.system(size: 7))
+                }
+                Text(session.entries.isEmpty ? "New Transcript" : session.title)
+                    .fontWeight(.medium)
+                    .lineLimit(1)
+                Spacer()
+                if session.duration > 0 {
+                    Text(formatDuration(session.duration))
+                        .font(.caption)
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                }
+            }
+            if !session.entries.isEmpty {
+                Text(session.preview)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+            }
+        }
+        .padding(.vertical, 2)
+    }
+}
+
+/// "0:42", "12:05" or "1:02:05".
+func formatDuration(_ interval: TimeInterval) -> String {
+    let total = max(0, Int(interval))
+    let (hours, minutes, seconds) = (total / 3600, total / 60 % 60, total % 60)
+    return hours > 0 ? String(format: "%d:%02d:%02d", hours, minutes, seconds)
+                     : String(format: "%d:%02d", minutes, seconds)
 }
 
 private struct EntryView: View {
@@ -153,8 +254,7 @@ private struct EntryView: View {
     }
 
     private var timestamp: String {
-        let seconds = max(0, Int(entry.startedAt.timeIntervalSince(sessionStart ?? entry.startedAt)))
-        return String(format: "%d:%02d", seconds / 60, seconds % 60)
+        formatDuration(entry.startedAt.timeIntervalSince(sessionStart ?? entry.startedAt))
     }
 }
 
