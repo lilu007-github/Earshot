@@ -39,10 +39,10 @@ struct WelcomeView: View {
                      detail: "English, Japanese, and Chinese, or Automatic to detect each sentence. Each language's model downloads the first time it is used (about 250–610 MB).")
                 Step(icon: "captions.bubble", title: "Subtitles and translation",
                      detail: "Turn on translation for Chinese under every sentence, and floating subtitles (Control-Option-S) that stay above a video without pausing it.")
-                Step(icon: "person.crop.circle.badge.checkmark", title: "Recognize your voice",
-                     detail: "Record a short sample so your words are always labelled as you.")
-                Step(icon: "square.and.arrow.down", title: "Files, playback, and summaries",
-                     detail: "Drop an audio or video file to transcribe it, click a timestamp to hear that moment, and get a Chinese summary of any transcript.")
+                Step(icon: "person.crop.circle.badge.checkmark", title: "Recognize voices",
+                     detail: "Record a short sample so your words are always labelled as you. Name anyone once, and Earshot recognizes their voice in later transcripts.")
+                Step(icon: "square.and.arrow.down", title: "Files, notes, and summaries",
+                     detail: "Drop an audio or video file to transcribe it, click a timestamp to hear that moment, take your own notes beside the transcript, and get a summary when recording stops.")
             }
 
             HStack {
