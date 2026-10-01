@@ -30,6 +30,11 @@ final class TranscriptStore {
 
     /// Drop microphone text that is only the speakers being picked up (see `EchoFilter`). Off for
     /// shadowing practice, when you deliberately repeat what a video says.
+    /// Name new transcripts after the calendar meeting going on when recording starts.
+    var nameFromCalendar = UserDefaults.standard.bool(forKey: "nameFromCalendar") {
+        didSet { UserDefaults.standard.set(nameFromCalendar, forKey: "nameFromCalendar") }
+    }
+
     /// Corrections applied to each finished sentence (Settings → Custom Words).
     var wordReplacements = WordReplacements.load() {
         didSet { WordReplacements.save(wordReplacements) }
@@ -215,7 +220,9 @@ final class TranscriptStore {
 
     init(library: SessionLibrary, translator: any Translating = AppleTranslator(),
          summarizer: any Summarizing = OnDeviceSummarizer(), voiceStore: VoiceProfileStore = VoiceProfileStore(),
-         fileTranscriber: any FileTranscribing = FileTranscriber(), answerer: any TranscriptAnswering = OnDeviceAnswerer()) {
+         fileTranscriber: any FileTranscribing = FileTranscriber(), answerer: any TranscriptAnswering = OnDeviceAnswerer(),
+         calendar: any MeetingCalendar = EventKitCalendar()) {
+        self.calendar = calendar
         self.library = library
         self.translator = translator
         self.summarizer = summarizer
@@ -223,6 +230,31 @@ final class TranscriptStore {
         self.answerer = answerer
         self.voiceStore = voiceStore
         voiceProfile = voiceStore.load()
+    }
+
+    // MARK: - Calendar
+
+    private let calendar: any MeetingCalendar
+
+    /// Titles a new transcript after the meeting going on now and remembers who was invited.
+    func nameAfterCalendarMeeting(at date: Date = .now) {
+        guard nameFromCalendar, session.name == nil else { return }
+        let sessionID = session.id
+        Task {
+            let meetings = await calendar.meetings(around: date)
+            guard let meeting = CalendarMatcher.meeting(at: date, in: meetings),
+                  session.id == sessionID, session.name == nil else { return }
+            session.name = meeting.title
+            session.attendees = meeting.attendees.isEmpty ? nil : meeting.attendees
+            Log.recording.info("Named the transcript after a calendar meeting with \(meeting.attendees.count) attendees")
+            scheduleSave()
+        }
+    }
+
+    /// Invited people's names not yet given to a speaker.
+    var suggestedSpeakerNames: [String] {
+        let used = Set(session.speakers.values.compactMap(\.name))
+        return (session.attendees ?? []).filter { !used.contains($0) }
     }
 
     // MARK: - Questions
@@ -646,7 +678,10 @@ final class TranscriptStore {
                 try capture.start(app: systemAudioApp) { pipeline.append($0) }
             }
 
-            if session.startedAt == nil { session.startedAt = pipelineStart }
+            if session.startedAt == nil {
+                session.startedAt = pipelineStart
+                nameAfterCalendarMeeting()
+            }
             status = .running
             Log.recording.info("Started run \(self.run, privacy: .public): sources \(sources.map(\.rawValue), privacy: .public), language \(choice?.rawValue ?? "automatic", privacy: .public), voice profile \(self.voiceProfile != nil), me slot \(self.microphoneMeSlot ?? -1)")
         } catch {

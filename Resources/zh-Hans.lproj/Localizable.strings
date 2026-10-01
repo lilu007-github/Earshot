@@ -312,3 +312,9 @@
 "Panel" = "面板";
 "Write your own notes next to the transcript" = "在转写旁边记自己的笔记";
 "Write your own notes here. They are saved with the transcript, exported with it, and used by summaries and questions." = "在这里记自己的笔记。笔记和转写一起保存、一起导出，摘要和问 AI 也会参考。";
+
+/* Calendar */
+"Name Transcripts After Calendar Meetings" = "用日历里的会议名称命名转写";
+"Use the title of the meeting in your calendar, and offer the people invited as speaker names" = "用日历里会议的标题命名，并把受邀的人列为说话人名字的选项";
+"Earshot can't read your calendars. Allow it in System Settings → Privacy & Security → Calendars." = "Earshot 无法读取日历。请在“系统设置 → 隐私与安全性 → 日历”里允许。";
+"Name As" = "命名为";

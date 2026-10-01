@@ -19,6 +19,7 @@
 
 **会议**
 - **会议提醒**：Zoom、Teams、FaceTime、腾讯会议、微信等开始通话时，弹出不抢焦点的小提示，一点就开始转写；会议结束时提示停止。
+- **日历**（可选）：转写自动用日历里正在进行的会议命名，受邀的人列为说话人名字的选项。
 - **全局快捷键**（都可以改）：⌃⌥E 开始/停止，⌃⌥S 字幕，⌃⌥H 把刚说的那段标为重点。
 - **菜单栏**：不用切回 Earshot 就能开始、停止、换语言、开关翻译和字幕。可以隐藏程序坞图标、登录时自动打开。
 
@@ -81,7 +82,7 @@ open build/Earshot.app
 | 字幕按钮（任何程序里 ⌃⌥S） | 悬浮字幕；按住字幕拖动，鼠标移上去可以调宽度、字号、只看译文；外观在 设置 → 字幕 里调 |
 | ⭐ 只看重点 | 只显示标为重点的段落 |
 | 段落时间戳 ▶ | 从这里播放原声；底部播放条可暂停、快退快进 5 秒、拖动、调 1×–2× 速度 |
-| 点说话人名字 | 改名；右键可以合并到另一个说话人 |
+| 点说话人名字 | 改名（打开日历命名后可以直接选受邀的人）；右键可以合并到另一个说话人 |
 | 右键段落 | 标记重点、编辑文字（翻译会重新生成）、改说话人或新建说话人、复制、删除；改错了按 ⌘Z 撤销 |
 
 **整理**
@@ -99,7 +100,7 @@ open build/Earshot.app
 
 | 操作 | 说明 |
 |---|---|
-| 设置（⌘,） | 通用（界面语言、翻译、快捷键、登录时打开、程序坞图标、会议提醒）、音频、说给会议听、字幕、自定义词汇、模型与存储（模型、录音保留时间） |
+| 设置（⌘,） | 通用（界面语言、翻译、快捷键、登录时打开、程序坞图标、会议提醒、日历命名）、音频、说给会议听、字幕、自定义词汇、模型与存储（模型、录音保留时间） |
 | 菜单栏 Earshot 图标 | 开始/停止、语言、翻译、字幕、界面语言、设置；录音时图标变成实心 |
 | 帮助菜单 | 欢迎页、导出诊断信息（版本、设置、设备、日志，不含转写内容） |
 
@@ -143,7 +144,7 @@ Sources/Earshot/
   AudioRecorder.swift, PlaybackController.swift   保存录音、回放
   TranscriptExporter.swift, TranscriptSearch.swift   导出、搜索
   VoiceProfile.swift, VoiceSetupView.swift 认出"我"
-  MeetingDetector.swift                    会议提醒
+  MeetingDetector.swift, CalendarEvents.swift   会议提醒、日历命名
   MenuBarMenu.swift, GlobalHotKey.swift, AppPresence.swift   菜单栏、快捷键、登录和程序坞
   SettingsView.swift, Storage.swift, WelcomeView.swift   设置、存储、欢迎页
   Diagnostics.swift, PCMConverter.swift    日志和诊断、音频格式转换

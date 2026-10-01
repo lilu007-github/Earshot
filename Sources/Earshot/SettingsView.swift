@@ -31,6 +31,7 @@ private struct GeneralSettings: View {
     @State private var launchesAtLogin = AppPresence.launchesAtLogin
     @State private var loginError: String?
     @AppStorage(AppPresence.showInDockKey) private var showInDock = true
+    @State private var calendarDenied = false
 
     var body: some View {
         Form {
@@ -57,6 +58,19 @@ private struct GeneralSettings: View {
             Toggle("Show in Dock", isOn: $showInDock)
                 .onChange(of: showInDock) { AppPresence.applyDockPreference() }
                 .help("When off, Earshot lives in the menu bar only")
+            Toggle("Name Transcripts After Calendar Meetings", isOn: $store.nameFromCalendar)
+                .onChange(of: store.nameFromCalendar) {
+                    guard store.nameFromCalendar, !EventKitCalendar.hasAccess else { return }
+                    Task {
+                        calendarDenied = !(await EventKitCalendar.requestAccess())
+                        if calendarDenied { store.nameFromCalendar = false }
+                    }
+                }
+                .help("Use the title of the meeting in your calendar, and offer the people invited as speaker names")
+            if calendarDenied {
+                Text("Earshot can't read your calendars. Allow it in System Settings → Privacy & Security → Calendars.")
+                    .font(.caption).foregroundStyle(.orange)
+            }
             Toggle("Offer to Transcribe Meetings", isOn: $store.detectMeetings)
                 .help("When Zoom, Teams, FaceTime, or another meeting app starts using the microphone, offer to start transcribing")
             Section("Shortcuts from Any App") {

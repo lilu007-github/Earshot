@@ -384,6 +384,7 @@ struct ContentView: View {
             assign: { store.assign(entry.id, to: $0) },
             assignToNewSpeaker: { store.assignToNewSpeaker(entry.id) },
             mergeSpeaker: { store.merge(entry.speaker, into: $0) },
+            suggestedNames: store.suggestedSpeakerNames,
             toggleHighlight: { store.toggleHighlight(entry.id) },
             delete: { store.deleteEntry(entry.id) })
     }
@@ -545,14 +546,23 @@ private struct EntryView: View {
                 .buttonStyle(.plain)
                 .help("Rename this speaker")
                 .popover(isPresented: $isRenaming) {
-                    TextField(speaker.displayName, text: $draftName)
-                        .textFieldStyle(.roundedBorder)
-                        .frame(width: 180)
-                        .padding(12)
-                        .onSubmit {
-                            actions.rename(draftName)
-                            isRenaming = false
+                    VStack(alignment: .leading, spacing: 6) {
+                        TextField(speaker.displayName, text: $draftName)
+                            .textFieldStyle(.roundedBorder)
+                            .onSubmit {
+                                actions.rename(draftName)
+                                isRenaming = false
+                            }
+                        ForEach(actions.suggestedNames, id: \.self) { name in
+                            Button(name) {
+                                actions.rename(name)
+                                isRenaming = false
+                            }
+                            .buttonStyle(.link)
                         }
+                    }
+                    .frame(width: 180)
+                    .padding(12)
                 }
                 .contextMenu { speakerMenu }
 
@@ -649,6 +659,13 @@ private struct EntryView: View {
         Button("Rename…") {
             draftName = speaker.name ?? ""
             isRenaming = true
+        }
+        if !actions.suggestedNames.isEmpty {
+            Menu("Name As") {
+                ForEach(actions.suggestedNames, id: \.self) { name in
+                    Button(name) { actions.rename(name) }
+                }
+            }
         }
         Menu("Merge Into") {
             ForEach(speakers.filter { $0.key != entry.speaker }, id: \.key) { key, other in
@@ -819,6 +836,8 @@ struct EntryActions {
     var assign: (SpeakerKey) -> Void
     var assignToNewSpeaker: () -> Void
     var mergeSpeaker: (SpeakerKey) -> Void
+    /// Names to offer when renaming a speaker, such as people invited to the meeting.
+    var suggestedNames: [String] = []
     var toggleHighlight: () -> Void
     var delete: () -> Void
 }

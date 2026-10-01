@@ -33,6 +33,8 @@
 	<string>Earshot transcribes what is said into your microphone.</string>
 	<key>NSAudioCaptureUsageDescription</key>
 	<string>Earshot transcribes audio playing on this Mac, such as meetings and videos.</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>Earshot names transcripts after the meeting in your calendar and suggests the people invited as speaker names.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Earshot uses on-device speech recognition to create live transcripts.</string>
 </dict>
