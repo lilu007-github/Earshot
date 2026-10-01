@@ -161,3 +161,23 @@ import PDFKit
 enum PDFText {
     static func string(from data: Data) -> String? { PDFDocument(data: data)?.string }
 }
+
+struct ExportAllTests {
+    @Test func writesOneMarkdownFilePerTranscriptWithUniqueNames() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let start = Date(timeIntervalSince1970: 1_790_000_000)
+        func session(_ name: String?) -> TranscriptSession {
+            var session = TranscriptSession()
+            session.startedAt = start
+            session.name = name
+            return session
+        }
+        let count = try TranscriptExporter.exportAll([session("Q3: plan/final"), session(nil), session(nil)], to: folder, clean: false)
+        let names = try FileManager.default.contentsOfDirectory(atPath: folder.path()).sorted()
+        #expect(count == 3)
+        #expect(names.count == 3)
+        #expect(names.contains { $0.hasSuffix(" Q3. plan-final.md") })
+        #expect(names.contains { $0.hasSuffix(" 2.md") })
+    }
+}

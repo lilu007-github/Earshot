@@ -437,3 +437,10 @@
 "Read Aloud" = "朗读";
 "Stop Reading" = "停止朗读";
 "Translation" = "译文";
+
+/* Export all */
+"Export All as Markdown…" = "全部导出为 Markdown…";
+"Save every transcript as a Markdown file in a folder, for backup or a notes app" = "把每份转写存成一个 Markdown 文件放进文件夹，用来备份或导入笔记软件";
+"Choose a folder for the Markdown files" = "选择存放 Markdown 文件的文件夹";
+"Export Failed" = "导出失败";
+"OK" = "好";

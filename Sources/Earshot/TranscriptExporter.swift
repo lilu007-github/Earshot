@@ -323,6 +323,27 @@ enum TranscriptExporter {
         return url
     }
 
+    /// Writes every transcript as Markdown into `folder`, one file each, named by date and title
+    /// (numbered when two would share a name). Returns how many were written.
+    @discardableResult
+    static func exportAll(_ sessions: [TranscriptSession], to folder: URL, clean: Bool) throws -> Int {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        var used = Set<String>()
+        for session in sessions {
+            let title = session.name.map { " " + $0.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: ".") } ?? ""
+            let base = fileName(for: session) + title
+            var name = base
+            var number = 2
+            while used.contains(name.lowercased()) {
+                name = "\(base) \(number)"
+                number += 1
+            }
+            used.insert(name.lowercased())
+            try markdown(session, clean: clean).write(to: folder.appending(path: name + ".md"), atomically: true, encoding: .utf8)
+        }
+        return sessions.count
+    }
+
     static func fileName(for session: TranscriptSession) -> String {
         let formatter = DateFormatter()
         formatter.dateFormat = "yyyy-MM-dd HH.mm"

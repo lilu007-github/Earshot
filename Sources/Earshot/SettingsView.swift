@@ -270,6 +270,25 @@ private struct StorageSettings: View {
     @State private var transcriptBytes: Int64 = 0
     @State private var pendingDelete: Storage.Model?
 
+    @State private var exportError: String?
+
+    private func exportAll() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.canCreateDirectories = true
+        panel.prompt = String(localized: "Export")
+        panel.message = String(localized: "Choose a folder for the Markdown files")
+        guard panel.runModal() == .OK, let folder = panel.url else { return }
+        do {
+            try TranscriptExporter.exportAll(store.library.sessions, to: folder,
+                                             clean: UserDefaults.standard.bool(forKey: "cleanTranscript"))
+            NSWorkspace.shared.activateFileViewerSelecting([folder])
+        } catch {
+            exportError = error.localizedDescription
+        }
+    }
+
     var body: some View {
         Form {
             Section("Models") {
@@ -307,10 +326,18 @@ private struct StorageSettings: View {
                 Button("Show Transcripts in Finder") {
                     NSWorkspace.shared.activateFileViewerSelecting([store.library.directory])
                 }
+                Button("Export All as Markdown…") { exportAll() }
+                    .disabled(store.library.sessions.isEmpty)
+                    .help("Save every transcript as a Markdown file in a folder, for backup or a notes app")
             }
         }
         .formStyle(.grouped)
         .onAppear(perform: refresh)
+        .alert("Export Failed", isPresented: Binding(get: { exportError != nil }, set: { if !$0 { exportError = nil } })) {
+            Button("OK") { exportError = nil }
+        } message: {
+            Text(exportError ?? "")
+        }
         .confirmationDialog("Delete this model?", isPresented: .constant(pendingDelete != nil), presenting: pendingDelete) { model in
             Button("Delete", role: .destructive) {
                 try? Storage.delete(model)
