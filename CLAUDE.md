@@ -65,6 +65,9 @@ Only the Command Line Tools are installed (no Xcode): use SwiftPM, not `xcodebui
   dropped if they approximately match (edit distance) what system audio said nearby. Toggle: Remove Speaker Echo.
 - `VoiceProfile` / `VoiceSetupView`: the user's voice sample (local only). Each run enrolls it in the microphone's
   `SpeakerTracker` (Sortformer `enrollSpeaker`); that slot's speaker is named after the user (`Speaker.isMe`).
+- `SpeechOutput` (behind `Speaking`): spoken translation of the user's microphone words into a virtual device
+  (BlackHole) that meeting apps use as a microphone. `TranscriptStore.speakTranslation(of:in:)` keeps order.
+  `SystemAudioCapture` excludes Earshot's own process so this speech is not transcribed.
 - `TextCleaner`: the "Clean" reading mode (drops fillers, collapses stutters). Saved text stays verbatim.
 - `TranscriptStore` (UI state) → `TranscriptSession` (model) → `SessionLibrary` (JSON files in
   `~/Library/Application Support/Earshot/Transcripts`).

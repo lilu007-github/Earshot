@@ -54,8 +54,8 @@ final class AudioDeviceObserver: @unchecked Sendable {
     }
 }
 
-/// A device that can record audio.
-struct AudioInputDevice: Identifiable, Equatable {
+/// An audio device, for recording or playback.
+struct AudioDevice: Identifiable, Equatable {
     let id: AudioObjectID
     let uid: String
     let name: String
@@ -68,11 +68,19 @@ struct AudioInputDevice: Identifiable, Equatable {
     }
 
     var isBuiltIn: Bool { transportType == kAudioDeviceTransportTypeBuiltIn }
+
+    /// A software device such as BlackHole, which other apps can use as a microphone.
+    var isVirtual: Bool { transportType == kAudioDeviceTransportTypeVirtual }
 }
 
 enum AudioInputDevices {
     /// Every device with at least one input channel, except Earshot's own capture device.
-    static func all() -> [AudioInputDevice] {
+    static func all() -> [AudioDevice] {
+        devices(scope: kAudioObjectPropertyScopeInput)
+    }
+
+    /// Every device with at least one channel in `scope`, except Earshot's own capture device.
+    static func devices(scope: AudioObjectPropertyScope) -> [AudioDevice] {
         var address = address(kAudioHardwarePropertyDevices)
         var size: UInt32 = 0
         guard AudioObjectGetPropertyDataSize(AudioObjectID(kAudioObjectSystemObject), &address, 0, nil, &size) == noErr
@@ -82,10 +90,10 @@ enum AudioInputDevices {
         else { return [] }
 
         return ids.compactMap { id in
-            guard inputChannelCount(id) > 0, let uid = string(kAudioDevicePropertyDeviceUID, of: id),
+            guard channelCount(id, scope: scope) > 0, let uid = string(kAudioDevicePropertyDeviceUID, of: id),
                   let name = string(kAudioObjectPropertyName, of: id), name != SystemAudioCapture.deviceName
             else { return nil }
-            return AudioInputDevice(id: id, uid: uid, name: name, transportType: uint32(kAudioDevicePropertyTransportType, of: id))
+            return AudioDevice(id: id, uid: uid, name: name, transportType: uint32(kAudioDevicePropertyTransportType, of: id))
         }
     }
 
@@ -101,7 +109,7 @@ enum AudioInputDevices {
     /// The microphone to record from. A device the user picked wins if it is connected. Otherwise the
     /// system default is used, unless it is a Bluetooth headset: then the built-in microphone is used, so
     /// the headset keeps playing in full quality.
-    static func choose(from devices: [AudioInputDevice], preferredUID: String?, defaultID: AudioObjectID?) -> AudioInputDevice? {
+    static func choose(from devices: [AudioDevice], preferredUID: String?, defaultID: AudioObjectID?) -> AudioDevice? {
         if let preferredUID, let preferred = devices.first(where: { $0.uid == preferredUID }) {
             return preferred
         }
@@ -113,7 +121,7 @@ enum AudioInputDevices {
     }
 
     /// `choose` applied to the devices connected right now.
-    static func current(preferredUID: String?) -> AudioInputDevice? {
+    static func current(preferredUID: String?) -> AudioDevice? {
         choose(from: all(), preferredUID: preferredUID, defaultID: defaultInputID())
     }
 
@@ -124,8 +132,8 @@ enum AudioInputDevices {
         AudioObjectPropertyAddress(mSelector: selector, mScope: scope, mElement: kAudioObjectPropertyElementMain)
     }
 
-    private static func inputChannelCount(_ id: AudioObjectID) -> Int {
-        var address = address(kAudioDevicePropertyStreamConfiguration, scope: kAudioObjectPropertyScopeInput)
+    private static func channelCount(_ id: AudioObjectID, scope: AudioObjectPropertyScope) -> Int {
+        var address = address(kAudioDevicePropertyStreamConfiguration, scope: scope)
         var size: UInt32 = 0
         guard AudioObjectGetPropertyDataSize(id, &address, 0, nil, &size) == noErr, size > 0 else { return 0 }
         let raw = UnsafeMutableRawPointer.allocate(byteCount: Int(size), alignment: MemoryLayout<AudioBufferList>.alignment)
@@ -149,5 +157,25 @@ enum AudioInputDevices {
         var size = UInt32(MemoryLayout<UInt32>.size)
         AudioObjectGetPropertyData(id, &address, 0, nil, &size, &value)
         return value
+    }
+}
+
+enum AudioOutputDevices {
+    static func all() -> [AudioDevice] {
+        AudioInputDevices.devices(scope: kAudioObjectPropertyScopeOutput)
+    }
+
+    /// Where spoken translation goes: the device the user picked, otherwise a virtual device that meeting
+    /// apps can use as their microphone (BlackHole first).
+    static func choose(from devices: [AudioDevice], preferredUID: String?) -> AudioDevice? {
+        if let preferredUID, let preferred = devices.first(where: { $0.uid == preferredUID }) {
+            return preferred
+        }
+        return devices.first { $0.name.localizedCaseInsensitiveContains("BlackHole") }
+            ?? devices.first(where: \.isVirtual)
+    }
+
+    static func current(preferredUID: String?) -> AudioDevice? {
+        choose(from: all(), preferredUID: preferredUID)
     }
 }

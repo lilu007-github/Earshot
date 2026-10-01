@@ -75,6 +75,42 @@ final class TranscriptStore {
     var microphoneMeSlot: Int?
     /// Shows the voice setup sheet in the main window (it can be requested from the menu bar).
     var showVoiceSetup = false
+
+    // MARK: Spoken translation settings
+
+    /// Speak the user's own words, translated, into a meeting app's microphone (see `SpeechOutput`).
+    var speakTranslation = UserDefaults.standard.bool(forKey: "speakTranslation") {
+        didSet { UserDefaults.standard.set(speakTranslation, forKey: "speakTranslation") }
+    }
+    /// The language the other side hears.
+    var spokenLanguage = TranscriptionLanguage(rawValue: UserDefaults.standard.string(forKey: "spokenLanguage") ?? "") ?? .english {
+        didSet {
+            UserDefaults.standard.set(spokenLanguage.rawValue, forKey: "spokenLanguage")
+            if oldValue != spokenLanguage { speechVoiceID = nil }   // voices are per language
+        }
+    }
+    /// Output device by UID; nil picks a virtual device such as BlackHole.
+    var speechOutputUID = UserDefaults.standard.string(forKey: "speechOutputUID") {
+        didSet { UserDefaults.standard.set(speechOutputUID, forKey: "speechOutputUID") }
+    }
+    /// Voice by identifier, for `spokenLanguage`; nil uses the best installed voice.
+    var speechVoiceID = UserDefaults.standard.string(forKey: "speechVoiceID") {
+        didSet { UserDefaults.standard.set(speechVoiceID, forKey: "speechVoiceID") }
+    }
+    /// Also send the user's own voice, so words already in `spokenLanguage` get through too.
+    var sendOriginalVoice = UserDefaults.standard.bool(forKey: "sendOriginalVoice") {
+        didSet {
+            UserDefaults.standard.set(sendOriginalVoice, forKey: "sendOriginalVoice")
+            speechOutput?.originalVolume = sendOriginalVoice ? Self.originalVoiceVolume : 0
+        }
+    }
+    private static let originalVoiceVolume: Float = 0.35
+    private(set) var speechError: String?
+    /// Plays the spoken translation while recording; set in tests to observe what would be said.
+    var speaker: (any Speaking)?
+    private var speechOutput: SpeechOutput?
+    /// Keeps spoken translations in order even when translations finish out of order.
+    private var speakingChain: Task<Void, Never>?
     private var pipelineStart = Date.now
     private var run = 0
     private var microphone: MicrophoneCapture?
@@ -242,12 +278,17 @@ final class TranscriptStore {
             session.runs += 1
             run = session.runs
             pipelineStart = .now
+            startSpeechOutput()
             if let pipeline = pipelines[.microphone] {
                 let capture = MicrophoneCapture()
                 microphone = capture
+                let output = speechOutput
                 try capture.start(device: { [weak self] in
                     AudioInputDevices.current(preferredUID: self?.microphoneUID)?.id
-                }) { pipeline.append($0) }
+                }) { buffer in
+                    pipeline.append(buffer)
+                    output?.passThrough(buffer)
+                }
             }
             systemAudioActive = pipelines[.system] != nil
             if let pipeline = pipelines[.system] {
@@ -282,6 +323,7 @@ final class TranscriptStore {
     }
 
     private func teardown() async {
+        defer { stopSpeechOutput() }
         microphone?.stop()
         systemAudio?.stop()
         microphone = nil
@@ -453,6 +495,52 @@ final class TranscriptStore {
         } else {
             session.entries.append(TranscriptEntry(speaker: key, startedAt: time, text: piece.text, lastUpdate: time,
                                                    spokenLanguage: language))
+        }
+        if source == .microphone, let entry = session.entries.last { speakTranslation(of: piece, in: entry.id) }
+    }
+
+    // MARK: - Spoken translation
+
+    private func startSpeechOutput() {
+        speechError = nil
+        guard speakTranslation else { return }
+        guard let device = AudioOutputDevices.current(preferredUID: speechOutputUID) else {
+            speechError = SpeechOutputError.noMeetingDevice.localizedDescription
+            return
+        }
+        do {
+            let output = try SpeechOutput(deviceID: device.id, originalVolume: sendOriginalVoice ? Self.originalVoiceVolume : 0)
+            if let speechVoiceID { output.voiceIdentifiers[spokenLanguage] = speechVoiceID }
+            speechOutput = output
+            speaker = output
+        } catch {
+            speechError = error.localizedDescription
+        }
+    }
+
+    private func stopSpeechOutput() {
+        speechOutput?.stop()
+        speechOutput = nil
+        speaker = nil
+    }
+
+    /// Translates the user's own words into `spokenLanguage` and says them. With a voice profile, only the
+    /// recognized user is spoken; without one, everything the microphone hears.
+    private func speakTranslation(of piece: SourcePipeline.Piece, in entryID: TranscriptEntry.ID) {
+        guard speakTranslation, let speaker, piece.language != spokenLanguage else { return }
+        if voiceProfile != nil, piece.speaker != microphoneMeSlot { return }
+        let (text, source, target, previous) = (piece.text, piece.language, spokenLanguage, speakingChain)
+        speakingChain = Task {
+            let translation = try? await translator.translate(text, from: source, to: target)
+            await previous?.value
+            guard let translation, !translation.isEmpty else { return }
+            speaker.speak(translation, in: target)
+            if let index = session.entries.firstIndex(where: { $0.id == entryID }) {
+                let existing = session.entries[index].spokenTranslation
+                session.entries[index].spokenTranslation = existing.map { $0 + (target.usesWordSpacing ? " " : "") + translation }
+                    ?? translation
+                scheduleSave()
+            }
         }
     }
 }

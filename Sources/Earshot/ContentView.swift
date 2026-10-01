@@ -132,6 +132,13 @@ struct ContentView: View {
             }
             .help(clean ? "Showing clean text without filler or repeated words. Click to show exactly what was said."
                         : "Hide filler words (um, uh) and repeated words")
+            Menu {
+                SpokenTranslationMenu(store: store)
+            } label: {
+                Label("Speak to Meeting", systemImage: store.speakTranslation ? "person.wave.2.fill" : "person.wave.2")
+            }
+            .help("Say your words, translated, into a meeting app's microphone (Zoom hears the translation)")
+            .disabled(!store.isIdle)
             Toggle(isOn: $store.showSubtitles) {
                 Label("Subtitles", systemImage: "captions.bubble")
             }
@@ -273,6 +280,9 @@ struct ContentView: View {
             case _ where store.summaryError != nil:
                 Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow)
                 Text(store.summaryError ?? "").lineLimit(2)
+            case _ where store.speechError != nil:
+                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow)
+                Text(store.speechError ?? "").lineLimit(2)
             case .idle where store.translationError != nil, .running where store.translationError != nil:
                 Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow)
                 Text(store.translationError ?? "").lineLimit(2)
@@ -411,6 +421,13 @@ private struct EntryView: View {
                     .foregroundStyle(.secondary)
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            if let spoken = entry.spokenTranslation {
+                Label(spoken, systemImage: "speaker.wave.2")
+                    .font(.callout)
+                    .foregroundStyle(.tint)
+                    .textSelection(.enabled)
+                    .help("Said aloud to the meeting")
             }
         }
     }

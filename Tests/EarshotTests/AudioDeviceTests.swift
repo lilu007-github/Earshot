@@ -36,11 +36,11 @@ struct AudioDeviceObserverTests {
 }
 
 struct MicrophoneChoiceTests {
-    private let builtIn = AudioInputDevice(id: 1, uid: "BuiltInMic", name: "MacBook Pro Microphone",
+    private let builtIn = AudioDevice(id: 1, uid: "BuiltInMic", name: "MacBook Pro Microphone",
                                            transportType: kAudioDeviceTransportTypeBuiltIn)
-    private let airPods = AudioInputDevice(id: 2, uid: "AirPods", name: "AirPods Pro",
+    private let airPods = AudioDevice(id: 2, uid: "AirPods", name: "AirPods Pro",
                                            transportType: kAudioDeviceTransportTypeBluetooth)
-    private let usb = AudioInputDevice(id: 3, uid: "USBMic", name: "USB Microphone",
+    private let usb = AudioDevice(id: 3, uid: "USBMic", name: "USB Microphone",
                                        transportType: kAudioDeviceTransportTypeUSB)
 
     @Test func prefersTheBuiltInMicOverABluetoothDefault() {

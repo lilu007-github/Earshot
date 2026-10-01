@@ -1,46 +1,59 @@
 import Foundation
 import Translation
 
-/// Translates finished transcript text into Simplified Chinese.
+/// Translates transcript text between languages, on-device.
 protocol Translating: Sendable {
-    func translate(_ text: String, from language: TranscriptionLanguage) async throws -> String
+    func translate(_ text: String, from source: TranscriptionLanguage, to target: TranscriptionLanguage) async throws -> String
+}
+
+extension Translating {
+    /// Into Simplified Chinese, the language the transcript is read in.
+    func translate(_ text: String, from source: TranscriptionLanguage) async throws -> String {
+        try await translate(text, from: source, to: .chinese)
+    }
 }
 
 enum TranslatorError: LocalizedError {
-    case languagePackMissing(TranscriptionLanguage)
-    case unsupported(TranscriptionLanguage)
+    case languagePackMissing(TranscriptionLanguage, TranscriptionLanguage)
+    case unsupported(TranscriptionLanguage, TranscriptionLanguage)
 
     var errorDescription: String? {
         switch self {
-        case .languagePackMissing(let language):
-            "Translation from \(language.displayName) to Chinese needs language packs. Download “\(language.translationName)” and “Chinese (Simplified)” in System Settings → General → Language & Region → Translation Languages."
-        case .unsupported(let language):
-            "This Mac cannot translate \(language.displayName) to Chinese."
+        case .languagePackMissing(let source, let target):
+            "Translation from \(source.displayName) to \(target.displayName) needs language packs. Download “\(source.translationName)” and “\(target.translationName)” in System Settings → General → Language & Region → Translation Languages."
+        case .unsupported(let source, let target):
+            "This Mac cannot translate \(source.displayName) to \(target.displayName)."
         }
     }
 }
 
 /// Apple's on-device translation. Language packs are managed by macOS and shared with other apps.
 actor AppleTranslator: Translating {
-    static let target = Locale.Language(identifier: "zh-Hans")
-    private var sessions: [TranscriptionLanguage: TranslationSession] = [:]
-
-    func translate(_ text: String, from language: TranscriptionLanguage) async throws -> String {
-        try await session(for: language).translate(text).targetText
+    private struct Pair: Hashable {
+        let source: TranscriptionLanguage
+        let target: TranscriptionLanguage
     }
 
-    private func session(for language: TranscriptionLanguage) async throws -> TranslationSession {
-        if let session = sessions[language] { return session }
-        let source = Locale.Language(identifier: language.translationCode)
-        switch await LanguageAvailability().status(from: source, to: Self.target) {
+    private var sessions: [Pair: TranslationSession] = [:]
+
+    func translate(_ text: String, from source: TranscriptionLanguage, to target: TranscriptionLanguage) async throws -> String {
+        guard source != target else { return text }
+        return try await session(for: Pair(source: source, target: target)).translate(text).targetText
+    }
+
+    private func session(for pair: Pair) async throws -> TranslationSession {
+        if let session = sessions[pair] { return session }
+        let source = Locale.Language(identifier: pair.source.translationCode)
+        let target = Locale.Language(identifier: pair.target.translationCode)
+        switch await LanguageAvailability().status(from: source, to: target) {
         case .installed:
-            let session = TranslationSession(installedSource: source, target: Self.target)
-            sessions[language] = session
+            let session = TranslationSession(installedSource: source, target: target)
+            sessions[pair] = session
             return session
         case .supported:
-            throw TranslatorError.languagePackMissing(language)
+            throw TranslatorError.languagePackMissing(pair.source, pair.target)
         default:
-            throw TranslatorError.unsupported(language)
+            throw TranslatorError.unsupported(pair.source, pair.target)
         }
     }
 }

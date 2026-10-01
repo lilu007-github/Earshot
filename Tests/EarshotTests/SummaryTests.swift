@@ -111,7 +111,7 @@ struct TranscriptStoreSummaryTests {
 
     @Test func reportsSummaryErrors() async {
         defer { try? FileManager.default.removeItem(at: directory) }
-        let store = store(FakeSummarizer(failure: .unsupported(.japanese)))
+        let store = store(FakeSummarizer(failure: .unsupported(.japanese, .chinese)))
         await store.summarize()
         #expect(store.session.summary == nil)
         #expect(store.summaryError != nil)

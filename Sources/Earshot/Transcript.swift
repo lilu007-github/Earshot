@@ -49,6 +49,8 @@ struct TranscriptEntry: Identifiable, Codable {
     var lastUpdate: Date
     /// Optional so transcripts saved before languages existed still load (as English).
     var spokenLanguage: TranscriptionLanguage?
+    /// What was said aloud for this paragraph by spoken translation, in the spoken language.
+    var spokenTranslation: String?
     /// Chinese translation of `translationSource`, the clean text at the time it was translated.
     var translation: String?
     var translationSource: String?

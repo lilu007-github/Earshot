@@ -80,6 +80,15 @@ enum TranscriptionLanguage: String, CaseIterable, Codable, Identifiable {
         }
     }
 
+    /// Prefix of the system speech voices for this language ("en-US", "en-GB"… all start with "en").
+    var speechVoicePrefix: String {
+        switch self {
+        case .english: "en"
+        case .japanese: "ja"
+        case .chinese: "zh"
+        }
+    }
+
     /// Characters that end a sentence.
     var sentenceEndings: Set<Character> {
         switch self {

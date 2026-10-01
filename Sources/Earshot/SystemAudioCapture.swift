@@ -71,7 +71,8 @@ final class SystemAudioCapture {
 
     private func buildCapture() throws {
         guard let onBuffer else { return }
-        let description = CATapDescription(stereoGlobalTapButExcludeProcesses: [])
+        // Leave out Earshot's own sound: spoken translation must not be transcribed as someone else.
+        let description = CATapDescription(stereoGlobalTapButExcludeProcesses: Self.ownProcessObject().map { [$0] } ?? [])
         description.uuid = UUID()
         description.name = "Earshot"
 
@@ -103,6 +104,21 @@ final class SystemAudioCapture {
             onBuffer(buffer)
         })
         try check("start device", AudioDeviceStart(aggregateID, procID))
+    }
+
+    /// Earshot's own process as a Core Audio object, if the audio server knows it yet.
+    static func ownProcessObject() -> AudioObjectID? {
+        var address = AudioObjectPropertyAddress(
+            mSelector: kAudioHardwarePropertyTranslatePIDToProcessObject,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        var pid = ProcessInfo.processInfo.processIdentifier
+        var object = AudioObjectID(kAudioObjectUnknown)
+        var size = UInt32(MemoryLayout<AudioObjectID>.size)
+        let status = AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &address,
+                                                UInt32(MemoryLayout<pid_t>.size), &pid, &size, &object)
+        return status == noErr && object != kAudioObjectUnknown ? object : nil
     }
 
     private func disconnect() {

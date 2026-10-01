@@ -35,6 +35,10 @@ struct MenuBarMenu: View {
             Toggle("Remove Speaker Echo", isOn: $store.removeSpeakerEcho)
         }
         .disabled(!store.isIdle)
+        Menu("Speak to Meeting") {
+            SpokenTranslationMenu(store: store)
+        }
+        .disabled(!store.isIdle)
         Toggle("Translate to Chinese", isOn: $store.translateToChinese)
         Toggle("Subtitles", isOn: $store.showSubtitles)
             .keyboardShortcut("s", modifiers: [.control, .option])
@@ -89,5 +93,39 @@ struct LanguageOptions: View {
         ForEach(TranscriptionLanguage.allCases) { language in
             Text(language.displayName).tag(TranscriptionLanguage?.some(language))
         }
+    }
+}
+
+/// Settings for speaking the user's words, translated, into a meeting app's microphone.
+struct SpokenTranslationMenu: View {
+    @Bindable var store: TranscriptStore
+
+    var body: some View {
+        let devices = AudioOutputDevices.all()
+        let device = AudioOutputDevices.choose(from: devices, preferredUID: store.speechOutputUID)
+        Toggle("Speak My Words Translated", isOn: $store.speakTranslation)
+        if device == nil {
+            Text("Needs BlackHole: brew install blackhole-2ch, then restart the Mac")
+        }
+        Divider()
+        Picker("Other Side Hears", selection: $store.spokenLanguage) {
+            ForEach(TranscriptionLanguage.allCases) { language in
+                Text(language.displayName).tag(language)
+            }
+        }
+        Picker("Voice", selection: $store.speechVoiceID) {
+            Text("Automatic").tag(String?.none)
+            ForEach(SpeechOutput.voices(for: store.spokenLanguage), id: \.identifier) { voice in
+                Text(voice.name + (voice.quality == .premium ? " (Premium)" : voice.quality == .enhanced ? " (Enhanced)" : ""))
+                    .tag(String?.some(voice.identifier))
+            }
+        }
+        Picker("Send To", selection: $store.speechOutputUID) {
+            Text("Automatic" + (AudioOutputDevices.choose(from: devices, preferredUID: nil).map { " (\($0.name))" } ?? "")).tag(String?.none)
+            ForEach(devices) { device in
+                Text(device.name).tag(String?.some(device.uid))
+            }
+        }
+        Toggle("Also Send My Own Voice", isOn: $store.sendOriginalVoice)
     }
 }

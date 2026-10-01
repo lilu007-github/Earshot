@@ -59,10 +59,10 @@ actor FakeTranslator: Translating {
 
     func setFailure(_ error: any Error) { failure = error }
 
-    func translate(_ text: String, from language: TranscriptionLanguage) async throws -> String {
+    func translate(_ text: String, from source: TranscriptionLanguage, to target: TranscriptionLanguage) async throws -> String {
         calls.append(text)
         if let failure { throw failure }
-        return "[\(language.translationCode)→zh] \(text)"
+        return "[\(source.translationCode.prefix(2))→\(target.translationCode.prefix(2))] \(text)"
     }
 }
 
@@ -122,7 +122,7 @@ struct TranscriptStoreTranslationTests {
         let library = SessionLibrary(directory: directory)
         let saved = savedSession(in: library)
         let translator = FakeTranslator()
-        await translator.setFailure(TranslatorError.languagePackMissing(.japanese))
+        await translator.setFailure(TranslatorError.languagePackMissing(.japanese, .chinese))
         let store = TranscriptStore(library: library, translator: translator)
         store.translateToChinese = false
         store.open(saved.id)
@@ -142,6 +142,8 @@ struct AppleTranslatorIntegrationTests {
         #expect(japanese.contains("工作"), "\(japanese)")
         let english = try await translator.translate("Do you have any habits that change with the seasons?", from: .english)
         #expect(english.contains("季节"), "\(english)")
+        let back = try await translator.translate("我想把下周的会议改到星期三下午。", from: .chinese, to: .english)
+        #expect(back.lowercased().contains("wednesday"), "\(back)")
     }
 }
 
@@ -150,7 +152,7 @@ actor GatedTranslator: Translating {
     private(set) var calls: [String] = []
     private var waiting: [CheckedContinuation<Void, Never>] = []
 
-    func translate(_ text: String, from language: TranscriptionLanguage) async throws -> String {
+    func translate(_ text: String, from source: TranscriptionLanguage, to target: TranscriptionLanguage) async throws -> String {
         calls.append(text)
         await withCheckedContinuation { waiting.append($0) }
         return "zh(\(text))"
