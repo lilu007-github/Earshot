@@ -51,3 +51,11 @@ struct ToggleRecordingTests {
         #expect(store.status == .idle)
     }
 }
+
+@MainActor
+struct AppPresenceTests {
+    /// Only reads the status: registering would make the test runner a login item.
+    @Test func readsTheLoginItemStatus() {
+        _ = AppPresence.launchesAtLogin
+    }
+}

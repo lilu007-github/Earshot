@@ -25,6 +25,8 @@ struct SettingsView: View {
 private struct GeneralSettings: View {
     @Bindable var store: TranscriptStore
     @AppStorage("cleanTranscript") private var clean = false
+    @State private var launchesAtLogin = AppPresence.launchesAtLogin
+    @State private var loginError: String?
 
     var body: some View {
         Form {
@@ -40,6 +42,14 @@ private struct GeneralSettings: View {
             }
             Toggle("Clean", isOn: $clean)
             Toggle("Save Audio for Playback", isOn: $store.saveAudio)
+            Toggle("Open at Login", isOn: $launchesAtLogin)
+                .onChange(of: launchesAtLogin) {
+                    loginError = AppPresence.setLaunchesAtLogin(launchesAtLogin)
+                    launchesAtLogin = AppPresence.launchesAtLogin
+                }
+            if let loginError {
+                Text(loginError).font(.caption).foregroundStyle(.orange)
+            }
             Toggle("Offer to Transcribe Meetings", isOn: $store.detectMeetings)
                 .help("When Zoom, Teams, FaceTime, or another meeting app starts using the microphone, offer to start transcribing")
             LabeledContent("Start or Stop") { Text(verbatim: GlobalHotKey.Shortcut.toggleRecording.display) }
