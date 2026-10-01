@@ -214,10 +214,16 @@ struct ContentView: View {
                         Button(kind.title + "…") { export(.srt(kind)) }
                     }
                 }
+                Menu("Subtitles (WebVTT)") {
+                    ForEach(TranscriptExporter.SubtitleText.allCases) { kind in
+                        Button(kind.title + "…") { export(.vtt(kind)) }
+                    }
+                }
+                Button("Plain Text…") { export(.text) }
             } label: {
                 Label("Export", systemImage: "square.and.arrow.up")
             }
-            .help("Save the transcript as Markdown notes or as SRT subtitles")
+            .help("Save the transcript as notes, subtitles, or text")
             .disabled(store.session.entries.isEmpty)
             Button("Copy", systemImage: "doc.on.doc") {
                 NSPasteboard.general.clearContents()
@@ -233,6 +239,8 @@ struct ContentView: View {
     private enum ExportFormat {
         case markdown
         case srt(TranscriptExporter.SubtitleText)
+        case vtt(TranscriptExporter.SubtitleText)
+        case text
     }
 
     private func export(_ format: ExportFormat) {
@@ -240,6 +248,8 @@ struct ContentView: View {
         let (contents, fileExtension): (String, String) = switch format {
         case .markdown: (TranscriptExporter.markdown(session, clean: clean), "md")
         case .srt(let kind): (TranscriptExporter.srt(session, text: kind, clean: clean), "srt")
+        case .vtt(let kind): (TranscriptExporter.vtt(session, text: kind, clean: clean), "vtt")
+        case .text: (TranscriptExporter.plainText(session, clean: clean, target: store.translationTarget), "txt")
         }
         let panel = NSSavePanel()
         panel.nameFieldStringValue = TranscriptExporter.fileName(for: session) + "." + fileExtension

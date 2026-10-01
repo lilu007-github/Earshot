@@ -257,3 +257,6 @@
 "Open at Login" = "登录时打开";
 "Show in Dock" = "在程序坞中显示";
 "When off, Earshot lives in the menu bar only" = "关闭后 Earshot 只显示在菜单栏";
+"Subtitles (WebVTT)" = "字幕（WebVTT）";
+"Plain Text…" = "纯文本…";
+"Save the transcript as notes, subtitles, or text" = "把转写存成笔记、字幕或纯文本";

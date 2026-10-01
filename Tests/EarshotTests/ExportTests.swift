@@ -89,6 +89,19 @@ struct ExportTests {
         #expect(srt.components(separatedBy: " --> ").count == 4)
     }
 
+    @Test func webVTTHasAHeaderAndDottedTimes() {
+        let vtt = TranscriptExporter.vtt(session(), text: .original, clean: true)
+        #expect(vtt.hasPrefix("WEBVTT\n\n00:00:01.000 --> 00:00:02.667\nもしもし。\n"))
+        #expect(!vtt.contains(","))   // no SRT-style commas in times (the text has none either)
+        #expect(TranscriptExporter.vttTime(3_723.456) == "01:02:03.456")
+    }
+
+    @Test func plainTextHasTimesSpeakersAndTranslations() {
+        let text = TranscriptExporter.plainText(session(), clean: true, target: .chinese)
+        #expect(text == "[0:01] Host: もしもし。会議の件です。\n喂。是关于会议的事。\n\n[0:05] Speaker 2: はい。")
+        #expect(!TranscriptExporter.plainText(session(), clean: true, target: .english).contains("喂"))
+    }
+
     @Test func fileNameUsesTheRecordingTime() {
         #expect(TranscriptExporter.fileName(for: session()).hasPrefix("Earshot 20"))
     }

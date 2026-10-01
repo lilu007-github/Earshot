@@ -149,6 +149,32 @@ enum TranscriptExporter {
         }
     }
 
+    /// WebVTT: like SRT, with a header and a dot before the milliseconds.
+    static func vtt(_ session: TranscriptSession, text: SubtitleText, clean: Bool) -> String {
+        let cues = cues(session, text: text, clean: clean).map { cue in
+            "\(vttTime(cue.start)) --> \(vttTime(cue.end))\n\(cue.text)\n"
+        }
+        return (["WEBVTT\n"] + cues).joined(separator: "\n")
+    }
+
+    /// "HH:MM:SS.mmm"
+    static func vttTime(_ seconds: TimeInterval) -> String {
+        srtTime(seconds).replacingOccurrences(of: ",", with: ".")
+    }
+
+    /// Plain text: "[m:ss] Speaker: text", with the translation on the next line.
+    static func plainText(_ session: TranscriptSession, clean: Bool, target: TranscriptionLanguage) -> String {
+        session.entries.compactMap { entry -> String? in
+            let text = entry.displayText(clean: clean)
+            guard !text.isEmpty else { return nil }
+            let time = formatDuration(entry.startedAt.timeIntervalSince(session.startedAt ?? entry.startedAt))
+            var block = "[\(time)] \(session.speaker(for: entry.speaker).displayName): \(text)"
+            if let translation = entry.translation(in: target), !translation.isEmpty { block += "\n\(translation)" }
+            return block
+        }
+        .joined(separator: "\n\n")
+    }
+
     /// "HH:MM:SS,mmm"
     static func srtTime(_ seconds: TimeInterval) -> String {
         let milliseconds = Int((max(0, seconds) * 1000).rounded())
