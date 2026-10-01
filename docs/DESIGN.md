@@ -99,6 +99,8 @@ NVIDIA 的端到端流式模型，直接输出每 80 ms 里 4 个"说话人槽�
 
 用 macOS 14.2 起提供的 `CATapDescription` + `AudioHardwareCreateProcessTap`，建一个私有的聚合设备，在它的 IO 回调里拿到所有进程混合后的声音。
 
+聚合设备以当前的输出设备为时钟。输出设备一换（戴上或摘下 AirPods、在控制中心选了别的扬声器），旧设备就不再送音频。所以 `SystemAudioCapture` 监听系统默认输出设备的变化（`AudioDeviceObserver`，一连串通知合并成一次），一变就拆掉旧的聚合设备，在新设备上重建。蓝牙设备刚连上时可能还没准备好，失败了 1 秒后再试一次。
+
 没用 ScreenCaptureKit 的原因：它要"屏幕录制"权限，看起来像在录屏，用户会紧张；macOS 15 以后还会定期弹窗重新确认。process tap 只要"系统音频录制"权限，只录声音。
 
 ### 保存

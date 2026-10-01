@@ -12,13 +12,63 @@ struct CoreAudioError: LocalizedError {
 
 /// Captures everything this Mac plays, using a Core Audio process tap (macOS 14.2+).
 /// The tap feeds a private aggregate device, whose IO callback delivers the audio.
+///
+/// The aggregate device is clocked by the current output device. When that changes (AirPods connect or
+/// disconnect, or the user picks other speakers) the old device stops delivering audio, so capture is
+/// rebuilt on the new device automatically.
 final class SystemAudioCapture {
     private var tapID = AudioObjectID(kAudioObjectUnknown)
     private var aggregateID = AudioObjectID(kAudioObjectUnknown)
     private var procID: AudioDeviceIOProcID?
     private let queue = DispatchQueue(label: "Earshot.SystemAudio", qos: .userInitiated)
+    private var onBuffer: ((AVAudioPCMBuffer) -> Void)?
+    private var outputObserver: AudioDeviceObserver?
+    /// How many times capture moved to a new output device; for diagnostics.
+    private(set) var reconnections = 0
 
     func start(onBuffer: @escaping (AVAudioPCMBuffer) -> Void) throws {
+        self.onBuffer = onBuffer
+        try connect()
+        outputObserver = AudioDeviceObserver(
+            selectors: [kAudioHardwarePropertyDefaultOutputDevice, kAudioHardwarePropertyDefaultSystemOutputDevice]
+        ) { [weak self] in self?.outputDeviceChanged() }
+    }
+
+    func stop() {
+        outputObserver?.invalidate()
+        outputObserver = nil
+        onBuffer = nil
+        disconnect()
+    }
+
+    /// Rebuilds capture on the new output device. Called on the main queue.
+    func outputDeviceChanged() {
+        guard onBuffer != nil else { return }
+        disconnect()
+        do {
+            try connect()
+            reconnections += 1
+        } catch {
+            // The new device may still be coming up (Bluetooth takes a moment); try once more shortly.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
+                guard let self, self.onBuffer != nil, self.aggregateID == kAudioObjectUnknown else { return }
+                try? self.connect()
+                self.reconnections += 1
+            }
+        }
+    }
+
+    private func connect() throws {
+        do {
+            try buildCapture()
+        } catch {
+            disconnect()   // do not leave a half-built tap or aggregate device behind
+            throw error
+        }
+    }
+
+    private func buildCapture() throws {
+        guard let onBuffer else { return }
         let description = CATapDescription(stereoGlobalTapButExcludeProcesses: [])
         description.uuid = UUID()
         description.name = "Earshot"
@@ -53,7 +103,7 @@ final class SystemAudioCapture {
         try check("start device", AudioDeviceStart(aggregateID, procID))
     }
 
-    func stop() {
+    private func disconnect() {
         if aggregateID != kAudioObjectUnknown {
             AudioDeviceStop(aggregateID, procID)
             if let procID { AudioDeviceDestroyIOProcID(aggregateID, procID) }
@@ -81,7 +131,7 @@ final class SystemAudioCapture {
 
     private func defaultOutputDeviceUID() throws -> String {
         var address = AudioObjectPropertyAddress(
-            mSelector: kAudioHardwarePropertyDefaultSystemOutputDevice,
+            mSelector: kAudioHardwarePropertyDefaultOutputDevice,
             mScope: kAudioObjectPropertyScopeGlobal,
             mElement: kAudioObjectPropertyElementMain
         )
