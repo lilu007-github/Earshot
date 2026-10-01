@@ -86,6 +86,19 @@ final class TranscriptStore {
     var saveAudio = UserDefaults.standard.object(forKey: "saveAudio") as? Bool ?? true {
         didSet { UserDefaults.standard.set(saveAudio, forKey: "saveAudio") }
     }
+    /// Days to keep recordings; 0 keeps them forever.
+    var keepRecordingsDays = UserDefaults.standard.integer(forKey: "keepRecordingsDays") {
+        didSet {
+            UserDefaults.standard.set(keepRecordingsDays, forKey: "keepRecordingsDays")
+            deleteOldRecordings()
+        }
+    }
+
+    /// Applies `keepRecordingsDays`, sparing the open transcript.
+    func deleteOldRecordings(now: Date = .now) {
+        guard keepRecordingsDays > 0 else { return }
+        library.deleteRecordings(recordedBefore: now.addingTimeInterval(-Double(keepRecordingsDays) * 86_400), except: session.id)
+    }
 
     /// Shows the voice setup sheet in the main window (it can be requested from the menu bar).
     var showVoiceSetup = false

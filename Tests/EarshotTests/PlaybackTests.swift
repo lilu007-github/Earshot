@@ -115,3 +115,38 @@ struct DeletingAudioTests {
         #expect(!FileManager.default.fileExists(atPath: audioFolder.path))
     }
 }
+
+@MainActor
+struct OldRecordingTests {
+    @Test func deletesOnlyOldAudioAndKeepsTranscripts() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let library = SessionLibrary(directory: directory)
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        func make(daysAgo: Double) throws -> TranscriptSession {
+            var session = TranscriptSession()
+            let start = now.addingTimeInterval(-daysAgo * 86_400)
+            session.recordings = [Recording(run: 1, source: .system, fileName: "run1-system.m4a", startedAt: start)]
+            session.entries = [TranscriptEntry(speaker: SpeakerKey(run: 1, source: .system, slot: 0), startedAt: start,
+                                               text: "x", lastUpdate: start)]
+            library.save(session)
+            let folder = library.audioDirectory(for: session.id)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try Data([1]).write(to: folder.appending(path: "run1-system.m4a"))
+            return session
+        }
+        let old = try make(daysAgo: 40)
+        let recent = try make(daysAgo: 5)
+        let openOld = try make(daysAgo: 100)
+
+        let deleted = library.deleteRecordings(recordedBefore: now.addingTimeInterval(-30 * 86_400), except: openOld.id)
+        #expect(deleted == 1)
+        #expect(!FileManager.default.fileExists(atPath: library.audioDirectory(for: old.id).path))
+        #expect(FileManager.default.fileExists(atPath: library.audioDirectory(for: recent.id).path))
+        #expect(FileManager.default.fileExists(atPath: library.audioDirectory(for: openOld.id).path))   // the open one is spared
+        let reloaded = SessionLibrary(directory: directory)
+        #expect(reloaded.sessions.count == 3)
+        #expect(reloaded.sessions.first { $0.id == old.id }?.recordings == nil)
+        #expect(reloaded.sessions.first { $0.id == old.id }?.entries.count == 1)
+    }
+}

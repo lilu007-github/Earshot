@@ -150,6 +150,15 @@ private struct StorageSettings: View {
                     NSWorkspace.shared.activateFileViewerSelecting([Storage.modelsDirectory])
                 }
             }
+            Section("Recordings") {
+                Picker("Keep Recordings", selection: Bindable(store).keepRecordingsDays) {
+                    Text("Forever").tag(0)
+                    Text("30 Days").tag(30)
+                    Text("90 Days").tag(90)
+                    Text("1 Year").tag(365)
+                }
+                Text("Older recordings are deleted; their transcripts stay.").font(.caption).foregroundStyle(.secondary)
+            }
             Section("Transcripts") {
                 LabeledContent("Transcripts and Recordings") {
                     Text(verbatim: Storage.format(transcriptBytes)).monospacedDigit().foregroundStyle(.secondary)

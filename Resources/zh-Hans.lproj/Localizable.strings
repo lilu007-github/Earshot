@@ -276,3 +276,12 @@
 "Press keys…" = "请按快捷键…";
 "Reset" = "恢复默认";
 "Use the default shortcut" = "使用默认快捷键";
+
+/* Recordings */
+"Recordings" = "录音";
+"Keep Recordings" = "录音保留时间";
+"Forever" = "永久";
+"30 Days" = "30 天";
+"90 Days" = "90 天";
+"1 Year" = "1 年";
+"Older recordings are deleted; their transcripts stay." = "更早的录音会被删除，转写文字保留。";

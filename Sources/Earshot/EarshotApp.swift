@@ -15,6 +15,7 @@ struct EarshotApp: App {
             AppPresence.applyDockPreference()
             store.applySubtitleVisibility()
             store.watchForMeetings()
+            store.deleteOldRecordings()
         }
     }
 

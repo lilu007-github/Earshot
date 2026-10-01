@@ -53,6 +53,23 @@ final class SessionLibrary {
         }
     }
 
+    /// Deletes the saved audio of transcripts whose last recording started before `cutoff`, keeping the
+    /// transcripts themselves. Returns how many transcripts lost their audio.
+    @discardableResult
+    func deleteRecordings(recordedBefore cutoff: Date, except keep: UUID? = nil) -> Int {
+        var count = 0
+        for var session in sessions where session.id != keep {
+            guard let recordings = session.recordings, !recordings.isEmpty,
+                  let latest = recordings.map(\.startedAt).max(), latest < cutoff else { continue }
+            try? FileManager.default.removeItem(at: audioDirectory(for: session.id))
+            session.recordings = nil
+            save(session)
+            count += 1
+        }
+        if count > 0 { Log.storage.info("Deleted the recordings of \(count) old transcripts") }
+        return count
+    }
+
     func delete(_ id: UUID) {
         try? FileManager.default.removeItem(at: fileURL(for: id))
         try? FileManager.default.removeItem(at: audioDirectory(for: id))
