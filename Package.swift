@@ -13,6 +13,13 @@ let package = Package(
             dependencies: ["FluidAudio"],
             path: "Sources/Earshot",
             swiftSettings: [.swiftLanguageMode(.v5)]
-        )
+        ),
+        .testTarget(
+            name: "EarshotTests",
+            dependencies: ["Earshot"],
+            path: "Tests/EarshotTests",
+            resources: [.copy("Fixtures")],
+            swiftSettings: [.swiftLanguageMode(.v5)]
+        ),
     ]
 )

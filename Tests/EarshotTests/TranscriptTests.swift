@@ -1,0 +1,104 @@
+import Foundation
+import Testing
+@testable import Earshot
+
+struct TranscriptSessionTests {
+    private func session() -> TranscriptSession {
+        let start = Date(timeIntervalSince1970: 1_000)
+        var session = TranscriptSession()
+        session.startedAt = start
+        let me = SpeakerKey(run: 1, source: .microphone, slot: 0)
+        let other = SpeakerKey(run: 1, source: .microphone, slot: 1)
+        session.speakers = [me: Speaker(number: 1, name: "Me"), other: Speaker(number: 2)]
+        session.entries = [
+            TranscriptEntry(speaker: me, startedAt: start, text: "Um hello hello?", lastUpdate: start.addingTimeInterval(2)),
+            TranscriptEntry(speaker: other, startedAt: start.addingTimeInterval(3), text: "Uh.", lastUpdate: start.addingTimeInterval(3)),
+            TranscriptEntry(speaker: other, startedAt: start.addingTimeInterval(4), text: "Hi there.", lastUpdate: start.addingTimeInterval(65)),
+        ]
+        return session
+    }
+
+    @Test func plainTextUsesSpeakerNames() {
+        #expect(session().plainText(clean: false) == "Me: Um hello hello?\n\nSpeaker 2: Uh.\n\nSpeaker 2: Hi there.")
+    }
+
+    @Test func cleanPlainTextDropsEmptiedEntries() {
+        #expect(session().plainText(clean: true) == "Me: Hello?\n\nSpeaker 2: Hi there.")
+    }
+
+    @Test func durationRunsFromStartToLastUpdate() {
+        #expect(session().duration == 65)
+        #expect(TranscriptSession().duration == 0)
+    }
+
+    @Test func unknownSpeakerGetsAPlaceholder() {
+        #expect(session().speaker(for: SpeakerKey(run: 9, source: .system, slot: 0)).displayName == "Speaker 0")
+    }
+
+    @Test func formatsDurations() {
+        #expect(formatDuration(42) == "0:42")
+        #expect(formatDuration(725) == "12:05")
+        #expect(formatDuration(3725) == "1:02:05")
+        #expect(formatDuration(-3) == "0:00")
+    }
+}
+
+@MainActor
+struct SessionLibraryTests {
+    private let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
+
+    private func session(text: String, createdAt: Date) -> TranscriptSession {
+        var session = TranscriptSession()
+        session.createdAt = createdAt
+        let key = SpeakerKey(run: 1, source: .system, slot: 0)
+        session.speakers[key] = Speaker(number: 1, name: "Host")
+        session.entries = [TranscriptEntry(speaker: key, startedAt: createdAt, text: text, lastUpdate: createdAt)]
+        return session
+    }
+
+    @Test func savesAndReloadsSessions() throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let older = session(text: "first", createdAt: Date(timeIntervalSince1970: 100))
+        let newer = session(text: "second", createdAt: Date(timeIntervalSince1970: 200))
+
+        let library = SessionLibrary(directory: directory)
+        library.save(older)
+        library.save(newer)
+        #expect(library.sessions.map(\.id) == [newer.id, older.id])
+
+        let reloaded = SessionLibrary(directory: directory)
+        #expect(reloaded.sessions.map(\.id) == [newer.id, older.id])
+        #expect(reloaded.sessions.last?.plainText(clean: false) == "Host: first")
+    }
+
+    @Test func savingAgainUpdatesInPlace() {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let library = SessionLibrary(directory: directory)
+        var saved = session(text: "draft", createdAt: .now)
+        library.save(saved)
+        saved.entries[0].text = "final"
+        library.save(saved)
+
+        #expect(library.sessions.count == 1)
+        #expect(SessionLibrary(directory: directory).sessions.first?.entries.first?.text == "final")
+    }
+
+    @Test func skipsEmptySessions() {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let library = SessionLibrary(directory: directory)
+        library.save(TranscriptSession())
+        #expect(library.sessions.isEmpty)
+        #expect(!FileManager.default.fileExists(atPath: directory.path))
+    }
+
+    @Test func deletesSessions() {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let library = SessionLibrary(directory: directory)
+        let saved = session(text: "bye", createdAt: .now)
+        library.save(saved)
+        library.delete(saved.id)
+
+        #expect(library.sessions.isEmpty)
+        #expect(SessionLibrary(directory: directory).sessions.isEmpty)
+    }
+}

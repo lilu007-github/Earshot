@@ -43,12 +43,6 @@ final class SourcePipeline: @unchecked Sendable {
         let end: Double
     }
 
-    private struct Word {
-        let text: String
-        let time: Double
-        var speaker: Int?
-    }
-
     /// How long a commit waits for diarization to catch up before using tentative labels.
     private static let diarizationWait: TimeInterval = 3
     /// Apple's sentence boundaries are approximate, so the cut is placed at the quietest
@@ -125,9 +119,9 @@ final class SourcePipeline: @unchecked Sendable {
 
         let start = max(lastCut, utterance.start - Self.maxLeadIn)
         let (searchAudio, turns) = tracker.snapshot(from: start, to: utterance.end + Self.cutSearch.after)
-        let cut = quietestTime(in: searchAudio, offset: start,
-                               from: max(start, utterance.end - Self.cutSearch.before),
-                               to: utterance.end + Self.cutSearch.after)
+        let cut = SentenceAligner.quietestTime(in: searchAudio, offset: start,
+                                               from: max(start, utterance.end - Self.cutSearch.before),
+                                               to: utterance.end + Self.cutSearch.after)
         let audio = Array(searchAudio.prefix(max(0, Int((cut - start) * SpeakerTracker.sampleRate))))
         lastCut = cut
 
@@ -136,24 +130,19 @@ final class SourcePipeline: @unchecked Sendable {
         if words.isEmpty {
             // Parakeet heard nothing; keep Apple's text so nothing is lost.
             let text = utterance.text.trimmingCharacters(in: .whitespaces)
-            pieces = text.isEmpty ? [] : [Piece(speaker: dominantSpeaker(in: turns, from: utterance.start, to: utterance.end),
-                                                text: text, start: utterance.start)]
+            let speaker = SentenceAligner.dominantSpeaker(in: turns, from: utterance.start, to: utterance.end) ?? lastSpeaker
+            pieces = text.isEmpty ? [] : [Piece(speaker: speaker, text: text, start: utterance.start)]
         } else {
-            var labelled = group(label(words, turns: turns, fallback: dominantSpeaker(in: turns, from: start, to: cut)))
-            // Parakeet often drops the final punctuation on short clips; borrow Apple's.
-            if let last = labelled.indices.last, let mark = utterance.text.last, ".?!".contains(mark),
-               let end = labelled[last].text.last, !end.isPunctuation,
-               lastWord(of: labelled[last].text) == lastWord(of: utterance.text) {
-                labelled[last] = Piece(speaker: labelled[last].speaker, text: labelled[last].text + String(mark),
-                                       start: labelled[last].start)
-            }
-            pieces = labelled
+            let fallback = SentenceAligner.dominantSpeaker(in: turns, from: start, to: cut) ?? lastSpeaker
+            let labelled = SentenceAligner.label(words, turns: turns, fallback: fallback)
+            pieces = SentenceAligner.borrowFinalPunctuation(SentenceAligner.group(labelled, defaultSpeaker: lastSpeaker),
+                                                            from: utterance.text)
         }
         if let last = pieces.last { lastSpeaker = last.speaker }
         return pieces
     }
 
-    private func recognizeWords(_ audio: [Float], offset: Double) async -> [Word] {
+    private func recognizeWords(_ audio: [Float], offset: Double) async -> [SentenceAligner.Word] {
         guard audio.count >= Int(0.3 * SpeakerTracker.sampleRate) else { return [] }
         // Parakeet needs at least a second of input; pad short clips with silence.
         var padded = audio
@@ -163,116 +152,8 @@ final class SourcePipeline: @unchecked Sendable {
         var state = TdtDecoderState.make()
         guard let result = try? await asr.transcribe(padded, decoderState: &state),
               let tokens = result.tokenTimings else { return [] }
-
-        // Tokens that start with a space (or SentencePiece's ▁) begin a new word; punctuation attaches.
-        var words: [(text: String, start: Double, end: Double)] = []
-        for token in tokens {
-            let text = token.token.replacingOccurrences(of: "▁", with: " ")
-            if text.hasPrefix(" ") || words.isEmpty {
-                words.append((text, token.startTime, token.endTime))
-            } else {
-                words[words.count - 1].text += text
-                words[words.count - 1].end = token.endTime
-            }
-        }
-        return words
-            .filter { !$0.text.trimmingCharacters(in: .whitespaces).isEmpty }
-            .map { Word(text: $0.text, time: offset + ($0.start + $0.end) / 2) }
-    }
-
-    /// Gives each word the speaker talking at that moment, then smooths out one-word blips.
-    private func label(_ words: [Word], turns: [SpeakerTurn], fallback: Int) -> [Word] {
-        var words = words
-        for i in words.indices {
-            let t = words[i].time
-            if let turn = turns.filter({ $0.start <= t && t <= $0.end }).max(by: { ($0.end - $0.start) < ($1.end - $1.start) }) {
-                words[i].speaker = turn.speaker
-            } else if let nearest = turns.min(by: { distance(t, $0) < distance(t, $1) }), distance(t, nearest) < 1 {
-                words[i].speaker = nearest.speaker
-            }
-        }
-
-        // Unlabelled words inherit from their neighbours.
-        var previous: Int? = nil
-        for i in words.indices {
-            if let speaker = words[i].speaker { previous = speaker } else { words[i].speaker = previous }
-        }
-        var next: Int? = nil
-        for i in words.indices.reversed() {
-            if let speaker = words[i].speaker { next = speaker } else { words[i].speaker = next ?? fallback }
-        }
-
-        // A single word sandwiched between the same speaker is almost always a labelling error.
-        if words.count >= 3 {
-            for i in 1..<(words.count - 1)
-            where words[i - 1].speaker == words[i + 1].speaker && words[i].speaker != words[i - 1].speaker {
-                words[i].speaker = words[i - 1].speaker
-            }
-        }
-        return words
-    }
-
-    /// Parakeet sometimes writes the pronoun as a lowercase "i" ("i it's", "i'm").
-    private static func tidy(_ text: String) -> String {
-        text.trimmingCharacters(in: .whitespaces)
-            .split(separator: " ", omittingEmptySubsequences: false)
-            .map { word in
-                let bare = word.trimmingCharacters(in: .punctuationCharacters)
-                return bare == "i" || bare.hasPrefix("i'") ? word.replacingCharacters(in: word.range(of: "i")!, with: "I") : String(word)
-            }
-            .joined(separator: " ")
-    }
-
-    private func group(_ words: [Word]) -> [Piece] {
-        var pieces: [Piece] = []
-        var text = ""
-        var speaker = words.first?.speaker ?? lastSpeaker
-        var start = words.first?.time ?? 0
-        for word in words {
-            let wordSpeaker = word.speaker ?? speaker
-            if wordSpeaker != speaker, !text.isEmpty {
-                pieces.append(Piece(speaker: speaker, text: Self.tidy(text), start: start))
-                text = ""
-                start = word.time
-            }
-            speaker = wordSpeaker
-            text += word.text
-        }
-        if !text.isEmpty {
-            pieces.append(Piece(speaker: speaker, text: Self.tidy(text), start: start))
-        }
-        return pieces
-    }
-
-    private func lastWord(of text: String) -> String {
-        text.split(separator: " ").last.map { $0.lowercased().filter(\.isLetter) } ?? ""
-    }
-
-    /// The centre of the quietest 20 ms frame between two times, where cutting cannot split a word.
-    private func quietestTime(in audio: [Float], offset: Double, from lower: Double, to upper: Double) -> Double {
-        let frame = Int(0.02 * SpeakerTracker.sampleRate)
-        let first = max(0, Int((lower - offset) * SpeakerTracker.sampleRate))
-        let last = min(audio.count, Int((upper - offset) * SpeakerTracker.sampleRate)) - frame
-        guard first <= last else { return min(upper, offset + Double(audio.count) / SpeakerTracker.sampleRate) }
-
-        var best = (energy: Float.infinity, index: first)
-        for index in stride(from: first, through: last, by: frame / 2) {
-            var energy: Float = 0
-            for sample in audio[index..<(index + frame)] { energy += sample * sample }
-            if energy < best.energy { best = (energy, index) }
-        }
-        return offset + Double(best.index + frame / 2) / SpeakerTracker.sampleRate
-    }
-
-    private func dominantSpeaker(in turns: [SpeakerTurn], from start: Double, to end: Double) -> Int {
-        var overlap: [Int: Double] = [:]
-        for turn in turns {
-            overlap[turn.speaker, default: 0] += max(0, min(end, turn.end) - max(start, turn.start))
-        }
-        return overlap.max { $0.value < $1.value }?.key ?? lastSpeaker
-    }
-
-    private func distance(_ t: Double, _ turn: SpeakerTurn) -> Double {
-        t < turn.start ? turn.start - t : max(0, t - turn.end)
+        return SentenceAligner.words(
+            from: tokens.map { SentenceAligner.Token(text: $0.token, start: $0.startTime, end: $0.endTime) },
+            offset: offset)
     }
 }

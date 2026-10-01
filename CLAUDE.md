@@ -1,0 +1,43 @@
+# Earshot
+
+Live English transcription for macOS, in the spirit of Otter.ai. It captures the microphone and system
+audio, shows a fast live preview, then finalizes each sentence with an accurate model and labels who spoke.
+Everything runs on-device.
+
+## Rules
+
+1. **Every feature has tests.** New features and bug fixes ship with tests in `Tests/EarshotTests` that cover
+   the new behaviour. Run `./scripts/test.sh` before committing and only commit when it passes. If the change
+   touches audio capture, speech recognition, diarization, or `SourcePipeline`, also run
+   `./scripts/test.sh --integration`.
+2. **One feature per commit.** Each commit contains exactly one feature or fix, together with its tests.
+   Do not bundle unrelated changes; split them into separate commits.
+3. **Push after every commit.** After committing, run `git push` so `origin/main`
+   (https://github.com/lilu007-github/Earshot) always matches local `main`.
+
+## Commands
+
+- Build the app: `./scripts/build.sh` → `build/Earshot.app` (open with `open build/Earshot.app`)
+- Unit tests: `./scripts/test.sh`
+- Unit + integration tests: `./scripts/test.sh --integration` (real models over
+  `Tests/EarshotTests/Fixtures/conversation.wav`; downloads models on first run, about a minute)
+
+Only the Command Line Tools are installed (no Xcode): use SwiftPM, not `xcodebuild`. Tests use Swift Testing
+(`import Testing`), not XCTest; `scripts/test.sh` adds the framework search paths the CLT need.
+
+## Architecture
+
+- `MicrophoneCapture` / `SystemAudioCapture` (Core Audio process tap) deliver `AVAudioPCMBuffer`s.
+- `SourcePipeline`, one per audio source:
+  - `LiveTranscriber`: Apple `SpeechAnalyzer`, the grey live preview and sentence boundaries.
+  - `SpeakerTracker`: FluidAudio Sortformer streaming diarization plus recent 16 kHz audio.
+  - Commit step: for each finished sentence, cut the audio at the quietest point (windows never overlap),
+    re-transcribe it with Parakeet (FluidAudio), and assign words to speakers.
+- `SentenceAligner`: pure functions behind the commit step (token→word, speaker labelling, grouping,
+  punctuation). Put new transcript logic here or in other pure types so it can be unit tested.
+- `TextCleaner`: the "Clean" reading mode (drops fillers, collapses stutters). Saved text stays verbatim.
+- `TranscriptStore` (UI state) → `TranscriptSession` (model) → `SessionLibrary` (JSON files in
+  `~/Library/Application Support/Earshot/Transcripts`).
+
+Models are cached in `~/.cache/fluidaudio`. The app is ad-hoc signed, so macOS may ask for microphone and
+system-audio permission again after each rebuild.

@@ -11,10 +11,12 @@ final class SessionLibrary {
 
     let directory: URL
 
-    init() {
-        directory = URL.applicationSupportDirectory
-            .appending(path: "Earshot", directoryHint: .isDirectory)
-            .appending(path: "Transcripts", directoryHint: .isDirectory)
+    static let defaultDirectory = URL.applicationSupportDirectory
+        .appending(path: "Earshot", directoryHint: .isDirectory)
+        .appending(path: "Transcripts", directoryHint: .isDirectory)
+
+    init(directory: URL = SessionLibrary.defaultDirectory) {
+        self.directory = directory
         load()
     }
 

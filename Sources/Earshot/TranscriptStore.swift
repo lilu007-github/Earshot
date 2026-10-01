@@ -183,19 +183,10 @@ final class TranscriptStore {
         let time = pipelineStart.addingTimeInterval(piece.start)
         if let last = session.entries.indices.last, session.entries[last].speaker == key,
            time.timeIntervalSince(session.entries[last].lastUpdate) < Self.paragraphGap {
-            session.entries[last].text += " " + continuing(session.entries[last].text, with: piece.text)
+            session.entries[last].text += " " + SentenceAligner.continuing(session.entries[last].text, with: piece.text)
             session.entries[last].lastUpdate = max(time, session.entries[last].lastUpdate)
         } else {
             session.entries.append(TranscriptEntry(speaker: key, startedAt: time, text: piece.text, lastUpdate: time))
         }
-    }
-
-    /// A sentence split across two clips comes back as "just" + "Small talk."; lowercase the join.
-    private func continuing(_ previous: String, with next: String) -> String {
-        guard let end = previous.last, !".?!".contains(end),
-              let firstWord = next.split(separator: " ").first,
-              !firstWord.hasPrefix("I'"), firstWord != "I",
-              firstWord.dropFirst().allSatisfy({ !$0.isUppercase }) else { return next }
-        return next.prefix(1).lowercased() + next.dropFirst()
     }
 }
