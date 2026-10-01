@@ -10,12 +10,15 @@ struct TranscriptSummary: Codable, Equatable {
 
     var overview: String
     var keyPoints: [String]
+    /// Follow-ups ("who does what"); optional so summaries saved before this field still load.
+    var actionItems: [String]?
     var vocabulary: [Term]
     var createdAt: Date
     /// How many paragraphs the transcript had when summarized; more means the summary is out of date.
     var entryCount: Int
 
     static let maxVocabulary = 8
+    static let maxActionItems = 8
 
     /// Tidies what the model produced: trims, drops empty or repeated items, and keeps only vocabulary
     /// that really appears in the transcript (the model sometimes offers related words that were never said).
@@ -23,6 +26,9 @@ struct TranscriptSummary: Codable, Equatable {
         let trim = { (text: String) in text.trimmingCharacters(in: .whitespacesAndNewlines) }
         var seenPoints = Set<String>()
         let keyPoints = draft.keyPoints.map(trim).filter { !$0.isEmpty && seenPoints.insert($0).inserted }
+        var seenActions = Set<String>()
+        let actionItems = draft.actionItems.map(trim).filter { !$0.isEmpty && seenActions.insert($0).inserted }
+            .prefix(maxActionItems)
 
         var seenTerms = Set<String>()
         let vocabulary = draft.vocabulary
@@ -32,8 +38,8 @@ struct TranscriptSummary: Codable, Equatable {
             .filter { seenTerms.insert($0.term.lowercased()).inserted }
             .prefix(maxVocabulary)
 
-        return TranscriptSummary(overview: trim(draft.overview), keyPoints: keyPoints, vocabulary: Array(vocabulary),
-                                 createdAt: createdAt, entryCount: entryCount)
+        return TranscriptSummary(overview: trim(draft.overview), keyPoints: keyPoints, actionItems: Array(actionItems),
+                                 vocabulary: Array(vocabulary), createdAt: createdAt, entryCount: entryCount)
     }
 }
 
@@ -41,6 +47,7 @@ struct TranscriptSummary: Codable, Equatable {
 struct SummaryDraft: Equatable {
     var overview: String
     var keyPoints: [String]
+    var actionItems: [String] = []
     var vocabulary: [TranscriptSummary.Term]
 }
 
@@ -134,7 +141,9 @@ struct OnDeviceSummarizer: Summarizing {
             "第\(index + 1)部分：\(draft.overview)\n" + draft.keyPoints.map { "- \($0)" }.joined(separator: "\n")
         }
         var combined = try await combine(notes)
+        // Vocabulary and follow-ups come from the chunks, which saw the conversation itself.
         combined.vocabulary = drafts.flatMap(\.vocabulary)
+        combined.actionItems = drafts.flatMap(\.actionItems)
         return combined
     }
 
@@ -163,6 +172,7 @@ struct OnDeviceSummarizer: Summarizing {
         return SummaryDraft(
             overview: try content.value(String.self, forProperty: "overview"),
             keyPoints: try content.value([String].self, forProperty: "keyPoints"),
+            actionItems: vocabulary ? (try? content.value([String].self, forProperty: "actionItems")) ?? [] : [],
             vocabulary: terms.compactMap { term in
                 guard let word = try? term.value(String.self, forProperty: "term"),
                       let meaning = try? term.value(String.self, forProperty: "meaning") else { return nil }
@@ -184,6 +194,9 @@ struct OnDeviceSummarizer: Summarizing {
                   schema: DynamicGenerationSchema(arrayOf: text, minimumElements: 1, maximumElements: 6)),
         ]
         if vocabulary {
+            properties.append(.init(name: "actionItems",
+                                    description: "需要跟进的事项：谁要做什么、什么时候，每条一句简体中文；对话里没有就返回空列表",
+                                    schema: DynamicGenerationSchema(arrayOf: text, minimumElements: 0, maximumElements: 6)))
             properties.append(.init(name: "vocabulary", description: "对话内容里值得学习的外语词语，不包括说话人名字",
                                     schema: DynamicGenerationSchema(arrayOf: term, minimumElements: 0, maximumElements: 8)))
         }

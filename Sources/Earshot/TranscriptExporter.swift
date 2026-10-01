@@ -40,6 +40,11 @@ enum TranscriptExporter {
             lines += ["## " + String(localized: "Summary"), "", summary.overview, ""]
             lines += summary.keyPoints.map { "- \($0)" }
             if !summary.keyPoints.isEmpty { lines.append("") }
+            if let actions = summary.actionItems, !actions.isEmpty {
+                lines += ["### " + String(localized: "Action Items"), ""]
+                lines += actions.map { "- [ ] \($0)" }
+                lines.append("")
+            }
             if !summary.vocabulary.isEmpty {
                 lines += ["| \(String(localized: "Term")) | \(String(localized: "Meaning")) |", "| --- | --- |"]
                 lines += summary.vocabulary.map { "| \($0.term) | \($0.meaning) |" }

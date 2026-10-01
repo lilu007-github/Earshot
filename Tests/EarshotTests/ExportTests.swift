@@ -34,10 +34,10 @@ struct ExportTests {
 
     @Test func markdownIncludesTheSummary() {
         var session = session()
-        session.summary = TranscriptSummary(overview: "讨论会议。", keyPoints: ["改时间"],
+        session.summary = TranscriptSummary(overview: "讨论会议。", keyPoints: ["改时间"], actionItems: ["发邮件"],
                                             vocabulary: [.init(term: "会議", meaning: "会议")], createdAt: start, entryCount: 2)
         let markdown = TranscriptExporter.markdown(session, clean: false)
-        #expect(markdown.contains("## Summary\n\n讨论会议。\n\n- 改时间\n\n| Term | Meaning |\n| --- | --- |\n| 会議 | 会议 |"))
+        #expect(markdown.contains("## Summary\n\n讨论会议。\n\n- 改时间\n\n### Action Items\n\n- [ ] 发邮件\n\n| Term | Meaning |\n| --- | --- |\n| 会議 | 会议 |"))
         #expect(markdown.contains("えーと、もしもし"))   // verbatim when not clean
     }
 

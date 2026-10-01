@@ -48,6 +48,21 @@ struct TranscriptSummaryTests {
         #expect(summary.entryCount == 6)
     }
 
+    @Test func tidiesActionItems() {
+        let draft = SummaryDraft(overview: "x", keyPoints: [], actionItems: [" 小李周五前发报告 ", "", "小李周五前发报告", "我预订会议室"],
+                                 vocabulary: [])
+        let summary = TranscriptSummary.make(from: draft, source: "", entryCount: 1)
+        #expect(summary.actionItems == ["小李周五前发报告", "我预订会议室"])
+    }
+
+    @Test func summariesSavedBeforeActionItemsStillLoad() throws {
+        let json = #"{"overview":"o","keyPoints":[],"vocabulary":[],"createdAt":"2026-09-30T12:00:00Z","entryCount":1}"#
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        let summary = try decoder.decode(TranscriptSummary.self, from: Data(json.utf8))
+        #expect(summary.actionItems == nil)
+    }
+
     @Test func capsTheVocabulary() {
         let words = (1...20).map { "word\($0)" }
         let draft = SummaryDraft(overview: "x", keyPoints: [], vocabulary: words.map { .init(term: $0, meaning: "词") })
@@ -139,6 +154,17 @@ struct OnDeviceSummarizerIntegrationTests {
         #expect(all.contains("会议"), "\(all)")
         #expect(all.contains("周三") || all.contains("星期三"), "\(all)")
         #expect(!summary.keyPoints.isEmpty)
+    }
+
+    @Test(.timeLimit(.minutes(2)))
+    func findsActionItems() async throws {
+        let lines = [
+            "Speaker 1: Can you send me the budget report by Friday?（你能在周五之前把预算报告发给我吗？）",
+            "Speaker 2: Sure, I'll send it on Friday morning.（好的，我周五上午发给你。）",
+            "Speaker 1: And please book the meeting room for Monday.（另外请预订周一的会议室。）",
+        ]
+        let draft = try await OnDeviceSummarizer().summarize(lines: lines) { _, _ in }
+        #expect(!draft.actionItems.isEmpty, "no action items: \(draft)")
     }
 
     @Test(.timeLimit(.minutes(5)))

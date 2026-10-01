@@ -217,3 +217,5 @@
 "Drop an audio or video file to transcribe it, click a timestamp to hear that moment, and get a Chinese summary of any transcript." = "拖入音频或视频文件即可转写，点时间戳就能回放当时的原声，还能为任何转写生成中文摘要。";
 "Get Started" = "开始使用";
 "Earshot on GitHub" = "Earshot 的 GitHub 页面";
+"Action Items" = "待办事项";
+"Action Items:" = "待办事项：";

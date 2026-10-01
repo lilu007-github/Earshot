@@ -46,7 +46,8 @@ enum TranscriptSearch {
             }
         }
         if let summary = session.summary {
-            let texts = [summary.overview] + summary.keyPoints + summary.vocabulary.map { "\($0.term)：\($0.meaning)" }
+            let texts = [summary.overview] + summary.keyPoints + (summary.actionItems ?? [])
+                + summary.vocabulary.map { "\($0.term)：\($0.meaning)" }
             for text in texts {
                 let found = ranges(of: query, in: text)
                 guard let first = found.first else { continue }

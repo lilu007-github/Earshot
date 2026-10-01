@@ -636,6 +636,14 @@ private struct SummaryCard: View {
                     }
                 }
             }
+            if let actions = summary.actionItems, !actions.isEmpty {
+                Text("Action Items").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 4) {
+                    ForEach(actions, id: \.self) { item in
+                        Label(item, systemImage: "checkmark.circle").textSelection(.enabled)
+                    }
+                }
+            }
             if !summary.vocabulary.isEmpty {
                 Divider()
                 Text("Vocabulary").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
@@ -657,6 +665,10 @@ private struct SummaryCard: View {
     private var plainText: String {
         var parts = [summary.overview]
         parts += summary.keyPoints.map { "• \($0)" }
+        if let actions = summary.actionItems, !actions.isEmpty {
+            parts.append(String(localized: "Action Items:"))
+            parts += actions.map { "☐ \($0)" }
+        }
         if !summary.vocabulary.isEmpty {
             parts.append(String(localized: "Vocabulary:"))
             parts += summary.vocabulary.map { "\($0.term)：\($0.meaning)" }
