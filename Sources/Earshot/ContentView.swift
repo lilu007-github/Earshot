@@ -381,7 +381,8 @@ struct ContentView: View {
                     }
                     if let summary = store.session.summary {
                         SummaryCard(summary: summary, isOutdated: store.session.summaryIsOutdated,
-                                    isSummarizing: store.isSummarizing) {
+                                    isSummarizing: store.isSummarizing,
+                                    chapters: store.session.chapterList(), onJump: { scrollTarget = $0 }) {
                             Task { await store.summarize() }
                         }
                     }
@@ -815,6 +816,8 @@ private struct SummaryCard: View {
     let summary: TranscriptSummary
     let isOutdated: Bool
     let isSummarizing: Bool
+    var chapters: [(id: TranscriptEntry.ID, time: String, title: String)] = []
+    var onJump: (TranscriptEntry.ID) -> Void = { _ in }
     let onRegenerate: () -> Void
 
     var body: some View {
@@ -845,6 +848,21 @@ private struct SummaryCard: View {
                 VStack(alignment: .leading, spacing: 4) {
                     ForEach(summary.keyPoints, id: \.self) { point in
                         Text("• " + point).textSelection(.enabled)
+                    }
+                }
+            }
+            if !chapters.isEmpty {
+                Text("Chapters").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 4) {
+                    ForEach(chapters, id: \.id) { chapter in
+                        Button { onJump(chapter.id) } label: {
+                            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                Text(verbatim: chapter.time).monospacedDigit().foregroundStyle(.secondary)
+                                Text(chapter.title)
+                            }
+                        }
+                        .buttonStyle(.plain)
+                        .help("Jump to this chapter")
                     }
                 }
             }

@@ -55,6 +55,12 @@ enum TranscriptExporter {
             lines += ["## " + String(localized: "Summary"), "", summary.overview, ""]
             lines += summary.keyPoints.map { "- \($0)" }
             if !summary.keyPoints.isEmpty { lines.append("") }
+            let chapters = session.chapterList()
+            if !chapters.isEmpty {
+                lines += ["### " + String(localized: "Chapters"), ""]
+                lines += chapters.map { "- \($0.time) \($0.title)" }
+                lines.append("")
+            }
             if let actions = summary.actionItems, !actions.isEmpty {
                 lines += ["### " + String(localized: "Action Items"), ""]
                 lines += actions.map { "- [ ] \($0)" }

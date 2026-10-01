@@ -13,6 +13,8 @@ struct TranscriptSummary: Codable, Equatable {
     /// Follow-ups ("who does what"); optional so summaries saved before this field still load.
     var actionItems: [String]?
     var vocabulary: [Term]
+    /// Titled stretches of a long transcript (optional so older summaries still load).
+    var chapters: [Chapter]?
     var createdAt: Date
     /// How many paragraphs the transcript had when summarized; more means the summary is out of date.
     var entryCount: Int

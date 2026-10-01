@@ -53,6 +53,28 @@ final class TranscriptStore {
         guard useClaudeForAI, let client = claudeClient else { return summarizer }
         return ClaudeSummarizer(client: client)
     }
+    /// Replaced in tests.
+    @ObservationIgnored var chapterTitler: (any ChapterTitling)?
+    private var activeChapterTitler: any ChapterTitling {
+        if let chapterTitler { return chapterTitler }
+        guard useClaudeForAI, let client = claudeClient else { return OnDeviceChapterTitler() }
+        return ClaudeChapterTitler(client: client)
+    }
+
+    /// Adds chapter titles to the summary of a long transcript; quietly does nothing if titling fails.
+    private func addChapters(sessionID: UUID) async {
+        let sections = ChapterSplitter.sections(of: session)
+        guard !sections.isEmpty else { return }
+        let texts = sections.map { ChapterSplitter.text(of: $0, in: session) }
+        guard let titles = try? await activeChapterTitler.titles(for: texts, in: translationTarget),
+              titles.count == sections.count, session.id == sessionID, session.summary != nil else { return }
+        session.summary?.chapters = zip(sections, titles).compactMap { section, title in
+            guard let first = section.first, !title.isEmpty else { return nil }
+            return Chapter(entryID: first.id, title: title)
+        }
+        saveNow()
+    }
+
     private var activeAnswerer: any TranscriptAnswering {
         guard useClaudeForAI, let client = claudeClient else { return answerer }
         return ClaudeAnswerer(client: client)
@@ -1200,6 +1222,8 @@ final class TranscriptStore {
             session.summary = TranscriptSummary.make(from: draft, source: lines.joined(separator: "\n"),
                                                      entryCount: entryCount)
             saveNow()
+            summaryProgress = String(localized: "chapters")
+            await addChapters(sessionID: sessionID)
         } catch {
             if quietly {
                 Log.recording.info("Automatic summary skipped: \(error.localizedDescription, privacy: .public)")

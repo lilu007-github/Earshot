@@ -124,6 +124,14 @@ struct TranscriptSession: Identifiable, Codable {
         return trimmed.isEmpty ? nil : trimmed
     }
 
+    /// The summary's chapters with their start times, skipping chapters whose paragraph was deleted.
+    func chapterList() -> [(id: TranscriptEntry.ID, time: String, title: String)] {
+        (summary?.chapters ?? []).compactMap { chapter in
+            guard let entry = entries.first(where: { $0.id == chapter.entryID }) else { return nil }
+            return (chapter.entryID, formatDuration(entry.startedAt.timeIntervalSince(startedAt ?? entry.startedAt)), chapter.title)
+        }
+    }
+
     /// True when paragraphs were added after the summary was made.
     var summaryIsOutdated: Bool {
         guard let summary else { return false }
