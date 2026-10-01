@@ -149,3 +149,52 @@ struct TalkTimeTests {
         #expect(TranscriptSession().talkShares().isEmpty)
     }
 }
+
+struct SpeakerStatsTests {
+    @Test func countsFillersLikeCleaningRemovesThem() {
+        #expect(TextCleaner.fillerCount(in: "Um, I think, uh, we should (um) go.", language: .english) == 3)
+        #expect(TextCleaner.fillerCount(in: "Umbrella is fine.", language: .english) == 0)
+        #expect(TextCleaner.fillerCount(in: "えーと、あの、本を読みます。あの本です。", language: .japanese) == 2)
+        #expect(TextCleaner.fillerCount(in: "嗯嗯，那个，我觉得呃可以。那个人", language: .chinese) == 3)
+    }
+
+    @Test func summarizesEachSpeaker() {
+        var session = TranscriptSession()
+        session.startedAt = .now
+        let a = SpeakerKey(run: 1, source: .microphone, slot: 0)
+        let b = SpeakerKey(run: 1, source: .system, slot: 0)
+        session.speakers = [a: Speaker(number: 1, name: "Me"), b: Speaker(number: 2)]
+        func entry(_ key: SpeakerKey, _ text: String, _ language: TranscriptionLanguage = .english) -> TranscriptEntry {
+            TranscriptEntry(speaker: key, startedAt: .now, text: text, lastUpdate: .now, spokenLanguage: language)
+        }
+        session.entries = [
+            entry(a, "Um, can we start?"),
+            entry(a, "I have two items."),
+            entry(b, "好的，嗯，请说。", .chinese),
+            entry(a, "First the budget. Uh, what do you think?"),
+        ]
+        let stats = SpeakerStats.compute(for: session)
+        let me = try! #require(stats.first { $0.key == a })
+        let other = try! #require(stats.first { $0.key == b })
+        #expect(me.turns == 2)
+        #expect(me.words == 4 + 4 + 8)
+        #expect(me.longestTurn == 8)
+        #expect(me.questions == 2)
+        #expect(me.fillers == 2)
+        #expect(!me.countsCharacters)
+        #expect(other.countsCharacters)
+        #expect(other.words == 5)
+        #expect(other.fillers == 1)
+        #expect(abs(me.share + other.share - 1) < 0.001)
+        #expect(stats.first?.key == a)
+    }
+
+    @Test func aSoloSpeakerHasTheWholeShare() {
+        var session = TranscriptSession()
+        let a = SpeakerKey(run: 1, source: .microphone, slot: 0)
+        session.speakers = [a: Speaker(number: 1)]
+        session.entries = [TranscriptEntry(speaker: a, startedAt: .now, text: "Practice makes perfect.", lastUpdate: .now)]
+        #expect(SpeakerStats.compute(for: session).first?.share == 1)
+        #expect(SpeakerStats.compute(for: TranscriptSession()).isEmpty)
+    }
+}

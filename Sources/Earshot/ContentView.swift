@@ -352,7 +352,8 @@ struct ContentView: View {
                 LazyVStack(alignment: .leading, spacing: 14) {
                     let shares = store.session.talkShares()
                     if !shares.isEmpty {
-                        TalkTimeBar(shares: shares)
+                        let session = store.session
+                        TalkTimeBar(shares: shares) { SpeakerStats.compute(for: session) }
                     }
                     if let summary = store.session.summary {
                         SummaryCard(summary: summary, isOutdated: store.session.summaryIsOutdated,
@@ -915,8 +916,17 @@ struct EntryActions {
 /// Who talked how much: a bar split by speaker, with percentages.
 private struct TalkTimeBar: View {
     let shares: [(key: SpeakerKey, speaker: Speaker, share: Double)]
+    let stats: () -> [SpeakerStats]
+    @State private var showStats = false
 
     var body: some View {
+        Button { showStats = true } label: { bar }
+            .buttonStyle(.plain)
+            .help("Estimated share of talking time; click for speaking stats")
+            .popover(isPresented: $showStats, arrowEdge: .bottom) { SpeakerStatsView(stats: stats()) }
+    }
+
+    private var bar: some View {
         VStack(alignment: .leading, spacing: 6) {
             GeometryReader { geometry in
                 HStack(spacing: 2) {
@@ -939,6 +949,52 @@ private struct TalkTimeBar: View {
             .font(.caption)
             .foregroundStyle(.secondary)
         }
-        .help("Estimated share of talking time")
+        .contentShape(Rectangle())
+    }
+}
+
+/// A table of how each person spoke.
+private struct SpeakerStatsView: View {
+    let stats: [SpeakerStats]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Speaking Stats").font(.headline)
+            Grid(alignment: .trailing, horizontalSpacing: 16, verticalSpacing: 6) {
+                GridRow {
+                    Text("Speaker").gridColumnAlignment(.leading)
+                    Text("Talking")
+                    Text("Turns")
+                    Text("Words")
+                    Text("Longest Turn")
+                    Text("Questions")
+                    Text("Fillers")
+                }
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+                Divider()
+                ForEach(stats, id: \.key) { item in
+                    GridRow {
+                        HStack(spacing: 4) {
+                            Circle().fill(item.speaker.color).frame(width: 7, height: 7)
+                            Text(item.speaker.displayName)
+                        }
+                        Text(verbatim: "\(Int((item.share * 100).rounded()))%")
+                        Text(verbatim: "\(item.turns)")
+                        Text(item.countsCharacters ? "\(item.words) characters" : "\(item.words) words")
+                        Text(verbatim: "\(item.longestTurn)")
+                        Text(verbatim: "\(item.questions)")
+                        Text(verbatim: item.fillers == 0 ? "0" : "\(item.fillers) (\(item.fillerRate.formatted(.number.precision(.fractionLength(1))))/100)")
+                    }
+                    .monospacedDigit()
+                }
+            }
+            Text("Fillers are words like “um”, “えーと”, and “嗯”; the number in brackets is per 100 words. Talking time is estimated from how much was said.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(16)
+        .frame(width: 560)
     }
 }

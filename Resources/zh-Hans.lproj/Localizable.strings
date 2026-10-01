@@ -219,7 +219,7 @@
 "Earshot on GitHub" = "Earshot 的 GitHub 页面";
 "Action Items" = "待办事项";
 "Action Items:" = "待办事项：";
-"Estimated share of talking time" = "估算的说话时间占比";
+"Estimated share of talking time; click for speaking stats" = "估算的说话时间占比；点击查看说话统计";
 
 /* Meetings */
 "%@ meeting started" = "%@ 会议开始了";
@@ -351,3 +351,15 @@
 "Saves you from recording for hours after a meeting ends." = "免得会议结束后忘了停，一直录下去。";
 "Stopped after %lld minutes without speech · Saved" = "%lld 分钟没人说话，已自动停止 · 已保存";
 "Never" = "从不";
+
+/* Speaking stats */
+"Speaking Stats" = "说话统计";
+"Talking" = "说话时间";
+"Turns" = "发言次数";
+"Words" = "字数";
+"Longest Turn" = "最长一次";
+"Questions" = "提问";
+"Fillers" = "口头禅";
+"%lld characters" = "%lld 字";
+"%lld words" = "%lld 词";
+"Fillers are words like “um”, “えーと”, and “嗯”; the number in brackets is per 100 words. Talking time is estimated from how much was said." = "口头禅指 “um”、“えーと”、“嗯” 这类词，括号里是每 100 词（字）出现几次。说话时间按说了多少估算。";

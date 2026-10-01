@@ -46,6 +46,32 @@ enum TextCleaner {
         return capitalizeSentences(tokens).map(\.text).joined(separator: " ")
     }
 
+    /// How many filler words ("um", "えーと", "呃") the text contains, counted the same way `clean` removes them.
+    static func fillerCount(in text: String, language: TranscriptionLanguage) -> Int {
+        switch language {
+        case .english:
+            return text.split(separator: " ").filter { fillers.contains(token($0).key) }.count
+        case .japanese:
+            return countUnspaced(text, fillers: japaneseFillers, pauseFillers: japanesePauseFillers)
+        case .chinese:
+            return countUnspaced(text, fillers: chineseFillers, pauseFillers: chinesePauseFillers)
+        }
+    }
+
+    private static func countUnspaced(_ text: String, fillers: [String], pauseFillers: [String]) -> Int {
+        var text = text
+        var count = 0
+        // Longer fillers come first in each list, and each match is removed so "嗯嗯" is not also two "嗯".
+        for filler in fillers {
+            count += text.components(separatedBy: filler).count - 1
+            text = text.replacingOccurrences(of: filler, with: "|")
+        }
+        for filler in pauseFillers {
+            for pause in pauses { count += text.components(separatedBy: filler + String(pause)).count - 1 }
+        }
+        return count
+    }
+
     // MARK: - Japanese
 
     /// Fillers that are never real words, removed wherever they appear.
