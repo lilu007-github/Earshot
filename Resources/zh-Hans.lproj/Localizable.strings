@@ -363,3 +363,13 @@
 "%lld characters" = "%lld 字";
 "%lld words" = "%lld 词";
 "Fillers are words like “um”, “えーと”, and “嗯”; the number in brackets is per 100 words. Talking time is estimated from how much was said." = "口头禅指 “um”、“えーと”、“嗯” 这类词，括号里是每 100 词（字）出现几次。说话时间按说了多少估算。";
+
+/* Vocabulary notebook */
+"Vocabulary Notebook" = "生词本";
+"Example" = "例句";
+"No matches" = "没有找到";
+"No vocabulary yet" = "还没有生词";
+"Summaries list words worth learning from each transcript; they are collected here." = "每份转写的摘要会列出值得学习的生词，都收集在这里。";
+"Search vocabulary" = "搜索生词";
+"Export for Flashcards…" = "导出为单词卡…";
+"Save as a CSV file that Anki, Numbers, or Excel can import" = "存成 CSV 文件，可以导入 Anki、Numbers 或 Excel";

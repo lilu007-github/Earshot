@@ -3,6 +3,7 @@ import SwiftUI
 @main
 struct EarshotApp: App {
     static let mainWindowID = "main"
+    static let vocabularyWindowID = "vocabulary"
 
     @State private var store: TranscriptStore
 
@@ -44,6 +45,12 @@ struct EarshotApp: App {
         Settings {
             SettingsView(store: store)
         }
+
+        Window("Vocabulary Notebook", id: Self.vocabularyWindowID) {
+            VocabularyView(store: store)
+        }
+        .defaultSize(width: 720, height: 480)
+        .keyboardShortcut("v", modifiers: [.command, .option])
 
         MenuBarExtra("Earshot", systemImage: store.isRunning ? "waveform.circle.fill" : "waveform") {
             MenuBarMenu(store: store)
