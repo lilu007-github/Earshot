@@ -389,7 +389,7 @@
 
 /* Welcome (updated) */
 "Recognize voices" = "认出声音";
-"Record a short sample so your words are always labelled as you. Name anyone once, and Earshot recognizes their voice in later transcripts." = "录一小段自己的声音，你说的话就总标成你。给别人改过一次名字，以后的转写也会认出他的声音。";
+"Record a short sample so your words are always labelled as you. Name anyone once, and Earshot recognizes their voice in later transcripts." = "录一小段自己的声音，你说的话就总标成你。给别人改过一次名字，以后的转写也会认出这个人的声音。";
 "Files, notes, and summaries" = "文件、笔记和摘要";
 "Drop an audio or video file to transcribe it, click a timestamp to hear that moment, take your own notes beside the transcript, and get a summary when recording stops." = "把音频或视频拖进来就能转写，点时间戳听当时的原声，在转写旁边记自己的笔记，停止录音后自动生成摘要。";
 
