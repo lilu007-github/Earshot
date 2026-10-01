@@ -12,6 +12,8 @@ struct DiagnosticsTests {
         store.showTranslation = false
         store.removeSpeakerEcho = false
         store.handle(.committed([.init(speaker: 0, text: "PRIVATE-WORDS-1234", start: 0)]), from: .system)
+        store.claudeAPIKey = "sk-ant-SECRET-5678"
+        store.wordReplacements = [WordReplacement(find: "PRIVATE-FIND", replace: "PRIVATE-REPLACE")]
         let marker = "diagnostics-test-\(UUID().uuidString)"
         Log.storage.info("\(marker, privacy: .public)")
 
@@ -25,5 +27,8 @@ struct DiagnosticsTests {
         #expect(report.contains("macOS"))
         #expect(report.contains(marker), "the log entry was not in the report")
         #expect(!report.contains("PRIVATE-WORDS-1234"))
+        #expect(!report.contains("SECRET") && !report.contains("PRIVATE-FIND"))
+        #expect(report.contains("Claude: key set"))
+        #expect(report.contains("custom words: 1"))
     }
 }
