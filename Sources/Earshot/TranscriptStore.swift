@@ -191,7 +191,7 @@ final class TranscriptStore {
         run = 1
         pipelineStart = imported.startedAt ?? .now
         microphoneMeSlot = nil
-        status = .preparing("Transcribing “\(name)”…")
+        status = .preparing(String(localized: "Transcribing “\(name)”…"))
 
         let choice = languageChoice
         let task = Task { [fileTranscriber] in
@@ -199,7 +199,7 @@ final class TranscriptStore {
                 let pieces = try await fileTranscriber.transcribe(url, language: choice) { fraction in
                     Task { @MainActor [weak self] in
                         guard let self, self.isImporting else { return }
-                        self.status = .preparing("Transcribing “\(name)”… \(Int(fraction * 100))%")
+                        self.status = .preparing(String(localized: "Transcribing “\(name)”… \(Int(fraction * 100))%"))
                     }
                 }
                 for piece in pieces { add(piece, from: .system) }
@@ -331,6 +331,11 @@ final class TranscriptStore {
         }
     }
 
+    /// Saves now instead of after the usual short delay, e.g. before the app quits.
+    func flush() {
+        saveNow()
+    }
+
     private func saveNow() {
         pendingSave?.cancel()
         pendingSave = nil
@@ -343,26 +348,26 @@ final class TranscriptStore {
         do {
             let choice = languageChoice
             let previewLanguage = language
-            status = .preparing("Loading Apple speech model for \(previewLanguage.displayName)…")
+            status = .preparing(String(localized: "Loading Apple speech model for \(previewLanguage.displayName)…"))
             _ = try await LiveTranscriber.prepare(localeID: previewLanguage.appleLocaleID)
 
             let recognizer: any SpeechRecognizing
             if let choice {
-                status = .preparing("Loading \(choice.displayName) models (the first run downloads about \(choice.modelSize))…")
+                status = .preparing(String(localized: "Loading \(choice.displayName) models (the first run downloads about \(choice.modelSize))…"))
                 recognizer = try await ModelLibrary.shared.recognizer(for: choice)
             } else {
-                status = .preparing("Loading language detection (the first run downloads about \(SenseVoiceRecognizer.modelSize))…")
+                status = .preparing(String(localized: "Loading language detection (the first run downloads about \(SenseVoiceRecognizer.modelSize))…"))
                 recognizer = AutomaticRecognizer(senseVoice: try await ModelLibrary.shared.senseVoiceManager(),
                                                  initialLanguage: previewLanguage)
                 detectedLanguage = previewLanguage
             }
 
             if captureMicrophone {
-                status = .preparing("Waiting for microphone access…")
+                status = .preparing(String(localized: "Waiting for microphone access…"))
                 guard await MicrophoneCapture.requestPermission() else { throw MicrophoneError.permissionDenied }
             }
 
-            status = .preparing("Starting…")
+            status = .preparing(String(localized: "Starting…"))
             let sources = AudioSource.allCases.filter { $0 == .microphone ? captureMicrophone : captureSystemAudio }
             microphoneMeSlot = nil
             let nextRun = session.runs + 1
@@ -432,7 +437,7 @@ final class TranscriptStore {
 
     func stop() async {
         guard isRunning else { return }
-        status = .preparing("Finishing…")
+        status = .preparing(String(localized: "Finishing…"))
         await teardown()
         saveNow()
         status = .idle

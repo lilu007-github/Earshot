@@ -1,0 +1,175 @@
+/* Earshot Simplified Chinese interface. Keys are the English text in the code. */
+
+/* Recording */
+"Start" = "开始";
+"Stop" = "停止";
+"Start or stop (space here, %@ from any app)" = "开始或停止（这里按空格，在任何程序里按 %@）";
+"Ready" = "就绪";
+"Saved" = "已保存";
+"Listening" = "正在听";
+"Listening · %@" = "正在听 · %@";
+"Listening · %@ (detected)" = "正在听 · %@（自动识别）";
+"Listening…" = "正在听…";
+"Earshot subtitles · press Start" = "Earshot 字幕 · 请点开始";
+"No transcript yet" = "还没有转写";
+"Press Start or the space bar, then speak or play audio." = "点“开始”或按空格键，然后说话或播放声音。";
+"Cancel" = "取消";
+"Loading Apple speech model for %@…" = "正在加载 %@ 的苹果语音模型…";
+"Loading %@ models (the first run downloads about %@)…" = "正在加载 %@ 模型（第一次使用要下载约 %@）…";
+"Loading language detection (the first run downloads about %@)…" = "正在加载语言识别模型（第一次使用要下载约 %@）…";
+"Waiting for microphone access…" = "正在等待麦克风权限…";
+"Starting…" = "正在启动…";
+"Finishing…" = "正在收尾…";
+"Transcribing “%@”…" = "正在转写“%@”…";
+"Transcribing “%@”… %lld%%" = "正在转写“%@”… %lld%%";
+
+/* Sources and speakers */
+"Microphone" = "麦克风";
+"System Audio" = "电脑声音";
+"Transcribe Microphone" = "转写麦克风";
+"Transcribe audio playing on this Mac" = "转写这台 Mac 上播放的声音";
+"Click to turn the microphone on or off; open the menu to choose which microphone" = "点按开关麦克风；打开菜单选择用哪个麦克风";
+"Speaker %lld" = "说话人 %lld";
+"Speaker" = "说话人";
+"Rename…" = "重命名…";
+"Rename this speaker" = "给这个说话人改名";
+"Merge Into" = "合并到";
+"New Speaker" = "新建说话人";
+"Automatic" = "自动";
+"Automatic (%@)" = "自动（%@）";
+"%@ — lowers headphone sound quality" = "%@ — 会降低耳机音质";
+"Remove Speaker Echo" = "去除扬声器回声";
+"Without headphones the microphone hears the speakers too; drop that duplicate text. Turn off for shadowing practice." = "不戴耳机时麦克风也会录到扬声器的声音，去掉这些重复文字。做跟读练习时请关闭。";
+"Set Up My Voice…" = "设置我的声音…";
+"My Voice: %@…" = "我的声音：%@…";
+
+/* Language */
+"Language" = "语言";
+"Language being spoken" = "说话的语言";
+
+/* Transcript */
+"Edit Text…" = "编辑文字…";
+"Text" = "文字";
+"Save" = "保存";
+"Copy" = "复制";
+"Delete Paragraph" = "删除段落";
+"Play from here" = "从这里播放";
+"Said aloud to the meeting" = "已说给会议听";
+"Clean" = "精简";
+"Hide filler words (um, uh) and repeated words" = "隐藏语气词（um、uh）和重复词";
+"Showing clean text without filler or repeated words. Click to show exactly what was said." = "正在显示去掉语气词和重复词的精简版。点按显示原话。";
+"Translate to Chinese" = "翻译成中文";
+"Show a Chinese translation under each paragraph" = "在每段下面显示中文翻译";
+"Hide the Chinese translation" = "隐藏中文翻译";
+
+/* Sidebar */
+"Search transcripts" = "搜索转写";
+"New Transcript" = "新建转写";
+"Start a new transcript" = "开始一份新的转写";
+"Rename" = "重命名";
+"Rename Transcript" = "重命名转写";
+"Leave empty to use the date." = "留空则使用日期。";
+"Show in Finder" = "在访达中显示";
+"Delete…" = "删除…";
+"Delete" = "删除";
+"Delete this transcript?" = "删除这份转写？";
+"“%@” will be permanently deleted." = "“%@”将被永久删除。";
+"%lld matches" = "%lld 处匹配";
+
+/* Summary */
+"Summarize" = "摘要";
+"Summarize again" = "重新生成摘要";
+"Summarizing %@…" = "正在生成摘要 %@…";
+"Write a Chinese summary, key points, and vocabulary with Apple's on-device model" = "用苹果本机模型生成中文摘要、要点和生词";
+"Summary" = "摘要";
+"New content since this summary" = "之后又有新内容";
+"Regenerate" = "重新生成";
+"Copy summary" = "复制摘要";
+"Vocabulary" = "生词";
+"Vocabulary:" = "生词：";
+
+/* Import and export */
+"Import Audio or Video" = "导入音频或视频";
+"Import Audio or Video…" = "导入音频或视频…";
+"Transcribe an audio or video file (you can also drop one on the window)" = "转写音频或视频文件（也可以把文件拖进窗口）";
+"Choose an audio or video file to transcribe" = "选择要转写的音频或视频文件";
+"Export" = "导出";
+"Markdown Notes…" = "Markdown 笔记…";
+"Subtitles (SRT)" = "字幕（SRT）";
+"Save the transcript as Markdown notes or as SRT subtitles" = "把转写存成 Markdown 笔记或 SRT 字幕";
+"Original" = "原文";
+"Chinese" = "中文";
+"Original + Chinese" = "原文 + 中文";
+"Transcript" = "转写";
+"Term" = "生词";
+"Meaning" = "意思";
+
+/* Playback */
+"Back 5 seconds" = "后退 5 秒";
+"Forward 5 seconds" = "前进 5 秒";
+"Play" = "播放";
+"Pause" = "暂停";
+"Close player" = "关闭播放器";
+"Save Audio for Playback" = "保存录音以便回放";
+
+/* Subtitles */
+"Subtitles" = "字幕";
+"Floating subtitles that stay on top without taking focus from the video you are watching (%@ from any app)" = "浮在最上层、不抢走视频焦点的字幕（在任何程序里按 %@）";
+"Smaller text" = "缩小文字";
+"Larger text" = "放大文字";
+"Hide original" = "隐藏原文";
+"Show original" = "显示原文";
+"When translating, show only the Chinese" = "翻译时只显示中文";
+"Close" = "关闭";
+"Narrower" = "变窄";
+"Wider" = "变宽";
+"Drag to move" = "拖动可移动";
+
+/* Spoken translation */
+"Speak to Meeting" = "说给会议听";
+"Say your words, translated, into a meeting app's microphone (Zoom hears the translation)" = "把你的话翻译后说进会议软件的麦克风（Zoom 里的对方听到译文）";
+"Speak My Words Translated" = "翻译并说出我的话";
+"Needs BlackHole: brew install blackhole-2ch, then restart the Mac" = "需要 BlackHole：运行 brew install blackhole-2ch，然后重启 Mac";
+"Other Side Hears" = "对方听到的语言";
+"Voice" = "语音";
+"%@ (Premium)" = "%@（高级）";
+"%@ (Enhanced)" = "%@（增强）";
+"Send To" = "送到";
+"Also Send My Own Voice" = "同时送出我的原声";
+
+/* Voice setup */
+"Set Up My Voice" = "设置我的声音";
+"Update My Voice" = "更新我的声音";
+"Read the text below in your normal voice for about %lld seconds. Earshot uses it to recognize you on the microphone and label your speech with your name. The sample stays on this Mac, and you can delete it at any time." = "用平时的声音朗读下面的文字，约 %lld 秒。Earshot 用它在麦克风里认出你，把你说的话标上你的名字。声音样本只保存在这台 Mac 上，可以随时删除。";
+"Your name" = "你的名字";
+"Start Recording" = "开始录音";
+"Record Again" = "重新录";
+"%lld s" = "%lld 秒";
+"Too little speech was recorded. Move closer to the microphone and read the whole text." = "录到的语音太少。请靠近麦克风，把整段文字读完。";
+"Forget My Voice" = "删除我的声音";
+
+/* Menu bar */
+"Not recording · %@" = "未在录音 · %@";
+"Recording · %@" = "正在录音 · %@";
+"Recording · %@ (detected)" = "正在录音 · %@（自动识别）";
+"Open Earshot Window" = "打开 Earshot 窗口";
+"Quit Earshot" = "退出 Earshot";
+
+/* Errors */
+"Microphone access is off. Turn it on in System Settings → Privacy & Security → Microphone." = "麦克风权限已关闭。请在“系统设置 → 隐私与安全性 → 麦克风”里打开。";
+"No microphone was found." = "没有找到麦克风。";
+"Could not capture system audio (%@, error %lld). Check System Settings → Privacy & Security → Screen & System Audio Recording." = "无法录制电脑声音（%@，错误 %lld）。请检查“系统设置 → 隐私与安全性 → 录屏与系统录音”。";
+"Speech recognition does not support %@ on this Mac." = "这台 Mac 的语音识别不支持 %@。";
+"Speech recognition has no compatible audio format." = "语音识别没有可用的音频格式。";
+"Translation from %@ to %@ needs language packs. Download “%@” and “%@” in System Settings → General → Language & Region → Translation Languages." = "从 %1$@ 翻译到 %2$@ 需要语言包。请在“系统设置 → 通用 → 语言与地区 → 翻译语言”里下载“%3$@”和“%4$@”。";
+"This Mac cannot translate %@ to %@." = "这台 Mac 无法把 %1$@ 翻译成 %2$@。";
+"Summaries use Apple's on-device model, which is not available: %@." = "摘要需要苹果本机模型，但现在不可用：%@。";
+"The file has no audio track." = "这个文件没有音轨。";
+"Could not read the file: %@" = "无法读取文件：%@";
+"Spoken translation needs a virtual audio device that the meeting app can use as its microphone. Install BlackHole (brew install blackhole-2ch), restart the Mac, then choose BlackHole as the microphone in Zoom." = "语音翻译需要一个会议软件可以当作麦克风的虚拟音频设备。请安装 BlackHole（brew install blackhole-2ch），重启 Mac，再在 Zoom 里把麦克风选成 BlackHole。";
+"Could not play into the chosen output device (error %lld)." = "无法向所选的输出设备播放（错误 %lld）。";
+"Could not save transcript: %@" = "无法保存转写：%@";
+
+/* Interface language */
+"Interface Language" = "界面语言";
+"System" = "跟随系统";

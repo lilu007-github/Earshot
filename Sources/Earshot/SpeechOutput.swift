@@ -13,9 +13,9 @@ enum SpeechOutputError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .noMeetingDevice:
-            "Spoken translation needs a virtual audio device that the meeting app can use as its microphone. Install BlackHole (brew install blackhole-2ch), restart the Mac, then choose BlackHole as the microphone in Zoom."
+            String(localized: "Spoken translation needs a virtual audio device that the meeting app can use as its microphone. Install BlackHole (brew install blackhole-2ch), restart the Mac, then choose BlackHole as the microphone in Zoom.")
         case .cannotUseDevice(let status):
-            "Could not play into the chosen output device (error \(status))."
+            String(localized: "Could not play into the chosen output device (error \(Int(status))).")
         }
     }
 }

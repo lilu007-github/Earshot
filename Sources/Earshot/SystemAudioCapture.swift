@@ -6,7 +6,7 @@ struct CoreAudioError: LocalizedError {
     let status: OSStatus
 
     var errorDescription: String? {
-        "Could not capture system audio (\(step), error \(status)). Check System Settings → Privacy & Security → Screen & System Audio Recording."
+        String(localized: "Could not capture system audio (\(step), error \(Int(status))). Check System Settings → Privacy & Security → Screen & System Audio Recording.")
     }
 }
 

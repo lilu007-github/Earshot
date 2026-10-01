@@ -6,8 +6,8 @@ enum MicrophoneError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .permissionDenied: "Microphone access is off. Turn it on in System Settings → Privacy & Security → Microphone."
-        case .noInput: "No microphone was found."
+        case .permissionDenied: String(localized: "Microphone access is off. Turn it on in System Settings → Privacy & Security → Microphone.")
+        case .noInput: String(localized: "No microphone was found.")
         }
     }
 }

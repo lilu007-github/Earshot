@@ -96,7 +96,7 @@ enum SummarizerError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .modelUnavailable(let reason): "Summaries use Apple's on-device model, which is not available: \(reason)."
+        case .modelUnavailable(let reason): String(localized: "Summaries use Apple's on-device model, which is not available: \(reason).")
         }
     }
 }

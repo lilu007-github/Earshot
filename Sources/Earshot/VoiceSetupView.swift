@@ -15,7 +15,8 @@ struct VoiceSetupView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(store.voiceProfile == nil ? "Set Up My Voice" : "Update My Voice").font(.title2.bold())
+            Text(store.voiceProfile == nil ? LocalizedStringKey("Set Up My Voice") : LocalizedStringKey("Update My Voice"))
+                .font(.title2.bold())
             Text("Read the text below in your normal voice for about \(Int(VoiceProfile.recordingSeconds)) seconds. Earshot uses it to recognize you on the microphone and label your speech with your name. The sample stays on this Mac, and you can delete it at any time.")
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

@@ -132,9 +132,7 @@ struct ContentView: View {
                 Divider()
                 MicrophonePicker(store: store)
                 Divider()
-                Button(store.voiceProfile == nil ? "Set Up My Voice…" : "My Voice: \(store.voiceProfile?.name ?? "")…") {
-                    store.showVoiceSetup = true
-                }
+                VoiceProfileButton(store: store)
                 Divider()
                 Toggle("Remove Speaker Echo", isOn: $store.removeSpeakerEcho)
                     .help("Without headphones the microphone hears the speakers too; drop that duplicate text. Turn off for shadowing practice.")
@@ -156,8 +154,8 @@ struct ContentView: View {
             Toggle(isOn: $clean) {
                 Label("Clean", systemImage: "wand.and.stars")
             }
-            .help(clean ? "Showing clean text without filler or repeated words. Click to show exactly what was said."
-                        : "Hide filler words (um, uh) and repeated words")
+            .help(clean ? LocalizedStringKey("Showing clean text without filler or repeated words. Click to show exactly what was said.")
+                        : LocalizedStringKey("Hide filler words (um, uh) and repeated words"))
             Menu {
                 SpokenTranslationMenu(store: store)
             } label: {
@@ -172,7 +170,8 @@ struct ContentView: View {
             Toggle(isOn: $store.translateToChinese) {
                 Label("Translate to Chinese", systemImage: "translate")
             }
-            .help(store.translateToChinese ? "Hide the Chinese translation" : "Show a Chinese translation under each paragraph")
+            .help(store.translateToChinese ? LocalizedStringKey("Hide the Chinese translation")
+                                           : LocalizedStringKey("Show a Chinese translation under each paragraph"))
             Button("Import Audio or Video", systemImage: "square.and.arrow.down") {
                 if let url = MediaPicker.chooseFile() { Task { await store.importFile(url) } }
             }
@@ -231,7 +230,7 @@ struct ContentView: View {
         Button {
             Task { store.isRunning ? await store.stop() : await store.start() }
         } label: {
-            Label(store.isRunning ? "Stop" : "Start",
+            Label(store.isRunning ? LocalizedStringKey("Stop") : LocalizedStringKey("Start"),
                   systemImage: store.isRunning ? "stop.circle.fill" : "record.circle")
         }
         .tint(store.isRunning ? .red : nil)
@@ -351,7 +350,7 @@ struct ContentView: View {
                     Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow)
                     Text(error).lineLimit(2)
                 } else {
-                    Text(store.session.entries.isEmpty ? "Ready" : "Saved")
+                    Text(store.session.entries.isEmpty ? LocalizedStringKey("Ready") : LocalizedStringKey("Saved"))
                 }
             case .preparing(let message):
                 ProgressView().controlSize(.small)
@@ -361,7 +360,11 @@ struct ContentView: View {
                 }
             case .running:
                 Image(systemName: "circle.fill").foregroundStyle(.red).font(.system(size: 8))
-                Text("Listening · " + store.language.displayName + (store.languageChoice == nil ? " (detected)" : ""))
+                if store.languageChoice == nil {
+                    Text("Listening · \(store.language.displayName) (detected)")
+                } else {
+                    Text("Listening · \(store.language.displayName)")
+                }
             case .failed(let message):
                 Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow)
                 Text(message).lineLimit(2)
@@ -387,7 +390,7 @@ private struct SessionRow: View {
                 if isRecording {
                     Image(systemName: "circle.fill").foregroundStyle(.red).font(.system(size: 7))
                 }
-                Text(session.entries.isEmpty ? "New Transcript" : session.title)
+                Text(session.entries.isEmpty ? String(localized: "New Transcript") : session.title)
                     .fontWeight(.medium)
                     .lineLimit(1)
                 Spacer()
@@ -604,10 +607,10 @@ private struct SummaryCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Label("摘要", systemImage: "sparkles").font(.headline)
+                Label("Summary", systemImage: "sparkles").font(.headline)
                 Spacer()
                 if isOutdated {
-                    Text("之后又有新内容").font(.caption).foregroundStyle(.orange)
+                    Text("New content since this summary").font(.caption).foregroundStyle(.orange)
                 }
                 Button("Regenerate", systemImage: "arrow.clockwise", action: onRegenerate)
                     .labelStyle(.iconOnly)
@@ -634,7 +637,7 @@ private struct SummaryCard: View {
             }
             if !summary.vocabulary.isEmpty {
                 Divider()
-                Text("生词").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+                Text("Vocabulary").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
                 Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 4) {
                     ForEach(summary.vocabulary, id: \.term) { term in
                         GridRow {
@@ -654,7 +657,7 @@ private struct SummaryCard: View {
         var parts = [summary.overview]
         parts += summary.keyPoints.map { "• \($0)" }
         if !summary.vocabulary.isEmpty {
-            parts.append("生词：")
+            parts.append(String(localized: "Vocabulary:"))
             parts += summary.vocabulary.map { "\($0.term)：\($0.meaning)" }
         }
         return parts.joined(separator: "\n")
@@ -668,7 +671,7 @@ enum MediaPicker {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.audio, .movie, .audiovisualContent]
         panel.allowsMultipleSelection = false
-        panel.message = "Choose an audio or video file to transcribe"
+        panel.message = String(localized: "Choose an audio or video file to transcribe")
         return panel.runModal() == .OK ? panel.url : nil
     }
 }
@@ -681,7 +684,8 @@ private struct PlayerBar: View {
         HStack(spacing: 10) {
             Button("Back 5 seconds", systemImage: "gobackward.5") { playback.skip(by: -5) }
                 .labelStyle(.iconOnly)
-            Button(playback.isPlaying ? "Pause" : "Play", systemImage: playback.isPlaying ? "pause.fill" : "play.fill") {
+            Button(playback.isPlaying ? LocalizedStringKey("Pause") : LocalizedStringKey("Play"),
+                   systemImage: playback.isPlaying ? "pause.fill" : "play.fill") {
                 playback.togglePlayPause()
             }
             .labelStyle(.iconOnly)

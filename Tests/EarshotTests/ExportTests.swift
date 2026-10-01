@@ -29,7 +29,7 @@ struct ExportTests {
         #expect(markdown.contains("**Host** · 0:01\n\nもしもし。会議の件です。\n\n> 喂。是关于会议的事。"))
         #expect(markdown.contains("**Speaker 2** · 0:05\n\nはい。"))
         #expect(!markdown.contains("えーと"))   // clean mode
-        #expect(!markdown.contains("## 摘要"))
+        #expect(!markdown.contains("## Summary"))
     }
 
     @Test func markdownIncludesTheSummary() {
@@ -37,7 +37,7 @@ struct ExportTests {
         session.summary = TranscriptSummary(overview: "讨论会议。", keyPoints: ["改时间"],
                                             vocabulary: [.init(term: "会議", meaning: "会议")], createdAt: start, entryCount: 2)
         let markdown = TranscriptExporter.markdown(session, clean: false)
-        #expect(markdown.contains("## 摘要\n\n讨论会议。\n\n- 改时间\n\n| 生词 | 意思 |\n| --- | --- |\n| 会議 | 会议 |"))
+        #expect(markdown.contains("## Summary\n\n讨论会议。\n\n- 改时间\n\n| Term | Meaning |\n| --- | --- |\n| 会議 | 会议 |"))
         #expect(markdown.contains("えーと、もしもし"))   // verbatim when not clean
     }
 

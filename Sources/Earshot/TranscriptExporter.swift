@@ -11,9 +11,9 @@ enum TranscriptExporter {
 
         var title: String {
             switch self {
-            case .original: "Original"
-            case .chinese: "Chinese"
-            case .bilingual: "Original + Chinese"
+            case .original: String(localized: "Original")
+            case .chinese: String(localized: "Chinese")
+            case .bilingual: String(localized: "Original + Chinese")
             }
         }
     }
@@ -37,17 +37,17 @@ enum TranscriptExporter {
         if !facts.isEmpty { lines += [facts.joined(separator: " · "), ""] }
 
         if let summary = session.summary {
-            lines += ["## 摘要", "", summary.overview, ""]
+            lines += ["## " + String(localized: "Summary"), "", summary.overview, ""]
             lines += summary.keyPoints.map { "- \($0)" }
             if !summary.keyPoints.isEmpty { lines.append("") }
             if !summary.vocabulary.isEmpty {
-                lines += ["| 生词 | 意思 |", "| --- | --- |"]
+                lines += ["| \(String(localized: "Term")) | \(String(localized: "Meaning")) |", "| --- | --- |"]
                 lines += summary.vocabulary.map { "| \($0.term) | \($0.meaning) |" }
                 lines.append("")
             }
         }
 
-        lines += ["## 转写", ""]
+        lines += ["## " + String(localized: "Transcript"), ""]
         for entry in session.entries {
             let text = entry.displayText(clean: clean)
             guard !text.isEmpty else { continue }

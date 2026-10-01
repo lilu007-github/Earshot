@@ -15,6 +15,13 @@ Everything runs on-device.
 3. **Push after every commit.** After committing, run `git push` so `origin/main`
    (https://github.com/lilu007-github/Earshot) always matches local `main`.
 
+## Interface text
+
+Write interface text in English and add its Simplified Chinese translation to
+`Resources/zh-Hans.lproj/Localizable.strings` (`LocalizationTests` fails otherwise). Use literals or
+`LocalizedStringKey` in views and `String(localized:)` in code; never build interface text with `+` or a
+ternary of plain strings.
+
 ## Commands
 
 - Build the app: `./scripts/build.sh` → `build/Earshot.app` (open with `open build/Earshot.app`). It signs with

@@ -6,8 +6,8 @@ enum AudioSource: String, CaseIterable, Codable {
 
     var label: String {
         switch self {
-        case .microphone: "Microphone"
-        case .system: "System Audio"
+        case .microphone: String(localized: "Microphone")
+        case .system: String(localized: "System Audio")
         }
     }
 
@@ -33,7 +33,7 @@ struct Speaker: Codable {
     /// Recognized from the user's voice profile.
     var isMe: Bool?
 
-    var displayName: String { name ?? "Speaker \(number)" }
+    var displayName: String { name ?? String(localized: "Speaker \(number)") }
 
     var color: Color {
         let palette: [Color] = [.blue, .orange, .green, .purple, .pink, .teal, .brown, .indigo]

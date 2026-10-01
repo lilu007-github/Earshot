@@ -11,6 +11,7 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp .build/arm64-apple-macosx/release/Earshot "$APP/Contents/MacOS/Earshot"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"   # regenerate with: swift scripts/make-icon.swift
+cp -R Resources/*.lproj "$APP/Contents/Resources/"
 
 # Sign with the stable local identity from scripts/setup-signing.sh, so macOS keeps Earshot's permissions
 # across rebuilds. Without it, fall back to an ad-hoc signature (permissions may be asked for again).

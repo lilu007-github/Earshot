@@ -128,6 +128,14 @@ NVIDIA 的端到端流式模型，直接输出每 80 ms 里 4 个"说话人槽�
 
 编辑都在 `TranscriptSession` 上做（纯数据操作，便于测试），`TranscriptStore` 负责保存和重新翻译：改文字后翻译因为 `translationSource` 对不上而自动重做；文字清空等于删除段落；改说话人只能改成已有的说话人，或者新建一个（同一轮、同一来源，槽位号避开 Sortformer 用的 0–3）；合并说话人把所有段落改过去再删掉原来的说话人。
 
+### 界面语言
+
+- 代码里的文字用英文写，作为翻译的键；中文翻译在 `Resources/zh-Hans.lproj/Localizable.strings`，由 `build.sh` 拷进 App。SwiftUI 的 `Text("…")` 等会自动查表；状态消息、错误提示等代码里生成的文字用 `String(localized:)`。
+- 条件选择（`cond ? "Stop" : "Start"`）和字符串拼接得到的是普通字符串，SwiftUI 不会查表，所以改成 `LocalizedStringKey`、`if/else` 或带插值的完整句子。插值的键：字符串是 `%@`，整数是 `%lld`，字面的 `%` 写成 `%%`。
+- 翻译文件只在主程序是 .app 包时生效（附属 bundle 跟随主程序的语言）；`swift test` 里没有翻译，测试看到的是英文。
+- macOS 按系统语言选界面；"Interface Language" 把 `AppleLanguages` 写进 Earshot 自己的偏好设置，重启 App 后生效（不在录音时会自动重启）。
+- `LocalizationTests` 扫描源码里的界面文字，确保都有中文翻译，并检查每条翻译的占位符和原文一致。
+
 ### 保存录音与回放
 
 - 录音时每路声音另存一个 AAC 文件（16 kHz 单声道，24 kbps，每小时约 14 MB），由 `SourcePipeline` 把转换好的样本交给 `AudioFileRecorder` 在后台队列写入。文件按"第几轮-哪一路"命名，`TranscriptSession.recordings` 记下每个文件对应的轮次、来源和开始时间（可选字段，旧文件照常读取）。

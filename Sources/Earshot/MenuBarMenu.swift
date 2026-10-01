@@ -10,7 +10,7 @@ struct MenuBarMenu: View {
     var body: some View {
         Text(statusText)
 
-        Button(store.isRunning ? "Stop" : "Start") {
+        Button(store.isRunning ? LocalizedStringKey("Stop") : LocalizedStringKey("Start")) {
             Task { await store.toggleRecording() }
         }
         .keyboardShortcut("e", modifiers: [.control, .option])
@@ -27,10 +27,9 @@ struct MenuBarMenu: View {
             Divider()
             MicrophonePicker(store: store)
             Divider()
-            Button(store.voiceProfile == nil ? "Set Up My Voice…" : "My Voice: \(store.voiceProfile?.name ?? "")…") {
+            VoiceProfileButton(store: store) {
                 openWindow(id: EarshotApp.mainWindowID)
                 NSApp.activate()
-                store.showVoiceSetup = true
             }
             Toggle("Remove Speaker Echo", isOn: $store.removeSpeakerEcho)
         }
@@ -46,6 +45,8 @@ struct MenuBarMenu: View {
 
         Divider()
 
+        InterfaceLanguageMenu(store: store)
+
         Button("Open Earshot Window") {
             openWindow(id: EarshotApp.mainWindowID)
             NSApp.activate()
@@ -56,9 +57,10 @@ struct MenuBarMenu: View {
 
     private var statusText: String {
         switch store.status {
-        case .idle: "Not recording · \(store.language.displayName)"
+        case .idle: String(localized: "Not recording · \(store.language.displayName)")
         case .preparing(let message): message
-        case .running: "Recording · \(store.language.displayName)" + (store.languageChoice == nil ? " (detected)" : "")
+        case .running where store.languageChoice == nil: String(localized: "Recording · \(store.language.displayName) (detected)")
+        case .running: String(localized: "Recording · \(store.language.displayName)")
         case .failed(let message): message
         }
     }
@@ -73,10 +75,16 @@ struct MicrophonePicker: View {
         let devices = AudioInputDevices.all()
         let automatic = AudioInputDevices.choose(from: devices, preferredUID: nil, defaultID: AudioInputDevices.defaultInputID())
         Picker("Microphone", selection: $store.microphoneUID) {
-            Text("Automatic" + (automatic.map { " (\($0.name))" } ?? "")).tag(String?.none)
+            AutomaticLabel(detail: automatic?.name).tag(String?.none)
             ForEach(devices) { device in
-                Text(device.isBluetooth ? "\(device.name) — lowers headphone sound quality" : device.name)
-                    .tag(String?.some(device.uid))
+                Group {
+                    if device.isBluetooth {
+                        Text("\(device.name) — lowers headphone sound quality")
+                    } else {
+                        Text(verbatim: device.name)
+                    }
+                }
+                .tag(String?.some(device.uid))
             }
         }
         .pickerStyle(.inline)
@@ -89,7 +97,7 @@ struct LanguageOptions: View {
     let detected: TranscriptionLanguage?
 
     var body: some View {
-        Text("Automatic" + (detected.map { " (\($0.displayName))" } ?? "")).tag(TranscriptionLanguage?.none)
+        AutomaticLabel(detail: detected?.displayName).tag(TranscriptionLanguage?.none)
         Divider()
         ForEach(TranscriptionLanguage.allCases) { language in
             Text(language.displayName).tag(TranscriptionLanguage?.some(language))
@@ -117,16 +125,107 @@ struct SpokenTranslationMenu: View {
         Picker("Voice", selection: $store.speechVoiceID) {
             Text("Automatic").tag(String?.none)
             ForEach(SpeechOutput.voices(for: store.spokenLanguage), id: \.identifier) { voice in
-                Text(voice.name + (voice.quality == .premium ? " (Premium)" : voice.quality == .enhanced ? " (Enhanced)" : ""))
-                    .tag(String?.some(voice.identifier))
+                Group {
+                    switch voice.quality {
+                    case .premium: Text("\(voice.name) (Premium)")
+                    case .enhanced: Text("\(voice.name) (Enhanced)")
+                    default: Text(verbatim: voice.name)
+                    }
+                }
+                .tag(String?.some(voice.identifier))
             }
         }
         Picker("Send To", selection: $store.speechOutputUID) {
-            Text("Automatic" + (AudioOutputDevices.choose(from: devices, preferredUID: nil).map { " (\($0.name))" } ?? "")).tag(String?.none)
+            AutomaticLabel(detail: AudioOutputDevices.choose(from: devices, preferredUID: nil)?.name).tag(String?.none)
             ForEach(devices) { device in
-                Text(device.name).tag(String?.some(device.uid))
+                Text(verbatim: device.name).tag(String?.some(device.uid))
             }
         }
         Toggle("Also Send My Own Voice", isOn: $store.sendOriginalVoice)
+    }
+}
+
+/// "Automatic", with what it currently means in brackets.
+struct AutomaticLabel: View {
+    let detail: String?
+
+    var body: some View {
+        if let detail {
+            Text("Automatic (\(detail))")
+        } else {
+            Text("Automatic")
+        }
+    }
+}
+
+/// Opens the voice setup sheet; shows the profile's name once there is one.
+struct VoiceProfileButton: View {
+    let store: TranscriptStore
+    /// Runs first, e.g. to bring the main window forward from the menu bar.
+    var before: () -> Void = {}
+
+    var body: some View {
+        Button {
+            before()
+            store.showVoiceSetup = true
+        } label: {
+            if let name = store.voiceProfile?.name {
+                Text("My Voice: \(name)…")
+            } else {
+                Text("Set Up My Voice…")
+            }
+        }
+    }
+}
+
+/// The language of Earshot's own menus and buttons. macOS picks it from the system languages; this
+/// overrides that for Earshot alone, which takes effect when the app restarts.
+enum InterfaceLanguage: String, CaseIterable, Identifiable {
+    case system
+    case english = "en"
+    case chinese = "zh-Hans"
+
+    var id: Self { self }
+
+    static var current: InterfaceLanguage {
+        InterfaceLanguage(rawValue: UserDefaults.standard.string(forKey: "interfaceLanguage") ?? "") ?? .system
+    }
+
+    /// Stores the choice in Earshot's own preferences, where macOS reads it at launch.
+    func apply(to defaults: UserDefaults = .standard) {
+        defaults.set(rawValue, forKey: "interfaceLanguage")
+        if self == .system {
+            defaults.removeObject(forKey: "AppleLanguages")
+        } else {
+            defaults.set([rawValue], forKey: "AppleLanguages")
+        }
+    }
+}
+
+struct InterfaceLanguageMenu: View {
+    let store: TranscriptStore
+    @State private var choice = InterfaceLanguage.current
+
+    var body: some View {
+        Picker("Interface Language", selection: $choice) {
+            Text("System").tag(InterfaceLanguage.system)
+            Text(verbatim: "English").tag(InterfaceLanguage.english)
+            Text(verbatim: "中文").tag(InterfaceLanguage.chinese)
+        }
+        .onChange(of: choice) {
+            choice.apply()
+            relaunch()
+        }
+    }
+
+    /// Starts a new copy of the app and quits this one, so the new language is used.
+    private func relaunch() {
+        guard store.isIdle else { return }   // never interrupt a recording; the change applies next launch
+        store.flush()
+        let open = Process()
+        open.executableURL = URL(fileURLWithPath: "/usr/bin/open")
+        open.arguments = ["-n", Bundle.main.bundlePath]
+        try? open.run()
+        NSApp.terminate(nil)
     }
 }

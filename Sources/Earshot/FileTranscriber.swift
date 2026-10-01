@@ -7,8 +7,8 @@ enum FileTranscriberError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .noAudio: "The file has no audio track."
-        case .unreadable(let reason): "Could not read the file: \(reason)"
+        case .noAudio: String(localized: "The file has no audio track.")
+        case .unreadable(let reason): String(localized: "Could not read the file: \(reason)")
         }
     }
 }

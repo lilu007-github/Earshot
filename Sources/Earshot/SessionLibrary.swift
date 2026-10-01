@@ -40,7 +40,7 @@ final class SessionLibrary {
             try encoder.encode(session).write(to: fileURL(for: session.id), options: .atomic)
             lastError = nil
         } catch {
-            lastError = "Could not save transcript: \(error.localizedDescription)"
+            lastError = String(localized: "Could not save transcript: \(error.localizedDescription)")
             return
         }
 

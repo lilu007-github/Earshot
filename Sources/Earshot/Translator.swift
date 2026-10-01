@@ -20,9 +20,9 @@ enum TranslatorError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .languagePackMissing(let source, let target):
-            "Translation from \(source.displayName) to \(target.displayName) needs language packs. Download “\(source.translationName)” and “\(target.translationName)” in System Settings → General → Language & Region → Translation Languages."
+            String(localized: "Translation from \(source.displayName) to \(target.displayName) needs language packs. Download “\(source.translationName)” and “\(target.translationName)” in System Settings → General → Language & Region → Translation Languages.")
         case .unsupported(let source, let target):
-            "This Mac cannot translate \(source.displayName) to \(target.displayName)."
+            String(localized: "This Mac cannot translate \(source.displayName) to \(target.displayName).")
         }
     }
 }

@@ -7,8 +7,8 @@ enum TranscriberError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .localeUnsupported(let id): "Speech recognition does not support \(id) on this Mac."
-        case .noAudioFormat: "Speech recognition has no compatible audio format."
+        case .localeUnsupported(let id): String(localized: "Speech recognition does not support \(id) on this Mac.")
+        case .noAudioFormat: String(localized: "Speech recognition has no compatible audio format.")
         }
     }
 }

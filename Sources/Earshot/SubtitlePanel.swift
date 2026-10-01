@@ -203,7 +203,7 @@ struct SubtitleView: View {
                 }
             } else {
                 // Always leave something visible to grab.
-                CaptionText(text: store.isRunning ? "Listening…" : "Earshot subtitles · press Start",
+                CaptionText(text: store.isRunning ? String(localized: "Listening…") : String(localized: "Earshot subtitles · press Start"),
                             size: fontSize * 0.6, opacity: 0.7, accent: nil)
             }
         }
@@ -217,7 +217,7 @@ struct SubtitleView: View {
             Divider().frame(height: 14)
             Button("Smaller text", systemImage: "textformat.size.smaller") { fontSize = max(14, fontSize - 2) }
             Button("Larger text", systemImage: "textformat.size.larger") { fontSize = min(56, fontSize + 2) }
-            Button(showsOriginal ? "Hide original" : "Show original",
+            Button(showsOriginal ? LocalizedStringKey("Hide original") : LocalizedStringKey("Show original"),
                    systemImage: showsOriginal ? "eye.slash" : "eye") { showsOriginal.toggle() }
                 .help("When translating, show only the Chinese")
             Button("Close", systemImage: "xmark") { store.showSubtitles = false }
