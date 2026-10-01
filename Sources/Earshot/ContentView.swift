@@ -179,7 +179,7 @@ struct ContentView: View {
             Toggle(isOn: $store.showSubtitles) {
                 Label("Subtitles", systemImage: "captions.bubble")
             }
-            .help("Floating subtitles that stay on top without taking focus from the video you are watching (\(GlobalHotKey.Shortcut.toggleSubtitles.display) from any app)")
+            .help("Floating subtitles that stay on top without taking focus from the video you are watching (\(GlobalHotKey.Action.toggleSubtitles.shortcut().display) from any app)")
             Picker(selection: $store.translationTarget) {
                 ForEach(TranscriptionLanguage.allCases) { language in
                     Text(verbatim: language.displayName).tag(language)
@@ -276,7 +276,7 @@ struct ContentView: View {
                   systemImage: store.isRunning ? "stop.circle.fill" : "record.circle")
         }
         .tint(store.isRunning ? .red : nil)
-        .help("Start or stop (space here, \(GlobalHotKey.Shortcut.toggleRecording.display) from any app)")
+        .help("Start or stop (space here, \(GlobalHotKey.Action.toggleRecording.shortcut().display) from any app)")
         .keyboardShortcut(.space, modifiers: [])
         .disabled(store.isBusy || !(store.captureMicrophone || store.captureSystemAudio))
     }

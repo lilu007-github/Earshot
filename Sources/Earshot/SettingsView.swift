@@ -1,3 +1,4 @@
+import Carbon.HIToolbox
 import SwiftUI
 
 /// The Settings window (⌘,).
@@ -56,9 +57,11 @@ private struct GeneralSettings: View {
                 .help("When off, Earshot lives in the menu bar only")
             Toggle("Offer to Transcribe Meetings", isOn: $store.detectMeetings)
                 .help("When Zoom, Teams, FaceTime, or another meeting app starts using the microphone, offer to start transcribing")
-            LabeledContent("Start or Stop") { Text(verbatim: GlobalHotKey.Shortcut.toggleRecording.display) }
-            LabeledContent("Subtitles") { Text(verbatim: GlobalHotKey.Shortcut.toggleSubtitles.display) }
-            LabeledContent("Highlight") { Text(verbatim: GlobalHotKey.Shortcut.highlight.display) }
+            Section("Shortcuts from Any App") {
+                ForEach(GlobalHotKey.Action.allCases) { action in
+                    LabeledContent { ShortcutRecorder(action: action) } label: { Text(action.title) }
+                }
+            }
         }
         .formStyle(.grouped)
     }
@@ -173,5 +176,62 @@ private struct StorageSettings: View {
     private func refresh() {
         models = Storage.models()
         transcriptBytes = Storage.size(of: store.library.directory)
+    }
+}
+
+/// Shows a global shortcut; click, then press new keys to change it (Esc cancels).
+struct ShortcutRecorder: View {
+    let action: GlobalHotKey.Action
+    @State private var shortcut: GlobalHotKey.Shortcut?
+    @State private var isRecording = false
+    @State private var monitor: Any?
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Button {
+                isRecording ? stopRecording() : startRecording()
+            } label: {
+                Text(isRecording ? String(localized: "Press keys…") : (shortcut ?? action.shortcut()).display)
+                    .monospaced()
+                    .frame(minWidth: 90)
+            }
+            if (shortcut ?? action.shortcut()) != action.defaultShortcut {
+                Button("Reset", systemImage: "arrow.uturn.backward") {
+                    action.save(nil)
+                    shortcut = action.defaultShortcut
+                    HotKeys.reload()
+                }
+                .labelStyle(.iconOnly)
+                .buttonStyle(.borderless)
+                .help("Use the default shortcut")
+            }
+        }
+        .onDisappear(perform: stopRecording)
+    }
+
+    private func startRecording() {
+        isRecording = true
+        monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            if event.keyCode == UInt16(kVK_Escape) {
+                stopRecording()
+                return nil
+            }
+            let recorded = GlobalHotKey.Shortcut(
+                keyCode: UInt32(event.keyCode),
+                modifiers: GlobalHotKey.Shortcut.carbonModifiers(event.modifierFlags),
+                keyName: (event.charactersIgnoringModifiers ?? "").uppercased())
+            guard recorded.isUsable, !recorded.keyName.isEmpty else { return nil }
+            action.save(recorded)
+            shortcut = recorded
+            stopRecording()
+            HotKeys.reload()
+            return nil
+        }
+    }
+
+    private func stopRecording() {
+        if let monitor { NSEvent.removeMonitor(monitor) }
+        monitor = nil
+        isRecording = false
     }
 }

@@ -270,3 +270,9 @@
 "Background" = "背景";
 "Lines per Caption" = "每条字幕行数";
 "Show Speaker Colour" = "显示说话人颜色";
+
+/* Shortcuts */
+"Shortcuts from Any App" = "全局快捷键";
+"Press keys…" = "请按快捷键…";
+"Reset" = "恢复默认";
+"Use the default shortcut" = "使用默认快捷键";

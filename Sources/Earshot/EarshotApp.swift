@@ -63,14 +63,27 @@ extension EarshotApp {
 
 /// Keeps the global shortcuts registered for the life of the app.
 @MainActor
-private enum HotKeys {
+enum HotKeys {
     private static var registered: [GlobalHotKey] = []
+    private static weak var store: TranscriptStore?
 
     static func register(for store: TranscriptStore) {
-        registered = [
-            GlobalHotKey(.toggleRecording) { Task { await store.toggleRecording() } },
-            GlobalHotKey(.toggleSubtitles) { store.showSubtitles.toggle() },
-            GlobalHotKey(.highlight) { store.highlightLatest() },
-        ].compactMap { $0 }
+        self.store = store
+        reload()
+    }
+
+    /// Registers the current shortcuts again, after one was changed in Settings.
+    static func reload() {
+        registered.forEach { $0.unregister() }
+        guard let store else { registered = []; return }
+        registered = GlobalHotKey.Action.allCases.compactMap { action in
+            GlobalHotKey(action.shortcut()) {
+                switch action {
+                case .toggleRecording: Task { await store.toggleRecording() }
+                case .toggleSubtitles: store.showSubtitles.toggle()
+                case .highlight: store.highlightLatest()
+                }
+            }
+        }
     }
 }

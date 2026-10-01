@@ -18,7 +18,7 @@ struct GlobalHotKeyTests {
     @Test func registersAndDispatchesToItsAction() throws {
         // An unusual combination so the test does not collide with the running app's shortcuts.
         let shortcut = GlobalHotKey.Shortcut(keyCode: UInt32(kVK_F19), modifiers: UInt32(controlKey | optionKey | shiftKey),
-                                             display: "⌃⌥⇧F19")
+                                             keyName: "F19")
         var presses = 0
         let hotKey = try #require(GlobalHotKey(shortcut) { presses += 1 })
         GlobalHotKey.fire(hotKey.id)
@@ -31,8 +31,8 @@ struct GlobalHotKeyTests {
     }
 
     @Test func eachHotKeyGetsItsOwnID() throws {
-        let a = try #require(GlobalHotKey(.init(keyCode: UInt32(kVK_F18), modifiers: UInt32(controlKey | optionKey | shiftKey), display: "")) {})
-        let b = try #require(GlobalHotKey(.init(keyCode: UInt32(kVK_F17), modifiers: UInt32(controlKey | optionKey | shiftKey), display: "")) {})
+        let a = try #require(GlobalHotKey(.init(keyCode: UInt32(kVK_F18), modifiers: UInt32(controlKey | optionKey | shiftKey), keyName: "")) {})
+        let b = try #require(GlobalHotKey(.init(keyCode: UInt32(kVK_F17), modifiers: UInt32(controlKey | optionKey | shiftKey), keyName: "")) {})
         #expect(a.id != b.id)
         a.unregister()
         b.unregister()
@@ -65,5 +65,41 @@ struct DockPreferenceTests {
     @Test func hidingTheDockIconUsesTheAccessoryPolicy() {
         #expect(AppPresence.activationPolicy(showInDock: true) == .regular)
         #expect(AppPresence.activationPolicy(showInDock: false) == .accessory)
+    }
+}
+
+struct ShortcutSettingsTests {
+    @Test func showsModifierSymbolsInMacOrder() {
+        let shortcut = GlobalHotKey.Shortcut(keyCode: UInt32(kVK_ANSI_K), modifiers: UInt32(cmdKey | shiftKey | controlKey | optionKey),
+                                             keyName: "K")
+        #expect(shortcut.display == "⌃⌥⇧⌘K")
+        #expect(GlobalHotKey.Shortcut.toggleRecording.display == "⌃⌥E")
+    }
+
+    @Test func convertsAppKitModifiers() {
+        #expect(GlobalHotKey.Shortcut.carbonModifiers([.control, .option]) == UInt32(controlKey | optionKey))
+        #expect(GlobalHotKey.Shortcut.carbonModifiers([.command, .shift]) == UInt32(cmdKey | shiftKey))
+        #expect(GlobalHotKey.Shortcut.carbonModifiers([]) == 0)
+    }
+
+    @Test func needsARealModifier() {
+        #expect(!GlobalHotKey.Shortcut(keyCode: 0, modifiers: 0, keyName: "A").isUsable)
+        #expect(!GlobalHotKey.Shortcut(keyCode: 0, modifiers: UInt32(shiftKey), keyName: "A").isUsable)
+        #expect(GlobalHotKey.Shortcut(keyCode: 0, modifiers: UInt32(cmdKey | shiftKey), keyName: "A").isUsable)
+    }
+
+    @Test func savesLoadsAndResetsAShortcut() throws {
+        let defaults = try #require(UserDefaults(suiteName: "EarshotTests-\(UUID().uuidString)"))
+        let action = GlobalHotKey.Action.highlight
+        #expect(action.shortcut(in: defaults) == .highlight)
+
+        let custom = GlobalHotKey.Shortcut(keyCode: UInt32(kVK_ANSI_M), modifiers: UInt32(cmdKey | optionKey), keyName: "M")
+        action.save(custom, in: defaults)
+        #expect(action.shortcut(in: defaults) == custom)
+
+        action.save(nil, in: defaults)
+        #expect(action.shortcut(in: defaults) == .highlight)
+        action.save(.highlight, in: defaults)   // saving the default stores nothing
+        #expect(defaults.dictionary(forKey: "shortcut.highlight") == nil)
     }
 }
