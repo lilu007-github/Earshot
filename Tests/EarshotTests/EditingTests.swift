@@ -377,6 +377,7 @@ struct SplitMergeTests {
         #expect(store.session.entries[1].speaker == first.speaker)
         let splitAt = store.session.entries[1].startedAt.timeIntervalSince(first.startedAt)
         #expect(splitAt > 4 && splitAt < 6)   // halfway to the next paragraph, which starts 10 s later
+        #expect(store.session.entries[0].lastUpdate == store.session.entries[1].startedAt)
         undo.undo()
         #expect(store.session.entries.map(\.text) == ["First part. Second part.", "Reply."])
     }

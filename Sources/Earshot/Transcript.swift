@@ -211,7 +211,8 @@ struct TranscriptSession: Identifiable, Codable {
                                          spokenLanguage: original.spokenLanguage))
             offset += Double(part.count)
         }
-        entries[index].lastUpdate = original.startedAt
+        // The first part runs until the second begins.
+        entries[index].lastUpdate = added.first?.startedAt ?? original.lastUpdate
         entries.insert(contentsOf: added, at: index + 1)
     }
 
