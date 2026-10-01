@@ -48,6 +48,21 @@ enum TextCleaner {
 
     /// How many filler words ("um", "えーと", "呃") the text contains, counted the same way `clean` removes them.
     static func fillerCount(in text: String, language: TranscriptionLanguage) -> Int {
+        let key = "\(language.rawValue)\u{1}\(text)" as NSString
+        if let cached = fillerCache.object(forKey: key) { return cached.intValue }
+        let count = uncachedFillerCount(in: text, language: language)
+        fillerCache.setObject(NSNumber(value: count), forKey: key)
+        return count
+    }
+
+    /// Like cleaning, counting runs over every paragraph each time the stats are shown.
+    private static let fillerCache: NSCache<NSString, NSNumber> = {
+        let cache = NSCache<NSString, NSNumber>()
+        cache.countLimit = 20_000
+        return cache
+    }()
+
+    private static func uncachedFillerCount(in text: String, language: TranscriptionLanguage) -> Int {
         switch language {
         case .english:
             return text.split(separator: " ").filter { fillers.contains(token($0).key) }.count

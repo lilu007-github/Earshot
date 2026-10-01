@@ -29,6 +29,26 @@ struct LongTranscriptPerformanceTests {
         return Date.now.timeIntervalSince(start)
     }
 
+    @Test func newFeaturesStayFastOnLongTranscripts() {
+        let session = Self.bigSession()
+        _ = session.entries.map(\.textToTranslate)   // warm the cleaning cache, as while recording
+        // Run on every redraw while searching or when the stats popover opens.
+        #expect(seconds { _ = TranscriptSearch.matchingEntryIDs(in: session, for: "水曜日") } < 0.1)
+        _ = SpeakerStats.compute(for: session)   // the first time counts fillers in every paragraph
+        #expect(seconds { _ = SpeakerStats.compute(for: session) } < 0.1)
+        #expect(seconds { _ = TranscriptContext.recentLines(for: session, minutes: 5) } < 0.1)
+        #expect(seconds { _ = WordReplacements.apply([WordReplacement(find: "会議", replace: "ミーティング")], to: session.entries[0].text) } < 0.01)
+
+        // A thousand transcripts in the sidebar, grouped on every redraw.
+        let sessions = (0..<1_000).map { index -> TranscriptSession in
+            var item = TranscriptSession()
+            item.startedAt = Date.now.addingTimeInterval(-Double(index) * 3_600 * 7)
+            item.isStarred = index % 50 == 0 ? true : nil
+            return item
+        }
+        #expect(seconds { _ = SidebarGroups.group(sessions) } < 0.1)
+    }
+
     @Test func everydayOperationsStayFast() throws {
         let session = Self.bigSession()
         let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
