@@ -121,6 +121,18 @@ struct ContentView: View {
             }
             .help("Write a Chinese summary, key points, and vocabulary with Apple's on-device model")
             .disabled(store.session.entries.isEmpty || store.isSummarizing)
+            Menu {
+                Button("Markdown Notes…") { export(.markdown) }
+                Menu("Subtitles (SRT)") {
+                    ForEach(TranscriptExporter.SubtitleText.allCases) { kind in
+                        Button(kind.title + "…") { export(.srt(kind)) }
+                    }
+                }
+            } label: {
+                Label("Export", systemImage: "square.and.arrow.up")
+            }
+            .help("Save the transcript as Markdown notes or as SRT subtitles")
+            .disabled(store.session.entries.isEmpty)
             Button("Copy", systemImage: "doc.on.doc") {
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString(store.session.plainText(clean: clean, withTranslation: store.translateToChinese),
@@ -128,6 +140,28 @@ struct ContentView: View {
             }
             .disabled(store.session.entries.isEmpty)
             recordButton
+        }
+    }
+
+    private enum ExportFormat {
+        case markdown
+        case srt(TranscriptExporter.SubtitleText)
+    }
+
+    private func export(_ format: ExportFormat) {
+        let session = store.session
+        let (contents, fileExtension): (String, String) = switch format {
+        case .markdown: (TranscriptExporter.markdown(session, clean: clean), "md")
+        case .srt(let kind): (TranscriptExporter.srt(session, text: kind, clean: clean), "srt")
+        }
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = TranscriptExporter.fileName(for: session) + "." + fileExtension
+        panel.canCreateDirectories = true
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            try contents.write(to: url, atomically: true, encoding: .utf8)
+        } catch {
+            NSAlert(error: error).runModal()
         }
     }
 

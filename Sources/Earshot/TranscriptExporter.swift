@@ -1,0 +1,159 @@
+import Foundation
+
+/// Turns a transcript into files: Markdown notes and SRT subtitles.
+enum TranscriptExporter {
+    enum SubtitleText: String, CaseIterable, Identifiable {
+        case original
+        case chinese
+        case bilingual
+
+        var id: Self { self }
+
+        var title: String {
+            switch self {
+            case .original: "Original"
+            case .chinese: "Chinese"
+            case .bilingual: "Original + Chinese"
+            }
+        }
+    }
+
+    /// A paragraph's last piece may end this long after it started; used when nothing follows it.
+    static let trailingSeconds: TimeInterval = 3
+
+    // MARK: - Markdown
+
+    static func markdown(_ session: TranscriptSession, clean: Bool) -> String {
+        var lines = ["# \(session.title)", ""]
+        var facts: [String] = []
+        if let start = session.startedAt {
+            facts.append(start.formatted(date: .long, time: .shortened))
+        }
+        if session.duration > 0 {
+            facts.append(formatDuration(session.duration))
+        }
+        let languages = Set(session.entries.map(\.language)).map(\.displayName).sorted()
+        if !languages.isEmpty { facts.append(languages.joined(separator: ", ")) }
+        if !facts.isEmpty { lines += [facts.joined(separator: " · "), ""] }
+
+        if let summary = session.summary {
+            lines += ["## 摘要", "", summary.overview, ""]
+            lines += summary.keyPoints.map { "- \($0)" }
+            if !summary.keyPoints.isEmpty { lines.append("") }
+            if !summary.vocabulary.isEmpty {
+                lines += ["| 生词 | 意思 |", "| --- | --- |"]
+                lines += summary.vocabulary.map { "| \($0.term) | \($0.meaning) |" }
+                lines.append("")
+            }
+        }
+
+        lines += ["## 转写", ""]
+        for entry in session.entries {
+            let text = entry.displayText(clean: clean)
+            guard !text.isEmpty else { continue }
+            let time = formatDuration(entry.startedAt.timeIntervalSince(session.startedAt ?? entry.startedAt))
+            lines.append("**\(session.speaker(for: entry.speaker).displayName)** · \(time)")
+            lines.append("")
+            lines.append(text)
+            if let translation = entry.translation, !translation.isEmpty {
+                lines.append("")
+                lines.append("> \(translation)")
+            }
+            lines.append("")
+        }
+        return lines.joined(separator: "\n")
+    }
+
+    // MARK: - SRT
+
+    struct Cue: Equatable {
+        let start: TimeInterval
+        let end: TimeInterval
+        let text: String
+    }
+
+    static func srt(_ session: TranscriptSession, text: SubtitleText, clean: Bool) -> String {
+        cues(session, text: text, clean: clean).enumerated().map { index, cue in
+            "\(index + 1)\n\(srtTime(cue.start)) --> \(srtTime(cue.end))\n\(cue.text)\n"
+        }
+        .joined(separator: "\n")
+    }
+
+    /// Subtitle cues, times in seconds from the start of the recording. Each paragraph runs until the next
+    /// one starts and is split into sentences, each given a share of that time by its length.
+    static func cues(_ session: TranscriptSession, text kind: SubtitleText, clean: Bool) -> [Cue] {
+        let origin = session.startedAt ?? session.entries.first?.startedAt ?? .now
+        let entries = session.entries.filter { !$0.displayText(clean: clean).isEmpty }
+        var cues: [Cue] = []
+        for (index, entry) in entries.enumerated() {
+            let start = entry.startedAt.timeIntervalSince(origin)
+            let naturalEnd = entry.lastUpdate.timeIntervalSince(origin) + trailingSeconds
+            let nextStart = index + 1 < entries.count ? entries[index + 1].startedAt.timeIntervalSince(origin) : .infinity
+            let end = max(start + 1, min(naturalEnd, nextStart))
+
+            let original = sentences(entry.displayText(clean: clean), language: entry.language)
+            let chinese = sentences(entry.translation ?? "", language: nil)
+            let lines: [String]
+            switch kind {
+            case .original:
+                lines = original
+            case .chinese:
+                lines = chinese.isEmpty ? original : chinese
+            case .bilingual:
+                if chinese.isEmpty {
+                    lines = original
+                } else if chinese.count == original.count {
+                    lines = zip(original, chinese).map { "\($0)\n\($1)" }
+                } else {
+                    // Sentences do not line up one to one; keep the paragraph together.
+                    let join = entry.language.usesWordSpacing ? " " : ""
+                    lines = [original.joined(separator: join) + "\n" + chinese.joined()]
+                }
+            }
+            cues += spread(lines, from: start, to: end)
+        }
+        return cues
+    }
+
+    /// Splits text after sentence-ending punctuation. `language` nil means Chinese.
+    static func sentences(_ text: String, language: TranscriptionLanguage?) -> [String] {
+        let endings: Set<Character> = language?.sentenceEndings ?? ["。", "？", "！", "?", "!"]
+        var sentences: [String] = []
+        var current = ""
+        for character in text {
+            current.append(character)
+            if endings.contains(character) {
+                sentences.append(current)
+                current = ""
+            }
+        }
+        sentences.append(current)
+        return sentences.map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+    }
+
+    /// Gives each line a share of [start, end] proportional to its length.
+    private static func spread(_ lines: [String], from start: TimeInterval, to end: TimeInterval) -> [Cue] {
+        let total = Double(lines.reduce(0) { $0 + $1.count })
+        guard total > 0 else { return [] }
+        var time = start
+        return lines.map { line in
+            let length = (end - start) * Double(line.count) / total
+            defer { time += length }
+            return Cue(start: time, end: time + length, text: line)
+        }
+    }
+
+    /// "HH:MM:SS,mmm"
+    static func srtTime(_ seconds: TimeInterval) -> String {
+        let milliseconds = Int((max(0, seconds) * 1000).rounded())
+        return String(format: "%02d:%02d:%02d,%03d", milliseconds / 3_600_000, milliseconds / 60_000 % 60,
+                      milliseconds / 1000 % 60, milliseconds % 1000)
+    }
+
+    /// A file name such as "Earshot 2026-10-01 14.30".
+    static func fileName(for session: TranscriptSession) -> String {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy-MM-dd HH.mm"
+        return "Earshot " + formatter.string(from: session.startedAt ?? session.createdAt)
+    }
+}

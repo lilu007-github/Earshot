@@ -1,0 +1,95 @@
+import Foundation
+import Testing
+@testable import Earshot
+
+struct ExportTests {
+    private let start = Date(timeIntervalSince1970: 1_790_000_000)
+    private let host = SpeakerKey(run: 1, source: .system, slot: 0)
+    private let guest = SpeakerKey(run: 1, source: .system, slot: 1)
+
+    private func session() -> TranscriptSession {
+        var session = TranscriptSession()
+        session.startedAt = start
+        session.speakers = [host: Speaker(number: 1, name: "Host"), guest: Speaker(number: 2)]
+        session.entries = [
+            TranscriptEntry(speaker: host, startedAt: start.addingTimeInterval(1), text: "えーと、もしもし。会議の件です。",
+                            lastUpdate: start.addingTimeInterval(3), spokenLanguage: .japanese),
+            TranscriptEntry(speaker: guest, startedAt: start.addingTimeInterval(5), text: "はい。",
+                            lastUpdate: start.addingTimeInterval(5), spokenLanguage: .japanese),
+        ]
+        session.applyTranslation("喂。是关于会议的事。", of: "もしもし。会議の件です。", to: session.entries[0].id)
+        return session
+    }
+
+    // MARK: - Markdown
+
+    @Test func markdownHasSpeakersTimesTextAndTranslations() {
+        let markdown = TranscriptExporter.markdown(session(), clean: true)
+        #expect(markdown.hasPrefix("# "))
+        #expect(markdown.contains("**Host** · 0:01\n\nもしもし。会議の件です。\n\n> 喂。是关于会议的事。"))
+        #expect(markdown.contains("**Speaker 2** · 0:05\n\nはい。"))
+        #expect(!markdown.contains("えーと"))   // clean mode
+        #expect(!markdown.contains("## 摘要"))
+    }
+
+    @Test func markdownIncludesTheSummary() {
+        var session = session()
+        session.summary = TranscriptSummary(overview: "讨论会议。", keyPoints: ["改时间"],
+                                            vocabulary: [.init(term: "会議", meaning: "会议")], createdAt: start, entryCount: 2)
+        let markdown = TranscriptExporter.markdown(session, clean: false)
+        #expect(markdown.contains("## 摘要\n\n讨论会议。\n\n- 改时间\n\n| 生词 | 意思 |\n| --- | --- |\n| 会議 | 会议 |"))
+        #expect(markdown.contains("えーと、もしもし"))   // verbatim when not clean
+    }
+
+    // MARK: - SRT
+
+    @Test func formatsSRTTimes() {
+        #expect(TranscriptExporter.srtTime(0) == "00:00:00,000")
+        #expect(TranscriptExporter.srtTime(3_723.456) == "01:02:03,456")
+        #expect(TranscriptExporter.srtTime(-1) == "00:00:00,000")
+    }
+
+    @Test func splitsSentences() {
+        #expect(TranscriptExporter.sentences("Hi there. How are you? Fine", language: .english) == ["Hi there.", "How are you?", "Fine"])
+        #expect(TranscriptExporter.sentences("もしもし。会議です。", language: .japanese) == ["もしもし。", "会議です。"])
+        #expect(TranscriptExporter.sentences("喂。是的！", language: nil) == ["喂。", "是的！"])
+    }
+
+    @Test func originalCuesSplitParagraphsBySentenceAndStopAtTheNextParagraph() {
+        let cues = TranscriptExporter.cues(session(), text: .original, clean: true)
+        #expect(cues.map(\.text) == ["もしもし。", "会議の件です。", "はい。"])
+        // The first paragraph runs from 1 s until 3 s + trailing 3 s, capped by the next paragraph at 5 s,
+        // and is shared by sentence length (5 and 7 characters).
+        #expect(cues[0].start == 1)
+        #expect(abs(cues[0].end - (1 + 4.0 * 5 / 12)) < 1e-9)
+        #expect(cues[1].end == 5)
+        #expect(cues[2].start == 5 && cues[2].end == 8)
+    }
+
+    @Test func bilingualCuesPairSentencesWhenTheyLineUp() {
+        let cues = TranscriptExporter.cues(session(), text: .bilingual, clean: true)
+        #expect(cues.map(\.text) == ["もしもし。\n喂。", "会議の件です。\n是关于会议的事。", "はい。"])
+    }
+
+    @Test func bilingualKeepsAParagraphTogetherWhenSentencesDoNotLineUp() {
+        var session = session()
+        session.applyTranslation("喂，是关于会议的事。", of: "もしもし。会議の件です。", to: session.entries[0].id)
+        let cues = TranscriptExporter.cues(session, text: .bilingual, clean: true)
+        #expect(cues.first?.text == "もしもし。会議の件です。\n喂，是关于会议的事。")
+    }
+
+    @Test func chineseCuesFallBackToTheOriginalWithoutATranslation() {
+        let cues = TranscriptExporter.cues(session(), text: .chinese, clean: true)
+        #expect(cues.map(\.text) == ["喂。", "是关于会议的事。", "はい。"])
+    }
+
+    @Test func srtFileIsNumberedBlocks() {
+        let srt = TranscriptExporter.srt(session(), text: .original, clean: true)
+        #expect(srt.hasPrefix("1\n00:00:01,000 --> 00:00:02,667\nもしもし。\n\n2\n"))
+        #expect(srt.components(separatedBy: " --> ").count == 4)
+    }
+
+    @Test func fileNameUsesTheRecordingTime() {
+        #expect(TranscriptExporter.fileName(for: session()).hasPrefix("Earshot 20"))
+    }
+}
