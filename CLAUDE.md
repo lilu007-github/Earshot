@@ -39,7 +39,12 @@ Only the Command Line Tools are installed (no Xcode): use SwiftPM, not `xcodebui
   - Commit loop: when confirmed diarization shows a pause or a speaker change (`SentenceAligner.nextCut`),
     cut the audio at the quietest point (windows never overlap), transcribe it with Parakeet, and assign
     words to speakers. Do not segment by Apple's final results: in Japanese they can span 10+ seconds.
-- `TranscriptionLanguage`: per-language settings (Apple locale, Parakeet model, word spacing, punctuation).
+- `TranscriptionLanguage`: per-language settings (Apple locale, final model, word spacing, punctuation).
+  `TranscriptStore.languageChoice` nil means automatic detection.
+- `SpeechRecognizers`: `ParakeetRecognizer` (English, Japanese; word times), `SenseVoiceRecognizer` (Chinese;
+  text-norm 14 for punctuation; no word times), `AutomaticRecognizer` (SenseVoice detects each sentence's
+  language, then Parakeet re-reads English/Japanese). Pieces carry their language; in automatic mode the
+  pipeline restarts Apple's preview in a new language after two sentences in it.
 - `SentenceAligner`: pure functions behind the commit step (token→word, speaker labelling, grouping,
   punctuation). Put new transcript logic here or in other pure types so it can be unit tested.
 - `Translator` (`AppleTranslator`, behind the `Translating` protocol): on-device translation of each paragraph's
