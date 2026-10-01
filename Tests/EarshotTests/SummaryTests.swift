@@ -203,6 +203,7 @@ struct AutomaticSummaryTests {
         let store = TranscriptStore(library: SessionLibrary(directory: directory), translator: FakeTranslator(),
                                     summarizer: summarizer, fileTranscriber: FakeFileTranscriber(pieces: pieces))
         store.showTranslation = false
+        store.summarizeWhenDone = true  // explicit: tests run in parallel and share UserDefaults
         store.removeSpeakerEcho = false
         return store
     }
