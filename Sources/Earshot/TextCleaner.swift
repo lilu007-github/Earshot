@@ -18,7 +18,23 @@ enum TextCleaner {
         var text: String { String(prefix + core + suffix) }
     }
 
+    /// Cleaning runs for every paragraph whenever the transcript is shown, copied, or checked for
+    /// translation, so results are remembered; a changed paragraph is simply a new key.
+    private static let cache: NSCache<NSString, NSString> = {
+        let cache = NSCache<NSString, NSString>()
+        cache.countLimit = 20_000
+        return cache
+    }()
+
     static func clean(_ text: String, language: TranscriptionLanguage = .english) -> String {
+        let key = "\(language.rawValue)\u{1}\(text)" as NSString
+        if let cached = cache.object(forKey: key) { return cached as String }
+        let cleaned = uncachedClean(text, language: language)
+        cache.setObject(cleaned as NSString, forKey: key)
+        return cleaned
+    }
+
+    private static func uncachedClean(_ text: String, language: TranscriptionLanguage) -> String {
         switch language {
         case .english: break
         case .japanese: return cleanUnspaced(text, fillers: japaneseFillers, pauseFillers: japanesePauseFillers)
