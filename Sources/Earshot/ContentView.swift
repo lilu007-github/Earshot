@@ -436,7 +436,8 @@ struct ContentView: View {
             mergeSpeaker: { store.merge(entry.speaker, into: $0) },
             suggestedNames: store.suggestedSpeakerNames,
             toggleHighlight: { store.toggleHighlight(entry.id) },
-            delete: { store.deleteEntry(entry.id) })
+            delete: { store.deleteEntry(entry.id) },
+            mergeWithPrevious: store.session.entries.first?.id == entry.id ? nil : { store.mergeWithPrevious(entry.id) })
     }
 
     /// The paragraph whose audio is playing.
@@ -677,6 +678,9 @@ private struct EntryView: View {
                 TextField("Text", text: $draftText, axis: .vertical)
                     .textFieldStyle(.roundedBorder)
                     .lineLimit(2...12)
+                Text("Option-Return starts a new line; a blank line splits the paragraph in two.")
+                    .font(.caption)
+                    .foregroundStyle(.tertiary)
                 HStack {
                     Button("Cancel") { isEditing = false }
                         .keyboardShortcut(.cancelAction)
@@ -729,6 +733,9 @@ private struct EntryView: View {
             Button("Copy") {
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString(text + (translation.map { "\n" + $0 } ?? ""), forType: .string)
+            }
+            if let mergeWithPrevious = actions.mergeWithPrevious {
+                Button("Merge with Previous Paragraph", action: mergeWithPrevious)
             }
             Divider()
             Button("Delete Paragraph", role: .destructive) { actions.delete() }
@@ -921,6 +928,8 @@ struct EntryActions {
     var suggestedNames: [String] = []
     var toggleHighlight: () -> Void
     var delete: () -> Void
+    /// Nil for the first paragraph.
+    var mergeWithPrevious: (() -> Void)? = nil
 }
 
 /// Who talked how much: a bar split by speaker, with percentages.

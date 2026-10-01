@@ -181,14 +181,46 @@ struct TranscriptSession: Identifiable, Codable {
     }
 
     /// Replaces a paragraph's text; its translation is redone because the text no longer matches.
+    /// A blank line in the new text splits the paragraph: the later parts become new paragraphs by the
+    /// same speaker, timed by their share of the text.
     mutating func updateText(of id: TranscriptEntry.ID, to text: String) {
         guard let index = entries.firstIndex(where: { $0.id == id }) else { return }
-        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        if trimmed.isEmpty {
+        let parts = text.components(separatedBy: "\n")
+            .split { $0.trimmingCharacters(in: .whitespaces).isEmpty }
+            .map { $0.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+        guard let first = parts.first else {
             entries.remove(at: index)
-        } else {
-            entries[index].text = trimmed
+            return
         }
+        let original = entries[index]
+        entries[index].text = first
+        guard parts.count > 1 else { return }
+
+        let end = index + 1 < entries.count ? entries[index + 1].startedAt : original.lastUpdate
+        let span = max(0, end.timeIntervalSince(original.startedAt))
+        let total = Double(parts.reduce(0) { $0 + $1.count })
+        var offset = Double(first.count)
+        var added: [TranscriptEntry] = []
+        for part in parts.dropFirst() {
+            let start = original.startedAt.addingTimeInterval(span * offset / total)
+            added.append(TranscriptEntry(speaker: original.speaker, startedAt: start, text: part,
+                                         lastUpdate: max(start, part == parts.last ? original.lastUpdate : start),
+                                         spokenLanguage: original.spokenLanguage))
+            offset += Double(part.count)
+        }
+        entries[index].lastUpdate = original.startedAt
+        entries.insert(contentsOf: added, at: index + 1)
+    }
+
+    /// Joins a paragraph onto the one before it, which keeps its speaker and start time.
+    mutating func mergeWithPrevious(_ id: TranscriptEntry.ID) {
+        guard let index = entries.firstIndex(where: { $0.id == id }), index > 0 else { return }
+        let entry = entries.remove(at: index)
+        let separator = entries[index - 1].language.usesWordSpacing ? " " : ""
+        entries[index - 1].text += separator + entry.text
+        entries[index - 1].lastUpdate = max(entries[index - 1].lastUpdate, entry.lastUpdate)
+        if entry.isHighlighted == true { entries[index - 1].isHighlighted = true }
     }
 
     mutating func assign(_ id: TranscriptEntry.ID, to speaker: SpeakerKey) {

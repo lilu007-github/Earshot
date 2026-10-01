@@ -351,3 +351,54 @@ struct NotesTests {
     }
 }
 
+@MainActor
+struct SplitMergeTests {
+    private func makeStore() -> (TranscriptStore, UndoManager) {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
+        let store = TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: directory), translator: FakeTranslator(),
+                                    summarizer: FakeSummarizer())
+        store.showTranslation = false
+        store.removeSpeakerEcho = false
+        store.handle(.committed([.init(speaker: 0, text: "First part. Second part.", start: 0)]), from: .system)
+        store.handle(.committed([.init(speaker: 1, text: "Reply.", start: 10)]), from: .system)
+        let undo = UndoManager()
+        undo.groupsByEvent = false
+        store.undoManager = undo
+        return (store, undo)
+    }
+
+    @Test func aBlankLineSplitsAParagraphAndUndoJoinsIt() {
+        let (store, undo) = makeStore()
+        let first = store.session.entries[0]
+        undo.beginUndoGrouping()
+        store.updateText(of: first.id, to: "First part.\n\n  \nSecond part.")
+        undo.endUndoGrouping()
+        #expect(store.session.entries.map(\.text) == ["First part.", "Second part.", "Reply."])
+        #expect(store.session.entries[1].speaker == first.speaker)
+        let splitAt = store.session.entries[1].startedAt.timeIntervalSince(first.startedAt)
+        #expect(splitAt > 4 && splitAt < 6)   // halfway to the next paragraph, which starts 10 s later
+        undo.undo()
+        #expect(store.session.entries.map(\.text) == ["First part. Second part.", "Reply."])
+    }
+
+    @Test func singleLineBreaksStayInsideTheParagraph() {
+        let (store, undo) = makeStore()
+        undo.beginUndoGrouping()
+        store.updateText(of: store.session.entries[0].id, to: "Line one\nline two")
+        undo.endUndoGrouping()
+        #expect(store.session.entries.map(\.text) == ["Line one\nline two", "Reply."])
+    }
+
+    @Test func mergesWithThePreviousParagraphUndoably() {
+        let (store, undo) = makeStore()
+        let reply = store.session.entries[1].id
+        undo.beginUndoGrouping()
+        store.mergeWithPrevious(reply)
+        undo.endUndoGrouping()
+        #expect(store.session.entries.map(\.text) == ["First part. Second part. Reply."])
+        undo.undo()
+        #expect(store.session.entries.map(\.text) == ["First part. Second part.", "Reply."])
+        store.mergeWithPrevious(store.session.entries[0].id)   // the first paragraph has nothing before it
+        #expect(store.session.entries.count == 2)
+    }
+}

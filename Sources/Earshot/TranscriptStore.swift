@@ -524,10 +524,16 @@ final class TranscriptStore {
     private func performEdit(_ name: String, entries ids: [TranscriptEntry.ID], speakers keys: [SpeakerKey] = [],
                              _ change: () -> Void) {
         let before = snapshot(entries: ids, speakers: keys)
+        let existing = Set(session.entries.map(\.id))
         change()
+        // Paragraphs the change created (such as by splitting) did not exist before, so undo removes them.
+        var entries = before.entries
+        for entry in session.entries where !existing.contains(entry.id) {
+            entries.updateValue(nil, forKey: entry.id)
+        }
         scheduleSave()
         translatePending()
-        registerUndo(before, name: name)
+        registerUndo(EditSnapshot(sessionID: before.sessionID, entries: entries, speakers: before.speakers), name: name)
     }
 
     private func registerUndo(_ snapshot: EditSnapshot, name: String) {
@@ -597,6 +603,14 @@ final class TranscriptStore {
         guard notes != (session.notes ?? "") else { return }
         session.notes = notes.isEmpty ? nil : notes
         scheduleSave()
+    }
+
+    /// Joins a paragraph onto the one before it.
+    func mergeWithPrevious(_ id: TranscriptEntry.ID) {
+        guard let index = session.entries.firstIndex(where: { $0.id == id }), index > 0 else { return }
+        performEdit(String(localized: "Merge Paragraphs"), entries: [session.entries[index - 1].id, id]) {
+            session.mergeWithPrevious(id)
+        }
     }
 
     func deleteEntry(_ id: TranscriptEntry.ID) {
