@@ -1,7 +1,7 @@
 import AVFoundation
 import FluidAudio
 
-/// Loads the FluidAudio models once per app run. Files are cached in ~/.cache/fluidaudio after the first download.
+/// Loads the FluidAudio models once per app run. Files are cached in ~/Library/Application Support/FluidAudio after the first download.
 actor ModelLibrary {
     static let shared = ModelLibrary()
     private var asr: AsrManager?

@@ -19,6 +19,7 @@ Everything runs on-device.
 
 - Build the app: `./scripts/build.sh` → `build/Earshot.app` (open with `open build/Earshot.app`)
 - Unit tests: `./scripts/test.sh`
+- Docs: `README.md`, `docs/DESIGN.md` (architecture and decisions), `docs/LESSONS.md` (dead ends). Keep them current when behaviour changes.
 - Unit + integration tests: `./scripts/test.sh --integration` (real models over
   `Tests/EarshotTests/Fixtures/conversation.wav`; downloads models on first run, about a minute)
 
@@ -39,5 +40,5 @@ Only the Command Line Tools are installed (no Xcode): use SwiftPM, not `xcodebui
 - `TranscriptStore` (UI state) → `TranscriptSession` (model) → `SessionLibrary` (JSON files in
   `~/Library/Application Support/Earshot/Transcripts`).
 
-Models are cached in `~/.cache/fluidaudio`. The app is ad-hoc signed, so macOS may ask for microphone and
+Models are cached in `~/Library/Application Support/FluidAudio` (about 700 MB). The app is ad-hoc signed, so macOS may ask for microphone and
 system-audio permission again after each rebuild.

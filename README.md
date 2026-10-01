@@ -1,0 +1,82 @@
+# Earshot
+
+在 Mac 上实时把英文对话转成文字，并分清是谁在说话。思路参考 [Otter.ai](https://otter.ai)，但全部在本机运行，音频不上传。
+
+- **实时出字**：边说边出灰色预览，每句话说完约 1 秒后定稿成黑字。
+- **两路声音**：麦克风（面对面对话）和电脑播放的声音（Zoom、YouTube、手机外放等）可以同时转写。
+- **区分说话人**：按声音特征自动标出 Speaker 1、Speaker 2……点名字可以改名。
+- **更准的定稿**：实时预览用苹果的语音识别，定稿用 NVIDIA Parakeet 重新识别。
+- **自动保存**：每份转写自动存盘，左侧列出历史记录，可以继续录、在 Finder 中显示、删除。
+- **精简模式**：一键隐藏 um、uh 和 "you you you" 这类重复，原文照样保留。
+
+## 系统要求
+
+- macOS 26（Tahoe）或更新，Apple Silicon
+- Swift 6 工具链（Xcode 或 Command Line Tools 都行）
+- 第一次点 Start 会下载约 700 MB 模型（Parakeet 约 450 MB，Sortformer 约 250 MB），存在 `~/Library/Application Support/FluidAudio`
+
+## 构建与运行
+
+```sh
+./scripts/build.sh          # 生成 build/Earshot.app
+open build/Earshot.app
+```
+
+第一次 Start 时 macOS 会要两项权限：**麦克风**和**系统音频录制**。App 用的是临时签名（ad-hoc），每次重新构建后 macOS 可能再问一次。
+
+## 使用
+
+| 操作 | 说明 |
+|---|---|
+| Start / Stop（空格键） | 开始或停止转写 |
+| 🎤 / 🔊 开关 | 选择转写麦克风、电脑声音，或两者都要 |
+| 魔棒（Clean） | 切换原文 / 精简版 |
+| Copy | 复制当前看到的版本 |
+| 点说话人名字 | 改名，比如改成"我""ChatGPT" |
+| 左侧列表 | 历史转写；新建按钮开一份新的；右键可在 Finder 中显示或删除 |
+
+建议戴耳机：用外放时，电脑放出的声音会被麦克风再录一遍，同一句话会出现两次。
+
+转写文件是 JSON，存在 `~/Library/Application Support/Earshot/Transcripts/`。
+
+## 测试
+
+```sh
+./scripts/test.sh                # 单元测试，不到 1 秒
+./scripts/test.sh --integration  # 加上完整流程的集成测试，约 40 秒
+```
+
+集成测试用 `Tests/EarshotTests/Fixtures/conversation.wav`（系统 `say` 合成的一男一女对话）跑一遍真实模型，检查关键句子都识别出来、两个人分对了。
+
+## 项目结构
+
+```
+Sources/Earshot/
+  EarshotApp.swift, ContentView.swift   界面
+  TranscriptStore.swift                 界面状态，开始/停止，接收定稿结果
+  Transcript.swift                      数据模型（会话、说话人、段落）
+  SessionLibrary.swift                  转写的保存与读取
+  MicrophoneCapture.swift               麦克风
+  SystemAudioCapture.swift              电脑声音（Core Audio process tap）
+  SourcePipeline.swift                  每路声音的处理流程
+  LiveTranscriber.swift                 苹果 SpeechAnalyzer，实时预览
+  SpeakerTracker.swift                  Sortformer 区分说话人
+  SentenceAligner.swift                 定稿逻辑（纯函数，便于测试）
+  TextCleaner.swift                     精简模式
+  PCMConverter.swift                    音频格式转换
+Tests/EarshotTests/                     Swift Testing 测试
+scripts/                                build.sh、test.sh
+docs/                                   设计文档、开发记录
+```
+
+## 文档
+
+- [设计文档](docs/DESIGN.md)：整体架构、每个技术选择的理由、已知限制
+- [开发记录：走过的弯路](docs/LESSONS.md)：试过但放弃的方案，以及踩过的坑
+- [CLAUDE.md](CLAUDE.md)：项目规则（每个功能都要有测试、一个功能一个提交、提交后推送）
+
+## 致谢
+
+- [FluidAudio](https://github.com/FluidInference/FluidAudio)（Apache 2.0）：把 Parakeet 和 Sortformer 转成 Core ML 模型，提供 Swift 接口
+- NVIDIA [Parakeet TDT 0.6B v2](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2) 和 [Sortformer](https://huggingface.co/nvidia/diar_streaming_sortformer_4spk-v2)
+- Apple [SpeechAnalyzer](https://developer.apple.com/documentation/speech/speechanalyzer)
