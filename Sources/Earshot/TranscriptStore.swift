@@ -954,6 +954,8 @@ final class TranscriptStore {
             status = .running
             lastActivity = .now
             stoppedForSilence = false
+            // Speaker keys repeat across transcripts (each starts at run 1), so attempts start over.
+            liveRecognitionAttempts.removeAll()
             watchForSilence()
             Log.recording.info("Started run \(self.run, privacy: .public): sources \(sources.map(\.rawValue), privacy: .public), language \(choice?.rawValue ?? "automatic", privacy: .public), voice profile \(self.voiceProfile != nil), me slot \(self.microphoneMeSlot ?? -1)")
         } catch {
