@@ -40,7 +40,8 @@ Only the Command Line Tools are installed (no Xcode): use SwiftPM, not `xcodebui
   punctuation). Put new transcript logic here or in other pure types so it can be unit tested.
 - `Translator` (`AppleTranslator`, behind the `Translating` protocol): on-device translation of each paragraph's
   clean text into Simplified Chinese. `TranscriptStore.translatePending()` retranslates paragraphs whose text
-  changed since their last translation (`TranscriptEntry.translationSource`).
+  changed since their last translation (`TranscriptEntry.translationSource`); `translatePreviews()` gives the
+  grey live text a rough translation, one request per source at a time.
 - `SubtitlePanel` / `SubtitlePanelController`: floating subtitles in a non-activating `NSPanel` that must never
   take focus (some video sites pause when the browser loses focus). Keep `canBecomeKey == false`.
 - `MenuBarMenu` and `GlobalHotKey` (Carbon `RegisterEventHotKey`, ⌃⌥E start/stop, ⌃⌥S subtitles): control
