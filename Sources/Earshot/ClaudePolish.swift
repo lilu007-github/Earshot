@@ -67,15 +67,18 @@ enum ClaudeKeychain {
         return String(data: data, encoding: .utf8)
     }
 
-    /// Saves the key, or removes it when `key` is empty.
-    static func save(_ key: String) {
+    /// Saves the key, or removes it when `key` is empty; returns false if the keychain refused.
+    @discardableResult
+    static func save(_ key: String) -> Bool {
         let base: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service]
         SecItemDelete(base as CFDictionary)
         let trimmed = key.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
+        guard !trimmed.isEmpty else { return true }
         var item = base
         item[kSecValueData as String] = Data(trimmed.utf8)
-        SecItemAdd(item as CFDictionary, nil)
+        let status = SecItemAdd(item as CFDictionary, nil)
+        if status != errSecSuccess { Log.storage.error("Keychain refused the API key: \(status)") }
+        return status == errSecSuccess
     }
 }
 

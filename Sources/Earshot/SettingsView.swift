@@ -134,6 +134,7 @@ struct AudioSettings: View {
 struct ClaudeSettings: View {
     @Bindable var store: TranscriptStore
     @State private var key = ""
+    @State private var keychainFailed = false
 
     var body: some View {
         Form {
@@ -151,7 +152,9 @@ struct ClaudeSettings: View {
                     Button("Save Key", action: saveKey)
                         .disabled(key.trimmingCharacters(in: .whitespaces).isEmpty)
                     if !(store.claudeAPIKey ?? "").isEmpty {
-                        Label("Key saved in the keychain", systemImage: "checkmark.seal").foregroundStyle(.secondary)
+                        if !keychainFailed {
+                            Label("Key saved in the keychain", systemImage: "checkmark.seal").foregroundStyle(.secondary)
+                        }
                         Spacer()
                         Button("Remove Key", role: .destructive) {
                             ClaudeKeychain.save("")
@@ -160,6 +163,10 @@ struct ClaudeSettings: View {
                             store.useClaudeForAI = false
                         }
                     }
+                }
+                if keychainFailed {
+                    Text("The keychain didn't accept the key, so it is only kept until Earshot quits.")
+                        .font(.caption).foregroundStyle(.orange)
                 }
             } footer: {
                 Text("Optional and off by default. Polishing: Apple's on-device translation still appears first; once a paragraph is finished, it and the paragraphs before it are sent to Anthropic, and Claude's better translation replaces Apple's. Summaries and questions: the transcript is sent to Claude instead of Apple's on-device model. Uses your own API key from console.anthropic.com, which Anthropic bills.")
@@ -172,7 +179,7 @@ struct ClaudeSettings: View {
     private func saveKey() {
         let trimmed = key.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
-        ClaudeKeychain.save(trimmed)
+        keychainFailed = !ClaudeKeychain.save(trimmed)
         store.claudeAPIKey = trimmed
         key = ""
     }

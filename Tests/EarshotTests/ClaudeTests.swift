@@ -201,3 +201,16 @@ struct PolishStoreTests {
         #expect(store.session.entries[0].translationPolished == nil)
     }
 }
+
+/// Uses the real keychain entry (and puts back whatever was there), so it only runs on request.
+@Suite(.enabled(if: ProcessInfo.processInfo.environment["EARSHOT_INTEGRATION"] == "1"))
+struct ClaudeKeychainTests {
+    @Test func savesLoadsAndRemovesTheKey() {
+        let previous = ClaudeKeychain.load()
+        defer { ClaudeKeychain.save(previous ?? "") }
+        #expect(ClaudeKeychain.save("sk-ant-test-123"))
+        #expect(ClaudeKeychain.load() == "sk-ant-test-123")
+        #expect(ClaudeKeychain.save(""))
+        #expect(ClaudeKeychain.load() == nil)
+    }
+}
