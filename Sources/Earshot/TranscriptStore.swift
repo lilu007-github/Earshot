@@ -88,6 +88,22 @@ final class TranscriptStore {
     private(set) var stoppedForSilence = false
     @ObservationIgnored private var silenceWatch: Task<Void, Never>?
 
+    /// How loud each source is right now, 0–1, while recording.
+    private(set) var levels: [AudioSource: Float] = [:]
+    @ObservationIgnored private var levelWatch: Task<Void, Never>?
+
+    /// Samples each pipeline's loudness ten times a second for the meters.
+    private func watchLevels() {
+        levelWatch?.cancel()
+        levelWatch = Task { [weak self] in
+            while !Task.isCancelled {
+                guard let self else { return }
+                self.levels = self.pipelines.mapValues(\.level)
+                try? await Task.sleep(for: .milliseconds(100))
+            }
+        }
+    }
+
     /// When the current recording started; nil when not recording.
     var recordingStartedAt: Date? { isRunning ? pipelineStart : nil }
 
@@ -976,6 +992,7 @@ final class TranscriptStore {
             status = .running
             lastActivity = .now
             stoppedForSilence = false
+            watchLevels()
             // Speaker keys repeat across transcripts (each starts at run 1), so attempts start over.
             liveRecognitionAttempts.removeAll()
             watchForSilence()
@@ -1014,6 +1031,9 @@ final class TranscriptStore {
         defer { stopSpeechOutput() }
         silenceWatch?.cancel()
         silenceWatch = nil
+        levelWatch?.cancel()
+        levelWatch = nil
+        levels.removeAll()
         microphone?.stop()
         systemAudio?.stop()
         microphone = nil

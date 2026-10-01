@@ -506,6 +506,7 @@ struct ContentView: View {
                 }
             case .running:
                 Image(systemName: "circle.fill").foregroundStyle(.red).font(.system(size: 8))
+                LevelMeters(store: store)
                 if let start = store.recordingStartedAt {
                     Text(timerInterval: start...Date.distantFuture, countsDown: false)
                         .monospacedDigit()
@@ -919,6 +920,39 @@ private struct PlayerBar: View {
         .buttonStyle(.borderless)
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
+    }
+}
+
+/// The meters for every recording source. Its own view, so ten updates a second redraw only the meters
+/// and not the whole window.
+private struct LevelMeters: View {
+    let store: TranscriptStore
+
+    var body: some View {
+        ForEach(AudioSource.allCases, id: \.self) { source in
+            if let level = store.levels[source] {
+                LevelMeter(level: level, systemImage: source.systemImage).help(source.label)
+            }
+        }
+    }
+}
+
+/// A small bar showing how loud a source is, so you can see it is being heard.
+private struct LevelMeter: View {
+    let level: Float
+    let systemImage: String
+
+    var body: some View {
+        HStack(spacing: 3) {
+            Image(systemName: systemImage).font(.caption2)
+            ZStack(alignment: .leading) {
+                Capsule().fill(.quaternary)
+                Capsule().fill(level > 0.9 ? Color.orange : Color.green)
+                    .frame(width: 36 * CGFloat(level))
+                    .animation(.linear(duration: 0.1), value: level)
+            }
+            .frame(width: 36, height: 5)
+        }
     }
 }
 

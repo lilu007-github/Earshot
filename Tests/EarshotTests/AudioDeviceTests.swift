@@ -182,3 +182,15 @@ struct EchoRemovalTests {
         #expect(store.visiblePreviews[.microphone] == "来週の会議の件です")
     }
 }
+
+struct AudioLevelTests {
+    @Test func metersLoudnessInDecibels() {
+        #expect(AudioLevel.meter([]) == 0)
+        #expect(AudioLevel.meter([0, 0, 0]) == 0)
+        #expect(AudioLevel.meter([Float](repeating: 1, count: 160)) == 1)
+        #expect(abs(AudioLevel.meter([Float](repeating: 0.01, count: 160)) - 0.2) < 0.001)    // −40 dB
+        #expect(AudioLevel.meter([Float](repeating: 0.001, count: 160)) == 0)   // −60 dB is below the scale
+        let quietSpeech = AudioLevel.meter((0..<1600).map { sin(Float($0) * 0.2) * 0.05 })
+        #expect(quietSpeech > 0.3 && quietSpeech < 0.6)
+    }
+}

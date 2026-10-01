@@ -122,10 +122,16 @@ final class SourcePipeline: @unchecked Sendable {
         commitTask = Task { [self] in await commitLoop() }
     }
 
+    private var latestLevel: Float = 0
+    /// How loud the latest audio was, 0 (silent) to 1, for the level meter.
+    var level: Float { lock.withLock { latestLevel } }
+
     /// Called on the capture thread.
     func append(_ buffer: AVAudioPCMBuffer) {
         lock.withLock { transcriber }.append(buffer)
         if let samples = floatConverter.samples(from: buffer) {
+            let level = AudioLevel.meter(samples)
+            lock.withLock { latestLevel = level }
             tracker.append(samples)
             recorder?.write(samples)
         }
@@ -256,5 +262,17 @@ final class SourcePipeline: @unchecked Sendable {
         }
         if let last = pieces.last { lastSpeaker = last.speaker }
         return pieces
+    }
+}
+
+/// Loudness for the level meters.
+enum AudioLevel {
+    /// The root-mean-square of `samples` on a 0–1 scale that is linear in decibels from −50 dB (0) to 0 dB (1),
+    /// which is how loudness is perceived: quiet speech still moves the meter.
+    static func meter(_ samples: [Float]) -> Float {
+        guard !samples.isEmpty else { return 0 }
+        let rms = (samples.reduce(0) { $0 + $1 * $1 } / Float(samples.count)).squareRoot()
+        guard rms > 0 else { return 0 }
+        return min(1, max(0, (20 * log10(rms) + 50) / 50))
     }
 }
