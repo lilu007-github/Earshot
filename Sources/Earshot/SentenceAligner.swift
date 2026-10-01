@@ -15,15 +15,103 @@ enum SentenceAligner {
         let end: Double
     }
 
+    /// A stretch of Apple's live text with the audio time it covers.
+    struct TimedText: Equatable {
+        let text: String
+        let start: Double
+        let end: Double
+    }
+
+    /// Where the next sentence should end: cut at the quietest moment between `searchFrom` and `searchTo`.
+    struct CutPlan: Equatable {
+        let searchFrom: Double
+        let searchTo: Double
+        /// False when the window is silence that only needs skipping, not transcribing.
+        let hasSpeech: Bool
+    }
+
+    // MARK: - Segmenting
+
+    /// Decides where the sentence that starts at `start` ends, using only speaker turns up to
+    /// `confirmedUntil` (diarization is final there). A sentence ends at a pause of at least `minPause`,
+    /// where a different speaker starts, or after `maxLength` seconds of continuous speech.
+    /// Returns nil while the sentence may still be going on.
+    static func nextCut(turns: [SpeakerTurn], after start: Double, confirmedUntil: Double,
+                        minPause: Double = 0.3, maxLength: Double = 12, minTurn: Double = 0.25) -> CutPlan? {
+        // Very short turns are usually diarization noise and should not split a sentence.
+        let turns = turns
+            .filter { $0.end - $0.start >= minTurn && $0.end > start && $0.start < confirmedUntil }
+            .map { SpeakerTurn(speaker: $0.speaker, start: max($0.start, start), end: min($0.end, confirmedUntil)) }
+            .sorted { $0.start < $1.start }
+
+        guard let first = turns.first else {
+            // Nothing said yet: skip confirmed silence, keeping a margin in case speech is starting.
+            let skipTo = confirmedUntil - 1
+            return skipTo - start >= 1 ? CutPlan(searchFrom: skipTo, searchTo: skipTo, hasSpeech: false) : nil
+        }
+
+        var speechEnd = first.end
+        var speaker = first.speaker   // whoever's turn ends last so far
+        for turn in turns.dropFirst() {
+            if turn.start - speechEnd >= minPause {
+                return CutPlan(searchFrom: speechEnd, searchTo: turn.start, hasSpeech: true)
+            }
+            if turn.speaker != speaker {
+                return CutPlan(searchFrom: max(start, turn.start - 0.2), searchTo: min(confirmedUntil, turn.start + 0.2),
+                               hasSpeech: true)
+            }
+            if turn.end > speechEnd {
+                speechEnd = turn.end
+                speaker = turn.speaker
+            }
+        }
+        if confirmedUntil - speechEnd >= minPause {
+            return CutPlan(searchFrom: speechEnd, searchTo: confirmedUntil, hasSpeech: true)
+        }
+        if speechEnd - start >= maxLength {
+            return CutPlan(searchFrom: start + maxLength - 2, searchTo: start + maxLength, hasSpeech: true)
+        }
+        return nil
+    }
+
+    /// Apple's live text that has not been finalized yet, i.e. everything after `cut`. Final results carry
+    /// per-word times; volatile ones only a start and end, so a run that straddles the cut is trimmed in
+    /// proportion to the time already committed.
+    static func previewText(_ runs: [TimedText], after cut: Double) -> String {
+        runs.map { run -> String in
+            if run.start >= cut { return run.text }
+            if run.end <= cut { return "" }
+            let characters = Array(run.text)
+            let dropped = Int((cut - run.start) / (run.end - run.start) * Double(characters.count))
+            return String(characters.dropFirst(dropped))
+        }
+        .joined()
+        .trimmingCharacters(in: .whitespaces)
+    }
+
+    /// Apple's text for the words whose midpoint falls between two times.
+    static func text(of runs: [TimedText], from start: Double, to end: Double) -> String {
+        runs.filter { run in
+            let middle = (run.start + run.end) / 2
+            return middle >= start && middle < end
+        }
+        .map(\.text)
+        .joined()
+        .trimmingCharacters(in: .whitespaces)
+    }
+
     // MARK: - Words
 
-    /// Tokens that start with a space (or SentencePiece's ▁) begin a new word; punctuation attaches.
-    /// `offset` converts token times (relative to the clip) into session time.
-    static func words(from tokens: [Token], offset: Double) -> [Word] {
+    /// In spaced languages, tokens that start with a space (or SentencePiece's ▁) begin a new word.
+    /// Japanese has no spaces, so every token is its own unit. Punctuation always attaches to the
+    /// preceding unit. `offset` converts token times (relative to the clip) into session time.
+    static func words(from tokens: [Token], offset: Double, language: TranscriptionLanguage = .english) -> [Word] {
         var words: [(text: String, start: Double, end: Double)] = []
         for token in tokens {
-            let text = token.text.replacingOccurrences(of: "▁", with: " ")
-            if text.hasPrefix(" ") || words.isEmpty {
+            var text = token.text.replacingOccurrences(of: "▁", with: " ")
+            if !language.usesWordSpacing { text = text.trimmingCharacters(in: .whitespaces) }
+            let startsWord = language.usesWordSpacing ? text.hasPrefix(" ") : !text.allSatisfy(\.isPunctuation)
+            if startsWord || words.isEmpty {
                 words.append((text, token.start, token.end))
             } else {
                 words[words.count - 1].text += text
@@ -68,7 +156,8 @@ enum SentenceAligner {
     }
 
     /// Joins consecutive words from the same speaker into pieces.
-    static func group(_ words: [Word], defaultSpeaker: Int) -> [SourcePipeline.Piece] {
+    static func group(_ words: [Word], defaultSpeaker: Int,
+                      language: TranscriptionLanguage = .english) -> [SourcePipeline.Piece] {
         var pieces: [SourcePipeline.Piece] = []
         var text = ""
         var speaker = words.first?.speaker ?? defaultSpeaker
@@ -76,7 +165,7 @@ enum SentenceAligner {
         for word in words {
             let wordSpeaker = word.speaker ?? speaker
             if wordSpeaker != speaker, !text.isEmpty {
-                pieces.append(SourcePipeline.Piece(speaker: speaker, text: tidy(text), start: start))
+                pieces.append(SourcePipeline.Piece(speaker: speaker, text: tidy(text, language: language), start: start))
                 text = ""
                 start = word.time
             }
@@ -84,7 +173,7 @@ enum SentenceAligner {
             text += word.text
         }
         if !text.isEmpty {
-            pieces.append(SourcePipeline.Piece(speaker: speaker, text: tidy(text), start: start))
+            pieces.append(SourcePipeline.Piece(speaker: speaker, text: tidy(text, language: language), start: start))
         }
         return pieces
     }
@@ -92,18 +181,39 @@ enum SentenceAligner {
     // MARK: - Text
 
     /// Parakeet often drops the final punctuation on short clips; borrow Apple's when both end on the same word.
-    static func borrowFinalPunctuation(_ pieces: [SourcePipeline.Piece], from appleText: String) -> [SourcePipeline.Piece] {
-        guard let last = pieces.indices.last, let mark = appleText.last, ".?!".contains(mark),
+    static func borrowFinalPunctuation(_ pieces: [SourcePipeline.Piece], from appleText: String,
+                                       language: TranscriptionLanguage = .english) -> [SourcePipeline.Piece] {
+        let appleText = appleText.trimmingCharacters(in: .whitespaces)
+        guard let last = pieces.indices.last, let mark = appleText.last, language.sentenceEndings.contains(mark),
               let end = pieces[last].text.last, !end.isPunctuation,
-              lastWord(of: pieces[last].text) == lastWord(of: appleText) else { return pieces }
+              lastWord(of: pieces[last].text, language: language) == lastWord(of: appleText, language: language)
+        else { return pieces }
         var pieces = pieces
         pieces[last] = SourcePipeline.Piece(speaker: pieces[last].speaker, text: pieces[last].text + String(mark),
                                             start: pieces[last].start)
         return pieces
     }
 
-    /// Parakeet sometimes writes the pronoun as a lowercase "i" ("i it's", "i'm").
-    static func tidy(_ text: String) -> String {
+    /// Fixes Parakeet's small habits: a lowercase pronoun "i" in English; half-width or doubled
+    /// sentence punctuation ("?。") in Japanese.
+    static func tidy(_ text: String, language: TranscriptionLanguage = .english) -> String {
+        switch language {
+        case .english: tidyEnglish(text)
+        case .japanese: tidyJapanese(text)
+        }
+    }
+
+    private static func tidyJapanese(_ text: String) -> String {
+        var text = text.replacingOccurrences(of: " ", with: "")
+            .replacingOccurrences(of: "?", with: "？")
+            .replacingOccurrences(of: "!", with: "！")
+        for mark in ["？", "！"] {
+            text = text.replacingOccurrences(of: mark + "。", with: mark)
+        }
+        return text
+    }
+
+    private static func tidyEnglish(_ text: String) -> String {
         text.trimmingCharacters(in: .whitespaces)
             .split(separator: " ", omittingEmptySubsequences: false)
             .map { word in
@@ -151,8 +261,12 @@ enum SentenceAligner {
         return overlap.max { $0.value < $1.value }?.key
     }
 
-    private static func lastWord(of text: String) -> String {
-        text.split(separator: " ").last.map { $0.lowercased().filter(\.isLetter) } ?? ""
+    private static func lastWord(of text: String, language: TranscriptionLanguage) -> String {
+        guard language.usesWordSpacing else {
+            // No word boundaries: compare the last character that is not punctuation.
+            return text.last(where: { $0.isLetter || $0.isNumber }).map(String.init) ?? ""
+        }
+        return text.split(separator: " ").last.map { $0.lowercased().filter(\.isLetter) } ?? ""
     }
 
     private static func distance(_ t: Double, _ turn: SpeakerTurn) -> Double {

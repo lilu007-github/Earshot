@@ -109,3 +109,111 @@ struct SentenceAlignerTests {
         #expect(SentenceAligner.dominantSpeaker(in: turns, from: 5, to: 6) == nil)
     }
 }
+
+struct JapaneseAlignerTests {
+    private func tokens(_ texts: [String]) -> [SentenceAligner.Token] {
+        texts.enumerated().map { SentenceAligner.Token(text: $1, start: Double($0) * 0.1, end: Double($0) * 0.1 + 0.1) }
+    }
+
+    @Test func everyTokenIsAUnitAndPunctuationAttaches() {
+        let words = SentenceAligner.words(from: tokens([" ", "も", "し", "、", "今", "。"]), offset: 0, language: .japanese)
+        #expect(words.map(\.text) == ["も", "し、", "今。"])
+    }
+
+    @Test func groupsWithoutSpaces() {
+        let words = [SentenceAligner.Word(text: "はい、", time: 0, speaker: 0),
+                     SentenceAligner.Word(text: "どう", time: 1, speaker: 0),
+                     SentenceAligner.Word(text: "ぞ。", time: 2, speaker: 0),
+                     SentenceAligner.Word(text: "ありがとう。", time: 3, speaker: 1)]
+        let pieces = SentenceAligner.group(words, defaultSpeaker: 0, language: .japanese)
+        #expect(pieces.map(\.text) == ["はい、どうぞ。", "ありがとう。"])
+        #expect(pieces.map(\.speaker) == [0, 1])
+    }
+
+    @Test(arguments: [
+        ("どうしましたか?。", "どうしましたか？"),
+        ("本当!", "本当！"),
+        ("水曜日 の 午後", "水曜日の午後"),
+    ])
+    func normalizesJapanesePunctuation(input: String, expected: String) {
+        #expect(SentenceAligner.tidy(input, language: .japanese) == expected)
+    }
+
+    @Test func borrowsJapanesePunctuation() {
+        let pieces = [SourcePipeline.Piece(speaker: 0, text: "わかりました", start: 0)]
+        #expect(SentenceAligner.borrowFinalPunctuation(pieces, from: "わかりました。", language: .japanese).first?.text
+                == "わかりました。")
+        #expect(SentenceAligner.borrowFinalPunctuation(pieces, from: "わかりませんか？", language: .japanese).first?.text
+                == "わかりました")
+    }
+}
+
+struct SegmentingTests {
+    private func turn(_ speaker: Int, _ start: Double, _ end: Double) -> SpeakerTurn {
+        SpeakerTurn(speaker: speaker, start: start, end: end)
+    }
+
+    @Test func waitsWhileTheSpeakerIsStillTalking() {
+        #expect(SentenceAligner.nextCut(turns: [turn(0, 0.5, 3)], after: 0, confirmedUntil: 3.1) == nil)
+    }
+
+    @Test func cutsAtAConfirmedPause() {
+        let plan = SentenceAligner.nextCut(turns: [turn(0, 0.5, 3)], after: 0, confirmedUntil: 3.5)
+        #expect(plan == .init(searchFrom: 3, searchTo: 3.5, hasSpeech: true))
+    }
+
+    @Test func cutsInTheGapBeforeTheNextTurn() {
+        let plan = SentenceAligner.nextCut(turns: [turn(0, 0, 2), turn(0, 2.6, 4)], after: 0, confirmedUntil: 4)
+        #expect(plan == .init(searchFrom: 2, searchTo: 2.6, hasSpeech: true))
+    }
+
+    @Test func cutsWhereAnotherSpeakerTakesOver() throws {
+        let plan = try #require(SentenceAligner.nextCut(turns: [turn(0, 0, 2), turn(1, 2.1, 4)], after: 0, confirmedUntil: 4))
+        #expect(abs(plan.searchFrom - 1.9) < 1e-9 && abs(plan.searchTo - 2.3) < 1e-9 && plan.hasSpeech)
+    }
+
+    @Test func ignoresBlipsWhenSegmenting() {
+        // A 0.1 s turn from someone else in the middle of a sentence is diarization noise.
+        let turns = [turn(0, 0, 2), turn(1, 2.0, 2.1), turn(0, 2.1, 4)]
+        #expect(SentenceAligner.nextCut(turns: turns, after: 0, confirmedUntil: 4.1) == nil)
+    }
+
+    @Test func forcesACutInLongMonologues() {
+        let plan = SentenceAligner.nextCut(turns: [turn(0, 0, 20)], after: 0, confirmedUntil: 20, maxLength: 12)
+        #expect(plan == .init(searchFrom: 10, searchTo: 12, hasSpeech: true))
+    }
+
+    @Test func skipsConfirmedSilence() {
+        #expect(SentenceAligner.nextCut(turns: [], after: 0, confirmedUntil: 1.5) == nil)
+        #expect(SentenceAligner.nextCut(turns: [], after: 0, confirmedUntil: 5) == .init(searchFrom: 4, searchTo: 4, hasSpeech: false))
+    }
+
+    @Test func onlyLooksAfterTheLastCut() {
+        let turns = [turn(0, 0, 2), turn(1, 2.1, 4)]
+        let plan = SentenceAligner.nextCut(turns: turns, after: 2.2, confirmedUntil: 4.5)
+        #expect(plan == .init(searchFrom: 4, searchTo: 4.5, hasSpeech: true))
+    }
+
+    // MARK: - Preview
+
+    private func run(_ text: String, _ start: Double, _ end: Double) -> SentenceAligner.TimedText {
+        .init(text: text, start: start, end: end)
+    }
+
+    @Test func previewDropsCommittedWords() {
+        let runs = [run("Hey,", 0, 0.5), run(" what's", 0.5, 1), run(" up?", 1, 1.5)]
+        #expect(SentenceAligner.previewText(runs, after: 1) == "up?")
+        #expect(SentenceAligner.previewText(runs, after: 0) == "Hey, what's up?")
+        #expect(SentenceAligner.previewText(runs, after: 2) == "")
+    }
+
+    @Test func previewTrimsAVolatileRunInProportion() {
+        // One volatile run of 10 characters over 10 s; 4 s are committed.
+        #expect(SentenceAligner.previewText([run("あいうえおかきくけこ", 0, 10)], after: 4) == "おかきくけこ")
+    }
+
+    @Test func appleTextInAWindowUsesWordMidpoints() {
+        let runs = [run("Hey,", 0, 0.5), run(" what's", 0.5, 1), run(" up?", 1, 1.5)]
+        #expect(SentenceAligner.text(of: runs, from: 0.6, to: 1.5) == "what's up?")
+    }
+}

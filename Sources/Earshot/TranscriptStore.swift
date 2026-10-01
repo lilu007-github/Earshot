@@ -13,16 +13,18 @@ final class TranscriptStore {
 
     /// The same speaker continues one paragraph unless they pause longer than this.
     private static let paragraphGap: TimeInterval = 10
-    private static let localeID = "en-US"
 
     private static let saveDelay: Duration = .seconds(1)
 
     let library: SessionLibrary
     var status: Status = .idle
     private(set) var session = TranscriptSession()
-    var previews: [AudioSource: LivePreview] = [:]
+    var previews: [AudioSource: String] = [:]
     var captureMicrophone = true
     var captureSystemAudio = true
+    var language = TranscriptionLanguage(rawValue: UserDefaults.standard.string(forKey: "language") ?? "") ?? .english {
+        didSet { UserDefaults.standard.set(language.rawValue, forKey: "language") }
+    }
 
     private var pipelines: [AudioSource: SourcePipeline] = [:]
     private var pipelineStart = Date.now
@@ -90,11 +92,12 @@ final class TranscriptStore {
         guard !isRunning, !isBusy, captureMicrophone || captureSystemAudio else { return }
 
         do {
-            status = .preparing("Loading Apple speech model…")
-            let locale = try await LiveTranscriber.prepare(localeID: Self.localeID)
+            let language = language
+            status = .preparing("Loading Apple speech model for \(language.displayName)…")
+            let locale = try await LiveTranscriber.prepare(localeID: language.appleLocaleID)
 
-            status = .preparing("Loading Parakeet and speaker models (the first run downloads ~700 MB)…")
-            let asr = try await ModelLibrary.shared.asrManager()
+            status = .preparing("Loading \(language.displayName) models (the first run downloads about \(language.modelSize))…")
+            let asr = try await ModelLibrary.shared.asrManager(for: language)
 
             if captureMicrophone {
                 status = .preparing("Waiting for microphone access…")
@@ -105,8 +108,8 @@ final class TranscriptStore {
             let sources = AudioSource.allCases.filter { $0 == .microphone ? captureMicrophone : captureSystemAudio }
             for source in sources {
                 let tracker = SpeakerTracker(models: try await ModelLibrary.shared.sortformerModels())
-                let pipeline = SourcePipeline(tracker: tracker, asr: asr) { [weak self] event in
-                    MainActor.assumeIsolated { self?.handle(event, from: source) }
+                let pipeline = SourcePipeline(language: language, tracker: tracker, asr: asr) { [weak self] event in
+                    MainActor.assumeIsolated { self?.handle(event, from: source, language: language) }
                 }
                 try await pipeline.start(locale: locale)
                 pipelines[source] = pipeline
@@ -157,23 +160,19 @@ final class TranscriptStore {
         previews.removeAll()
     }
 
-    private func handle(_ event: SourcePipeline.Event, from source: AudioSource) {
+    private func handle(_ event: SourcePipeline.Event, from source: AudioSource, language: TranscriptionLanguage) {
         switch event {
-        case .volatile(let text):
-            previews[source, default: LivePreview()].volatile = text
-        case .pending(let id, let text):
-            previews[source, default: LivePreview()].pending.append((id, text))
-            previews[source]?.volatile = ""
-        case .committed(let id, let pieces):
-            previews[source]?.pending.removeAll { $0.id == id }
+        case .preview(let text):
+            previews[source] = text
+        case .committed(let pieces):
             for piece in pieces {
-                add(piece, from: source)
+                add(piece, from: source, language: language)
             }
             if !pieces.isEmpty { scheduleSave() }
         }
     }
 
-    private func add(_ piece: SourcePipeline.Piece, from source: AudioSource) {
+    private func add(_ piece: SourcePipeline.Piece, from source: AudioSource, language: TranscriptionLanguage) {
         guard !piece.text.isEmpty else { return }
         let key = SpeakerKey(run: run, source: source, slot: piece.speaker)
         if session.speakers[key] == nil {
@@ -183,10 +182,12 @@ final class TranscriptStore {
         let time = pipelineStart.addingTimeInterval(piece.start)
         if let last = session.entries.indices.last, session.entries[last].speaker == key,
            time.timeIntervalSince(session.entries[last].lastUpdate) < Self.paragraphGap {
-            session.entries[last].text += " " + SentenceAligner.continuing(session.entries[last].text, with: piece.text)
+            let separator = language.usesWordSpacing ? " " : ""
+            session.entries[last].text += separator + SentenceAligner.continuing(session.entries[last].text, with: piece.text)
             session.entries[last].lastUpdate = max(time, session.entries[last].lastUpdate)
         } else {
-            session.entries.append(TranscriptEntry(speaker: key, startedAt: time, text: piece.text, lastUpdate: time))
+            session.entries.append(TranscriptEntry(speaker: key, startedAt: time, text: piece.text, lastUpdate: time,
+                                                   spokenLanguage: language))
         }
     }
 }

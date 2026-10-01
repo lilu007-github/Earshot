@@ -1,19 +1,28 @@
 # Earshot
 
-在 Mac 上实时把英文对话转成文字，并分清是谁在说话。思路参考 [Otter.ai](https://otter.ai)，但全部在本机运行，音频不上传。
+在 Mac 上实时把英语或日语对话转成文字，并分清是谁在说话。思路参考 [Otter.ai](https://otter.ai)，但全部在本机运行，音频不上传。
 
 - **实时出字**：边说边出灰色预览，每句话说完约 1 秒后定稿成黑字。
+- **英语和日语**：工具栏的地球按钮切换语言，每种语言的模型第一次用到时才下载。
 - **两路声音**：麦克风（面对面对话）和电脑播放的声音（Zoom、YouTube、手机外放等）可以同时转写。
 - **区分说话人**：按声音特征自动标出 Speaker 1、Speaker 2……点名字可以改名。
 - **更准的定稿**：实时预览用苹果的语音识别，定稿用 NVIDIA Parakeet 重新识别。
 - **自动保存**：每份转写自动存盘，左侧列出历史记录，可以继续录、在 Finder 中显示、删除。
-- **精简模式**：一键隐藏 um、uh 和 "you you you" 这类重复，原文照样保留。
+- **精简模式**：一键隐藏 um、uh、"you you you" 这类重复（日语是 えーと、あのー 等），原文照样保留。
 
 ## 系统要求
 
 - macOS 26（Tahoe）或更新，Apple Silicon
 - Swift 6 工具链（Xcode 或 Command Line Tools 都行）
-- 第一次点 Start 会下载约 700 MB 模型（Parakeet 约 450 MB，Sortformer 约 250 MB），存在 `~/Library/Application Support/FluidAudio`
+- 模型在第一次用到时下载，存在 `~/Library/Application Support/FluidAudio`：
+
+  | 模型 | 大小 | 什么时候下载 |
+  |---|---|---|
+  | Sortformer（区分说话人，所有语言共用） | 约 250 MB | 第一次 Start |
+  | Parakeet 英语 | 约 450 MB | 第一次用英语 |
+  | Parakeet 日语 | 约 610 MB | 第一次用日语 |
+
+  苹果的语音识别语言包由系统下载和管理。
 
 ## 构建与运行
 
@@ -29,6 +38,7 @@ open build/Earshot.app
 | 操作 | 说明 |
 |---|---|
 | Start / Stop（空格键） | 开始或停止转写 |
+| 🌐 语言 | 选择说的是英语还是日语（录音时不能切换） |
 | 🎤 / 🔊 开关 | 选择转写麦克风、电脑声音，或两者都要 |
 | 魔棒（Clean） | 切换原文 / 精简版 |
 | Copy | 复制当前看到的版本 |
@@ -46,7 +56,7 @@ open build/Earshot.app
 ./scripts/test.sh --integration  # 加上完整流程的集成测试，约 40 秒
 ```
 
-集成测试用 `Tests/EarshotTests/Fixtures/conversation.wav`（系统 `say` 合成的一男一女对话）跑一遍真实模型，检查关键句子都识别出来、两个人分对了。
+集成测试用 `Tests/EarshotTests/Fixtures/` 里的两段对话（系统 `say` 合成，英语和日语各一段，都是一男一女）跑一遍真实模型，检查关键句子都识别出来、两个人分对了。
 
 ## 项目结构
 
@@ -54,6 +64,7 @@ open build/Earshot.app
 Sources/Earshot/
   EarshotApp.swift, ContentView.swift   界面
   TranscriptStore.swift                 界面状态，开始/停止，接收定稿结果
+  TranscriptionLanguage.swift           支持的语言及各自的模型
   Transcript.swift                      数据模型（会话、说话人、段落）
   SessionLibrary.swift                  转写的保存与读取
   MicrophoneCapture.swift               麦克风

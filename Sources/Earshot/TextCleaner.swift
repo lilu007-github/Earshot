@@ -18,12 +18,39 @@ enum TextCleaner {
         var text: String { String(prefix + core + suffix) }
     }
 
-    static func clean(_ text: String) -> String {
+    static func clean(_ text: String, language: TranscriptionLanguage = .english) -> String {
+        guard language.usesWordSpacing else { return cleanJapanese(text) }
         var tokens = text.split(separator: " ").map(token)
         tokens = removeFillers(tokens)
         tokens = collapseRepeats(tokens)
         return capitalizeSentences(tokens).map(\.text).joined(separator: " ")
     }
+
+    // MARK: - Japanese
+
+    /// Fillers that are never real words, removed wherever they appear.
+    private static let japaneseFillers = ["えーっと", "えーと", "ええと", "えっと", "あのー", "うーん", "んー"]
+    /// Fillers that can also be real words ("あの本" = "that book", "まあ" = "well"), removed only
+    /// when a pause follows them.
+    private static let japanesePauseFillers = ["えー", "あの", "まあ", "その"]
+    private static let japanesePauses: Set<Character> = ["、", ",", "…"]
+
+    private static func cleanJapanese(_ text: String) -> String {
+        var text = text
+        for filler in japaneseFillers {
+            // Take a trailing pause with it so "えーと、" does not leave a stray comma.
+            for pause in japanesePauses { text = text.replacingOccurrences(of: filler + String(pause), with: "") }
+            text = text.replacingOccurrences(of: filler, with: "")
+        }
+        for filler in japanesePauseFillers {
+            for pause in japanesePauses { text = text.replacingOccurrences(of: filler + String(pause), with: "") }
+        }
+        // A removed filler can leave a pause at the very start.
+        while let first = text.first, japanesePauses.contains(first) { text.removeFirst() }
+        return text.trimmingCharacters(in: .whitespaces)
+    }
+
+    // MARK: - English
 
     private static func token(_ word: Substring) -> Token {
         let isWordCharacter: (Character) -> Bool = { $0.isLetter || $0.isNumber }

@@ -70,6 +70,19 @@ struct ContentView: View {
 
     @ToolbarContentBuilder
     private var detailToolbar: some ToolbarContent {
+        ToolbarItem {
+            Picker(selection: $store.language) {
+                ForEach(TranscriptionLanguage.allCases) { language in
+                    Text(language.displayName).tag(language)
+                }
+            } label: {
+                Label("Language", systemImage: "globe")
+            }
+            .pickerStyle(.menu)
+            .help("Language being spoken")
+            .disabled(!store.isIdle)
+        }
+
         ToolbarItemGroup {
             Toggle(isOn: $store.captureMicrophone) {
                 Label("Microphone", systemImage: "mic")
@@ -115,7 +128,7 @@ struct ContentView: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 14) {
                     ForEach(store.session.entries) { entry in
-                        let text = clean ? TextCleaner.clean(entry.text) : entry.text
+                        let text = entry.displayText(clean: clean)
                         if !text.isEmpty {
                             EntryView(entry: entry, text: text, speaker: store.session.speaker(for: entry.speaker),
                                       sessionStart: store.session.startedAt) { store.rename(entry.speaker, to: $0) }
@@ -123,8 +136,8 @@ struct ContentView: View {
                         }
                     }
                     ForEach(AudioSource.allCases, id: \.self) { source in
-                        if let raw = store.previews[source]?.text {
-                            let text = clean ? TextCleaner.clean(raw) : raw
+                        if let raw = store.previews[source] {
+                            let text = clean ? TextCleaner.clean(raw, language: store.language) : raw
                             if !text.isEmpty {
                                 PreviewView(source: source, text: text)
                             }
@@ -135,14 +148,14 @@ struct ContentView: View {
                 .padding(16)
             }
             .overlay {
-                if store.session.entries.isEmpty && store.previews.values.allSatisfy({ $0.text.isEmpty }) {
+                if store.session.entries.isEmpty && store.previews.values.allSatisfy(\.isEmpty) {
                     ContentUnavailableView("No transcript yet",
                                            systemImage: "waveform",
                                            description: Text("Press Start or the space bar, then speak or play audio."))
                 }
             }
             .onChange(of: store.session.entries.last?.text) { proxy.scrollTo("bottom", anchor: .bottom) }
-            .onChange(of: store.previews.values.map(\.text)) { proxy.scrollTo("bottom", anchor: .bottom) }
+            .onChange(of: Array(store.previews.values)) { proxy.scrollTo("bottom", anchor: .bottom) }
             .onChange(of: store.session.id) { proxy.scrollTo("bottom", anchor: .bottom) }
         }
     }

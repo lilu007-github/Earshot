@@ -35,6 +35,26 @@ struct TranscriptSessionTests {
         #expect(session().speaker(for: SpeakerKey(run: 9, source: .system, slot: 0)).displayName == "Speaker 0")
     }
 
+    @Test func transcriptsSavedBeforeLanguagesLoadAsEnglish() throws {
+        let json = """
+        {"id":"\(UUID().uuidString)","speaker":{"run":1,"source":"microphone","slot":0},
+         "startedAt":"2026-09-30T12:00:00Z","text":"Um hi.","lastUpdate":"2026-09-30T12:00:01Z"}
+        """
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        let entry = try decoder.decode(TranscriptEntry.self, from: Data(json.utf8))
+        #expect(entry.language == .english)
+        #expect(entry.displayText(clean: true) == "Hi.")
+    }
+
+    @Test func cleansEachEntryInItsOwnLanguage() {
+        let key = SpeakerKey(run: 1, source: .system, slot: 0)
+        let entry = TranscriptEntry(speaker: key, startedAt: .now, text: "えーと、はい。", lastUpdate: .now,
+                                    spokenLanguage: .japanese)
+        #expect(entry.displayText(clean: true) == "はい。")
+        #expect(entry.displayText(clean: false) == "えーと、はい。")
+    }
+
     @Test func formatsDurations() {
         #expect(formatDuration(42) == "0:42")
         #expect(formatDuration(725) == "12:05")

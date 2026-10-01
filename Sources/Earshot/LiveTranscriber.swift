@@ -16,8 +16,9 @@ enum TranscriberError: LocalizedError {
 /// Streams audio into Apple's on-device SpeechAnalyzer for the fast live preview.
 /// `append` may be called from any audio thread, but only from one thread at a time.
 final class LiveTranscriber: @unchecked Sendable {
-    /// `start` and `end` are seconds since the first appended buffer.
-    typealias ResultHandler = @Sendable (_ text: String, _ isFinal: Bool, _ start: Double, _ end: Double) -> Void
+    /// Times are seconds since the first appended buffer. Final results are split into words (or characters
+    /// in Japanese) with their own times; volatile results come as one run covering the whole result.
+    typealias ResultHandler = @Sendable (_ runs: [SentenceAligner.TimedText], _ isFinal: Bool) -> Void
 
     private var analyzer: SpeechAnalyzer?
     private var input: AsyncStream<AnalyzerInput>.Continuation?
@@ -51,10 +52,13 @@ final class LiveTranscriber: @unchecked Sendable {
         resultsTask = Task {
             do {
                 for try await result in transcriber.results {
-                    let range = result.range
-                    let start = range.start.isNumeric ? range.start.seconds : 0
-                    let end = range.end.isNumeric ? range.end.seconds : start
-                    onResult(String(result.text.characters), result.isFinal, start, end)
+                    let runs = result.text.runs[\.audioTimeRange].map { timeRange, range in
+                        let span = timeRange ?? result.range
+                        return SentenceAligner.TimedText(text: String(result.text[range].characters),
+                                                         start: Self.seconds(span.start, or: 0),
+                                                         end: Self.seconds(span.end, or: Self.seconds(span.start, or: 0)))
+                    }
+                    onResult(runs, result.isFinal)
                 }
             } catch {
                 // The stream ends with an error when analysis is cancelled; nothing to report.
@@ -62,6 +66,10 @@ final class LiveTranscriber: @unchecked Sendable {
         }
 
         try await analyzer.start(inputSequence: stream)
+    }
+
+    private static func seconds(_ time: CMTime, or fallback: Double) -> Double {
+        time.isNumeric ? time.seconds : fallback
     }
 
     func append(_ buffer: AVAudioPCMBuffer) {

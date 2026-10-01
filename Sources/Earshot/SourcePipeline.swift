@@ -4,14 +4,15 @@ import FluidAudio
 /// Loads the FluidAudio models once per app run. Files are cached in ~/Library/Application Support/FluidAudio after the first download.
 actor ModelLibrary {
     static let shared = ModelLibrary()
-    private var asr: AsrManager?
+    private var asr: [TranscriptionLanguage: AsrManager] = [:]
 
-    func asrManager() async throws -> AsrManager {
-        if let asr { return asr }
-        let models = try await AsrModels.downloadAndLoad(version: .v2)  // English-only, most accurate
+    /// The Parakeet model for a language, downloaded the first time that language is used.
+    func asrManager(for language: TranscriptionLanguage) async throws -> AsrManager {
+        if let manager = asr[language] { return manager }
+        let models = try await AsrModels.downloadAndLoad(version: language.asrModel)
         let manager = AsrManager()
         try await manager.loadModels(models)
-        asr = manager
+        asr[language] = manager
         return manager
     }
 
@@ -22,6 +23,9 @@ actor ModelLibrary {
 
 /// Everything that happens to one audio source: Apple's live preview, speaker diarization,
 /// and the accurate Parakeet pass that turns each finished sentence into final, speaker-labelled text.
+///
+/// Sentences are delimited by diarization (a pause or a change of speaker), not by Apple's results:
+/// Apple can hold back a "final" result for ten seconds or more, spanning several speakers.
 final class SourcePipeline: @unchecked Sendable {
     struct Piece {
         let speaker: Int
@@ -31,62 +35,50 @@ final class SourcePipeline: @unchecked Sendable {
     }
 
     enum Event {
-        case volatile(String)
-        case pending(id: UUID, text: String)
-        case committed(id: UUID, pieces: [Piece])
+        /// Apple's text that is not finalized yet; replaces the previous preview.
+        case preview(String)
+        case committed([Piece])
     }
 
-    private struct Utterance {
-        let id: UUID
-        let text: String
-        let start: Double
-        let end: Double
-    }
-
-    /// How long a commit waits for diarization to catch up before using tentative labels.
-    private static let diarizationWait: TimeInterval = 3
-    /// Apple's sentence boundaries are approximate, so the cut is placed at the quietest
-    /// moment within this window around the reported end.
-    private static let cutSearch = (before: 0.15, after: 0.5)
-    /// Audio before a sentence that is still read, in case Apple clipped its first word.
-    private static let maxLeadIn = 2.0
+    private static let pollInterval: Duration = .milliseconds(150)
 
     private let transcriber = LiveTranscriber()
+    private let language: TranscriptionLanguage
     private let tracker: SpeakerTracker
     private let asr: AsrManager
     private let floatConverter = PCMConverter.float16kMono()
     private let onEvent: (Event) -> Void
-    private let utterances: AsyncStream<Utterance>
-    private let utteranceInput: AsyncStream<Utterance>.Continuation
     private var commitTask: Task<Void, Never>?
-    /// Where the previous sentence's audio ended. Windows never overlap, so no word is read twice.
-    private var lastCut = 0.0
     private var lastSpeaker = 0
 
+    /// Apple's results and how far the transcript is committed, shared by the results and commit tasks.
+    private let lock = NSLock()
+    private var finalRuns: [SentenceAligner.TimedText] = []
+    private var volatileRuns: [SentenceAligner.TimedText] = []
+    /// Where the last committed sentence's audio ended. Windows never overlap, so no word is read twice.
+    private var committedUntil = 0.0
+
     /// `onEvent` is called on the main queue, in order.
-    init(tracker: SpeakerTracker, asr: AsrManager, onEvent: @escaping (Event) -> Void) {
+    init(language: TranscriptionLanguage, tracker: SpeakerTracker, asr: AsrManager, onEvent: @escaping (Event) -> Void) {
+        self.language = language
         self.tracker = tracker
         self.asr = asr
         self.onEvent = onEvent
-        (utterances, utteranceInput) = AsyncStream<Utterance>.makeStream()
     }
 
     func start(locale: Locale) async throws {
-        commitTask = Task { [self] in
-            for await utterance in utterances {
-                let pieces = await commit(utterance)
-                emit(.committed(id: utterance.id, pieces: pieces))
+        try await transcriber.start(locale: locale) { [self] runs, isFinal in
+            lock.withLock {
+                if isFinal {
+                    finalRuns += runs
+                    volatileRuns = []
+                } else {
+                    volatileRuns = runs
+                }
             }
+            emitPreview()
         }
-        try await transcriber.start(locale: locale) { [self] text, isFinal, start, end in
-            guard isFinal else {
-                emit(.volatile(text))
-                return
-            }
-            let utterance = Utterance(id: UUID(), text: text, start: start, end: end)
-            emit(.pending(id: utterance.id, text: text))
-            utteranceInput.yield(utterance)
-        }
+        commitTask = Task { [self] in await commitLoop() }
     }
 
     /// Called on the capture thread.
@@ -101,7 +93,6 @@ final class SourcePipeline: @unchecked Sendable {
     func finish() async {
         await transcriber.stop()
         tracker.finish()
-        utteranceInput.finish()
         await commitTask?.value
     }
 
@@ -109,34 +100,69 @@ final class SourcePipeline: @unchecked Sendable {
         DispatchQueue.main.async { self.onEvent(event) }
     }
 
+    private func emitPreview() {
+        let text = lock.withLock { SentenceAligner.previewText(finalRuns + volatileRuns, after: committedUntil) }
+        emit(.preview(text))
+    }
+
     // MARK: - Commit
 
-    private func commit(_ utterance: Utterance) async -> [Piece] {
-        let deadline = Date.now.addingTimeInterval(Self.diarizationWait)
-        while tracker.confirmedSeconds < utterance.end + Self.cutSearch.after, !tracker.isFinished, Date.now < deadline {
-            try? await Task.sleep(for: .milliseconds(100))
+    private func commitLoop() async {
+        while true {
+            let finished = tracker.isFinished
+            let start = lock.withLock { committedUntil }
+            let confirmed = tracker.confirmedSeconds
+            let (_, turns) = tracker.snapshot(from: start, to: confirmed)
+
+            if let plan = SentenceAligner.nextCut(turns: turns, after: start, confirmedUntil: confirmed) {
+                await commit(from: start, plan: plan)
+            } else if finished {
+                let end = tracker.receivedSeconds
+                if end > start {
+                    await commit(from: start, plan: .init(searchFrom: end, searchTo: end, hasSpeech: !turns.isEmpty))
+                }
+                return
+            } else {
+                try? await Task.sleep(for: Self.pollInterval)
+            }
+        }
+    }
+
+    private func commit(from start: Double, plan: SentenceAligner.CutPlan) async {
+        let (searchAudio, turns) = tracker.snapshot(from: start, to: plan.searchTo)
+        let cut = plan.searchFrom < plan.searchTo
+            ? SentenceAligner.quietestTime(in: searchAudio, offset: start, from: plan.searchFrom, to: plan.searchTo)
+            : plan.searchTo
+        let appleRuns = lock.withLock { finalRuns + volatileRuns }
+        let appleText = SentenceAligner.text(of: appleRuns, from: start, to: cut)
+
+        var pieces: [Piece] = []
+        // Silence is skipped unless Apple heard something there that diarization missed.
+        if plan.hasSpeech || !appleText.isEmpty {
+            let audio = Array(searchAudio.prefix(max(0, Int((cut - start) * SpeakerTracker.sampleRate))))
+            pieces = await transcribe(audio, from: start, to: cut, turns: turns, appleText: appleText)
         }
 
-        let start = max(lastCut, utterance.start - Self.maxLeadIn)
-        let (searchAudio, turns) = tracker.snapshot(from: start, to: utterance.end + Self.cutSearch.after)
-        let cut = SentenceAligner.quietestTime(in: searchAudio, offset: start,
-                                               from: max(start, utterance.end - Self.cutSearch.before),
-                                               to: utterance.end + Self.cutSearch.after)
-        let audio = Array(searchAudio.prefix(max(0, Int((cut - start) * SpeakerTracker.sampleRate))))
-        lastCut = cut
+        lock.withLock {
+            committedUntil = cut
+            finalRuns.removeAll { $0.end <= cut }
+        }
+        if !pieces.isEmpty { emit(.committed(pieces)) }
+        emitPreview()
+    }
 
+    private func transcribe(_ audio: [Float], from start: Double, to cut: Double, turns: [SpeakerTurn],
+                            appleText: String) async -> [Piece] {
         let words = await recognizeWords(audio, offset: start)
+        let fallback = SentenceAligner.dominantSpeaker(in: turns, from: start, to: cut) ?? lastSpeaker
         let pieces: [Piece]
         if words.isEmpty {
             // Parakeet heard nothing; keep Apple's text so nothing is lost.
-            let text = utterance.text.trimmingCharacters(in: .whitespaces)
-            let speaker = SentenceAligner.dominantSpeaker(in: turns, from: utterance.start, to: utterance.end) ?? lastSpeaker
-            pieces = text.isEmpty ? [] : [Piece(speaker: speaker, text: text, start: utterance.start)]
+            pieces = appleText.isEmpty ? [] : [Piece(speaker: fallback, text: appleText, start: start)]
         } else {
-            let fallback = SentenceAligner.dominantSpeaker(in: turns, from: start, to: cut) ?? lastSpeaker
             let labelled = SentenceAligner.label(words, turns: turns, fallback: fallback)
-            pieces = SentenceAligner.borrowFinalPunctuation(SentenceAligner.group(labelled, defaultSpeaker: lastSpeaker),
-                                                            from: utterance.text)
+            let grouped = SentenceAligner.group(labelled, defaultSpeaker: lastSpeaker, language: language)
+            pieces = SentenceAligner.borrowFinalPunctuation(grouped, from: appleText, language: language)
         }
         if let last = pieces.last { lastSpeaker = last.speaker }
         return pieces
@@ -154,6 +180,6 @@ final class SourcePipeline: @unchecked Sendable {
               let tokens = result.tokenTimings else { return [] }
         return SentenceAligner.words(
             from: tokens.map { SentenceAligner.Token(text: $0.token, start: $0.startTime, end: $0.endTime) },
-            offset: offset)
+            offset: offset, language: language)
     }
 }

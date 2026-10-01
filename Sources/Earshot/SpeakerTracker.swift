@@ -30,6 +30,8 @@ final class SpeakerTracker: @unchecked Sendable {
 
     /// Seconds of audio whose speaker labels are final.
     var confirmedSeconds: Double { queue.sync { diarizedSeconds } }
+    /// Seconds of audio received so far.
+    var receivedSeconds: Double { queue.sync { Double(firstSampleIndex + samples.count) / Self.sampleRate } }
     var isFinished: Bool { queue.sync { finished } }
 
     func append(_ chunk: [Float]) {

@@ -39,3 +39,25 @@ struct TextCleanerTests {
         #expect(TextCleaner.clean("uh, um") == "")
     }
 }
+
+struct JapaneseTextCleanerTests {
+    @Test(arguments: [
+        ("えーと、来週の会議ですが。", "来週の会議ですが。"),
+        ("あのー、すみません。", "すみません。"),
+        ("それは、うーん、難しいですね。", "それは、難しいですね。"),
+        ("えっと水曜日はどうですか。", "水曜日はどうですか。"),
+        ("あの、ちょっといいですか。", "ちょっといいですか。"),
+    ])
+    func removesJapaneseFillers(input: String, expected: String) {
+        #expect(TextCleaner.clean(input, language: .japanese) == expected)
+    }
+
+    @Test(arguments: ["あの本を読みました。", "まあまあです。", "その話は本当ですか？"])
+    func keepsRealWordsThatLookLikeFillers(input: String) {
+        #expect(TextCleaner.clean(input, language: .japanese) == input)
+    }
+
+    @Test func englishRulesDoNotTouchJapanese() {
+        #expect(TextCleaner.clean("はいはい、わかりました。", language: .japanese) == "はいはい、わかりました。")
+    }
+}

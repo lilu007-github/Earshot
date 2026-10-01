@@ -45,6 +45,14 @@ struct TranscriptEntry: Identifiable, Codable {
     let startedAt: Date
     var text: String
     var lastUpdate: Date
+    /// Optional so transcripts saved before languages existed still load (as English).
+    var spokenLanguage: TranscriptionLanguage?
+
+    var language: TranscriptionLanguage { spokenLanguage ?? .english }
+
+    func displayText(clean: Bool) -> String {
+        clean ? TextCleaner.clean(text, language: language) : text
+    }
 }
 
 /// One recording, possibly spanning several Start/Stop runs. Saved as one JSON file.
@@ -76,22 +84,9 @@ struct TranscriptSession: Identifiable, Codable {
 
     func plainText(clean: Bool) -> String {
         entries
-            .map { (speaker(for: $0.speaker).displayName, clean ? TextCleaner.clean($0.text) : $0.text) }
+            .map { (speaker(for: $0.speaker).displayName, $0.displayText(clean: clean)) }
             .filter { !$0.1.isEmpty }
             .map { "\($0.0): \($0.1)" }
             .joined(separator: "\n\n")
-    }
-}
-
-/// Text Apple has recognized but the accurate pass has not finalized yet.
-struct LivePreview {
-    var pending: [(id: UUID, text: String)] = []
-    var volatile = ""
-
-    var text: String {
-        (pending.map(\.text) + [volatile])
-            .map { $0.trimmingCharacters(in: .whitespaces) }
-            .filter { !$0.isEmpty }
-            .joined(separator: " ")
     }
 }

@@ -30,10 +30,12 @@ Only the Command Line Tools are installed (no Xcode): use SwiftPM, not `xcodebui
 
 - `MicrophoneCapture` / `SystemAudioCapture` (Core Audio process tap) deliver `AVAudioPCMBuffer`s.
 - `SourcePipeline`, one per audio source:
-  - `LiveTranscriber`: Apple `SpeechAnalyzer`, the grey live preview and sentence boundaries.
+  - `LiveTranscriber`: Apple `SpeechAnalyzer`, only the grey live preview (with per-word times).
   - `SpeakerTracker`: FluidAudio Sortformer streaming diarization plus recent 16 kHz audio.
-  - Commit step: for each finished sentence, cut the audio at the quietest point (windows never overlap),
-    re-transcribe it with Parakeet (FluidAudio), and assign words to speakers.
+  - Commit loop: when confirmed diarization shows a pause or a speaker change (`SentenceAligner.nextCut`),
+    cut the audio at the quietest point (windows never overlap), transcribe it with Parakeet, and assign
+    words to speakers. Do not segment by Apple's final results: in Japanese they can span 10+ seconds.
+- `TranscriptionLanguage`: per-language settings (Apple locale, Parakeet model, word spacing, punctuation).
 - `SentenceAligner`: pure functions behind the commit step (token→word, speaker labelling, grouping,
   punctuation). Put new transcript logic here or in other pure types so it can be unit tested.
 - `TextCleaner`: the "Clean" reading mode (drops fillers, collapses stutters). Saved text stays verbatim.
