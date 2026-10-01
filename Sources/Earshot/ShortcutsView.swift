@@ -16,6 +16,7 @@ struct ShortcutsView: View {
             (String(localized: "In the Window"), [
                 Row(keys: "Space", title: String(localized: "Start or Stop")),
                 Row(keys: "⌘O", title: String(localized: "Import Audio or Video…")),
+                Row(keys: "⇧⌘O", title: String(localized: "Transcribe from Link…")),
                 Row(keys: "⇧⌘C", title: String(localized: "Copy Text")),
                 Row(keys: "⌘Z / ⇧⌘Z", title: String(localized: "Undo / Redo an Edit")),
                 Row(keys: "⌘G / ⇧⌘G", title: String(localized: "Next / Previous Match")),

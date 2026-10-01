@@ -36,7 +36,7 @@ struct WelcomeView: View {
                 Step(icon: "record.circle", title: "Start transcribing",
                      detail: "Press Start (or Control-Option-E from any app). Earshot listens to your microphone and to what this Mac plays, such as Zoom or a video. macOS asks for microphone and system audio permission the first time.")
                 Step(icon: "globe", title: "Languages",
-                     detail: "English, Japanese, and Chinese, or Automatic to detect each sentence. Each language's model downloads the first time it is used (about 250–610 MB).")
+                     detail: "English, Japanese, Chinese, Korean, and Cantonese, or Automatic to detect each sentence. Each language's model downloads the first time it is used (about 250–610 MB).")
                 Step(icon: "captions.bubble", title: "Subtitles and translation",
                      detail: "Turn on translation for Chinese under every sentence, and floating subtitles (Control-Option-S) that stay above a video without pausing it.")
                 Step(icon: "person.crop.circle.badge.checkmark", title: "Recognize voices",

@@ -207,7 +207,6 @@
 "Start transcribing" = "开始转写";
 "Press Start (or Control-Option-E from any app). Earshot listens to your microphone and to what this Mac plays, such as Zoom or a video. macOS asks for microphone and system audio permission the first time." = "点“开始”（或在任何程序里按 Control-Option-E）。Earshot 会听你的麦克风和这台 Mac 播放的声音，比如 Zoom 或视频。第一次使用时 macOS 会请求麦克风和系统录音权限。";
 "Languages" = "语言";
-"English, Japanese, and Chinese, or Automatic to detect each sentence. Each language's model downloads the first time it is used (about 250–610 MB)." = "支持英语、日语、中文，选“自动”会逐句识别语言。每种语言的模型在第一次使用时下载（约 250–610 MB）。";
 "Subtitles and translation" = "字幕和翻译";
 "Turn on translation for Chinese under every sentence, and floating subtitles (Control-Option-S) that stay above a video without pausing it." = "打开翻译，每句话下面都有中文；悬浮字幕（Control-Option-S）浮在视频上面，不会让视频暂停。";
 "Get Started" = "开始使用";
@@ -490,3 +489,4 @@
 "Downloading audio from %@… %lld%%" = "正在从 %1$@ 下载音频… %2$lld%%";
 "Transcribing links needs yt-dlp. Install it in Terminal with: brew install yt-dlp" = "从链接转写需要 yt-dlp。请在终端里运行：brew install yt-dlp";
 "Couldn't download the audio: %@" = "无法下载音频：%@";
+"English, Japanese, Chinese, Korean, and Cantonese, or Automatic to detect each sentence. Each language's model downloads the first time it is used (about 250–610 MB)." = "英语、日语、中文、韩语、粤语，或者“自动”逐句判断语言。每种语言的模型在第一次用到时下载（约 250–610 MB）。";
