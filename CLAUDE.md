@@ -1,8 +1,9 @@
 # Earshot
 
-Live English transcription for macOS, in the spirit of Otter.ai. It captures the microphone and system
-audio, shows a fast live preview, then finalizes each sentence with an accurate model and labels who spoke.
-Everything runs on-device.
+Live transcription for macOS (English, Japanese, Chinese, Korean, Cantonese), in the spirit of Otter.ai. It
+captures the microphone and system audio, shows a fast live preview, then finalizes each sentence with an
+accurate model, labels who spoke, and translates. Everything runs on-device except the optional AI features
+(Claude API, or the user's Claude Code / Codex subscription tools).
 
 ## Rules
 
@@ -10,10 +11,23 @@ Everything runs on-device.
    the new behaviour. Run `./scripts/test.sh` before committing and only commit when it passes. If the change
    touches audio capture, speech recognition, diarization, or `SourcePipeline`, also run
    `./scripts/test.sh --integration`.
-2. **One feature per commit.** Each commit contains exactly one feature or fix, together with its tests.
-   Do not bundle unrelated changes; split them into separate commits.
+2. **One feature per commit.** Each commit contains exactly one feature or fix, together with its tests and
+   its documentation. Do not bundle unrelated changes; split them into separate commits.
 3. **Push after every commit.** After committing, run `git push` so `origin/main`
    (https://github.com/lilu007-github/Earshot) always matches local `main`.
+4. **Code and docs are always in sync.** Every commit that changes behaviour updates the docs in the same
+   commit — no "docs follow-up" commits. Before committing, check each of these and update what the change
+   affects:
+   - `README.md`: feature list, usage tables, settings summary, requirements, model table, project structure
+     (every source file is listed).
+   - `docs/DESIGN.md`: how it works and why, and the known limits.
+   - `CHANGELOG.md`: a line under "未发布" (Unreleased).
+   - `docs/LESSONS.md` for dead ends and mistakes; `docs/BACKLOG.md` when something is done or deferred.
+   - This file's Architecture section when a component is added or changes role.
+   - Text inside the app that describes features: the welcome sheet (`WelcomeView`), the keyboard shortcuts
+     window (`ShortcutsView`), Settings footers and help tags.
+   Write the docs before running the tests, and run the tests last: if a docs pass touches code or interface
+   text, the tests must run again before the commit (see LESSONS #28).
 
 ## Interface text
 
@@ -32,7 +46,9 @@ transcript text or translations; mark device names, languages, and error message
 - Build the app: `./scripts/build.sh` → `build/Earshot.app` (open with `open build/Earshot.app`). It signs with
   the stable local identity from `./scripts/setup-signing.sh` (run once) so macOS keeps permissions.
 - Unit tests: `./scripts/test.sh`
-- Docs: `README.md`, `docs/DESIGN.md` (architecture and decisions), `docs/LESSONS.md` (dead ends). Keep them current when behaviour changes.
+- Docs: `README.md`, `docs/DESIGN.md` (architecture and decisions), `docs/LESSONS.md` (dead ends),
+  `docs/BACKLOG.md`, `CHANGELOG.md`. Kept in sync with the code by rule 4.
+- Screenshots without a screen: `EARSHOT_SNAPSHOTS=<folder> ./scripts/test.sh --filter SnapshotRender`.
 - Unit + integration tests: `./scripts/test.sh --integration` (real models over
   `Tests/EarshotTests/Fixtures/conversation.wav`; downloads models on first run, about a minute)
 
@@ -53,22 +69,23 @@ Only the Command Line Tools are installed (no Xcode): use SwiftPM, not `xcodebui
     words to speakers. Do not segment by Apple's final results: in Japanese they can span 10+ seconds.
 - `TranscriptionLanguage`: per-language settings (Apple locale, final model, word spacing, punctuation).
   `TranscriptStore.languageChoice` nil means automatic detection.
-- `SpeechRecognizers`: `ParakeetRecognizer` (English, Japanese; word times), `SenseVoiceRecognizer` (Chinese;
-  text-norm 14 for punctuation; no word times), `AutomaticRecognizer` (SenseVoice detects each sentence's
+- `SpeechRecognizers`: `ParakeetRecognizer` (English, Japanese; word times), `SenseVoiceRecognizer` (Chinese,
+  Korean, Cantonese; text-norm 14 for punctuation; no word times), `AutomaticRecognizer` (SenseVoice detects each sentence's
   language, then Parakeet re-reads English/Japanese). Pieces carry their language; in automatic mode the
   pipeline restarts Apple's preview in a new language after two sentences in it.
 - `SentenceAligner`: pure functions behind the commit step (token→word, speaker labelling, grouping,
   punctuation). Put new transcript logic here or in other pure types so it can be unit tested.
 - `Translator` (`AppleTranslator`, behind the `Translating` protocol): on-device translation of each paragraph's
-  clean text into Simplified Chinese. `TranscriptStore.translatePending()` retranslates paragraphs whose text
+  clean text into the target (`TranscriptionLanguage.translationTargets`: Chinese, English, Japanese), going
+  through English when Apple can't translate a pair directly (Cantonese → Chinese). `TranscriptStore.translatePending()` retranslates paragraphs whose text
   changed since their last translation (`TranscriptEntry.translationSource`); `translatePreviews()` gives the
   grey live text a rough translation, one request per source at a time.
 - `SubtitlePanel` / `SubtitlePanelController`: floating subtitles in a non-activating `NSPanel` that must never
   take focus (some video sites pause when the browser loses focus). Keep `canBecomeKey == false`.
 - `MenuBarMenu` and `GlobalHotKey` (Carbon `RegisterEventHotKey`, ⌃⌥E start/stop, ⌃⌥S subtitles): control
   recording without activating Earshot. The single `TranscriptStore` is created in `EarshotApp`.
-- `Summarizer` (`OnDeviceSummarizer` behind `Summarizing`): Chinese overview, key points, and vocabulary with
-  Apple's on-device model. Uses `DynamicGenerationSchema` because `@Generable` needs Xcode's macro plugins.
+- `Summarizer` (`OnDeviceSummarizer` behind `Summarizing`): overview, key points, action items, and vocabulary
+  in the translation language, with summary styles (`SummaryStyle`); `Chapters` titles long transcripts. Uses `DynamicGenerationSchema` because `@Generable` needs Xcode's macro plugins.
   Feeds "original（Chinese translation）" lines and chunks long transcripts (about 4k-token context).
 - `TranscriptExporter`: pure functions for Markdown notes and SRT subtitles (original / Chinese / bilingual).
 - `TranscriptSearch`: case/width-insensitive search over text, translations, summaries, and speaker names,
@@ -87,8 +104,18 @@ Only the Command Line Tools are installed (no Xcode): use SwiftPM, not `xcodebui
 - `MeetingDetector` (pure state) + `AudioProcesses` (Core Audio process objects): prompts to start/stop when a
   meeting app starts/stops using the microphone. `TranscriptStore.presentMeetingPrompt` replaces the window in tests.
 - `TextCleaner`: the "Clean" reading mode (drops fillers, collapses stutters). Saved text stays verbatim.
-- `TranscriptStore` (UI state) → `TranscriptSession` (model) → `SessionLibrary` (JSON files in
-  `~/Library/Application Support/Earshot/Transcripts`).
+- Optional AI (`AIBackends`, `ClaudePolish`): everything goes through `TextCompleting` — `ClaudeClient`
+  (API key in the keychain) or `CommandLineCompleter` (Claude Code / Codex signed in with the user's
+  subscription, run once per request in an empty folder). Used for polishing translations, summaries,
+  questions, chapter titles, and the speaking coach (`SpeakingCoach`, `CoachView`).
+- `VoiceLibrary`: WeSpeaker voiceprints of people the user named (`Voices.json`, no audio); speakers are
+  recognized while recording (`SpeakerTracker.audio(of:)`) and after stop/import (`RecordedSpeakerAudio`).
+- `LinkDownloader` (`YTDLPDownloader`): yt-dlp fetches a web video's audio into the new transcript's folder,
+  then it is imported like a file.
+- Other pure helpers with tests: `WordReplacements` (custom words), `SpeakerStats`, `SpeakerTimeline`,
+  `SidebarGroups`, `CalendarMatcher`, `VocabularyNotebook`, `URLCommand` (earshot:// links).
+- `TranscriptStore` (UI state; settings through an injected `UserDefaults`, so tests pass `MemoryDefaults`) →
+  `TranscriptSession` (model) → `SessionLibrary` (JSON files in `~/Library/Application Support/Earshot/Transcripts`).
 
-Models are cached in `~/Library/Application Support/FluidAudio` (about 700 MB). Without the local signing
+Models are cached in `~/Library/Application Support/FluidAudio` (about 1.8 GB with every language). Without the local signing
 identity the app is ad-hoc signed, and macOS asks for microphone and system-audio permission after each rebuild.
