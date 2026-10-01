@@ -1200,6 +1200,8 @@ final class TranscriptStore {
             defer { polishing.subtract(sent.keys) }
             do {
                 let polished = try await polisher.polish(items, context: context, into: target)
+                // An answer with nothing usable (cut off, or not JSON) is a failure, not "nothing to improve".
+                guard !polished.isEmpty else { throw ClaudeClient.APIError(status: 200, message: String(localized: "unreadable answer")) }
                 guard session.id == sessionID, target == translationTarget else { return }
                 for (position, text) in polished {
                     guard let id = ids[position], let index = session.entries.firstIndex(where: { $0.id == id }),

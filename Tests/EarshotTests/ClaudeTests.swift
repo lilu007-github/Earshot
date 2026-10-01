@@ -138,6 +138,10 @@ struct ClaudePolisherTests {
     }
 }
 
+private struct EmptyPolisher: TranslationPolishing {
+    func polish(_ items: [PolishItem], context: [PolishItem], into target: TranscriptionLanguage) async throws -> [Int: String] { [:] }
+}
+
 private actor FakePolisher: TranslationPolishing {
     var batches: [[PolishItem]] = []
     func polish(_ items: [PolishItem], context: [PolishItem], into target: TranscriptionLanguage) async throws -> [Int: String] {
@@ -175,6 +179,16 @@ struct PolishStoreTests {
         await wait { store.session.entries[1].translation == "✨[en→zh] Hi, Kim." }
         #expect(store.session.entries[1].translationPolished == true)
         #expect(store.session.entries[0].translation == "✨[en→zh] Hello there.")   // not sent again
+    }
+
+    @Test func anUnreadableAnswerLeavesParagraphsUnpolished() async throws {
+        let store = makeStore(FakePolisher())
+        store.makePolisher = { EmptyPolisher() }
+        store.polishWithClaude = true
+        store.handle(.committed([.init(speaker: 0, text: "Hello there.", start: 0)]), from: .system)
+        await wait { store.translationError != nil }
+        #expect(store.session.entries[0].translationPolished == nil)
+        #expect(store.session.entries[0].translation == "[en→zh] Hello there.")
     }
 
     @Test func staysLocalWhenOff() async throws {
