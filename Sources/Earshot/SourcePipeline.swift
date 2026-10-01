@@ -8,10 +8,10 @@ actor ModelLibrary {
     private var senseVoice: SenseVoiceManager?
 
     /// The Parakeet model for English or Japanese, downloaded the first time that language is used.
-    func asrManager(for language: TranscriptionLanguage) async throws -> AsrManager {
+    func asrManager(for language: TranscriptionLanguage, progress: ProgressHandler? = nil) async throws -> AsrManager {
         if let manager = asr[language] { return manager }
         guard let version = language.parakeetModel else { preconditionFailure("\(language) has no Parakeet model") }
-        let models = try await AsrModels.downloadAndLoad(version: version)
+        let models = try await AsrModels.downloadAndLoad(version: version, progressHandler: progress)
         let manager = AsrManager()
         try await manager.loadModels(models)
         asr[language] = manager
@@ -19,24 +19,33 @@ actor ModelLibrary {
     }
 
     /// SenseVoice, for Chinese and for detecting the language in "Automatic".
-    func senseVoiceManager() async throws -> SenseVoiceManager {
+    func senseVoiceManager(progress: ProgressHandler? = nil) async throws -> SenseVoiceManager {
         if let senseVoice { return senseVoice }
-        let manager = SenseVoiceManager(models: try await SenseVoiceModels.downloadAndLoad(),
+        let manager = SenseVoiceManager(models: try await SenseVoiceModels.downloadAndLoad(progressHandler: progress),
                                         textNorm: SenseVoiceRecognizer.punctuatedTextNorm)
         senseVoice = manager
         return manager
     }
 
     /// The recognizer for a fixed language.
-    func recognizer(for language: TranscriptionLanguage) async throws -> any SpeechRecognizing {
+    func recognizer(for language: TranscriptionLanguage, progress: ProgressHandler? = nil) async throws -> any SpeechRecognizing {
         if language.parakeetModel != nil {
-            return ParakeetRecognizer(language: language, asr: try await asrManager(for: language))
+            return ParakeetRecognizer(language: language, asr: try await asrManager(for: language, progress: progress))
         }
-        return SenseVoiceRecognizer(manager: try await senseVoiceManager(), fixedLanguage: language)
+        return SenseVoiceRecognizer(manager: try await senseVoiceManager(progress: progress), fixedLanguage: language)
     }
 
-    func sortformerModels() async throws -> SortformerModels {
-        try await SortformerModels.loadFromHuggingFace(config: SpeakerTracker.config)
+    func sortformerModels(progress: ProgressHandler? = nil) async throws -> SortformerModels {
+        try await SortformerModels.loadFromHuggingFace(config: SpeakerTracker.config, progressHandler: progress)
+    }
+
+    /// The status line for a model being fetched or prepared.
+    static func status(of model: String, _ progress: DownloadProgress) -> String {
+        switch progress.phase {
+        case .listing: String(localized: "Checking \(model)…")
+        case .downloading: String(localized: "Downloading \(model)… \(Int((progress.fractionCompleted * 100).rounded()))%")
+        case .compiling: String(localized: "Preparing \(model)…")
+        }
     }
 }
 

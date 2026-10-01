@@ -1,3 +1,4 @@
+import FluidAudio
 import Foundation
 import Testing
 @testable import Earshot
@@ -42,5 +43,19 @@ struct StorageTests {
     @Test func formatsSizes() {
         #expect(!Storage.format(0).isEmpty)   // "Zero KB"
         #expect(Storage.format(450_000_000).contains("450"))
+    }
+}
+
+struct ModelProgressTests {
+    @Test func describesEachPhase() {
+        #expect(ModelLibrary.status(of: "Sortformer", .init(fractionCompleted: 0, phase: .listing)) == "Checking Sortformer…")
+        #expect(ModelLibrary.status(of: "Sortformer", .init(fractionCompleted: 0.426, phase: .downloading(completedFiles: 1, totalFiles: 3)))
+                == "Downloading Sortformer… 43%")
+        #expect(ModelLibrary.status(of: "SenseVoice", .init(fractionCompleted: 1, phase: .compiling(modelName: "x")))
+                == "Preparing SenseVoice…")
+    }
+
+    @Test func everyLanguageNamesItsModel() {
+        #expect(TranscriptionLanguage.allCases.allSatisfy { !$0.modelName.isEmpty })
     }
 }

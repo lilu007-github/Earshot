@@ -1,3 +1,4 @@
+import FluidAudio
 import Foundation
 import Observation
 
@@ -218,6 +219,17 @@ final class TranscriptStore {
         importTask = nil
     }
 
+    /// Reports a model download in the status line while starting.
+    private func modelProgress(_ model: String) -> ProgressHandler {
+        { progress in
+            let line = ModelLibrary.status(of: model, progress)
+            Task { @MainActor [weak self] in
+                guard let self, self.isBusy, !self.isImporting else { return }
+                self.status = .preparing(line)
+            }
+        }
+    }
+
     func cancelImport() {
         importTask?.cancel()
     }
@@ -354,10 +366,11 @@ final class TranscriptStore {
             let recognizer: any SpeechRecognizing
             if let choice {
                 status = .preparing(String(localized: "Loading \(choice.displayName) models (the first run downloads about \(choice.modelSize))…"))
-                recognizer = try await ModelLibrary.shared.recognizer(for: choice)
+                recognizer = try await ModelLibrary.shared.recognizer(for: choice, progress: modelProgress(choice.modelName))
             } else {
                 status = .preparing(String(localized: "Loading language detection (the first run downloads about \(SenseVoiceRecognizer.modelSize))…"))
-                recognizer = AutomaticRecognizer(senseVoice: try await ModelLibrary.shared.senseVoiceManager(),
+                recognizer = AutomaticRecognizer(senseVoice: try await ModelLibrary.shared.senseVoiceManager(
+                                                     progress: modelProgress(TranscriptionLanguage.chinese.modelName)),
                                                  initialLanguage: previewLanguage)
                 detectedLanguage = previewLanguage
             }
@@ -374,7 +387,8 @@ final class TranscriptStore {
             var recordings: [Recording] = []
             for source in sources {
                 let enrollment = source == .microphone ? voiceProfile?.samples : nil
-                let tracker = SpeakerTracker(models: try await ModelLibrary.shared.sortformerModels(), enrollment: enrollment)
+                let models = try await ModelLibrary.shared.sortformerModels(progress: modelProgress(SpeakerTracker.modelName))
+                let tracker = SpeakerTracker(models: models, enrollment: enrollment)
                 if source == .microphone { microphoneMeSlot = tracker.enrolledSlot }
                 var recorder: AudioFileRecorder?
                 if saveAudio {

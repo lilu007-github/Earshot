@@ -194,3 +194,10 @@
 "English transcription (Parakeet)" = "英语转写（Parakeet）";
 "Chinese and language detection (SenseVoice)" = "中文和语言识别（SenseVoice）";
 "Speaker separation (Sortformer)" = "区分说话人（Sortformer）";
+
+/* Model downloads */
+"Checking %@…" = "正在检查 %@…";
+"Downloading %@… %lld%%" = "正在下载 %@… %lld%%";
+"Preparing %@…" = "正在准备 %@…";
+"Parakeet (English)" = "Parakeet（英语）";
+"Parakeet (Japanese)" = "Parakeet（日语）";

@@ -35,6 +35,15 @@ enum TranscriptionLanguage: String, CaseIterable, Codable, Identifiable {
         }
     }
 
+    /// The final-pass model's name, for progress messages.
+    var modelName: String {
+        switch self {
+        case .english: String(localized: "Parakeet (English)")
+        case .japanese: String(localized: "Parakeet (Japanese)")
+        case .chinese: "SenseVoice"
+        }
+    }
+
     /// Approximate first-run download for the language's model.
     var modelSize: String {
         switch self {

@@ -22,6 +22,7 @@ final class SpeakerTracker: @unchecked Sendable {
     private var finished = false
 
     static let config = SortformerConfig.balancedV2
+    static let modelName = "Sortformer"
 
     /// The speaker slot the enrolled voice was given, if any.
     let enrolledSlot: Int?
