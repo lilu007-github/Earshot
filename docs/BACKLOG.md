@@ -45,3 +45,33 @@
 - 要多下载一个模型，还要准备带人名的测试音频来证明确实变准了。
 
 苹果 SpeechAnalyzer 的 `contextualStrings` 只影响灰字预览，定稿用的是 Parakeet，价值不大。
+
+## 市场调研与是否推向市场（2026-10-01）
+
+起因：本来想用 [Subtitle Nexus](https://subtitlenexus.com/)，但太贵，于是自己做了 Earshot，发现实时翻译效果不错。调研结论：**单做"实时翻译字幕"已是红海且很便宜，不适合作为主卖点；Earshot 的差异在"本地版 Otter + 翻译 + 学语言"的组合，可以低成本试水，但不指望赚大钱。**
+
+**Subtitle Nexus 卖的是另一种东西**：给视频文件生成 SRT 字幕（也有配套播放器 Nexus MPV）。按 token 收费：36 个 32 美元起，最多 704 个 512 美元；最好的模型 sakura 只支持日语，每次 10 个 token，约 9 美元一次，超长还要 2 倍（[价格](https://subtitlenexus.com/products/tokens/)、[模型](https://subtitlenexus.com/ai/models/)）。说明"高质量日语视频翻译"有人愿意付钱。
+
+**Mac 实时翻译字幕的竞品**（macOS 26 开放语音、翻译、本机大模型接口后，做这类 App 很容易）：
+
+| 产品 | 做法 | 价格 |
+|---|---|---|
+| [Transcrybe](https://apps.apple.com/us/app/transcrybe-live-translation/id6670778781?mt=12) | 本地，Whisper + Parakeet + 苹果翻译 | 2.99 美元/月，或买断 74.99 美元 |
+| [Wakaru](https://apps.apple.com/us/app/wakaru/id6450072065) | 本地，macOS 26 接口 | 每天 1 小时免费，买断解锁 |
+| [Tingdong](https://tingdong.app/) | 云端，60 多种语言 | 4.99 美元/月 |
+| [Seagull](https://getseagull.com/blog/live-subtitles-for-mac/)、Caption Captain、Live Subtitles 等 | 各种 | 多为几美元订阅 |
+| [v2s](https://github.com/ruanyf/weekly/issues/9386)、[Mimi](https://mimi.yuxino.cn/)、[Subtitles](https://github.com/daformat/subtitles) | 开源 | 免费 |
+
+另有平台自带的免费功能：macOS 26 的 FaceTime、电话、信息自带实时翻译，系统实时字幕支持 8 种语言；Chrome 能给网页视频加字幕并翻译。
+
+**"翻译质量高"要实事求是**：Earshot 用的 Parakeet、SenseVoice、苹果翻译，和 Transcrybe 等是同一批组件，没有做过对比测试。真正能拉开差距的是"用 Claude 润色"，但需要用户自己有订阅或 API key。
+
+**Earshot 的差异**：区分说话人和按声音认人、摘要和章节、问单份或所有转写、口语教练和生词本、会议提醒、全部本机运行、可选 Claude / ChatGPT。对照：Otter 16.99 美元/月、Granola 14 美元/月、Notta 13.99 美元/月，都是云端、主打团队会议记录，很少把翻译和学语言做在一起。
+
+**推向市场的障碍**：只支持 macOS 26 和 Apple 芯片；要分发最好有苹果开发者账号（每年 99 美元）做公证；上 Mac App Store 要适配沙盒，录系统声音、调用命令行工具可能受限；之后还有客服、机型兼容、每年跟进系统更新。
+
+**建议的下一步**（未做）：
+1. 先当个人工具和作品集。
+2. 想试水就用最低成本：开源到 GitHub，在 V2EX、少数派、Reddit r/macapps 介绍，看几周反馈。
+3. 有反响再选一个细分方向收费（如一次性 20–30 美元）：看日语、英语视频的中文用户；学语言的人（竞品最少）；注重隐私的专业人士。
+4. 试水前要准备：英文介绍页、截图、开源前清理（检查密钥和个人信息）。

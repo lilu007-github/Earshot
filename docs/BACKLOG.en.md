@@ -45,3 +45,33 @@ Why it isn't done:
 - It needs one more model download, plus test audio with names to prove it really improves accuracy.
 
 Apple SpeechAnalyzer's `contextualStrings` only affects the gray preview. Final text comes from Parakeet, so it adds little value.
+
+## Market research and whether to go to market (2026-10-01)
+
+Background: the plan was to use [Subtitle Nexus](https://subtitlenexus.com/), but it was too expensive, so Earshot was built instead, and its live translation turned out well. Conclusion: **live translated subtitles alone are a crowded, cheap market and a poor main selling point; Earshot's difference is the combination of "a local Otter + translation + language learning". It can be tested cheaply, but it shouldn't be expected to make much money.**
+
+**Subtitle Nexus sells something else**: SRT subtitles generated for video files (plus the Nexus MPV player). It charges by token: from $32 for 36 tokens up to $512 for 704. Its best model, sakura, takes Japanese only and costs 10 tokens a request, about $9, double for long requests ([pricing](https://subtitlenexus.com/products/tokens/), [models](https://subtitlenexus.com/ai/models/)). So people do pay for high-quality translation of Japanese video.
+
+**Competitors for live translated subtitles on the Mac** (easy to build since macOS 26 opened its speech, translation, and on-device LLM APIs):
+
+| Product | Approach | Price |
+|---|---|---|
+| [Transcrybe](https://apps.apple.com/us/app/transcrybe-live-translation/id6670778781?mt=12) | On-device, Whisper + Parakeet + Apple Translation | $2.99/month, or $74.99 lifetime |
+| [Wakaru](https://apps.apple.com/us/app/wakaru/id6450072065) | On-device, macOS 26 APIs | 1 hour a day free, one-time unlock |
+| [Tingdong](https://tingdong.app/) | Cloud, 60+ languages | $4.99/month |
+| [Seagull](https://getseagull.com/blog/live-subtitles-for-mac/), Caption Captain, Live Subtitles, and others | Various | Mostly a few dollars a month |
+| [v2s](https://github.com/ruanyf/weekly/issues/9386), [Mimi](https://mimi.yuxino.cn/), [Subtitles](https://github.com/daformat/subtitles) | Open source | Free |
+
+Platforms also include free features: macOS 26 translates live in FaceTime, Phone, and Messages, and system Live Captions cover 8 languages; Chrome can caption and translate video in web pages.
+
+**Be honest about "high translation quality"**: Earshot uses Parakeet, SenseVoice, and Apple Translation, the same building blocks as Transcrybe and others, and has not been compared with them. What really sets it apart is polishing with Claude, which needs the user's own subscription or API key.
+
+**Earshot's difference**: speaker separation and recognizing people by voice, summaries and chapters, asking one or all transcripts, the speaking coach and vocabulary notebook, meeting prompts, everything on-device, optional Claude / ChatGPT. For comparison, Otter is $16.99/month, Granola $14/month, Notta $13.99/month; all are cloud services aimed at team meeting notes and rarely combine translation with language learning.
+
+**Obstacles to going to market**: macOS 26 and Apple silicon only; distributing it properly needs an Apple Developer account ($99 a year) for notarization; the Mac App Store needs sandboxing, which may limit system-audio capture and running command-line tools; then support, hardware compatibility, and keeping up with each year's macOS.
+
+**Suggested next steps** (not done):
+1. Keep it as a personal tool and portfolio piece first.
+2. To test the market cheaply: open-source it on GitHub and introduce it on V2EX, sspai, and Reddit r/macapps, then watch the feedback for a few weeks.
+3. If people respond, charge for one niche (e.g. a $20–30 one-time purchase): Chinese speakers watching Japanese and English video; language learners (the fewest competitors); privacy-minded professionals.
+4. Before testing: an English landing page, screenshots, and a pre-open-source cleanup (check for keys and personal information).
