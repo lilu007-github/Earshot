@@ -1,0 +1,81 @@
+import FluidAudio
+import Foundation
+
+struct SpeakerTurn {
+    let speaker: Int
+    let start: Double
+    let end: Double
+}
+
+/// Keeps the recent 16 kHz audio of one source and runs streaming speaker diarization over it.
+/// All state lives on one serial queue; the public methods are safe to call from any thread.
+final class SpeakerTracker: @unchecked Sendable {
+    static let sampleRate = 16_000.0
+    /// Audio older than this is dropped; commits only ever look a few seconds back.
+    private static let keepSeconds = 120.0
+
+    private let queue = DispatchQueue(label: "Earshot.SpeakerTracker", qos: .userInitiated)
+    private let diarizer: SortformerDiarizer
+    private var samples: [Float] = []
+    private var firstSampleIndex = 0
+    private var diarizedSeconds = 0.0
+    private var finished = false
+
+    static let config = SortformerConfig.balancedV2
+
+    init(models: SortformerModels) {
+        diarizer = SortformerDiarizer(config: Self.config)
+        diarizer.initialize(models: models)
+    }
+
+    /// Seconds of audio whose speaker labels are final.
+    var confirmedSeconds: Double { queue.sync { diarizedSeconds } }
+    var isFinished: Bool { queue.sync { finished } }
+
+    func append(_ chunk: [Float]) {
+        queue.async { [self] in
+            guard !finished else { return }
+            samples.append(contentsOf: chunk)
+            let limit = Int((Self.keepSeconds + 60) * Self.sampleRate)
+            if samples.count > limit {
+                let drop = samples.count - Int(Self.keepSeconds * Self.sampleRate)
+                samples.removeFirst(drop)
+                firstSampleIndex += drop
+            }
+            _ = try? diarizer.process(samples: chunk, sourceSampleRate: nil)
+            updateDiarizedSeconds()
+        }
+    }
+
+    /// Flushes the diarizer so the last words get speaker labels too.
+    func finish() {
+        queue.sync {
+            guard !finished else { return }
+            _ = try? diarizer.finalizeSession()
+            updateDiarizedSeconds()
+            finished = true
+        }
+    }
+
+    /// Audio and speaker turns between two times (seconds since the first sample).
+    func snapshot(from start: Double, to end: Double) -> (audio: [Float], turns: [SpeakerTurn]) {
+        queue.sync {
+            let lower = max(Int(start * Self.sampleRate) - firstSampleIndex, 0)
+            let upper = min(Int(end * Self.sampleRate) - firstSampleIndex, samples.count)
+            let audio = lower < upper ? Array(samples[lower..<upper]) : []
+
+            var turns: [SpeakerTurn] = []
+            for (index, speaker) in diarizer.timeline.speakers {
+                for segment in speaker.finalizedSegments + speaker.tentativeSegments {
+                    let turn = SpeakerTurn(speaker: index, start: Double(segment.startTime), end: Double(segment.endTime))
+                    if turn.end > start && turn.start < end { turns.append(turn) }
+                }
+            }
+            return (audio, turns.sorted { $0.start < $1.start })
+        }
+    }
+
+    private func updateDiarizedSeconds() {
+        diarizedSeconds = Double(diarizer.numFramesProcessed) * Double(Self.config.frameDurationSeconds)
+    }
+}
