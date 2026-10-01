@@ -132,6 +132,14 @@ NVIDIA 的端到端流式模型，直接输出每 80 ms 里 4 个"说话人槽�
 - 显示的内容（`Caption.make`）：上面小字是最新一段原文加上正在识别的灰字，下面大字是最近一条已有的中文翻译。新一段还在翻译时继续显示上一条翻译，中文那行不会闪烁。
 - 内容是 SwiftUI（`NSHostingView`），直接观察 `TranscriptStore`。字号、是否显示原文、位置和宽度都会记住。
 
+### 菜单栏和全局快捷键
+
+用字幕看视频时，任何需要切回 Earshot 的操作都会让浏览器失去焦点、视频暂停。所以常用操作都要能在不激活 Earshot 的情况下完成：
+
+- **全局快捷键**（`GlobalHotKey`）：用 Carbon 的 `RegisterEventHotKey`，不需要辅助功能权限。⌃⌥E 开始/停止，⌃⌥S 显示/隐藏字幕。快捷键被别的程序占用时注册会失败，菜单栏仍然可用。
+- **菜单栏**（SwiftUI `MenuBarExtra`）：从状态栏菜单选择命令不会激活程序。只有"Open Earshot Window"会把 Earshot 切到前台。
+- 为了让主窗口、菜单栏、快捷键共用一份状态，`TranscriptStore` 在 `EarshotApp` 里创建；字幕窗的显示隐藏也放在 `TranscriptStore.showSubtitles` 里，主窗口关着也能切换。
+
 ### 精简模式
 
 纯规则实现（`TextCleaner`），只改显示，不改保存的原文。

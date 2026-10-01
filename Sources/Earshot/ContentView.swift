@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct ContentView: View {
-    @State private var store = TranscriptStore(library: SessionLibrary())
+    @Bindable var store: TranscriptStore
     @State private var pendingDelete: TranscriptSession?
     @AppStorage("cleanTranscript") private var clean = false
 
@@ -18,8 +18,6 @@ struct ContentView: View {
             .toolbar { detailToolbar }
         }
         .frame(minWidth: 640, minHeight: 400)
-        .onAppear { updateSubtitles() }
-        .onChange(of: store.showSubtitles) { updateSubtitles() }
         .confirmationDialog("Delete this transcript?", isPresented: .constant(pendingDelete != nil),
                             presenting: pendingDelete) { session in
             Button("Delete", role: .destructive) {
@@ -29,14 +27,6 @@ struct ContentView: View {
             Button("Cancel", role: .cancel) { pendingDelete = nil }
         } message: { session in
             Text("“\(session.title)” will be permanently deleted.")
-        }
-    }
-
-    private func updateSubtitles() {
-        if store.showSubtitles {
-            SubtitlePanelController.shared.show(store: store)
-        } else {
-            SubtitlePanelController.shared.hide()
         }
     }
 
@@ -115,7 +105,7 @@ struct ContentView: View {
             Toggle(isOn: $store.showSubtitles) {
                 Label("Subtitles", systemImage: "captions.bubble")
             }
-            .help("Floating subtitles that stay on top without taking focus from the video you are watching")
+            .help("Floating subtitles that stay on top without taking focus from the video you are watching (\(GlobalHotKey.Shortcut.toggleSubtitles.display) from any app)")
             Toggle(isOn: $store.translateToChinese) {
                 Label("Translate to Chinese", systemImage: "translate")
             }
@@ -138,6 +128,7 @@ struct ContentView: View {
                   systemImage: store.isRunning ? "stop.circle.fill" : "record.circle")
         }
         .tint(store.isRunning ? .red : nil)
+        .help("Start or stop (space here, \(GlobalHotKey.Shortcut.toggleRecording.display) from any app)")
         .keyboardShortcut(.space, modifiers: [])
         .disabled(store.isBusy || !(store.captureMicrophone || store.captureSystemAudio))
     }

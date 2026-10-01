@@ -208,10 +208,7 @@ struct SubtitleView: View {
             Button(showsOriginal ? "Hide original" : "Show original",
                    systemImage: showsOriginal ? "eye.slash" : "eye") { showsOriginal.toggle() }
                 .help("When translating, show only the Chinese")
-            Button("Close", systemImage: "xmark") {
-                store.showSubtitles = false
-                SubtitlePanelController.shared.hide()   // the main window may be closed, so do not rely on it
-            }
+            Button("Close", systemImage: "xmark") { store.showSubtitles = false }
         }
         .labelStyle(.iconOnly)
         .buttonStyle(.borderless)

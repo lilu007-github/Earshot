@@ -45,7 +45,20 @@ final class TranscriptStore {
 
     /// The floating subtitle window.
     var showSubtitles = UserDefaults.standard.bool(forKey: "showSubtitles") {
-        didSet { UserDefaults.standard.set(showSubtitles, forKey: "showSubtitles") }
+        didSet {
+            UserDefaults.standard.set(showSubtitles, forKey: "showSubtitles")
+            applySubtitleVisibility()
+        }
+    }
+
+    /// Shows or hides the floating subtitles to match `showSubtitles`. Lives here rather than in a view
+    /// because subtitles can be toggled from the menu bar or a shortcut while the main window is closed.
+    func applySubtitleVisibility() {
+        if showSubtitles {
+            SubtitlePanelController.shared.show(store: self)
+        } else {
+            SubtitlePanelController.shared.hide()
+        }
     }
     private let translator: any Translating
     private var translating: Set<TranscriptEntry.ID> = []
@@ -153,6 +166,15 @@ final class TranscriptStore {
         } catch {
             await teardown()
             status = .failed(error.localizedDescription)
+        }
+    }
+
+    /// Start if idle, stop if recording; ignored while starting or finishing.
+    func toggleRecording() async {
+        if isRunning {
+            await stop()
+        } else if isIdle {
+            await start()
         }
     }
 

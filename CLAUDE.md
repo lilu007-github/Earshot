@@ -43,6 +43,8 @@ Only the Command Line Tools are installed (no Xcode): use SwiftPM, not `xcodebui
   changed since their last translation (`TranscriptEntry.translationSource`).
 - `SubtitlePanel` / `SubtitlePanelController`: floating subtitles in a non-activating `NSPanel` that must never
   take focus (some video sites pause when the browser loses focus). Keep `canBecomeKey == false`.
+- `MenuBarMenu` and `GlobalHotKey` (Carbon `RegisterEventHotKey`, ⌃⌥E start/stop, ⌃⌥S subtitles): control
+  recording without activating Earshot. The single `TranscriptStore` is created in `EarshotApp`.
 - `TextCleaner`: the "Clean" reading mode (drops fillers, collapses stutters). Saved text stays verbatim.
 - `TranscriptStore` (UI state) → `TranscriptSession` (model) → `SessionLibrary` (JSON files in
   `~/Library/Application Support/Earshot/Transcripts`).
