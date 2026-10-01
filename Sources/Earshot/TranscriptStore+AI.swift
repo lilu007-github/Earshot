@@ -127,6 +127,44 @@ extension TranscriptStore {
         scheduleSave()
     }
 
+    // MARK: - Asking across all transcripts
+
+    /// Every transcript, with the open one as it is now.
+    var allSessions: [TranscriptSession] {
+        var sessions = library.sessions.map { $0.id == session.id ? session : $0 }
+        if !sessions.contains(where: { $0.id == session.id }) { sessions.append(session) }
+        return sessions
+    }
+
+    /// Answers a question from the most relevant parts of every transcript, with the AI backend if one is set
+    /// up (it can read far more) or the on-device model; the answer lists the transcripts it drew on.
+    func askLibrary(_ question: String) async {
+        let question = question.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !question.isEmpty, !isAskingLibrary else { return }
+        let answerer = libraryAnswerer ?? (aiClient.map { AILibraryAnswerer(client: $0) } ?? OnDeviceLibraryAnswerer())
+        let context = LibraryContext.build(for: question, sessions: allSessions, budget: answerer.budget)
+        var message = LibraryChatMessage(question: question, answer: "", sources: context.sources)
+        libraryChat.append(message)
+        isAskingLibrary = true
+        defer { isAskingLibrary = false }
+        if context.text.isEmpty {
+            message.answer = String(localized: "There are no transcripts to search yet.")
+        } else {
+            do {
+                message.answer = try await answerer.answer(question, context: context.text)
+            } catch {
+                message.answer = "⚠️ " + error.localizedDescription
+            }
+        }
+        if let index = libraryChat.firstIndex(where: { $0.id == message.id }) { libraryChat[index] = message }
+        LibraryChatStore(libraryDirectory: library.directory).save(libraryChat)
+    }
+
+    func clearLibraryChat() {
+        libraryChat = []
+        LibraryChatStore(libraryDirectory: library.directory).save([])
+    }
+
     // MARK: - Summary
 
     /// Summarizes the open transcript in the background after recording or importing, when that is

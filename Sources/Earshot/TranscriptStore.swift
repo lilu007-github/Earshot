@@ -320,6 +320,11 @@ final class TranscriptStore {
     private let answerer: any TranscriptAnswering
     /// True while a question about the transcript is being answered.
     var isAnswering = false
+    /// Questions asked across all transcripts (the Ask All Transcripts window).
+    var libraryChat: [LibraryChatMessage] = []
+    var isAskingLibrary = false
+    /// Replaced in tests.
+    @ObservationIgnored var libraryAnswerer: (any LibraryAnswering)?
     var importTask: Task<Void, Never>?
     /// True while an audio or video file is being transcribed.
     var isImporting: Bool { importTask != nil || downloadTask != nil }
@@ -378,6 +383,7 @@ final class TranscriptStore {
         self.answerer = answerer
         self.voiceStore = voiceStore
         voiceProfile = voiceStore.load()
+        libraryChat = LibraryChatStore(libraryDirectory: library.directory).load()
         makePolisher = { [weak self] in
             guard let self, let client = self.aiClient else { return nil }
             return ClaudePolisher(client: client)

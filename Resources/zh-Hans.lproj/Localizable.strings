@@ -490,3 +490,14 @@
 "Transcribing links needs yt-dlp. Install it in Terminal with: brew install yt-dlp" = "从链接转写需要 yt-dlp。请在终端里运行：brew install yt-dlp";
 "Couldn't download the audio: %@" = "无法下载音频：%@";
 "English, Japanese, Chinese, Korean, and Cantonese, or Automatic to detect each sentence. Each language's model downloads the first time it is used (about 250–610 MB)." = "英语、日语、中文、韩语、粤语，或者“自动”逐句判断语言。每种语言的模型在第一次用到时下载（约 250–610 MB）。";
+
+/* Ask all transcripts */
+"Ask All Transcripts" = "问所有转写";
+"Ask All Transcripts…" = "问所有转写…";
+"Ask about all your transcripts" = "就所有转写提问";
+"Ask about everything you have transcribed. Earshot finds the most relevant parts of all your transcripts and answers from them, naming the transcript and time." = "就你转写过的所有内容提问。Earshot 从所有转写里找出最相关的部分来回答，并注明出自哪份转写、什么时间。";
+"What did we decide in recent meetings?" = "最近的会议都做了哪些决定？";
+"Which conversations talked about the budget?" = "哪些对话谈到了预算？";
+"What did I promise to do?" = "我答应过要做哪些事？";
+"Sources" = "来源";
+"There are no transcripts to search yet." = "还没有可以搜索的转写。";

@@ -281,6 +281,14 @@ Transcripts of 10 minutes or more get chapters while the summary is written: the
 
 A summary is written automatically after recording stops or an import finishes (on by default in Settings). Transcripts under 200 characters are skipped. If a summary exists and there are no new paragraphs, it is not rewritten. It first waits for ongoing translation to finish (up to 20 seconds), since the summary uses the translations. When a summary the user didn't ask for fails (for example, Apple Intelligence isn't on), it is only logged, not reported in the UI.
 
+### Ask All Transcripts
+
+The on-device model can't read every transcript, and Claude shouldn't read dozens of whole transcripts for every question, so Earshot picks excerpts first:
+
+- **Picking excerpts** (`LibraryContext`): the question is split into terms — words for English and Korean (three letters or more, minus common words such as what, the, was) and pairs of neighbouring characters for Chinese and Japanese. Every line of every transcript (original, translation, notes, summary overview) is scored by shared terms and taken best first until the budget runs out, then grouped by transcript in time order under "### title — date". A list of all transcripts (titles and dates, at most a fifth of the budget) comes first, so questions about time ("the meeting last week") can be placed. When no term matches at all ("what did I do last week?"), the newest transcripts' summaries are used instead.
+- The first version scored by pairs of neighbouring letters, as asking about one transcript does. In English, pairs like th and he are everywhere, so nearly every sentence matched and the excerpts were unrelated; scoring by words fixed it (a test keeps that example).
+- **Answering**: with an AI backend it reads about 30,000 characters (`AILibraryAnswerer`), otherwise the on-device model reads about 2,400. Answers must name the transcript and time; the transcripts used are listed under the answer as sources that open them. Questions are saved in `Library Chat/chat.json` inside the transcripts folder (in a subfolder, so the file isn't read as a transcript).
+
 ### Vocabulary Notebook
 
 Summaries already pick vocabulary for each transcript (keeping only words that really appear in the original). The Vocabulary Notebook collects vocabulary from all transcripts: from newest to oldest transcript, keeping only the newest explanation for each word, with the example taken from the first paragraph in the transcript containing the word. It exports CSV (term, meaning, example, source) with quote escaping, which Anki, Numbers, and Excel can import directly. No separate data is stored; it is computed from the transcripts each time the window opens.

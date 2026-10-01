@@ -5,6 +5,7 @@ struct EarshotApp: App {
     static let mainWindowID = "main"
     static let vocabularyWindowID = "vocabulary"
     static let shortcutsWindowID = "shortcuts"
+    static let libraryChatWindowID = "library-chat"
 
     @State private var store: TranscriptStore
     @Environment(\.openWindow) private var openWindow
@@ -60,6 +61,12 @@ struct EarshotApp: App {
         }
         .defaultSize(width: 720, height: 480)
         .keyboardShortcut("v", modifiers: [.command, .option])
+
+        Window("Ask All Transcripts", id: Self.libraryChatWindowID) {
+            LibraryChatView(store: store)
+        }
+        .defaultSize(width: 560, height: 560)
+        .keyboardShortcut("a", modifiers: [.command, .option])
 
         Window("Keyboard Shortcuts", id: Self.shortcutsWindowID) {
             ShortcutsView()

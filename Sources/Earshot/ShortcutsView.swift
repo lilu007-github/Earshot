@@ -21,6 +21,7 @@ struct ShortcutsView: View {
                 Row(keys: "⌘Z / ⇧⌘Z", title: String(localized: "Undo / Redo an Edit")),
                 Row(keys: "⌘G / ⇧⌘G", title: String(localized: "Next / Previous Match")),
                 Row(keys: "⌥⌘V", title: String(localized: "Vocabulary Notebook")),
+                Row(keys: "⌥⌘A", title: String(localized: "Ask All Transcripts")),
                 Row(keys: "⌘,", title: String(localized: "Settings")),
             ]),
         ]

@@ -44,6 +44,7 @@ struct ChatView: View {
                 }
             }
             Divider()
+            AllTranscriptsLink()
             Button { Task { await store.catchUp() } } label: {
                 Label("What did I miss? (last 5 minutes)", systemImage: "clock.arrow.circlepath")
             }
@@ -108,5 +109,20 @@ private struct MessageView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
+    }
+}
+
+/// Opens Ask All Transcripts from the Ask panel.
+private struct AllTranscriptsLink: View {
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        Button { openWindow(id: EarshotApp.libraryChatWindowID) } label: {
+            Label("Ask All Transcripts…", systemImage: "rectangle.stack.badge.person.crop")
+        }
+        .buttonStyle(.borderless)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 10)
+        .padding(.top, 8)
     }
 }

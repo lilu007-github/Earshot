@@ -116,6 +116,8 @@ Only the Command Line Tools are installed (no Xcode): use SwiftPM, not `xcodebui
   recognized while recording (`SpeakerTracker.audio(of:)`) and after stop/import (`RecordedSpeakerAudio`).
 - `LinkDownloader` (`YTDLPDownloader`): yt-dlp fetches a web video's audio into the new transcript's folder,
   then it is imported like a file.
+- `LibraryQA` / `LibraryChatView`: Ask All Transcripts — `LibraryContext` picks the most relevant lines across all
+  transcripts by shared terms, then the AI backend or the on-device model answers with sources.
 - Other pure helpers with tests: `WordReplacements` (custom words), `SpeakerStats`, `SpeakerTimeline`,
   `SidebarGroups`, `CalendarMatcher`, `VocabularyNotebook`, `URLCommand` (earshot:// links).
 - `TranscriptStore` (UI state; settings through an injected `UserDefaults`, so tests pass `MemoryDefaults`). All
