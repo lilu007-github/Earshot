@@ -173,7 +173,8 @@ NVIDIA 的端到端流式模型，直接输出每 80 ms 里 4 个"说话人槽�
 
 ### 工程
 
-- 只有 Command Line Tools，没有 Xcode：用 SwiftPM 构建可执行文件，`scripts/build.sh` 包成 `.app`（放进 Info.plist 里的权限说明），再做临时签名。
+- 只有 Command Line Tools，没有 Xcode：用 SwiftPM 构建可执行文件，`scripts/build.sh` 包成 `.app`（放进 Info.plist 里的权限说明），再签名。
+- 签名：macOS 按 App 的"指定要求"（designated requirement）记住麦克风和录音权限。临时签名的指定要求是二进制的哈希（cdhash），每次构建都变，权限就丢了。`scripts/setup-signing.sh` 生成一个自签名的代码签名证书，放在单独的钥匙串里（密码随机生成，存在 `~/Library/Application Support/Earshot/signing/`，并设置好访问控制，签名时不弹窗）。用它签名后，指定要求变成"标识符 + 证书指纹"，以后的构建都一样。
 - 测试用 Swift Testing。CLT 里的 Testing.framework 不在默认搜索路径上，`scripts/test.sh` 负责补上。
 - 能单独测试的逻辑都放成纯函数（`SentenceAligner`、`TextCleaner`），涉及模型的部分用集成测试覆盖。
 

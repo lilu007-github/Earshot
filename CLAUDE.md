@@ -17,7 +17,8 @@ Everything runs on-device.
 
 ## Commands
 
-- Build the app: `./scripts/build.sh` → `build/Earshot.app` (open with `open build/Earshot.app`)
+- Build the app: `./scripts/build.sh` → `build/Earshot.app` (open with `open build/Earshot.app`). It signs with
+  the stable local identity from `./scripts/setup-signing.sh` (run once) so macOS keeps permissions.
 - Unit tests: `./scripts/test.sh`
 - Docs: `README.md`, `docs/DESIGN.md` (architecture and decisions), `docs/LESSONS.md` (dead ends). Keep them current when behaviour changes.
 - Unit + integration tests: `./scripts/test.sh --integration` (real models over
@@ -53,5 +54,5 @@ Only the Command Line Tools are installed (no Xcode): use SwiftPM, not `xcodebui
 - `TranscriptStore` (UI state) → `TranscriptSession` (model) → `SessionLibrary` (JSON files in
   `~/Library/Application Support/Earshot/Transcripts`).
 
-Models are cached in `~/Library/Application Support/FluidAudio` (about 700 MB). The app is ad-hoc signed, so macOS may ask for microphone and
-system-audio permission again after each rebuild.
+Models are cached in `~/Library/Application Support/FluidAudio` (about 700 MB). Without the local signing
+identity the app is ad-hoc signed, and macOS asks for microphone and system-audio permission after each rebuild.

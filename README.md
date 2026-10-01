@@ -30,11 +30,12 @@
 ## 构建与运行
 
 ```sh
+./scripts/setup-signing.sh  # 只需运行一次：创建本地签名证书
 ./scripts/build.sh          # 生成 build/Earshot.app
 open build/Earshot.app
 ```
 
-第一次 Start 时 macOS 会要两项权限：**麦克风**和**系统音频录制**。App 用的是临时签名（ad-hoc），每次重新构建后 macOS 可能再问一次。
+第一次 Start 时 macOS 会要两项权限：**麦克风**和**系统音频录制**。`setup-signing.sh` 会建一个只给 Earshot 用的自签名证书（放在单独的钥匙串 `~/Library/Keychains/earshot-signing.keychain-db` 里），之后每次构建都用它签名，macOS 就会一直记住授权。没运行过这个脚本时，`build.sh` 会退回临时签名，每次重新构建都可能要重新授权。
 
 ## 使用
 
