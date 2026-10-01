@@ -194,3 +194,61 @@ final class StepCounter: @unchecked Sendable {
     func record(_ done: Int, _ total: Int) { lock.withLock { steps.append((done, total)) } }
     var last: (done: Int, total: Int)? { lock.withLock { steps.last } }
 }
+
+@MainActor
+struct AutomaticSummaryTests {
+    private func makeStore(_ summarizer: FakeSummarizer = FakeSummarizer(),
+                           pieces: [SourcePipeline.Piece] = []) -> TranscriptStore {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
+        let store = TranscriptStore(library: SessionLibrary(directory: directory), translator: FakeTranslator(),
+                                    summarizer: summarizer, fileTranscriber: FakeFileTranscriber(pieces: pieces))
+        store.showTranslation = false
+        store.removeSpeakerEcho = false
+        return store
+    }
+
+    private let longSentence = String(repeating: "We agreed to ship the new onboarding flow next week. ", count: 5)
+
+    private func waitForSummary(_ store: TranscriptStore) async {
+        for _ in 0..<200 where store.session.summary == nil { try? await Task.sleep(for: .milliseconds(10)) }
+    }
+
+    @Test func summarizesALongTranscriptQuietly() async {
+        let store = makeStore()
+        store.handle(.committed([.init(speaker: 0, text: longSentence, start: 0)]), from: .system)
+        store.summarizeIfWanted()
+        await waitForSummary(store)
+        #expect(store.session.summary != nil)
+    }
+
+    @Test func skipsShortTranscriptsAndWhenTurnedOff() async throws {
+        let short = makeStore()
+        short.handle(.committed([.init(speaker: 0, text: "Hi there.", start: 0)]), from: .system)
+        short.summarizeIfWanted()
+
+        let off = makeStore()
+        off.summarizeWhenDone = false
+        defer { off.summarizeWhenDone = true }
+        off.handle(.committed([.init(speaker: 0, text: longSentence, start: 0)]), from: .system)
+        off.summarizeIfWanted()
+        try await Task.sleep(for: .milliseconds(150))
+        #expect(short.session.summary == nil)
+        #expect(off.session.summary == nil)
+    }
+
+    @Test func failuresStayQuiet() async throws {
+        let store = makeStore(FakeSummarizer(failure: .unsupported(.english, .chinese)))
+        store.handle(.committed([.init(speaker: 0, text: longSentence, start: 0)]), from: .system)
+        store.summarizeIfWanted()
+        try await Task.sleep(for: .milliseconds(150))
+        #expect(store.session.summary == nil)
+        #expect(store.summaryError == nil)
+    }
+
+    @Test func importingALongFileSummarizesIt() async {
+        let store = makeStore(pieces: [.init(speaker: 0, text: longSentence, start: 0)])
+        await store.importFile(URL(fileURLWithPath: "/tmp/Lecture.m4a"))
+        await waitForSummary(store)
+        #expect(store.session.summary != nil)
+    }
+}

@@ -45,6 +45,8 @@ private struct GeneralSettings: View {
                     Text(verbatim: language.displayName).tag(language)
                 }
             }
+            Toggle("Summarize When Recording Stops", isOn: $store.summarizeWhenDone)
+                .help("Write a summary with Apple's on-device model after recording or importing (needs Apple Intelligence)")
             Toggle("Clean", isOn: $clean)
             Toggle("Save Audio for Playback", isOn: $store.saveAudio)
             Toggle("Open at Login", isOn: $launchesAtLogin)

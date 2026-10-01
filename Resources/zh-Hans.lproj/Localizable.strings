@@ -318,3 +318,7 @@
 "Use the title of the meeting in your calendar, and offer the people invited as speaker names" = "用日历里会议的标题命名，并把受邀的人列为说话人名字的选项";
 "Earshot can't read your calendars. Allow it in System Settings → Privacy & Security → Calendars." = "Earshot 无法读取日历。请在“系统设置 → 隐私与安全性 → 日历”里允许。";
 "Name As" = "命名为";
+
+/* Automatic summary */
+"Summarize When Recording Stops" = "停止录音后自动写摘要";
+"Write a summary with Apple's on-device model after recording or importing (needs Apple Intelligence)" = "录音停止或导入完成后，用苹果本机大模型写摘要（需要 Apple Intelligence）";

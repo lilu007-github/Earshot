@@ -30,6 +30,11 @@ final class TranscriptStore {
 
     /// Drop microphone text that is only the speakers being picked up (see `EchoFilter`). Off for
     /// shadowing practice, when you deliberately repeat what a video says.
+    /// Write a summary when recording stops or a file finishes importing.
+    var summarizeWhenDone = UserDefaults.standard.object(forKey: "summarizeWhenDone") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(summarizeWhenDone, forKey: "summarizeWhenDone") }
+    }
+
     /// Name new transcripts after the calendar meeting going on when recording starts.
     var nameFromCalendar = UserDefaults.standard.bool(forKey: "nameFromCalendar") {
         didSet { UserDefaults.standard.set(nameFromCalendar, forKey: "nameFromCalendar") }
@@ -360,6 +365,7 @@ final class TranscriptStore {
                 saveNow()
                 translatePending()
                 status = .idle
+                summarizeIfWanted()
             } catch is CancellationError {
                 status = .idle
             } catch {
@@ -706,6 +712,7 @@ final class TranscriptStore {
         await teardown()
         saveNow()
         status = .idle
+        summarizeIfWanted()
         Log.recording.info("Stopped run \(self.run, privacy: .public); transcript has \(self.session.entries.count) paragraphs")
     }
 
@@ -792,7 +799,26 @@ final class TranscriptStore {
     // MARK: - Summary
 
     /// Summarizes the open transcript in Chinese and saves the summary with it.
-    func summarize() async {
+    /// Transcripts shorter than this many characters are not summarized automatically.
+    static let minimumCharactersToSummarize = 200
+
+    /// Summarizes the open transcript in the background after recording or importing, when that is
+    /// turned on, the transcript is long enough, and its summary is missing or out of date. Waits for
+    /// translations first so the summary can use them. Failures (such as Apple Intelligence being off)
+    /// stay quiet: the user didn't ask for this summary.
+    func summarizeIfWanted() {
+        guard summarizeWhenDone, !isSummarizing, session.summary == nil || session.summaryIsOutdated,
+              session.entries.reduce(0, { $0 + $1.text.count }) >= Self.minimumCharactersToSummarize
+        else { return }
+        let sessionID = session.id
+        Task {
+            for _ in 0..<200 where !translating.isEmpty { try? await Task.sleep(for: .milliseconds(100)) }
+            guard session.id == sessionID, isIdle else { return }
+            await summarize(quietly: true)
+        }
+    }
+
+    func summarize(quietly: Bool = false) async {
         guard !isSummarizing, !session.entries.isEmpty else { return }
         let sessionID = session.id
         let lines = SummaryInput.lines(for: session)
@@ -811,7 +837,11 @@ final class TranscriptStore {
                                                      entryCount: entryCount)
             saveNow()
         } catch {
-            summaryError = error.localizedDescription
+            if quietly {
+                Log.recording.info("Automatic summary skipped: \(error.localizedDescription, privacy: .public)")
+            } else {
+                summaryError = error.localizedDescription
+            }
         }
     }
 
