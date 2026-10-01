@@ -233,6 +233,12 @@ Every feature had tests, but tests only cover the cases someone thought of. A su
 
 When calling Codex, we passed the path of a temporary folder (its name contains spaces: "Earshot AI …"), and Codex reported "file not found". The newer API `URL.path()` defaults to `percentEncoded: true`, so spaces became `%20`. Paths passed to other programs or the file system should use `path(percentEncoded: false)`. Only the integration test that really calls Codex caught this; the fake-script test didn't (the fake script never opens that folder).
 
+## 31. The performance test sometimes timed out in the full test run
+
+After splitting `TranscriptStore`, a full test run had five operations in the three-hour transcript performance test over their limits (about 0.25 s against 0.05–0.1 s), yet the test always passed on its own. The full run executes tests in parallel and the machine was also busy right after compiling, which slowed the timings; the code change had nothing to do with it.
+
+Fix: time each operation three times and keep the fastest. Code that is really slow is slow all three times; an occasional disturbance slows only one run.
+
 ## Still unresolved
 
 - Echo removal looks only at text. When the echo is recognized too poorly, it gets missed; during shadowing, your own words get wrongly deleted (it can be turned off).
