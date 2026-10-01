@@ -169,3 +169,32 @@ struct VoiceprintIntegrationTests {
         #expect(names.filter { $0 == "Samantha" }.count == 1)
     }
 }
+
+/// Reading clips from a real (short) audio file, including clips that point past its end.
+struct RecordedSpeakerAudioTests {
+    @Test func skipsClipsBeyondTheEndOfTheFile() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        // Two seconds of a tone.
+        let format = AVAudioFormat(standardFormatWithSampleRate: 16_000, channels: 1)!
+        let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 32_000)!
+        buffer.frameLength = 32_000
+        for i in 0..<32_000 { buffer.floatChannelData![0][i] = sin(Float(i) * 0.1) * 0.3 }
+        do {
+            let file = try AVAudioFile(forWriting: directory.appending(path: "run1-system.caf"), settings: format.settings)
+            try file.write(from: buffer)
+        }
+
+        var session = TranscriptSession()
+        let start = Date(timeIntervalSince1970: 0)
+        session.startedAt = start
+        let key = SpeakerKey(run: 1, source: .system, slot: 0)
+        session.recordings = [Recording(run: 1, source: .system, fileName: "run1-system.caf", startedAt: start)]
+        session.entries = [0.5, 10, 30].map {
+            TranscriptEntry(speaker: key, startedAt: start.addingTimeInterval($0), text: "x", lastUpdate: start.addingTimeInterval($0))
+        }
+        let samples = await RecordedSpeakerAudio().samples(of: key, in: session, audioDirectory: directory, maxSeconds: 30)
+        #expect(abs(Double(samples?.count ?? 0) / 16_000 - 1.5) < 0.05)   // only the part of the first clip inside the file
+    }
+}

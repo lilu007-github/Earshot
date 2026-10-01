@@ -151,8 +151,11 @@ struct RecordedSpeakerAudio: SpeakerAudioReading {
         for clip in SpeakerAudio.clips(of: speaker, in: session, audioDirectory: audioDirectory) where collected.count < limit {
             guard let file = try? AVAudioFile(forReading: clip.url) else { continue }
             let rate = file.processingFormat.sampleRate
-            file.framePosition = AVAudioFramePosition(clip.offset * rate)
-            let frames = AVAudioFrameCount(min(clip.duration * rate, Double(file.length - file.framePosition)))
+            // Offsets come from clock time; a file with a gap (the tap reconnected) can be shorter.
+            let start = AVAudioFramePosition(clip.offset * rate)
+            guard start >= 0, start < file.length else { continue }
+            file.framePosition = start
+            let frames = AVAudioFrameCount(max(0, min(clip.duration * rate, Double(file.length - start))))
             guard frames > 0, let buffer = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: frames),
                   (try? file.read(into: buffer, frameCount: frames)) != nil,
                   let samples = PCMConverter.float16kMono().samples(from: buffer) else { continue }
