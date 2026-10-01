@@ -132,6 +132,7 @@ docs/                                   设计文档、开发记录
 
 - [设计文档](docs/DESIGN.md)：整体架构、每个技术选择的理由、已知限制
 - [开发记录：走过的弯路](docs/LESSONS.md)：试过但放弃的方案，以及踩过的坑
+- [更新日志](CHANGELOG.md)：每个版本新增了什么
 - [Backlog](docs/BACKLOG.md)：还没做的事（跨平台、用 Claude 润色翻译、认出所有常见的人）
 - [CLAUDE.md](CLAUDE.md)：项目规则（每个功能都要有测试、一个功能一个提交、提交后推送）
 
