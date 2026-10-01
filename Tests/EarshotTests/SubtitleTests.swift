@@ -45,6 +45,21 @@ struct CaptionTests {
         #expect(caption(session, translate: false)?.translation == nil)
     }
 
+    @Test func liveTranslationFollowsTheParagraphTranslation() {
+        var session = session(["はい。"])
+        session.applyTranslation("是的。", of: "はい。", to: session.entries[0].id)
+        let result = Caption.make(session: session, previews: [.system: "水曜日の"], previewTranslations: [.system: "周三的"],
+                                  clean: false, translate: true, language: .japanese)
+        #expect(result?.translation == "是的。")
+        #expect(result?.liveTranslation == "周三的")
+        #expect(result?.hasTranslation == true)
+
+        let off = Caption.make(session: session, previews: [.system: "水曜日の"], previewTranslations: [.system: "周三的"],
+                               clean: false, translate: false, language: .japanese)
+        #expect(off?.liveTranslation == nil)
+        #expect(off?.hasTranslation == false)
+    }
+
     @Test func cleanModeAppliesToCaptions() {
         let result = caption(session(["えーと、会議です。", "えーと、"]), previews: [.system: "あのー、水曜日"], clean: true)
         #expect(result?.original == "会議です。水曜日")

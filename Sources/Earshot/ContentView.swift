@@ -151,7 +151,8 @@ struct ContentView: View {
                         if let raw = store.previews[source] {
                             let text = clean ? TextCleaner.clean(raw, language: store.language) : raw
                             if !text.isEmpty {
-                                PreviewView(source: source, text: text)
+                                PreviewView(source: source, text: text,
+                                            translation: store.translateToChinese ? store.previewTranslations[source] : nil)
                             }
                         }
                     }
@@ -311,6 +312,7 @@ private struct EntryView: View {
 private struct PreviewView: View {
     let source: AudioSource
     let text: String
+    let translation: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -321,6 +323,12 @@ private struct PreviewView: View {
                 .font(.body)
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
+            if let translation {
+                Text(translation)
+                    .font(.body)
+                    .foregroundStyle(.tertiary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
         }
     }
 }

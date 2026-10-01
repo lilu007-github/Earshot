@@ -144,3 +144,75 @@ struct AppleTranslatorIntegrationTests {
         #expect(english.contains("季节"), "\(english)")
     }
 }
+
+/// A translator that waits until released, to check that requests do not pile up.
+actor GatedTranslator: Translating {
+    private(set) var calls: [String] = []
+    private var waiting: [CheckedContinuation<Void, Never>] = []
+
+    func translate(_ text: String, from language: TranscriptionLanguage) async throws -> String {
+        calls.append(text)
+        await withCheckedContinuation { waiting.append($0) }
+        return "zh(\(text))"
+    }
+
+    func releaseAll() {
+        waiting.forEach { $0.resume() }
+        waiting.removeAll()
+    }
+}
+
+@MainActor
+struct PreviewTranslationTests {
+    private let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
+
+    private func settle(until condition: () -> Bool) async throws {
+        for _ in 0..<100 where !condition() { try await Task.sleep(for: .milliseconds(10)) }
+    }
+
+    private func makeStore(_ translator: any Translating) -> TranscriptStore {
+        let store = TranscriptStore(library: SessionLibrary(directory: directory), translator: translator)
+        store.language = .japanese
+        store.translateToChinese = true
+        return store
+    }
+
+    @Test func translatesLiveTextAndClearsItWhenTheTextGoes() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = makeStore(FakeTranslator())
+        store.previews[.system] = "えーと、水曜日の"
+        try await settle { store.previewTranslations[.system] != nil }
+        #expect(store.previewTranslations[.system] == "[ja→zh] 水曜日の")   // the clean text is translated
+
+        store.previews[.system] = ""
+        #expect(store.previewTranslations[.system] == nil)
+    }
+
+    @Test func translatesOnlyTheLatestTextWhenItChangesQuickly() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let translator = GatedTranslator()
+        let store = makeStore(translator)
+        store.previews[.system] = "水"
+        try await settle { false }   // let the first request start
+        store.previews[.system] = "水曜"
+        store.previews[.system] = "水曜日"
+        await translator.releaseAll()
+        try await settle { false }
+        await translator.releaseAll()
+        try await settle { store.previewTranslations[.system] == "zh(水曜日)" }
+
+        #expect(await translator.calls == ["水", "水曜日"])   // "水曜" was skipped
+        #expect(store.previewTranslations[.system] == "zh(水曜日)")
+    }
+
+    @Test func doesNothingWhenTranslationIsOff() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let translator = FakeTranslator()
+        let store = makeStore(translator)
+        store.translateToChinese = false
+        store.previews[.system] = "水曜日"
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(await translator.calls.isEmpty)
+        #expect(store.previewTranslations.isEmpty)
+    }
+}

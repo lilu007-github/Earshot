@@ -7,13 +7,18 @@ struct Caption: Equatable {
     /// The latest paragraph followed by whatever is still being recognized. Long text is cut from the
     /// front when displayed, so the newest words are always visible.
     let original: String
-    /// The most recent translation available. It may trail the original by a sentence while the
-    /// newest text is being translated, which keeps the Chinese line from flickering.
+    /// The most recent paragraph translation available. It may trail the original by a sentence while
+    /// the newest text is being translated, which keeps the Chinese line from flickering.
     let translation: String?
+    /// Rough translation of the live text, shown after `translation` until that text is committed.
+    let liveTranslation: String?
     let speakerNumber: Int?
 
+    var hasTranslation: Bool { translation != nil || liveTranslation != nil }
+
     @MainActor
-    static func make(session: TranscriptSession, previews: [AudioSource: String], clean: Bool,
+    static func make(session: TranscriptSession, previews: [AudioSource: String],
+                     previewTranslations: [AudioSource: String] = [:], clean: Bool,
                      translate: Bool, language: TranscriptionLanguage) -> Caption? {
         let latest = session.entries.last { !$0.displayText(clean: clean).isEmpty }
         let live = AudioSource.allCases
@@ -24,8 +29,12 @@ struct Caption: Equatable {
         let separator = language.usesWordSpacing ? " " : ""
         let original = ([latest?.displayText(clean: clean)].compactMap { $0 } + live).joined(separator: separator)
         let translation = translate ? session.entries.last(where: { $0.translation?.isEmpty == false })?.translation : nil
-        guard !original.isEmpty || translation != nil else { return nil }
+        let liveTranslation = translate
+            ? AudioSource.allCases.compactMap { previewTranslations[$0] }.filter { !$0.isEmpty }.joined()
+            : ""
+        guard !original.isEmpty || translation != nil || !liveTranslation.isEmpty else { return nil }
         return Caption(original: original, translation: translation,
+                       liveTranslation: liveTranslation.isEmpty ? nil : liveTranslation,
                        speakerNumber: latest.map { session.speaker(for: $0.speaker).number })
     }
 }
@@ -140,8 +149,8 @@ struct SubtitleView: View {
     @State private var hideControls: Task<Void, Never>?
 
     private var caption: Caption? {
-        Caption.make(session: store.session, previews: store.previews, clean: clean,
-                     translate: store.translateToChinese, language: store.language)
+        Caption.make(session: store.session, previews: store.previews, previewTranslations: store.previewTranslations,
+                     clean: clean, translate: store.translateToChinese, language: store.language)
     }
 
     var body: some View {
@@ -181,13 +190,14 @@ struct SubtitleView: View {
     private var captionStack: some View {
         VStack(spacing: 4) {
             if let caption {
-                let translated = caption.translation != nil
+                let translated = caption.hasTranslation
                 if !caption.original.isEmpty && (showsOriginal || !translated) {
                     CaptionText(text: caption.original, size: translated ? fontSize * 0.68 : fontSize,
                                 opacity: translated ? 0.85 : 1, accent: caption.speakerNumber)
                 }
-                if let translation = caption.translation {
-                    CaptionText(text: translation, size: fontSize, opacity: 1, accent: nil)
+                if translated {
+                    CaptionText(text: caption.translation ?? "", live: caption.liveTranslation,
+                                size: fontSize, opacity: 1, accent: nil)
                 }
             } else {
                 // Always leave something visible to grab.
@@ -221,6 +231,8 @@ struct SubtitleView: View {
 /// One caption line: centred text on a background that hugs it, at most two lines, cut from the front.
 private struct CaptionText: View {
     let text: String
+    /// Text still being recognized, drawn dimmer after `text`.
+    var live: String? = nil
     let size: Double
     let opacity: Double
     /// Speaker number whose colour marks the line, if any.
@@ -240,6 +252,11 @@ private struct CaptionText: View {
     private var styled: AttributedString {
         var body = AttributedString(text)
         body.foregroundColor = .white.opacity(opacity)
+        if let live, !live.isEmpty {
+            var dim = AttributedString(live)
+            dim.foregroundColor = .white.opacity(opacity * 0.6)
+            body += dim
+        }
         guard let accent, accent > 0 else { return body }
         // A coloured dot marks who is speaking, as part of the text so it lines up with it.
         var dot = AttributedString("● ")

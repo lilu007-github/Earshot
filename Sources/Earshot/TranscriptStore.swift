@@ -19,7 +19,12 @@ final class TranscriptStore {
     let library: SessionLibrary
     var status: Status = .idle
     private(set) var session = TranscriptSession()
-    var previews: [AudioSource: String] = [:]
+    var previews: [AudioSource: String] = [:] {
+        didSet { translatePreviews() }
+    }
+    /// Rough Chinese for the grey live text, replaced by the paragraph's translation once it is committed.
+    private(set) var previewTranslations: [AudioSource: String] = [:]
+    private var previewsTranslating: Set<AudioSource> = []
     var captureMicrophone = true
     var captureSystemAudio = true
     var language = TranscriptionLanguage(rawValue: UserDefaults.standard.string(forKey: "language") ?? "") ?? .english {
@@ -39,6 +44,7 @@ final class TranscriptStore {
             UserDefaults.standard.set(translateToChinese, forKey: "translateToChinese")
             translationError = nil
             translatePending()
+            translatePreviews()
         }
     }
     private(set) var translationError: String?
@@ -235,6 +241,30 @@ final class TranscriptStore {
                 } catch {
                     translationError = error.localizedDescription
                 }
+            }
+        }
+    }
+
+    /// Translates the live text of each source. While one translation is running, newer text waits and is
+    /// translated as soon as it finishes, so requests never pile up behind fast-changing previews.
+    func translatePreviews() {
+        for source in AudioSource.allCases {
+            let text = TextCleaner.clean(previews[source] ?? "", language: language)
+            guard translateToChinese, !text.isEmpty else {
+                if previewTranslations[source] != nil { previewTranslations[source] = nil }
+                continue
+            }
+            guard !previewsTranslating.contains(source) else { continue }
+            previewsTranslating.insert(source)
+            let language = language
+            Task {
+                let translation = try? await translator.translate(text, from: language)
+                previewsTranslating.remove(source)
+                let current = TextCleaner.clean(previews[source] ?? "", language: language)
+                if let translation, translateToChinese, !current.isEmpty {
+                    previewTranslations[source] = translation
+                }
+                if current != text { translatePreviews() }
             }
         }
     }
