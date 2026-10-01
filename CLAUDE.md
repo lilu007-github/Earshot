@@ -63,6 +63,8 @@ Only the Command Line Tools are installed (no Xcode): use SwiftPM, not `xcodebui
   plus highlighting for the sidebar and transcript.
 - `EchoFilter`: without headphones the microphone hears the speakers; microphone pieces are held 2.5 s and
   dropped if they approximately match (edit distance) what system audio said nearby. Toggle: Remove Speaker Echo.
+- `VoiceProfile` / `VoiceSetupView`: the user's voice sample (local only). Each run enrolls it in the microphone's
+  `SpeakerTracker` (Sortformer `enrollSpeaker`); that slot's speaker is named after the user (`Speaker.isMe`).
 - `TextCleaner`: the "Clean" reading mode (drops fillers, collapses stutters). Saved text stays verbatim.
 - `TranscriptStore` (UI state) → `TranscriptSession` (model) → `SessionLibrary` (JSON files in
   `~/Library/Application Support/Earshot/Transcripts`).

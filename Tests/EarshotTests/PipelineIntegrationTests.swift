@@ -74,10 +74,33 @@ struct PipelineIntegrationTests {
         #expect(switches.contains(.chinese) && switches.contains(.english), "preview switches: \(switches)")
     }
 
+    /// Enrolling the female voice (from a separate recording) should give all her sentences the enrolled
+    /// slot, even though the male voice speaks first.
+    @Test(.timeLimit(.minutes(5)))
+    func recognizesAnEnrolledVoice() async throws {
+        let url = try #require(Bundle.module.url(forResource: "enroll-samantha", withExtension: "wav", subdirectory: "Fixtures"))
+        let file = try AVAudioFile(forReading: url)
+        let buffer = try #require(AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(file.length)))
+        try file.read(into: buffer)
+        let enrollment = try #require(PCMConverter.float16kMono().samples(from: buffer))
+
+        var slot: Int?
+        let pieces = try await transcribe("conversation", language: .english, enrollment: enrollment) { slot = $0 }
+        let me = try #require(slot)
+        let described = pieces.map { "\($0.speaker): \($0.text)" }.joined(separator: "\n")
+        for phrase in ["anything on your mind", "routines", "seasons do"] {
+            #expect(pieces.first { $0.text.lowercased().contains(phrase) }?.speaker == me, "「\(phrase)」 slot \(me)\n\(described)")
+        }
+        for phrase in ["what's up", "sleep more"] {
+            #expect(pieces.first { $0.text.lowercased().contains(phrase) }?.speaker != me, "「\(phrase)」 slot \(me)\n\(described)")
+        }
+    }
+
     // MARK: - Helpers
 
     /// `language` nil uses automatic detection, starting the preview in Japanese.
-    private func transcribe(_ fixture: String, language: TranscriptionLanguage?,
+    private func transcribe(_ fixture: String, language: TranscriptionLanguage?, enrollment: [Float]? = nil,
+                            onEnrolled: (Int?) -> Void = { _ in },
                             onSwitch: @escaping (TranscriptionLanguage) -> Void = { _ in }) async throws -> [SourcePipeline.Piece] {
         let url = try #require(Bundle.module.url(forResource: fixture, withExtension: "wav", subdirectory: "Fixtures"))
         let file = try AVAudioFile(forReading: url)
@@ -87,7 +110,8 @@ struct PipelineIntegrationTests {
         } else {
             AutomaticRecognizer(senseVoice: try await ModelLibrary.shared.senseVoiceManager(), initialLanguage: .japanese)
         }
-        let tracker = SpeakerTracker(models: try await ModelLibrary.shared.sortformerModels())
+        let tracker = SpeakerTracker(models: try await ModelLibrary.shared.sortformerModels(), enrollment: enrollment)
+        onEnrolled(tracker.enrolledSlot)
 
         var pieces: [SourcePipeline.Piece] = []
         let pipeline = SourcePipeline(previewLanguage: language ?? .japanese, automatic: language == nil,

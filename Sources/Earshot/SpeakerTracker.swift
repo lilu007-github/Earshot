@@ -23,9 +23,19 @@ final class SpeakerTracker: @unchecked Sendable {
 
     static let config = SortformerConfig.balancedV2
 
-    init(models: SortformerModels) {
+    /// The speaker slot the enrolled voice was given, if any.
+    let enrolledSlot: Int?
+
+    /// With `enrollment` (the user's voice sample), the diarizer is primed so that voice gets its own slot,
+    /// reported as `enrolledSlot`.
+    init(models: SortformerModels, enrollment: [Float]? = nil) {
         diarizer = SortformerDiarizer(config: Self.config)
         diarizer.initialize(models: models)
+        if let enrollment, !enrollment.isEmpty {
+            enrolledSlot = (try? diarizer.enrollSpeaker(withAudio: enrollment, named: "Me"))?.index
+        } else {
+            enrolledSlot = nil
+        }
     }
 
     /// Seconds of audio whose speaker labels are final.

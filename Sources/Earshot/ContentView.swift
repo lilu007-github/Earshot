@@ -21,6 +21,7 @@ struct ContentView: View {
             .toolbar { detailToolbar }
         }
         .frame(minWidth: 640, minHeight: 400)
+        .sheet(isPresented: $store.showVoiceSetup) { VoiceSetupView(store: store) }
         .confirmationDialog("Delete this transcript?", isPresented: .constant(pendingDelete != nil),
                             presenting: pendingDelete) { session in
             Button("Delete", role: .destructive) {
@@ -104,6 +105,10 @@ struct ContentView: View {
                 Toggle("Transcribe Microphone", isOn: $store.captureMicrophone)
                 Divider()
                 MicrophonePicker(store: store)
+                Divider()
+                Button(store.voiceProfile == nil ? "Set Up My Voice…" : "My Voice: \(store.voiceProfile?.name ?? "")…") {
+                    store.showVoiceSetup = true
+                }
                 Divider()
                 Toggle("Remove Speaker Echo", isOn: $store.removeSpeakerEcho)
                     .help("Without headphones the microphone hears the speakers too; drop that duplicate text. Turn off for shadowing practice.")

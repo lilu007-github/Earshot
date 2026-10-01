@@ -67,6 +67,14 @@ final class TranscriptStore {
     var language: TranscriptionLanguage { languageChoice ?? detectedLanguage ?? .english }
 
     private var pipelines: [AudioSource: SourcePipeline] = [:]
+
+    /// The user's voice, used to label their microphone speech in every recording.
+    private(set) var voiceProfile: VoiceProfile?
+    private let voiceStore: VoiceProfileStore
+    /// The microphone diarizer's slot for the user's voice in the current run.
+    var microphoneMeSlot: Int?
+    /// Shows the voice setup sheet in the main window (it can be requested from the menu bar).
+    var showVoiceSetup = false
     private var pipelineStart = Date.now
     private var run = 0
     private var microphone: MicrophoneCapture?
@@ -110,10 +118,31 @@ final class TranscriptStore {
     private var translating: Set<TranscriptEntry.ID> = []
 
     init(library: SessionLibrary, translator: any Translating = AppleTranslator(),
-         summarizer: any Summarizing = OnDeviceSummarizer()) {
+         summarizer: any Summarizing = OnDeviceSummarizer(), voiceStore: VoiceProfileStore = VoiceProfileStore()) {
         self.library = library
         self.translator = translator
         self.summarizer = summarizer
+        self.voiceStore = voiceStore
+        voiceProfile = voiceStore.load()
+    }
+
+    // MARK: - Voice profile
+
+    func saveVoiceProfile(_ profile: VoiceProfile) throws {
+        try voiceStore.save(profile)
+        voiceProfile = profile
+    }
+
+    func renameVoiceProfile(to name: String) throws {
+        guard var profile = voiceProfile else { return }
+        let trimmed = name.trimmingCharacters(in: .whitespaces)
+        profile.name = trimmed.isEmpty ? "我" : trimmed
+        try saveVoiceProfile(profile)
+    }
+
+    func forgetVoiceProfile() {
+        voiceStore.delete()
+        voiceProfile = nil
     }
 
     var isRunning: Bool { status == .running }
@@ -197,8 +226,11 @@ final class TranscriptStore {
 
             status = .preparing("Starting…")
             let sources = AudioSource.allCases.filter { $0 == .microphone ? captureMicrophone : captureSystemAudio }
+            microphoneMeSlot = nil
             for source in sources {
-                let tracker = SpeakerTracker(models: try await ModelLibrary.shared.sortformerModels())
+                let enrollment = source == .microphone ? voiceProfile?.samples : nil
+                let tracker = SpeakerTracker(models: try await ModelLibrary.shared.sortformerModels(), enrollment: enrollment)
+                if source == .microphone { microphoneMeSlot = tracker.enrolledSlot }
                 let pipeline = SourcePipeline(previewLanguage: previewLanguage, automatic: choice == nil,
                                               recognizer: recognizer, tracker: tracker) { [weak self] event in
                     MainActor.assumeIsolated { self?.handle(event, from: source) }
@@ -406,7 +438,9 @@ final class TranscriptStore {
         guard !piece.text.isEmpty else { return }
         let key = SpeakerKey(run: run, source: source, slot: piece.speaker)
         if session.speakers[key] == nil {
-            session.speakers[key] = Speaker(number: session.speakers.count + 1)
+            let isMe = source == .microphone && piece.speaker == microphoneMeSlot && voiceProfile != nil
+            session.speakers[key] = Speaker(number: session.speakers.count + 1,
+                                            name: isMe ? voiceProfile?.name : nil, isMe: isMe ? true : nil)
         }
 
         let time = pipelineStart.addingTimeInterval(piece.start)

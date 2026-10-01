@@ -30,6 +30,8 @@ struct SpeakerKey: Hashable, Codable {
 struct Speaker: Codable {
     let number: Int
     var name: String?
+    /// Recognized from the user's voice profile.
+    var isMe: Bool?
 
     var displayName: String { name ?? "Speaker \(number)" }
 

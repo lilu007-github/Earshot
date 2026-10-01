@@ -8,7 +8,7 @@
 - **悬浮字幕**：一个浮在最上层、不抢焦点的半透明字幕窗，看网页视频时不用切换窗口（有些网站一失去焦点就暂停视频）。
 - **菜单栏和全局快捷键**：在任何程序里按 ⌃⌥E 开始/停止，⌃⌥S 显示/隐藏字幕；菜单栏图标里可以切换语言、翻译、字幕。不用切回 Earshot，视频不会暂停。
 - **两路声音**：麦克风（面对面对话）和电脑播放的声音（Zoom、YouTube、手机外放等）可以同时转写。
-- **区分说话人**：按声音特征自动标出 Speaker 1、Speaker 2……点名字可以改名。
+- **区分说话人**：按声音特征自动标出 Speaker 1、Speaker 2……点名字可以改名。登记自己的声音后，你说的话每次都自动标成"我"。
 - **更准的定稿**：实时预览用苹果的语音识别，定稿用 NVIDIA Parakeet 重新识别。
 - **中文摘要**：一键生成中文概述、要点和生词，用 macOS 自带的本机大模型（需要开启 Apple Intelligence），不联网。
 - **搜索**：在历史记录里搜原文、中文翻译、摘要和说话人，匹配处高亮。
@@ -55,7 +55,8 @@ open build/Earshot.app
 | 导出按钮 | Markdown 笔记，或 SRT 字幕（原文 / 中文 / 双语）。字幕时间从开始录音算起，要配回视频，开始录音时视频要正好从头播放 |
 | ✨ Summarize | 生成中文摘要，显示在转写最上面；有新内容后可以重新生成 |
 | Copy | 复制当前看到的版本（打开翻译时连同中文一起复制） |
-| 点说话人名字 | 改名，比如改成"我""ChatGPT" |
+| 点说话人名字 | 改名，比如改成"ChatGPT" |
+| 麦克风菜单 → Set Up My Voice… | 照着念一段话（约 12 秒）登记你的声音；之后麦克风里你说的话自动标成你的名字（默认"我"）。样本只存在本机，可以随时删除 |
 | 左侧列表 | 历史转写；新建按钮开一份新的；右键可在 Finder 中显示或删除 |
 | 左侧搜索框 | 搜所有转写的原文、中文、摘要、说话人；列表显示匹配次数和片段，打开后高亮并跳到第一处 |
 
@@ -97,6 +98,7 @@ Sources/Earshot/
   TranscriptExporter.swift              导出 Markdown 和 SRT
   TranscriptSearch.swift                搜索与高亮
   MenuBarMenu.swift, GlobalHotKey.swift 菜单栏菜单、全局快捷键
+  VoiceProfile.swift, VoiceSetupView.swift  登记"我"的声音
   PCMConverter.swift                    音频格式转换
 Tests/EarshotTests/                     Swift Testing 测试
 scripts/                                build.sh、test.sh
@@ -107,7 +109,7 @@ docs/                                   设计文档、开发记录
 
 - [设计文档](docs/DESIGN.md)：整体架构、每个技术选择的理由、已知限制
 - [开发记录：走过的弯路](docs/LESSONS.md)：试过但放弃的方案，以及踩过的坑
-- [Backlog](docs/BACKLOG.md)：还没做的事（跨平台、说中文让对方听英文、用 Claude 润色翻译、记住说话人）
+- [Backlog](docs/BACKLOG.md)：还没做的事（跨平台、说中文让对方听英文、用 Claude 润色翻译、认出所有常见的人）
 - [CLAUDE.md](CLAUDE.md)：项目规则（每个功能都要有测试、一个功能一个提交、提交后推送）
 
 ## 致谢

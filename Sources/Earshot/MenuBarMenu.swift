@@ -27,6 +27,11 @@ struct MenuBarMenu: View {
             Divider()
             MicrophonePicker(store: store)
             Divider()
+            Button(store.voiceProfile == nil ? "Set Up My Voice…" : "My Voice: \(store.voiceProfile?.name ?? "")…") {
+                openWindow(id: EarshotApp.mainWindowID)
+                NSApp.activate()
+                store.showVoiceSetup = true
+            }
             Toggle("Remove Speaker Echo", isOn: $store.removeSpeakerEcho)
         }
         .disabled(!store.isIdle)
