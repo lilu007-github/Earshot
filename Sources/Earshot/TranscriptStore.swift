@@ -28,6 +28,24 @@ final class TranscriptStore {
         didSet { translatePreviews() }
     }
 
+    /// Improve finished paragraphs' translations with Claude (sends text to Anthropic; off by default).
+    var polishWithClaude: Bool {
+        didSet {
+            defaults.set(polishWithClaude, forKey: "polishWithClaude")
+            polishPending()
+        }
+    }
+    var claudeModel: ClaudeClient.Model {
+        didSet { defaults.set(claudeModel.rawValue, forKey: "claudeModel") }
+    }
+    /// The Anthropic API key (kept in the keychain by Settings); nil when none is set.
+    var claudeAPIKey: String?
+    /// Makes the polisher; replaced in tests.
+    @ObservationIgnored var makePolisher: () -> (any TranslationPolishing)? = { nil }
+    @ObservationIgnored private var polishing: Set<TranscriptEntry.ID> = []
+    /// After a failed request, polishing pauses for a minute instead of failing on every new paragraph.
+    @ObservationIgnored private var polishPausedUntil = Date.distantPast
+
     /// Learn the voices of people you name, and name them in new transcripts.
     var recognizeVoices: Bool {
         didSet { defaults.set(recognizeVoices, forKey: "recognizeVoices") }
@@ -285,6 +303,8 @@ final class TranscriptStore {
         self.speakerAudio = speakerAudio
         self.defaults = defaults
         self.recognizeVoices = defaults.object(forKey: "recognizeVoices") as? Bool ?? true
+        self.polishWithClaude = defaults.bool(forKey: "polishWithClaude")
+        self.claudeModel = ClaudeClient.Model(rawValue: defaults.string(forKey: "claudeModel") ?? "") ?? .sonnet
         self.autoStopMinutes = defaults.object(forKey: "autoStopMinutes") as? Int ?? 15
         self.summaryStyle = SummaryStyle(rawValue: defaults.string(forKey: "summaryStyle") ?? "") ?? .general
         self.summarizeWhenDone = defaults.object(forKey: "summarizeWhenDone") as? Bool ?? true
@@ -313,6 +333,10 @@ final class TranscriptStore {
         self.answerer = answerer
         self.voiceStore = voiceStore
         voiceProfile = voiceStore.load()
+        makePolisher = { [weak self] in
+            guard let self, let key = self.claudeAPIKey, !key.isEmpty else { return nil }
+            return ClaudePolisher(client: ClaudeClient(apiKey: key, model: self.claudeModel))
+        }
     }
 
     // MARK: - Voices
@@ -934,6 +958,7 @@ final class TranscriptStore {
         await teardown()
         saveNow()
         status = .idle
+        polishPending()
         Task {
             await recognizeKnownVoices()
             summarizeIfWanted()
@@ -1094,11 +1119,70 @@ final class TranscriptStore {
                     guard session.id == sessionID, target == translationTarget else { translatePending(); return }
                     if session.applyTranslation(translation, of: source, to: id, in: target) { scheduleSave() }
                     translatePending()
+                    polishPending()
                 } catch {
                     translating.remove(id)
                     Log.translation.error("Translation failed: \(error.localizedDescription, privacy: .public)")
                     translationError = error.localizedDescription
                 }
+            }
+        }
+    }
+
+    /// Paragraphs per Claude request, and earlier paragraphs sent along as context.
+    static let polishBatch = 8
+    static let polishContext = 6
+
+    /// Sends finished paragraphs whose translation hasn't been polished to Claude, a few at a time with
+    /// the paragraphs before them as context. A paragraph is finished once another follows it, or when
+    /// not recording. Results are dropped if the paragraph changed meanwhile.
+    func polishPending() {
+        guard polishWithClaude, showTranslation, Date.now >= polishPausedUntil, let polisher = makePolisher() else { return }
+        let target = translationTarget
+        let lastIndex = session.entries.indices.last
+        let ready = session.entries.indices.filter { index in
+            let entry = session.entries[index]
+            return (index != lastIndex || !isRunning) && entry.translationPolished != true
+                && !polishing.contains(entry.id) && entry.translation(in: target) != nil
+                && entry.translationSource == entry.textToTranslate && entry.language != target
+        }
+        guard let first = ready.first else { return }
+        let batch = Array(ready.prefix(Self.polishBatch))
+        let item = { (index: Int) -> PolishItem in
+            let entry = self.session.entries[index]
+            return PolishItem(id: index, speaker: self.session.speaker(for: entry.speaker).displayName,
+                              original: entry.textToTranslate, draft: entry.translation ?? "")
+        }
+        let items = batch.map(item)
+        let context = (max(0, first - Self.polishContext)..<first).map(item)
+        let sent = Dictionary(uniqueKeysWithValues: batch.map { (session.entries[$0].id, session.entries[$0].textToTranslate) })
+        let ids = Dictionary(uniqueKeysWithValues: batch.map { ($0, session.entries[$0].id) })
+        polishing.formUnion(sent.keys)
+        let sessionID = session.id
+        Task {
+            defer { polishing.subtract(sent.keys) }
+            do {
+                let polished = try await polisher.polish(items, context: context, into: target)
+                guard session.id == sessionID, target == translationTarget else { return }
+                for (position, text) in polished {
+                    guard let id = ids[position], let index = session.entries.firstIndex(where: { $0.id == id }),
+                          session.entries[index].textToTranslate == sent[id] else { continue }
+                    session.entries[index].translation = text
+                    session.entries[index].translationPolished = true
+                }
+                // Paragraphs Claude skipped count as done, so they aren't sent again and again.
+                for id in sent.keys {
+                    if let index = session.entries.firstIndex(where: { $0.id == id }),
+                       session.entries[index].textToTranslate == sent[id] {
+                        session.entries[index].translationPolished = true
+                    }
+                }
+                scheduleSave()
+                polishPending()
+            } catch {
+                Log.translation.error("Polishing failed: \(error.localizedDescription, privacy: .public)")
+                polishPausedUntil = .now.addingTimeInterval(60)
+                translationError = error.localizedDescription
             }
         }
     }

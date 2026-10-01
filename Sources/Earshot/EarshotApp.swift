@@ -9,6 +9,7 @@ struct EarshotApp: App {
 
     init() {
         let store = TranscriptStore(library: SessionLibrary())
+        store.claudeAPIKey = ClaudeKeychain.load()
         _store = State(initialValue: store)
         HotKeys.register(for: store)
         // Windows can only be created once the app has finished launching.

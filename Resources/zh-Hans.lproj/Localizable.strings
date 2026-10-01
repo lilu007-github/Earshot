@@ -395,3 +395,14 @@
 /* Batch import */
 "Choose audio or video files to transcribe" = "选择要转写的音频或视频文件（可多选）";
 "(%lld of %lld)" = "（第 %1$lld 个，共 %2$lld 个）";
+
+/* Claude */
+"Claude" = "Claude";
+"Polish Translations with Claude" = "用 Claude 润色翻译";
+"Model" = "模型";
+"API Key" = "API 密钥";
+"Save Key" = "保存密钥";
+"Key saved in the keychain" = "密钥已存进钥匙串";
+"Remove Key" = "删除密钥";
+"Optional and off by default. Apple's on-device translation still appears first; once a paragraph is finished, it and the paragraphs before it are sent to Anthropic, and Claude's better translation replaces Apple's. Uses your own API key from console.anthropic.com, which Anthropic bills." = "可选，默认关闭。苹果本机翻译照常先出来；一段话说完后，这段和前面几段会发给 Anthropic，用 Claude 更好的译文替换苹果的。需要你自己在 console.anthropic.com 申请的 API 密钥，费用由 Anthropic 收取。";
+"Claude: %@ (%lld)" = "Claude：%1$@（%2$lld）";

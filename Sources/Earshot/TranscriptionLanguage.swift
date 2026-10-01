@@ -18,6 +18,15 @@ enum TranscriptionLanguage: String, CaseIterable, Codable, Identifiable {
         }
     }
 
+    /// The language's name in English, for prompts.
+    var englishName: String {
+        switch self {
+        case .english: "English"
+        case .japanese: "Japanese"
+        case .chinese: "Simplified Chinese"
+        }
+    }
+
     var appleLocaleID: String {
         switch self {
         case .english: "en-US"

@@ -58,6 +58,8 @@ struct TranscriptEntry: Identifiable, Codable {
     var translation: String?
     var translationSource: String?
     var translationLanguage: TranscriptionLanguage?
+    /// True when Claude has polished `translation` (optional so older transcripts still load).
+    var translationPolished: Bool?
 
     var language: TranscriptionLanguage { spokenLanguage ?? .english }
 
@@ -270,6 +272,7 @@ struct TranscriptSession: Identifiable, Codable {
         entries[index].translation = translation
         entries[index].translationSource = source
         entries[index].translationLanguage = target
+        entries[index].translationPolished = nil
         return true
     }
 }

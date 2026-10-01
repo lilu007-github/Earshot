@@ -61,5 +61,6 @@ struct SnapshotRender {
         try render(VocabularySettings(store: store), size: CGSize(width: 560, height: 420), name: "words")
         try render(SpeakerStatsView(stats: SpeakerStats.compute(for: store.session)), size: CGSize(width: 560, height: 200), name: "stats")
         try render(NotesView(store: store), size: CGSize(width: 320, height: 200), name: "notes")
+        try render(ClaudeSettings(store: store), size: CGSize(width: 560, height: 360), name: "claude")
     }
 }

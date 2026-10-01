@@ -15,6 +15,8 @@ struct SettingsView: View {
                 .tabItem { Label("Speak to Meeting", systemImage: "person.wave.2") }
             SubtitleSettings()
                 .tabItem { Label("Subtitles", systemImage: "captions.bubble") }
+            ClaudeSettings(store: store)
+                .tabItem { Label("Claude", systemImage: "sparkle") }
             VocabularySettings(store: store)
                 .tabItem { Label("Custom Words", systemImage: "character.book.closed") }
             StorageSettings(store: store)
@@ -125,6 +127,51 @@ struct AudioSettings: View {
             }
         }
         .formStyle(.grouped)
+    }
+}
+
+/// Optional: better translations from Claude with the user's own API key.
+struct ClaudeSettings: View {
+    @Bindable var store: TranscriptStore
+    @State private var key = ""
+
+    var body: some View {
+        Form {
+            Section {
+                Toggle("Polish Translations with Claude", isOn: $store.polishWithClaude)
+                    .disabled((store.claudeAPIKey ?? "").isEmpty)
+                Picker("Model", selection: $store.claudeModel) {
+                    ForEach(ClaudeClient.Model.allCases) { Text(verbatim: $0.title).tag($0) }
+                }
+                SecureField("API Key", text: $key, prompt: Text(verbatim: "sk-ant-…"))
+                    .onSubmit(saveKey)
+                HStack {
+                    Button("Save Key", action: saveKey)
+                        .disabled(key.trimmingCharacters(in: .whitespaces).isEmpty)
+                    if !(store.claudeAPIKey ?? "").isEmpty {
+                        Label("Key saved in the keychain", systemImage: "checkmark.seal").foregroundStyle(.secondary)
+                        Spacer()
+                        Button("Remove Key", role: .destructive) {
+                            ClaudeKeychain.save("")
+                            store.claudeAPIKey = nil
+                            store.polishWithClaude = false
+                        }
+                    }
+                }
+            } footer: {
+                Text("Optional and off by default. Apple's on-device translation still appears first; once a paragraph is finished, it and the paragraphs before it are sent to Anthropic, and Claude's better translation replaces Apple's. Uses your own API key from console.anthropic.com, which Anthropic bills.")
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .formStyle(.grouped)
+    }
+
+    private func saveKey() {
+        let trimmed = key.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        ClaudeKeychain.save(trimmed)
+        store.claudeAPIKey = trimmed
+        key = ""
     }
 }
 
