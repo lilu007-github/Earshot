@@ -172,7 +172,7 @@ struct PreviewTranslationTests {
 
     private func makeStore(_ translator: any Translating) -> TranscriptStore {
         let store = TranscriptStore(library: SessionLibrary(directory: directory), translator: translator)
-        store.language = .japanese
+        store.languageChoice = .japanese
         store.translateToChinese = true
         return store
     }

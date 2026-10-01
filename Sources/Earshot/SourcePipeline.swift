@@ -5,15 +5,34 @@ import FluidAudio
 actor ModelLibrary {
     static let shared = ModelLibrary()
     private var asr: [TranscriptionLanguage: AsrManager] = [:]
+    private var senseVoice: SenseVoiceManager?
 
-    /// The Parakeet model for a language, downloaded the first time that language is used.
+    /// The Parakeet model for English or Japanese, downloaded the first time that language is used.
     func asrManager(for language: TranscriptionLanguage) async throws -> AsrManager {
         if let manager = asr[language] { return manager }
-        let models = try await AsrModels.downloadAndLoad(version: language.asrModel)
+        guard let version = language.parakeetModel else { preconditionFailure("\(language) has no Parakeet model") }
+        let models = try await AsrModels.downloadAndLoad(version: version)
         let manager = AsrManager()
         try await manager.loadModels(models)
         asr[language] = manager
         return manager
+    }
+
+    /// SenseVoice, for Chinese and for detecting the language in "Automatic".
+    func senseVoiceManager() async throws -> SenseVoiceManager {
+        if let senseVoice { return senseVoice }
+        let manager = SenseVoiceManager(models: try await SenseVoiceModels.downloadAndLoad(),
+                                        textNorm: SenseVoiceRecognizer.punctuatedTextNorm)
+        senseVoice = manager
+        return manager
+    }
+
+    /// The recognizer for a fixed language.
+    func recognizer(for language: TranscriptionLanguage) async throws -> any SpeechRecognizing {
+        if language.parakeetModel != nil {
+            return ParakeetRecognizer(language: language, asr: try await asrManager(for: language))
+        }
+        return SenseVoiceRecognizer(manager: try await senseVoiceManager(), fixedLanguage: language)
     }
 
     func sortformerModels() async throws -> SortformerModels {
@@ -22,68 +41,73 @@ actor ModelLibrary {
 }
 
 /// Everything that happens to one audio source: Apple's live preview, speaker diarization,
-/// and the accurate Parakeet pass that turns each finished sentence into final, speaker-labelled text.
+/// and the accurate pass that turns each finished sentence into final, speaker-labelled text.
 ///
 /// Sentences are delimited by diarization (a pause or a change of speaker), not by Apple's results:
 /// Apple can hold back a "final" result for ten seconds or more, spanning several speakers.
+///
+/// With automatic language detection, the recognizer reports each sentence's language, and Apple's
+/// preview is restarted in a new language once two sentences in a row are in it.
 final class SourcePipeline: @unchecked Sendable {
     struct Piece {
         let speaker: Int
         let text: String
         /// Seconds since the pipeline started.
         let start: Double
+        var language: TranscriptionLanguage = .english
     }
 
     enum Event {
         /// Apple's text that is not finalized yet; replaces the previous preview.
         case preview(String)
         case committed([Piece])
+        /// The live preview now follows this language (automatic detection only).
+        case languageDetected(TranscriptionLanguage)
     }
 
     private static let pollInterval: Duration = .milliseconds(150)
+    /// Sentences in a row in another language before the preview switches to it.
+    private static let switchAfter = 2
 
-    private let transcriber = LiveTranscriber()
-    private let language: TranscriptionLanguage
+    private let automatic: Bool
+    private let recognizer: any SpeechRecognizing
     private let tracker: SpeakerTracker
-    private let asr: AsrManager
     private let floatConverter = PCMConverter.float16kMono()
     private let onEvent: (Event) -> Void
     private var commitTask: Task<Void, Never>?
     private var lastSpeaker = 0
+    private var previewLanguage: TranscriptionLanguage
+    private var recentLanguages: [TranscriptionLanguage] = []
 
-    /// Apple's results and how far the transcript is committed, shared by the results and commit tasks.
+    /// Apple's results, the current preview transcriber, and how far the transcript is committed;
+    /// shared by the capture thread, the results tasks, and the commit task.
     private let lock = NSLock()
+    private var transcriber = LiveTranscriber()
     private var finalRuns: [SentenceAligner.TimedText] = []
     private var volatileRuns: [SentenceAligner.TimedText] = []
     /// Where the last committed sentence's audio ended. Windows never overlap, so no word is read twice.
     private var committedUntil = 0.0
 
-    /// `onEvent` is called on the main queue, in order.
-    init(language: TranscriptionLanguage, tracker: SpeakerTracker, asr: AsrManager, onEvent: @escaping (Event) -> Void) {
-        self.language = language
+    /// `previewLanguage` is the language Apple's preview starts in; with `automatic`, it follows what is
+    /// detected. `onEvent` is called on the main queue, in order.
+    init(previewLanguage: TranscriptionLanguage, automatic: Bool = false, recognizer: any SpeechRecognizing,
+         tracker: SpeakerTracker, onEvent: @escaping (Event) -> Void) {
+        self.previewLanguage = previewLanguage
+        self.automatic = automatic
+        self.recognizer = recognizer
         self.tracker = tracker
-        self.asr = asr
         self.onEvent = onEvent
     }
 
-    func start(locale: Locale) async throws {
-        try await transcriber.start(locale: locale) { [self] runs, isFinal in
-            lock.withLock {
-                if isFinal {
-                    finalRuns += runs
-                    volatileRuns = []
-                } else {
-                    volatileRuns = runs
-                }
-            }
-            emitPreview()
-        }
+    func start() async throws {
+        let locale = try await LiveTranscriber.prepare(localeID: previewLanguage.appleLocaleID)
+        try await startPreview(transcriber, locale: locale, offset: 0)
         commitTask = Task { [self] in await commitLoop() }
     }
 
     /// Called on the capture thread.
     func append(_ buffer: AVAudioPCMBuffer) {
-        transcriber.append(buffer)
+        lock.withLock { transcriber }.append(buffer)
         if let samples = floatConverter.samples(from: buffer) {
             tracker.append(samples)
         }
@@ -91,7 +115,7 @@ final class SourcePipeline: @unchecked Sendable {
 
     /// Flushes the last sentence through every stage.
     func finish() async {
-        await transcriber.stop()
+        await lock.withLock { transcriber }.stop()
         tracker.finish()
         await commitTask?.value
     }
@@ -103,6 +127,48 @@ final class SourcePipeline: @unchecked Sendable {
     private func emitPreview() {
         let text = lock.withLock { SentenceAligner.previewText(finalRuns + volatileRuns, after: committedUntil) }
         emit(.preview(text))
+    }
+
+    // MARK: - Preview
+
+    /// `offset` converts the transcriber's times (from its first buffer) into session time.
+    private func startPreview(_ transcriber: LiveTranscriber, locale: Locale, offset: Double) async throws {
+        try await transcriber.start(locale: locale) { [weak self] runs, isFinal in
+            guard let self else { return }
+            let shifted = runs.map { SentenceAligner.TimedText(text: $0.text, start: $0.start + offset, end: $0.end + offset) }
+            self.lock.withLock {
+                if isFinal {
+                    self.finalRuns += shifted
+                    self.volatileRuns = []
+                } else {
+                    self.volatileRuns = shifted
+                }
+            }
+            self.emitPreview()
+        }
+    }
+
+    /// Restarts Apple's preview in another language, continuing the same timeline.
+    private func switchPreview(to language: TranscriptionLanguage) async {
+        guard let locale = try? await LiveTranscriber.prepare(localeID: language.appleLocaleID) else { return }
+        let replacement = LiveTranscriber()
+        guard (try? await startPreview(replacement, locale: locale, offset: tracker.receivedSeconds)) != nil else { return }
+        let previous = lock.withLock {
+            defer { transcriber = replacement; volatileRuns = [] }
+            return transcriber
+        }
+        previewLanguage = language
+        emit(.languageDetected(language))
+        await previous.stop()
+    }
+
+    private func noteLanguage(_ language: TranscriptionLanguage) async {
+        guard automatic else { return }
+        recentLanguages = Array((recentLanguages + [language]).suffix(Self.switchAfter))
+        if language != previewLanguage, recentLanguages.count == Self.switchAfter,
+           recentLanguages.allSatisfy({ $0 == language }) {
+            await switchPreview(to: language)
+        }
     }
 
     // MARK: - Commit
@@ -149,37 +215,26 @@ final class SourcePipeline: @unchecked Sendable {
         }
         if !pieces.isEmpty { emit(.committed(pieces)) }
         emitPreview()
+        if let language = pieces.last?.language { await noteLanguage(language) }
     }
 
     private func transcribe(_ audio: [Float], from start: Double, to cut: Double, turns: [SpeakerTurn],
                             appleText: String) async -> [Piece] {
-        let words = await recognizeWords(audio, offset: start)
         let fallback = SentenceAligner.dominantSpeaker(in: turns, from: start, to: cut) ?? lastSpeaker
         let pieces: [Piece]
-        if words.isEmpty {
-            // Parakeet heard nothing; keep Apple's text so nothing is lost.
-            pieces = appleText.isEmpty ? [] : [Piece(speaker: fallback, text: appleText, start: start)]
-        } else {
-            let labelled = SentenceAligner.label(words, turns: turns, fallback: fallback)
+        if let recognition = await recognizer.recognize(audio, offset: start) {
+            let language = recognition.language
+            let labelled = SentenceAligner.label(recognition.words, turns: turns, fallback: fallback)
             let grouped = SentenceAligner.group(labelled, defaultSpeaker: lastSpeaker, language: language)
-            pieces = SentenceAligner.borrowFinalPunctuation(grouped, from: appleText, language: language)
+            // Apple's text is only in the same language when the preview follows it.
+            pieces = language == previewLanguage
+                ? SentenceAligner.borrowFinalPunctuation(grouped, from: appleText, language: language)
+                : grouped
+        } else {
+            // The recognizer heard nothing; keep Apple's text so nothing is lost.
+            pieces = appleText.isEmpty ? [] : [Piece(speaker: fallback, text: appleText, start: start, language: previewLanguage)]
         }
         if let last = pieces.last { lastSpeaker = last.speaker }
         return pieces
-    }
-
-    private func recognizeWords(_ audio: [Float], offset: Double) async -> [SentenceAligner.Word] {
-        guard audio.count >= Int(0.3 * SpeakerTracker.sampleRate) else { return [] }
-        // Parakeet needs at least a second of input; pad short clips with silence.
-        var padded = audio
-        let minimum = Int(SpeakerTracker.sampleRate)
-        if padded.count < minimum { padded += [Float](repeating: 0, count: minimum - padded.count) }
-
-        var state = TdtDecoderState.make()
-        guard let result = try? await asr.transcribe(padded, decoderState: &state),
-              let tokens = result.tokenTimings else { return [] }
-        return SentenceAligner.words(
-            from: tokens.map { SentenceAligner.Token(text: $0.token, start: $0.startTime, end: $0.endTime) },
-            offset: offset, language: language)
     }
 }

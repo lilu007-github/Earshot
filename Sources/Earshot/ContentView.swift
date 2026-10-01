@@ -89,10 +89,8 @@ struct ContentView: View {
     @ToolbarContentBuilder
     private var detailToolbar: some ToolbarContent {
         ToolbarItem {
-            Picker(selection: $store.language) {
-                ForEach(TranscriptionLanguage.allCases) { language in
-                    Text(language.displayName).tag(language)
-                }
+            Picker(selection: $store.languageChoice) {
+                LanguageOptions(detected: store.isRunning && store.languageChoice == nil ? store.detectedLanguage : nil)
             } label: {
                 Label("Language", systemImage: "globe")
             }
@@ -285,7 +283,7 @@ struct ContentView: View {
                 Text(message)
             case .running:
                 Image(systemName: "circle.fill").foregroundStyle(.red).font(.system(size: 8))
-                Text("Listening")
+                Text("Listening · " + store.language.displayName + (store.languageChoice == nil ? " (detected)" : ""))
             case .failed(let message):
                 Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow)
                 Text(message).lineLimit(2)

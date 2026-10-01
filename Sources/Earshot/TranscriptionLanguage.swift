@@ -2,10 +2,11 @@ import FluidAudio
 import Foundation
 
 /// A spoken language Earshot can transcribe. Each one needs an Apple speech locale for the live preview
-/// and a Parakeet model for the accurate pass.
+/// and a model for the accurate pass: Parakeet for English and Japanese, SenseVoice for Chinese.
 enum TranscriptionLanguage: String, CaseIterable, Codable, Identifiable {
     case english
     case japanese
+    case chinese
 
     var id: Self { self }
 
@@ -13,6 +14,7 @@ enum TranscriptionLanguage: String, CaseIterable, Codable, Identifiable {
         switch self {
         case .english: "English"
         case .japanese: "日本語"
+        case .chinese: "中文"
         }
     }
 
@@ -20,25 +22,42 @@ enum TranscriptionLanguage: String, CaseIterable, Codable, Identifiable {
         switch self {
         case .english: "en-US"
         case .japanese: "ja-JP"
+        case .chinese: "zh-CN"
         }
     }
 
-    var asrModel: AsrModelVersion {
+    /// The Parakeet model for the final text, or nil when SenseVoice is used instead.
+    var parakeetModel: AsrModelVersion? {
         switch self {
         case .english: .v2
         case .japanese: .tdtJa
+        case .chinese: nil
         }
     }
 
-    /// Approximate first-run download for the Parakeet model.
+    /// Approximate first-run download for the language's model.
     var modelSize: String {
         switch self {
         case .english: "450 MB"
         case .japanese: "610 MB"
+        case .chinese: SenseVoiceRecognizer.modelSize
         }
     }
 
-    /// Whether words are separated by spaces. Japanese is written without them.
+    /// The language SenseVoice reports ("zh", "yue", "en", "ja", …), if Earshot supports it.
+    static func detected(_ code: String?) -> TranscriptionLanguage? {
+        switch code?.lowercased() {
+        case "zh", "yue": .chinese
+        case "en": .english
+        case "ja": .japanese
+        default: nil
+        }
+    }
+
+    /// Chinese text needs no translation into Chinese.
+    var isTranslated: Bool { self != .chinese }
+
+    /// Whether words are separated by spaces. Japanese and Chinese are written without them.
     var usesWordSpacing: Bool {
         self == .english
     }
@@ -48,6 +67,7 @@ enum TranscriptionLanguage: String, CaseIterable, Codable, Identifiable {
         switch self {
         case .english: "en"
         case .japanese: "ja"
+        case .chinese: "zh-Hans"
         }
     }
 
@@ -56,6 +76,7 @@ enum TranscriptionLanguage: String, CaseIterable, Codable, Identifiable {
         switch self {
         case .english: "English"
         case .japanese: "Japanese"
+        case .chinese: "Chinese (Simplified)"
         }
     }
 
@@ -63,7 +84,7 @@ enum TranscriptionLanguage: String, CaseIterable, Codable, Identifiable {
     var sentenceEndings: Set<Character> {
         switch self {
         case .english: [".", "?", "!"]
-        case .japanese: ["。", "？", "！", ".", "?", "!"]
+        case .japanese, .chinese: ["。", "？", "！", ".", "?", "!"]
         }
     }
 }

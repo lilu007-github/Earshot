@@ -137,9 +137,9 @@ struct EchoRemovalTests {
     @Test func dropsMicrophoneTextThatSystemAudioAlsoHeardEvenIfItCommitsLater() async throws {
         defer { try? FileManager.default.removeItem(at: directory) }
         let store = makeStore()
-        store.handle(.committed([piece("you have any habits that shift when the season")]), from: .microphone, language: .english)
-        store.handle(.committed([piece("Do you have any habits that shift when the seasons do?")]), from: .system, language: .english)
-        store.handle(.committed([piece("I sleep more in the winter.", speaker: 1)]), from: .microphone, language: .english)
+        store.handle(.committed([piece("you have any habits that shift when the season")]), from: .microphone)
+        store.handle(.committed([piece("Do you have any habits that shift when the seasons do?")]), from: .system)
+        store.handle(.committed([piece("I sleep more in the winter.", speaker: 1)]), from: .microphone)
         try await Task.sleep(for: .milliseconds(200))
 
         #expect(store.session.entries.map(\.text) == ["Do you have any habits that shift when the seasons do?",
@@ -150,8 +150,8 @@ struct EchoRemovalTests {
         defer { try? FileManager.default.removeItem(at: directory) }
         let store = makeStore()
         store.removeSpeakerEcho = false
-        store.handle(.committed([piece("Do you have any habits")]), from: .system, language: .english)
-        store.handle(.committed([piece("you have any habits")]), from: .microphone, language: .english)
+        store.handle(.committed([piece("Do you have any habits")]), from: .system)
+        store.handle(.committed([piece("you have any habits")]), from: .microphone)
         #expect(store.session.entries.count == 2)
     }
 
@@ -159,7 +159,7 @@ struct EchoRemovalTests {
         defer { try? FileManager.default.removeItem(at: directory) }
         let store = makeStore()
         store.echoHoldSeconds = 60
-        store.handle(.committed([piece("Only the microphone heard this.")]), from: .microphone, language: .english)
+        store.handle(.committed([piece("Only the microphone heard this.")]), from: .microphone)
         #expect(store.session.entries.isEmpty)
         store.flushHeldMicrophonePieces(all: true)
         #expect(store.session.entries.map(\.text) == ["Only the microphone heard this."])

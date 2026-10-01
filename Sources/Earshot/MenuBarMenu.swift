@@ -18,10 +18,8 @@ struct MenuBarMenu: View {
 
         Divider()
 
-        Picker("Language", selection: $store.language) {
-            ForEach(TranscriptionLanguage.allCases) { language in
-                Text(language.displayName).tag(language)
-            }
+        Picker("Language", selection: $store.languageChoice) {
+            LanguageOptions(detected: store.isRunning && store.languageChoice == nil ? store.detectedLanguage : nil)
         }
         .disabled(!store.isIdle)
         Menu("Microphone") {
@@ -50,7 +48,7 @@ struct MenuBarMenu: View {
         switch store.status {
         case .idle: "Not recording · \(store.language.displayName)"
         case .preparing(let message): message
-        case .running: "Recording · \(store.language.displayName)"
+        case .running: "Recording · \(store.language.displayName)" + (store.languageChoice == nil ? " (detected)" : "")
         case .failed(let message): message
         }
     }
@@ -72,5 +70,19 @@ struct MicrophonePicker: View {
             }
         }
         .pickerStyle(.inline)
+    }
+}
+
+/// The language picker's options: Automatic, then each language.
+struct LanguageOptions: View {
+    /// Shown next to Automatic while recording.
+    let detected: TranscriptionLanguage?
+
+    var body: some View {
+        Text("Automatic" + (detected.map { " (\($0.displayName))" } ?? "")).tag(TranscriptionLanguage?.none)
+        Divider()
+        ForEach(TranscriptionLanguage.allCases) { language in
+            Text(language.displayName).tag(TranscriptionLanguage?.some(language))
+        }
     }
 }

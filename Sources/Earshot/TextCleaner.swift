@@ -19,7 +19,11 @@ enum TextCleaner {
     }
 
     static func clean(_ text: String, language: TranscriptionLanguage = .english) -> String {
-        guard language.usesWordSpacing else { return cleanJapanese(text) }
+        switch language {
+        case .english: break
+        case .japanese: return cleanUnspaced(text, fillers: japaneseFillers, pauseFillers: japanesePauseFillers)
+        case .chinese: return cleanUnspaced(text, fillers: chineseFillers, pauseFillers: chinesePauseFillers)
+        }
         var tokens = text.split(separator: " ").map(token)
         tokens = removeFillers(tokens)
         tokens = collapseRepeats(tokens)
@@ -33,20 +37,29 @@ enum TextCleaner {
     /// Fillers that can also be real words ("あの本" = "that book", "まあ" = "well"), removed only
     /// when a pause follows them.
     private static let japanesePauseFillers = ["えー", "あの", "まあ", "その"]
-    private static let japanesePauses: Set<Character> = ["、", ",", "…"]
 
-    private static func cleanJapanese(_ text: String) -> String {
+    // MARK: - Chinese
+
+    private static let chineseFillers = ["呃", "嗯嗯", "嗯"]
+    /// "那个" ("that") and "啊" (a sentence particle) are fillers only when a pause follows.
+    private static let chinesePauseFillers = ["那个", "就是说", "啊"]
+
+    /// Pause marks in Japanese and Chinese text.
+    private static let pauses: Set<Character> = ["、", "，", ",", "…"]
+
+    /// Japanese and Chinese have no spaces to split on, so fillers are removed as substrings.
+    private static func cleanUnspaced(_ text: String, fillers: [String], pauseFillers: [String]) -> String {
         var text = text
-        for filler in japaneseFillers {
+        for filler in fillers {
             // Take a trailing pause with it so "えーと、" does not leave a stray comma.
-            for pause in japanesePauses { text = text.replacingOccurrences(of: filler + String(pause), with: "") }
+            for pause in pauses { text = text.replacingOccurrences(of: filler + String(pause), with: "") }
             text = text.replacingOccurrences(of: filler, with: "")
         }
-        for filler in japanesePauseFillers {
-            for pause in japanesePauses { text = text.replacingOccurrences(of: filler + String(pause), with: "") }
+        for filler in pauseFillers {
+            for pause in pauses { text = text.replacingOccurrences(of: filler + String(pause), with: "") }
         }
         // A removed filler can leave a pause at the very start.
-        while let first = text.first, japanesePauses.contains(first) { text.removeFirst() }
+        while let first = text.first, pauses.contains(first) { text.removeFirst() }
         return text.trimmingCharacters(in: .whitespaces)
     }
 

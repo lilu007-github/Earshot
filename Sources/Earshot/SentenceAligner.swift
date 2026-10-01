@@ -165,7 +165,8 @@ enum SentenceAligner {
         for word in words {
             let wordSpeaker = word.speaker ?? speaker
             if wordSpeaker != speaker, !text.isEmpty {
-                pieces.append(SourcePipeline.Piece(speaker: speaker, text: tidy(text, language: language), start: start))
+                pieces.append(SourcePipeline.Piece(speaker: speaker, text: tidy(text, language: language), start: start,
+                                                   language: language))
                 text = ""
                 start = word.time
             }
@@ -173,7 +174,8 @@ enum SentenceAligner {
             text += word.text
         }
         if !text.isEmpty {
-            pieces.append(SourcePipeline.Piece(speaker: speaker, text: tidy(text, language: language), start: start))
+            pieces.append(SourcePipeline.Piece(speaker: speaker, text: tidy(text, language: language), start: start,
+                                               language: language))
         }
         return pieces
     }
@@ -190,20 +192,21 @@ enum SentenceAligner {
         else { return pieces }
         var pieces = pieces
         pieces[last] = SourcePipeline.Piece(speaker: pieces[last].speaker, text: pieces[last].text + String(mark),
-                                            start: pieces[last].start)
+                                            start: pieces[last].start, language: pieces[last].language)
         return pieces
     }
 
-    /// Fixes Parakeet's small habits: a lowercase pronoun "i" in English; half-width or doubled
-    /// sentence punctuation ("?。") in Japanese.
+    /// Fixes recognizers' small habits: a lowercase pronoun "i" in English; spaces between words
+    /// (SenseVoice) and half-width or doubled sentence punctuation ("?。") in Japanese and Chinese.
     static func tidy(_ text: String, language: TranscriptionLanguage = .english) -> String {
         switch language {
         case .english: tidyEnglish(text)
-        case .japanese: tidyJapanese(text)
+        case .japanese, .chinese: tidyUnspaced(text)
         }
     }
 
-    private static func tidyJapanese(_ text: String) -> String {
+    /// Japanese and Chinese: no spaces between words, full-width sentence punctuation.
+    private static func tidyUnspaced(_ text: String) -> String {
         var text = text.replacingOccurrences(of: " ", with: "")
             .replacingOccurrences(of: "?", with: "？")
             .replacingOccurrences(of: "!", with: "！")

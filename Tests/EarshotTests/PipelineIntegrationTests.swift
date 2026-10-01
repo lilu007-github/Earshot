@@ -39,21 +39,66 @@ struct PipelineIntegrationTests {
                               female: ["どうしましたか", "わかりました", "なら"], lowercased: false)
     }
 
+    /// conversation-zh.wav, male voice then female voice:
+    /// 「喂，你好，现在方便说话吗？」/「方便，你说吧，有什么事？」/「我想把下周的会议改个时间。」/
+    /// 「可以啊，你想改到星期几？」/「星期三下午怎么样？」/「星期三下午三点我有空。」
+    @Test(.timeLimit(.minutes(10)))
+    func transcribesAndSeparatesTwoChineseSpeakers() async throws {
+        let pieces = try await transcribe("conversation-zh", language: .chinese)
+        let text = pieces.map(\.text).joined()
+        for phrase in ["方便说话", "下周的会议", "星期三下午"] {
+            #expect(text.contains(phrase), "missing 「\(phrase)」 in: \(text)")
+        }
+        #expect(text.contains("，"), "SenseVoice should add punctuation: \(text)")
+        #expect(pieces.allSatisfy { $0.language == .chinese })
+        try expectTwoSpeakers(pieces, male: ["喂", "会议", "怎么样"], female: ["有什么事", "星期几", "有空"], lowercased: false)
+    }
+
+    /// conversation-mixed.wav: the Japanese, Chinese, and English conversations back to back. Automatic
+    /// detection should give each sentence its own language and move the live preview along.
+    @Test(.timeLimit(.minutes(10)))
+    func detectsTheLanguageOfEachSentence() async throws {
+        var switches: [TranscriptionLanguage] = []
+        let pieces = try await transcribe("conversation-mixed", language: nil) { switches.append($0) }
+        let described = pieces.map { "\($0.language): \($0.text)" }.joined(separator: "\n")
+
+        func language(of phrase: String) -> TranscriptionLanguage? {
+            pieces.first { $0.text.lowercased().contains(phrase) }?.language
+        }
+        #expect(language(of: "もしもし") == .japanese, "\(described)")
+        #expect(language(of: "水曜日") == .japanese, "\(described)")
+        #expect(language(of: "下周") == .chinese, "\(described)")
+        #expect(language(of: "星期三") == .chinese, "\(described)")
+        #expect(language(of: "small talk") == .english, "\(described)")
+        #expect(language(of: "winter") == .english, "\(described)")
+        #expect(switches.contains(.chinese) && switches.contains(.english), "preview switches: \(switches)")
+    }
+
     // MARK: - Helpers
 
-    private func transcribe(_ fixture: String, language: TranscriptionLanguage) async throws -> [SourcePipeline.Piece] {
+    /// `language` nil uses automatic detection, starting the preview in Japanese.
+    private func transcribe(_ fixture: String, language: TranscriptionLanguage?,
+                            onSwitch: @escaping (TranscriptionLanguage) -> Void = { _ in }) async throws -> [SourcePipeline.Piece] {
         let url = try #require(Bundle.module.url(forResource: fixture, withExtension: "wav", subdirectory: "Fixtures"))
         let file = try AVAudioFile(forReading: url)
 
-        let locale = try await LiveTranscriber.prepare(localeID: language.appleLocaleID)
-        let asr = try await ModelLibrary.shared.asrManager(for: language)
+        let recognizer: any SpeechRecognizing = if let language {
+            try await ModelLibrary.shared.recognizer(for: language)
+        } else {
+            AutomaticRecognizer(senseVoice: try await ModelLibrary.shared.senseVoiceManager(), initialLanguage: .japanese)
+        }
         let tracker = SpeakerTracker(models: try await ModelLibrary.shared.sortformerModels())
 
         var pieces: [SourcePipeline.Piece] = []
-        let pipeline = SourcePipeline(language: language, tracker: tracker, asr: asr) { event in
-            if case .committed(let committed) = event { pieces += committed }
+        let pipeline = SourcePipeline(previewLanguage: language ?? .japanese, automatic: language == nil,
+                                      recognizer: recognizer, tracker: tracker) { event in
+            switch event {
+            case .committed(let committed): pieces += committed
+            case .languageDetected(let detected): onSwitch(detected)
+            case .preview: break
+            }
         }
-        try await pipeline.start(locale: locale)
+        try await pipeline.start()
 
         // Feed 100 ms chunks at 4x real time; the pipeline does not depend on wall-clock pacing.
         let chunk = AVAudioFrameCount(file.processingFormat.sampleRate / 10)

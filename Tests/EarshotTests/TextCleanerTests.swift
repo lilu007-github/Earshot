@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import Earshot
 
@@ -59,5 +60,86 @@ struct JapaneseTextCleanerTests {
 
     @Test func englishRulesDoNotTouchJapanese() {
         #expect(TextCleaner.clean("はいはい、わかりました。", language: .japanese) == "はいはい、わかりました。")
+    }
+}
+
+struct ChineseTextCleanerTests {
+    @Test(arguments: [
+        ("呃，我想改一下时间。", "我想改一下时间。"),
+        ("嗯，好的。", "好的。"),
+        ("那个，下周三可以吗？", "下周三可以吗？"),
+        ("就是说，我们改到周三。", "我们改到周三。"),
+    ])
+    func removesChineseFillers(input: String, expected: String) {
+        #expect(TextCleaner.clean(input, language: .chinese) == expected)
+    }
+
+    @Test(arguments: ["那个会议改到周三。", "好啊。", "然后我们去吃饭。"])
+    func keepsRealWords(input: String) {
+        #expect(TextCleaner.clean(input, language: .chinese) == input)
+    }
+}
+
+struct LanguageTests {
+    @Test func mapsSenseVoiceLanguageCodes() {
+        #expect(TranscriptionLanguage.detected("zh") == .chinese)
+        #expect(TranscriptionLanguage.detected("yue") == .chinese)
+        #expect(TranscriptionLanguage.detected("EN") == .english)
+        #expect(TranscriptionLanguage.detected("ja") == .japanese)
+        #expect(TranscriptionLanguage.detected("ko") == nil)
+        #expect(TranscriptionLanguage.detected(nil) == nil)
+    }
+
+    @Test func chineseUsesSenseVoiceAndIsNotTranslated() {
+        #expect(TranscriptionLanguage.chinese.parakeetModel == nil)
+        #expect(TranscriptionLanguage.japanese.parakeetModel != nil)
+        #expect(!TranscriptionLanguage.chinese.isTranslated)
+        #expect(TranscriptionLanguage.english.isTranslated)
+        #expect(!TranscriptionLanguage.chinese.usesWordSpacing)
+    }
+
+    @Test func chineseParagraphsNeedNoTranslation() {
+        let key = SpeakerKey(run: 1, source: .system, slot: 0)
+        let entry = TranscriptEntry(speaker: key, startedAt: .now, text: "我们改到周三。", lastUpdate: .now, spokenLanguage: .chinese)
+        #expect(!entry.needsTranslation)
+    }
+
+    @Test func tidiesSenseVoiceSpacing() {
+        #expect(SentenceAligner.tidy("来週 の 会議 です。", language: .japanese) == "来週の会議です。")
+        #expect(SentenceAligner.tidy("我们 改到 周三?", language: .chinese) == "我们改到周三？")
+    }
+
+    @Test func senseVoiceTextIsOneUnitInTheMiddleOfTheWindow() {
+        let recognition = SenseVoiceRecognizer.recognition(text: "你好。", language: .chinese, offset: 10, duration: 4)
+        #expect(recognition.words == [SentenceAligner.Word(text: "你好。", time: 12)])
+        #expect(recognition.language == .chinese)
+    }
+}
+
+@MainActor
+struct MixedLanguageStoreTests {
+    @Test func paragraphsDoNotMixLanguages() {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = TranscriptStore(library: SessionLibrary(directory: directory), translator: FakeTranslator(),
+                                    summarizer: FakeSummarizer())
+        store.translateToChinese = false
+        store.handle(.committed([.init(speaker: 0, text: "Hello there.", start: 0, language: .english)]), from: .system)
+        store.handle(.committed([.init(speaker: 0, text: "もしもし。", start: 1, language: .japanese)]), from: .system)
+        store.handle(.committed([.init(speaker: 0, text: "はい。", start: 2, language: .japanese)]), from: .system)
+        #expect(store.session.entries.map(\.text) == ["Hello there.", "もしもし。はい。"])
+        #expect(store.session.entries.map(\.language) == [.english, .japanese])
+    }
+
+    @Test func automaticFollowsTheDetectedLanguage() {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = TranscriptStore(library: SessionLibrary(directory: directory), translator: FakeTranslator(),
+                                    summarizer: FakeSummarizer())
+        store.languageChoice = nil
+        store.handle(.languageDetected(.chinese), from: .system)
+        #expect(store.language == .chinese)
+        store.languageChoice = .japanese
+        #expect(store.language == .japanese)
     }
 }

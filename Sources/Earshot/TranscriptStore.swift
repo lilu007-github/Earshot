@@ -32,7 +32,7 @@ final class TranscriptStore {
     var systemAudioActive = false
     /// How long microphone text waits for system audio's copy of the same words, which may commit later.
     var echoHoldSeconds: TimeInterval = 2.5
-    private var heldMicrophonePieces: [(piece: SourcePipeline.Piece, language: TranscriptionLanguage, time: Date)] = []
+    private var heldMicrophonePieces: [(piece: SourcePipeline.Piece, time: Date)] = []
     private var echoFlush: Task<Void, Never>?
 
     private var isFilteringEcho: Bool { removeSpeakerEcho && systemAudioActive }
@@ -55,9 +55,16 @@ final class TranscriptStore {
         didSet { UserDefaults.standard.set(microphoneUID, forKey: "microphoneUID") }
     }
     var captureSystemAudio = true
-    var language = TranscriptionLanguage(rawValue: UserDefaults.standard.string(forKey: "language") ?? "") ?? .english {
-        didSet { UserDefaults.standard.set(language.rawValue, forKey: "language") }
+    /// The language picked in the menu; nil detects it automatically, sentence by sentence.
+    var languageChoice = TranscriptionLanguage(rawValue: UserDefaults.standard.string(forKey: "language") ?? "") {
+        didSet { UserDefaults.standard.set(languageChoice?.rawValue ?? "automatic", forKey: "language") }
     }
+    /// What automatic detection last heard; the next automatic recording's preview starts in it.
+    private(set) var detectedLanguage = TranscriptionLanguage(rawValue: UserDefaults.standard.string(forKey: "detectedLanguage") ?? "") {
+        didSet { UserDefaults.standard.set(detectedLanguage?.rawValue, forKey: "detectedLanguage") }
+    }
+    /// The language being spoken now, as far as Earshot knows.
+    var language: TranscriptionLanguage { languageChoice ?? detectedLanguage ?? .english }
 
     private var pipelines: [AudioSource: SourcePipeline] = [:]
     private var pipelineStart = Date.now
@@ -167,12 +174,21 @@ final class TranscriptStore {
         guard !isRunning, !isBusy, captureMicrophone || captureSystemAudio else { return }
 
         do {
-            let language = language
-            status = .preparing("Loading Apple speech model for \(language.displayName)…")
-            let locale = try await LiveTranscriber.prepare(localeID: language.appleLocaleID)
+            let choice = languageChoice
+            let previewLanguage = language
+            status = .preparing("Loading Apple speech model for \(previewLanguage.displayName)…")
+            _ = try await LiveTranscriber.prepare(localeID: previewLanguage.appleLocaleID)
 
-            status = .preparing("Loading \(language.displayName) models (the first run downloads about \(language.modelSize))…")
-            let asr = try await ModelLibrary.shared.asrManager(for: language)
+            let recognizer: any SpeechRecognizing
+            if let choice {
+                status = .preparing("Loading \(choice.displayName) models (the first run downloads about \(choice.modelSize))…")
+                recognizer = try await ModelLibrary.shared.recognizer(for: choice)
+            } else {
+                status = .preparing("Loading language detection (the first run downloads about \(SenseVoiceRecognizer.modelSize))…")
+                recognizer = AutomaticRecognizer(senseVoice: try await ModelLibrary.shared.senseVoiceManager(),
+                                                 initialLanguage: previewLanguage)
+                detectedLanguage = previewLanguage
+            }
 
             if captureMicrophone {
                 status = .preparing("Waiting for microphone access…")
@@ -183,10 +199,11 @@ final class TranscriptStore {
             let sources = AudioSource.allCases.filter { $0 == .microphone ? captureMicrophone : captureSystemAudio }
             for source in sources {
                 let tracker = SpeakerTracker(models: try await ModelLibrary.shared.sortformerModels())
-                let pipeline = SourcePipeline(language: language, tracker: tracker, asr: asr) { [weak self] event in
-                    MainActor.assumeIsolated { self?.handle(event, from: source, language: language) }
+                let pipeline = SourcePipeline(previewLanguage: previewLanguage, automatic: choice == nil,
+                                              recognizer: recognizer, tracker: tracker) { [weak self] event in
+                    MainActor.assumeIsolated { self?.handle(event, from: source) }
                 }
-                try await pipeline.start(locale: locale)
+                try await pipeline.start()
                 pipelines[source] = pipeline
             }
 
@@ -249,17 +266,19 @@ final class TranscriptStore {
         previews.removeAll()
     }
 
-    func handle(_ event: SourcePipeline.Event, from source: AudioSource, language: TranscriptionLanguage) {
+    func handle(_ event: SourcePipeline.Event, from source: AudioSource) {
         switch event {
         case .preview(let text):
             previews[source] = text
+        case .languageDetected(let detected):
+            detectedLanguage = detected
         case .committed(let pieces) where source == .microphone && isFilteringEcho:
             let now = Date.now
-            heldMicrophonePieces += pieces.map { ($0, language, now) }
+            heldMicrophonePieces += pieces.map { ($0, now) }
             scheduleEchoFlush()
         case .committed(let pieces):
             for piece in pieces {
-                add(piece, from: source, language: language)
+                add(piece, from: source)
             }
             if !pieces.isEmpty {
                 scheduleSave()
@@ -289,7 +308,7 @@ final class TranscriptStore {
             let time = pipelineStart.addingTimeInterval(held.piece.start)
             let system = recentSystemText(around: time) + " " + (previews[.system] ?? "")
             if !EchoFilter.isEcho(held.piece.text, of: system) {
-                add(held.piece, from: .microphone, language: held.language)
+                add(held.piece, from: .microphone)
                 added = true
             }
             return true
@@ -363,7 +382,7 @@ final class TranscriptStore {
     func translatePreviews() {
         for source in AudioSource.allCases {
             let text = TextCleaner.clean(previews[source] ?? "", language: language)
-            guard translateToChinese, !text.isEmpty else {
+            guard translateToChinese, language.isTranslated, !text.isEmpty else {
                 if previewTranslations[source] != nil { previewTranslations[source] = nil }
                 continue
             }
@@ -382,7 +401,8 @@ final class TranscriptStore {
         }
     }
 
-    private func add(_ piece: SourcePipeline.Piece, from source: AudioSource, language: TranscriptionLanguage) {
+    private func add(_ piece: SourcePipeline.Piece, from source: AudioSource) {
+        let language = piece.language
         guard !piece.text.isEmpty else { return }
         let key = SpeakerKey(run: run, source: source, slot: piece.speaker)
         if session.speakers[key] == nil {
@@ -391,6 +411,7 @@ final class TranscriptStore {
 
         let time = pipelineStart.addingTimeInterval(piece.start)
         if let last = session.entries.indices.last, session.entries[last].speaker == key,
+           session.entries[last].language == language,
            time.timeIntervalSince(session.entries[last].lastUpdate) < Self.paragraphGap {
             let separator = language.usesWordSpacing ? " " : ""
             session.entries[last].text += separator + SentenceAligner.continuing(session.entries[last].text, with: piece.text)

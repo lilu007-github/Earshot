@@ -62,7 +62,7 @@ struct TranscriptEntry: Identifiable, Codable {
 
     /// True when the entry has text whose current version has not been translated yet.
     var needsTranslation: Bool {
-        !textToTranslate.isEmpty && translationSource != textToTranslate
+        language.isTranslated && !textToTranslate.isEmpty && translationSource != textToTranslate
     }
 }
 
