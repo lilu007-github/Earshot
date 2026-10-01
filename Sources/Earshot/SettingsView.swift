@@ -98,13 +98,23 @@ private struct SpokenTranslationSettings: View {
 private struct SubtitleSettings: View {
     @AppStorage("subtitleFontSize") private var fontSize = 24.0
     @AppStorage("subtitleShowsOriginal") private var showsOriginal = true
+    @AppStorage(SubtitleStyle.opacityKey) private var backgroundOpacity = SubtitleStyle.defaultOpacity
+    @AppStorage(SubtitleStyle.linesKey) private var maxLines = SubtitleStyle.defaultLines
+    @AppStorage(SubtitleStyle.speakerDotKey) private var showsSpeakerDot = true
 
     var body: some View {
         Form {
             LabeledContent("Text Size") {
                 Slider(value: $fontSize, in: 14...56, step: 2) { Text(verbatim: "\(Int(fontSize)) pt") }
             }
+            LabeledContent("Background") {
+                Slider(value: $backgroundOpacity, in: 0...1) { Text(verbatim: "\(Int(backgroundOpacity * 100))%") }
+            }
+            Picker("Lines per Caption", selection: $maxLines) {
+                ForEach(1...3, id: \.self) { Text(verbatim: "\($0)").tag($0) }
+            }
             Toggle("Show original", isOn: $showsOriginal)
+            Toggle("Show Speaker Colour", isOn: $showsSpeakerDot)
         }
         .formStyle(.grouped)
     }

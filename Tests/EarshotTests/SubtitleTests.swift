@@ -125,3 +125,14 @@ struct SubtitlePanelTests {
         #expect(panel.isMovableByWindowBackground)
     }
 }
+
+struct SubtitleStyleTests {
+    @Test func clampsSettings() {
+        #expect(SubtitleStyle.lines(0) == 1)
+        #expect(SubtitleStyle.lines(2) == 2)
+        #expect(SubtitleStyle.lines(9) == 3)
+        #expect(SubtitleStyle.opacity(-1) == 0)
+        #expect(SubtitleStyle.opacity(0.4) == 0.4)
+        #expect(SubtitleStyle.opacity(3) == 1)
+    }
+}

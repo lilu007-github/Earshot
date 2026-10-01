@@ -119,7 +119,7 @@
 "Larger text" = "放大文字";
 "Hide original" = "隐藏原文";
 "Show original" = "显示原文";
-"When translating, show only the Chinese" = "翻译时只显示中文";
+"When translating, show only the translation" = "翻译时只显示译文";
 "Close" = "关闭";
 "Narrower" = "变窄";
 "Wider" = "变宽";
@@ -267,3 +267,6 @@
 "Capture From" = "录制来源";
 "All Apps" = "所有程序";
 "“%@” is not running. Open it first, or capture system audio from all apps." = "“%@”没有在运行。请先打开它，或者改为录制所有程序的声音。";
+"Background" = "背景";
+"Lines per Caption" = "每条字幕行数";
+"Show Speaker Colour" = "显示说话人颜色";

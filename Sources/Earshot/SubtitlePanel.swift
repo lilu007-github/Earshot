@@ -221,7 +221,7 @@ struct SubtitleView: View {
             Button("Larger text", systemImage: "textformat.size.larger") { fontSize = min(56, fontSize + 2) }
             Button(showsOriginal ? LocalizedStringKey("Hide original") : LocalizedStringKey("Show original"),
                    systemImage: showsOriginal ? "eye.slash" : "eye") { showsOriginal.toggle() }
-                .help("When translating, show only the Chinese")
+                .help("When translating, show only the translation")
             Button("Close", systemImage: "xmark") { store.showSubtitles = false }
         }
         .labelStyle(.iconOnly)
@@ -232,8 +232,23 @@ struct SubtitleView: View {
     }
 }
 
-/// One caption line: centred text on a background that hugs it, at most two lines, cut from the front.
+/// How the floating subtitles look, from Settings > Subtitles.
+enum SubtitleStyle {
+    static let opacityKey = "subtitleBackgroundOpacity"
+    static let linesKey = "subtitleMaxLines"
+    static let speakerDotKey = "subtitleShowsSpeakerDot"
+    static let defaultOpacity = 0.75
+    static let defaultLines = 2
+
+    static func lines(_ value: Int) -> Int { min(max(value, 1), 3) }
+    static func opacity(_ value: Double) -> Double { min(max(value, 0), 1) }
+}
+
+/// One caption line: centred text on a background that hugs it, a few lines at most, cut from the front.
 private struct CaptionText: View {
+    @AppStorage(SubtitleStyle.opacityKey) private var backgroundOpacity = SubtitleStyle.defaultOpacity
+    @AppStorage(SubtitleStyle.linesKey) private var maxLines = SubtitleStyle.defaultLines
+    @AppStorage(SubtitleStyle.speakerDotKey) private var showsSpeakerDot = true
     let text: String
     /// Text still being recognized, drawn dimmer after `text`.
     var live: String? = nil
@@ -246,11 +261,11 @@ private struct CaptionText: View {
         Text(styled)
             .font(.system(size: size, weight: .medium))
             .multilineTextAlignment(.center)
-            .lineLimit(2)
+            .lineLimit(SubtitleStyle.lines(maxLines))
             .truncationMode(.head)
             .padding(.horizontal, size * 0.4)
             .padding(.vertical, size * 0.12)
-            .background(.black.opacity(0.75), in: RoundedRectangle(cornerRadius: size * 0.22))
+            .background(.black.opacity(SubtitleStyle.opacity(backgroundOpacity)), in: RoundedRectangle(cornerRadius: size * 0.22))
     }
 
     private var styled: AttributedString {
@@ -261,7 +276,7 @@ private struct CaptionText: View {
             dim.foregroundColor = .white.opacity(opacity * 0.6)
             body += dim
         }
-        guard let accent, accent > 0 else { return body }
+        guard let accent, accent > 0, showsSpeakerDot else { return body }
         // A coloured dot marks who is speaking, as part of the text so it lines up with it.
         var dot = AttributedString("● ")
         dot.foregroundColor = Speaker(number: accent).color
