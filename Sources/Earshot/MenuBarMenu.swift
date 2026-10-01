@@ -38,7 +38,12 @@ struct MenuBarMenu: View {
             SpokenTranslationMenu(store: store)
         }
         .disabled(!store.isIdle)
-        Toggle("Translate to Chinese", isOn: $store.translateToChinese)
+        Toggle("Translate", isOn: $store.showTranslation)
+        Picker("Translate Into", selection: $store.translationTarget) {
+            ForEach(TranscriptionLanguage.allCases) { language in
+                Text(verbatim: language.displayName).tag(language)
+            }
+        }
         Toggle("Subtitles", isOn: $store.showSubtitles)
             .keyboardShortcut("s", modifiers: [.control, .option])
         Toggle("Save Audio for Playback", isOn: $store.saveAudio)

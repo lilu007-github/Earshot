@@ -236,3 +236,10 @@
 "Remove Highlight" = "取消重点";
 "Highlights Only" = "只看重点";
 "Show only highlighted paragraphs (highlight with Control-Option-H while recording, or right-click a paragraph)" = "只显示标为重点的段落（录音时按 Control-Option-H，或右键段落来标记）";
+
+/* Translation target */
+"Translate" = "翻译";
+"Translate Into" = "翻译成";
+"The language translations are written in" = "翻译使用的语言";
+"Hide the translation" = "隐藏翻译";
+"Show a translation under each paragraph" = "在每段下面显示翻译";

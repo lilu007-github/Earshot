@@ -107,7 +107,7 @@ struct TranscriptStoreSummaryTests {
         ]
         library.save(session)
         let store = TranscriptStore(library: library, translator: FakeTranslator(), summarizer: summarizer)
-        store.translateToChinese = false
+        store.showTranslation = false
         store.open(session.id)
         return store
     }

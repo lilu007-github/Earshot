@@ -123,7 +123,7 @@ struct EchoRemovalTests {
     private func makeStore() -> TranscriptStore {
         let store = TranscriptStore(library: SessionLibrary(directory: directory), translator: FakeTranslator(),
                                     summarizer: FakeSummarizer())
-        store.translateToChinese = false
+        store.showTranslation = false
         store.removeSpeakerEcho = true
         store.systemAudioActive = true
         store.echoHoldSeconds = 0.05

@@ -90,18 +90,16 @@ struct LanguageTests {
         #expect(TranscriptionLanguage.detected(nil) == nil)
     }
 
-    @Test func chineseUsesSenseVoiceAndIsNotTranslated() {
+    @Test func chineseUsesSenseVoice() {
         #expect(TranscriptionLanguage.chinese.parakeetModel == nil)
         #expect(TranscriptionLanguage.japanese.parakeetModel != nil)
-        #expect(!TranscriptionLanguage.chinese.isTranslated)
-        #expect(TranscriptionLanguage.english.isTranslated)
         #expect(!TranscriptionLanguage.chinese.usesWordSpacing)
     }
 
     @Test func chineseParagraphsNeedNoTranslation() {
         let key = SpeakerKey(run: 1, source: .system, slot: 0)
         let entry = TranscriptEntry(speaker: key, startedAt: .now, text: "我们改到周三。", lastUpdate: .now, spokenLanguage: .chinese)
-        #expect(!entry.needsTranslation)
+        #expect(!entry.needsTranslation())
     }
 
     @Test func tidiesSenseVoiceSpacing() {
@@ -123,7 +121,7 @@ struct MixedLanguageStoreTests {
         defer { try? FileManager.default.removeItem(at: directory) }
         let store = TranscriptStore(library: SessionLibrary(directory: directory), translator: FakeTranslator(),
                                     summarizer: FakeSummarizer())
-        store.translateToChinese = false
+        store.showTranslation = false
         store.handle(.committed([.init(speaker: 0, text: "Hello there.", start: 0, language: .english)]), from: .system)
         store.handle(.committed([.init(speaker: 0, text: "もしもし。", start: 1, language: .japanese)]), from: .system)
         store.handle(.committed([.init(speaker: 0, text: "はい。", start: 2, language: .japanese)]), from: .system)

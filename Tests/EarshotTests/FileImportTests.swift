@@ -81,7 +81,7 @@ struct ImportStoreTests {
         ])
         let store = TranscriptStore(library: SessionLibrary(directory: directory), translator: FakeTranslator(),
                                     summarizer: FakeSummarizer(), fileTranscriber: fake)
-        store.translateToChinese = true
+        store.showTranslation = true
         await store.importFile(URL(fileURLWithPath: "/tmp/Interview Tokyo.m4a"))
 
         #expect(store.session.title == "Interview Tokyo")

@@ -53,9 +53,11 @@ struct TranscriptEntry: Identifiable, Codable {
     var isHighlighted: Bool?
     /// What was said aloud for this paragraph by spoken translation, in the spoken language.
     var spokenTranslation: String?
-    /// Chinese translation of `translationSource`, the clean text at the time it was translated.
+    /// Translation of `translationSource` (the clean text at the time it was translated) into
+    /// `translationLanguage`; nil means Chinese, for transcripts saved before the target could change.
     var translation: String?
     var translationSource: String?
+    var translationLanguage: TranscriptionLanguage?
 
     var language: TranscriptionLanguage { spokenLanguage ?? .english }
 
@@ -66,9 +68,16 @@ struct TranscriptEntry: Identifiable, Codable {
     /// What gets translated: the clean text, since fillers and stutters only confuse translation.
     var textToTranslate: String { displayText(clean: true) }
 
-    /// True when the entry has text whose current version has not been translated yet.
-    var needsTranslation: Bool {
-        language.isTranslated && !textToTranslate.isEmpty && translationSource != textToTranslate
+    /// The translation, if it is in `target` (an older one in another language is not shown).
+    func translation(in target: TranscriptionLanguage) -> String? {
+        (translationLanguage ?? .chinese) == target ? translation : nil
+    }
+
+    /// True when the current text has not been translated into `target` yet. Text already in the target
+    /// language needs no translation.
+    func needsTranslation(into target: TranscriptionLanguage = .chinese) -> Bool {
+        language != target && !textToTranslate.isEmpty
+            && (translationSource != textToTranslate || (translationLanguage ?? .chinese) != target)
     }
 }
 
@@ -122,13 +131,13 @@ struct TranscriptSession: Identifiable, Codable {
         speakers[key] ?? Speaker(number: 0)
     }
 
-    func plainText(clean: Bool, withTranslation: Bool = false) -> String {
+    func plainText(clean: Bool, withTranslation: Bool = false, in target: TranscriptionLanguage = .chinese) -> String {
         entries
             .compactMap { entry -> String? in
                 let text = entry.displayText(clean: clean)
                 guard !text.isEmpty else { return nil }
                 var block = "\(speaker(for: entry.speaker).displayName): \(text)"
-                if withTranslation, let translation = entry.translation { block += "\n\(translation)" }
+                if withTranslation, let translation = entry.translation(in: target) { block += "\n\(translation)" }
                 return block
             }
             .joined(separator: "\n\n")
@@ -208,11 +217,13 @@ struct TranscriptSession: Identifiable, Codable {
 
     /// Stores a translation, unless the entry changed while it was being translated.
     @discardableResult
-    mutating func applyTranslation(_ translation: String, of source: String, to id: TranscriptEntry.ID) -> Bool {
+    mutating func applyTranslation(_ translation: String, of source: String, to id: TranscriptEntry.ID,
+                                   in target: TranscriptionLanguage = .chinese) -> Bool {
         guard let index = entries.firstIndex(where: { $0.id == id }),
               entries[index].textToTranslate == source else { return false }
         entries[index].translation = translation
         entries[index].translationSource = source
+        entries[index].translationLanguage = target
         return true
     }
 }

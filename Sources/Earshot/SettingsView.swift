@@ -32,7 +32,12 @@ private struct GeneralSettings: View {
             Picker("Spoken Language", selection: $store.languageChoice) {
                 LanguageOptions(detected: nil)
             }
-            Toggle("Translate to Chinese", isOn: $store.translateToChinese)
+            Toggle("Translate", isOn: $store.showTranslation)
+            Picker("Translate Into", selection: $store.translationTarget) {
+                ForEach(TranscriptionLanguage.allCases) { language in
+                    Text(verbatim: language.displayName).tag(language)
+                }
+            }
             Toggle("Clean", isOn: $clean)
             Toggle("Save Audio for Playback", isOn: $store.saveAudio)
             Toggle("Offer to Transcribe Meetings", isOn: $store.detectMeetings)

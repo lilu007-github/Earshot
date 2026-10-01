@@ -169,11 +169,20 @@ struct ContentView: View {
                 Label("Subtitles", systemImage: "captions.bubble")
             }
             .help("Floating subtitles that stay on top without taking focus from the video you are watching (\(GlobalHotKey.Shortcut.toggleSubtitles.display) from any app)")
-            Toggle(isOn: $store.translateToChinese) {
-                Label("Translate to Chinese", systemImage: "translate")
+            Picker(selection: $store.translationTarget) {
+                ForEach(TranscriptionLanguage.allCases) { language in
+                    Text(verbatim: language.displayName).tag(language)
+                }
+            } label: {
+                Label("Translate Into", systemImage: "character.book.closed")
             }
-            .help(store.translateToChinese ? LocalizedStringKey("Hide the Chinese translation")
-                                           : LocalizedStringKey("Show a Chinese translation under each paragraph"))
+            .pickerStyle(.menu)
+            .help("The language translations are written in")
+            Toggle(isOn: $store.showTranslation) {
+                Label("Translate", systemImage: "translate")
+            }
+            .help(store.showTranslation ? LocalizedStringKey("Hide the translation")
+                                         : LocalizedStringKey("Show a translation under each paragraph"))
             Button("Import Audio or Video", systemImage: "square.and.arrow.down") {
                 if let url = MediaPicker.chooseFile() { Task { await store.importFile(url) } }
             }
@@ -203,7 +212,8 @@ struct ContentView: View {
             .disabled(store.session.entries.isEmpty)
             Button("Copy", systemImage: "doc.on.doc") {
                 NSPasteboard.general.clearContents()
-                NSPasteboard.general.setString(store.session.plainText(clean: clean, withTranslation: store.translateToChinese),
+                NSPasteboard.general.setString(store.session.plainText(clean: clean, withTranslation: store.showTranslation,
+                                                                       in: store.translationTarget),
                                                forType: .string)
             }
             .disabled(store.session.entries.isEmpty)
@@ -281,7 +291,7 @@ struct ContentView: View {
                             let text = clean ? TextCleaner.clean(raw, language: store.language) : raw
                             if !text.isEmpty {
                                 PreviewView(source: source, text: text,
-                                            translation: store.translateToChinese ? store.previewTranslations[source] : nil)
+                                            translation: store.showTranslation ? store.previewTranslations[source] : nil)
                             }
                         }
                     }
@@ -329,8 +339,8 @@ struct ContentView: View {
 
     /// Translations show when translating, and also while searching if the translation is what matched.
     private func shownTranslation(of entry: TranscriptEntry) -> String? {
-        guard let translation = entry.translation else { return nil }
-        if store.translateToChinese { return translation }
+        guard let translation = entry.translation(in: store.translationTarget) else { return nil }
+        if store.showTranslation { return translation }
         return isSearching && !TranscriptSearch.ranges(of: searchQuery, in: translation).isEmpty ? translation : nil
     }
 

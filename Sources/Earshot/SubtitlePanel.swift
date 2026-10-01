@@ -19,7 +19,7 @@ struct Caption: Equatable {
     @MainActor
     static func make(session: TranscriptSession, previews: [AudioSource: String],
                      previewTranslations: [AudioSource: String] = [:], clean: Bool,
-                     translate: Bool, language: TranscriptionLanguage) -> Caption? {
+                     translate: Bool, language: TranscriptionLanguage, target: TranscriptionLanguage = .chinese) -> Caption? {
         let latest = session.entries.last { !$0.displayText(clean: clean).isEmpty }
         let live = AudioSource.allCases
             .compactMap { previews[$0] }
@@ -28,7 +28,9 @@ struct Caption: Equatable {
 
         let separator = language.usesWordSpacing ? " " : ""
         let original = ([latest?.displayText(clean: clean)].compactMap { $0 } + live).joined(separator: separator)
-        let translation = translate ? session.entries.last(where: { $0.translation?.isEmpty == false })?.translation : nil
+        let translation = translate
+            ? session.entries.compactMap { $0.translation(in: target) }.last(where: { !$0.isEmpty })
+            : nil
         // Only sources whose live text is shown (an echoed microphone preview is hidden, so is its translation).
         let liveTranslation = translate
             ? AudioSource.allCases.filter { previews[$0]?.isEmpty == false }
@@ -152,7 +154,7 @@ struct SubtitleView: View {
 
     private var caption: Caption? {
         Caption.make(session: store.session, previews: store.visiblePreviews, previewTranslations: store.previewTranslations,
-                     clean: clean, translate: store.translateToChinese, language: store.language)
+                     clean: clean, translate: store.showTranslation, language: store.language, target: store.translationTarget)
     }
 
     var body: some View {

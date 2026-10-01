@@ -140,15 +140,24 @@ final class TranscriptStore {
     private var pendingSave: Task<Void, Never>?
 
     /// Show a Chinese translation under each paragraph.
-    var translateToChinese = UserDefaults.standard.bool(forKey: "translateToChinese") {
+    var showTranslation = UserDefaults.standard.bool(forKey: "translateToChinese") {
         didSet {
-            UserDefaults.standard.set(translateToChinese, forKey: "translateToChinese")
+            UserDefaults.standard.set(showTranslation, forKey: "translateToChinese")
             translationError = nil
             translatePending()
             translatePreviews()
         }
     }
     private(set) var translationError: String?
+    /// The language translations are written in.
+    var translationTarget = TranscriptionLanguage(rawValue: UserDefaults.standard.string(forKey: "translationTarget") ?? "") ?? .chinese {
+        didSet {
+            UserDefaults.standard.set(translationTarget.rawValue, forKey: "translationTarget")
+            previewTranslations.removeAll()
+            translatePending()
+            translatePreviews()
+        }
+    }
 
     /// The floating subtitle window.
     var showSubtitles = UserDefaults.standard.bool(forKey: "showSubtitles") {
@@ -635,17 +644,18 @@ final class TranscriptStore {
     /// Translates every paragraph whose current text has no translation yet. Paragraphs that grow while
     /// being translated are picked up again when that translation finishes.
     func translatePending() {
-        guard translateToChinese else { return }
-        for entry in session.entries where entry.needsTranslation && !translating.contains(entry.id) {
+        guard showTranslation else { return }
+        let target = translationTarget
+        for entry in session.entries where entry.needsTranslation(into: target) && !translating.contains(entry.id) {
             translating.insert(entry.id)
             let (id, source, language, sessionID) = (entry.id, entry.textToTranslate, entry.language, session.id)
             Task {
                 do {
-                    let translation = try await translator.translate(source, from: language)
+                    let translation = try await translator.translate(source, from: language, to: target)
                     // Clear the mark before looking again, or a paragraph that changed meanwhile is skipped.
                     translating.remove(id)
-                    guard session.id == sessionID else { return }
-                    if session.applyTranslation(translation, of: source, to: id) { scheduleSave() }
+                    guard session.id == sessionID, target == translationTarget else { translatePending(); return }
+                    if session.applyTranslation(translation, of: source, to: id, in: target) { scheduleSave() }
                     translatePending()
                 } catch {
                     translating.remove(id)
@@ -660,18 +670,18 @@ final class TranscriptStore {
     func translatePreviews() {
         for source in AudioSource.allCases {
             let text = TextCleaner.clean(previews[source] ?? "", language: language)
-            guard translateToChinese, language.isTranslated, !text.isEmpty else {
+            guard showTranslation, language != translationTarget, !text.isEmpty else {
                 if previewTranslations[source] != nil { previewTranslations[source] = nil }
                 continue
             }
             guard !previewsTranslating.contains(source) else { continue }
             previewsTranslating.insert(source)
-            let language = language
+            let (language, target) = (language, translationTarget)
             Task {
-                let translation = try? await translator.translate(text, from: language)
+                let translation = try? await translator.translate(text, from: language, to: target)
                 previewsTranslating.remove(source)
                 let current = TextCleaner.clean(previews[source] ?? "", language: language)
-                if let translation, translateToChinese, !current.isEmpty {
+                if let translation, showTranslation, target == translationTarget, !current.isEmpty {
                     previewTranslations[source] = translation
                 }
                 if current != text { translatePreviews() }

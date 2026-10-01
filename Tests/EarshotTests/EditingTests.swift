@@ -19,10 +19,10 @@ struct TranscriptEditingTests {
         var session = session()
         let id = session.entries[0].id
         session.applyTranslation("一。", of: "一。", to: id)
-        #expect(!session.entries[0].needsTranslation)
+        #expect(!session.entries[0].needsTranslation())
         session.updateText(of: id, to: "  一番。 ")
         #expect(session.entries[0].text == "一番。")
-        #expect(session.entries[0].needsTranslation)
+        #expect(session.entries[0].needsTranslation())
     }
 
     @Test func clearingTheTextDeletesTheParagraph() {
@@ -76,7 +76,7 @@ struct StoreEditingTests {
         library.save(saved)
 
         let store = TranscriptStore(library: library, translator: FakeTranslator(), summarizer: FakeSummarizer())
-        store.translateToChinese = true
+        store.showTranslation = true
         store.open(saved.id)
         store.updateText(of: saved.entries[0].id, to: "会議室。")
         for _ in 0..<100 where store.session.entries[0].translation != "[ja→zh] 会議室。" {
@@ -98,7 +98,7 @@ struct ParagraphLengthTests {
         let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
         let store = TranscriptStore(library: SessionLibrary(directory: directory), translator: FakeTranslator(),
                                     summarizer: FakeSummarizer())
-        store.translateToChinese = false
+        store.showTranslation = false
         store.removeSpeakerEcho = false
         return store
     }

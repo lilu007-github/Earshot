@@ -18,15 +18,15 @@ struct TranslationModelTests {
         var session = TranscriptSession()
         session.entries = [entry("はい。")]
         let id = session.entries[0].id
-        #expect(session.entries[0].needsTranslation)
+        #expect(session.entries[0].needsTranslation())
 
         let applied = session.applyTranslation("是的。", of: "はい。", to: id)
         #expect(applied)
-        #expect(!session.entries[0].needsTranslation)
+        #expect(!session.entries[0].needsTranslation())
         #expect(session.entries[0].translation == "是的。")
 
         session.entries[0].text += "わかりました。"
-        #expect(session.entries[0].needsTranslation)
+        #expect(session.entries[0].needsTranslation())
     }
 
     @Test func rejectsATranslationOfOutdatedText() {
@@ -38,8 +38,8 @@ struct TranslationModelTests {
     }
 
     @Test func fillerOnlyEntriesNeedNoTranslation() {
-        #expect(!entry("Um.", .english).needsTranslation)
-        #expect(!entry("えーと、", .japanese).needsTranslation)
+        #expect(!entry("Um.", .english).needsTranslation())
+        #expect(!entry("えーと、", .japanese).needsTranslation())
     }
 
     @Test func plainTextCanIncludeTranslations() {
@@ -93,10 +93,10 @@ struct TranscriptStoreTranslationTests {
         let saved = savedSession(in: library)
         let translator = FakeTranslator()
         let store = TranscriptStore(library: library, translator: translator)
-        store.translateToChinese = false
+        store.showTranslation = false
         store.open(saved.id)
 
-        store.translateToChinese = true
+        store.showTranslation = true
         try await settle { store.session.entries.allSatisfy { $0.translation != nil } }
 
         #expect(store.session.entries.map(\.translation) == ["[ja→zh] 会議です。", "[en→zh] Hello there."])
@@ -109,7 +109,7 @@ struct TranscriptStoreTranslationTests {
         let saved = savedSession(in: library)
         let translator = FakeTranslator()
         let store = TranscriptStore(library: library, translator: translator)
-        store.translateToChinese = false
+        store.showTranslation = false
         store.open(saved.id)
         try await Task.sleep(for: .milliseconds(50))
 
@@ -124,10 +124,10 @@ struct TranscriptStoreTranslationTests {
         let translator = FakeTranslator()
         await translator.setFailure(TranslatorError.languagePackMissing(.japanese, .chinese))
         let store = TranscriptStore(library: library, translator: translator)
-        store.translateToChinese = false
+        store.showTranslation = false
         store.open(saved.id)
 
-        store.translateToChinese = true
+        store.showTranslation = true
         try await settle { store.translationError != nil }
         #expect(store.translationError?.contains("Translation Languages") == true)
     }
@@ -175,7 +175,7 @@ struct PreviewTranslationTests {
     private func makeStore(_ translator: any Translating) -> TranscriptStore {
         let store = TranscriptStore(library: SessionLibrary(directory: directory), translator: translator)
         store.languageChoice = .japanese
-        store.translateToChinese = true
+        store.showTranslation = true
         return store
     }
 
@@ -211,7 +211,7 @@ struct PreviewTranslationTests {
         defer { try? FileManager.default.removeItem(at: directory) }
         let translator = FakeTranslator()
         let store = makeStore(translator)
-        store.translateToChinese = false
+        store.showTranslation = false
         store.previews[.system] = "水曜日"
         try await Task.sleep(for: .milliseconds(50))
         #expect(await translator.calls.isEmpty)
@@ -228,7 +228,7 @@ struct GrowingParagraphTranslationTests {
         let translator = GatedTranslator()
         let store = TranscriptStore(library: SessionLibrary(directory: directory), translator: translator,
                                     summarizer: FakeSummarizer())
-        store.translateToChinese = true
+        store.showTranslation = true
         store.removeSpeakerEcho = false
         store.handle(.committed([.init(speaker: 0, text: "会議です。", start: 0, language: .japanese)]), from: .system)
         for _ in 0..<100 where await translator.calls.isEmpty { try await Task.sleep(for: .milliseconds(10)) }
@@ -241,5 +241,64 @@ struct GrowingParagraphTranslationTests {
 
         #expect(await translator.calls == ["会議です。", "会議です。水曜日です。"])
         #expect(store.session.entries[0].translation == "zh(会議です。水曜日です。)")
+    }
+}
+
+struct TranslationTargetTests {
+    private let key = SpeakerKey(run: 1, source: .system, slot: 0)
+
+    @Test func textAlreadyInTheTargetLanguageNeedsNoTranslation() {
+        let chinese = TranscriptEntry(speaker: key, startedAt: .now, text: "我们改到周三。", lastUpdate: .now, spokenLanguage: .chinese)
+        #expect(!chinese.needsTranslation(into: .chinese))
+        #expect(chinese.needsTranslation(into: .english))
+    }
+
+    @Test func changingTheTargetMakesOldTranslationsStale() {
+        var session = TranscriptSession()
+        session.entries = [TranscriptEntry(speaker: key, startedAt: .now, text: "はい。", lastUpdate: .now, spokenLanguage: .japanese)]
+        session.applyTranslation("是的。", of: "はい。", to: session.entries[0].id)          // legacy: Chinese
+        #expect(!session.entries[0].needsTranslation(into: .chinese))
+        #expect(session.entries[0].needsTranslation(into: .english))
+        session.applyTranslation("Yes.", of: "はい。", to: session.entries[0].id, in: .english)
+        #expect(!session.entries[0].needsTranslation(into: .english))
+        #expect(session.entries[0].translationLanguage == .english)
+    }
+}
+
+@MainActor
+struct StoreTranslationTargetTests {
+    @Test func retranslatesIntoTheNewTarget() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = TranscriptStore(library: SessionLibrary(directory: directory), translator: FakeTranslator(),
+                                    summarizer: FakeSummarizer())
+        store.removeSpeakerEcho = false
+        store.translationTarget = .chinese
+        store.showTranslation = true
+        store.handle(.committed([.init(speaker: 0, text: "我们改到周三。", start: 0, language: .chinese)]), from: .system)
+        store.handle(.committed([.init(speaker: 1, text: "OK.", start: 1, language: .english)]), from: .system)
+        for _ in 0..<100 where store.session.entries[1].translation == nil { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(store.session.entries.map(\.translation) == [nil, "[en→zh] OK."])   // Chinese needs no Chinese translation
+
+        store.translationTarget = .english
+        for _ in 0..<100 where store.session.entries[0].translation == nil { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(store.session.entries[0].translation == "[zh→en] 我们改到周三。")
+        store.translationTarget = .chinese
+    }
+}
+
+@MainActor
+struct ShownTranslationTests {
+    @Test func onlyTranslationsInTheTargetAreShown() {
+        let key = SpeakerKey(run: 1, source: .system, slot: 0)
+        var session = TranscriptSession()
+        session.speakers[key] = Speaker(number: 1)
+        session.entries = [TranscriptEntry(speaker: key, startedAt: .now, text: "OK.", lastUpdate: .now, spokenLanguage: .english)]
+        session.applyTranslation("好的。", of: "OK.", to: session.entries[0].id)   // Chinese
+        #expect(session.entries[0].translation(in: .chinese) == "好的。")
+        #expect(session.entries[0].translation(in: .japanese) == nil)
+        #expect(session.plainText(clean: false, withTranslation: true, in: .japanese) == "Speaker 1: OK.")
+        let caption = Caption.make(session: session, previews: [:], clean: false, translate: true, language: .english, target: .japanese)
+        #expect(caption?.translation == nil)
     }
 }

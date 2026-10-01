@@ -45,7 +45,7 @@ struct RecognizeMeTests {
         if withProfile { try voices.save(VoiceProfile(name: "我", samples: [0.1, 0.2])) }
         let store = TranscriptStore(library: SessionLibrary(directory: directory.appending(path: "library")),
                                     translator: FakeTranslator(), summarizer: FakeSummarizer(), voiceStore: voices)
-        store.translateToChinese = false
+        store.showTranslation = false
         store.removeSpeakerEcho = false
         return store
     }

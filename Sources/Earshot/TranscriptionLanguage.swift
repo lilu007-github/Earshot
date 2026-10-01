@@ -63,9 +63,6 @@ enum TranscriptionLanguage: String, CaseIterable, Codable, Identifiable {
         }
     }
 
-    /// Chinese text needs no translation into Chinese.
-    var isTranslated: Bool { self != .chinese }
-
     /// Whether words are separated by spaces. Japanese and Chinese are written without them.
     var usesWordSpacing: Bool {
         self == .english
