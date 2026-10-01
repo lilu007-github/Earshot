@@ -1,0 +1,160 @@
+import Foundation
+import Testing
+@testable import Earshot
+
+struct SummaryInputTests {
+    @Test func linesCarrySpeakerCleanTextAndTranslation() {
+        var session = TranscriptSession()
+        let key = SpeakerKey(run: 1, source: .system, slot: 0)
+        session.speakers[key] = Speaker(number: 1, name: "Host")
+        session.entries = [
+            TranscriptEntry(speaker: key, startedAt: .now, text: "えーと、会議です。", lastUpdate: .now, spokenLanguage: .japanese),
+            TranscriptEntry(speaker: key, startedAt: .now, text: "Um.", lastUpdate: .now, spokenLanguage: .english),
+        ]
+        session.applyTranslation("是会议。", of: "会議です。", to: session.entries[0].id)
+        #expect(SummaryInput.lines(for: session) == ["Host: 会議です。（是会议。）"])
+    }
+
+    @Test func chunksStayUnderTheLimitWithoutSplittingLines() {
+        let lines = (1...10).map { "line \($0) " + String(repeating: "x", count: 40) }   // about 48 characters each
+        let chunks = SummaryInput.chunks(lines, maxCharacters: 120)
+        #expect(chunks.flatMap { $0 } == lines)
+        #expect(chunks.allSatisfy { $0.joined(separator: "\n").count <= 120 })
+        #expect(chunks.count == 5)
+    }
+
+    @Test func splitsALineThatIsTooLongOnItsOwn() {
+        let chunks = SummaryInput.chunks([String(repeating: "あ", count: 250)], maxCharacters: 100)
+        #expect(chunks.map { $0.map(\.count) } == [[100], [100], [50]])
+    }
+
+    @Test func emptyInputHasNoChunks() {
+        #expect(SummaryInput.chunks([], maxCharacters: 100).isEmpty)
+    }
+}
+
+struct TranscriptSummaryTests {
+    @Test func keepsOnlyVocabularyThatWasSaid() {
+        let draft = SummaryDraft(
+            overview: "  讨论改会议时间。 ",
+            keyPoints: ["改到周三下午", "", "改到周三下午", " 三点有空 "],
+            vocabulary: [.init(term: "会議", meaning: "会议"), .init(term: "都合", meaning: "方便"),
+                         .init(term: "会議", meaning: "会议"), .init(term: "午後", meaning: ""),
+                         .init(term: "空いています", meaning: "有空")])
+        let summary = TranscriptSummary.make(from: draft, source: "会議の時間。午後3時なら空いています。", entryCount: 6)
+        #expect(summary.overview == "讨论改会议时间。")
+        #expect(summary.keyPoints == ["改到周三下午", "三点有空"])
+        #expect(summary.vocabulary.map(\.term) == ["会議", "空いています"])   // 都合 was never said; 午後 has no meaning
+        #expect(summary.entryCount == 6)
+    }
+
+    @Test func capsTheVocabulary() {
+        let words = (1...20).map { "word\($0)" }
+        let draft = SummaryDraft(overview: "x", keyPoints: [], vocabulary: words.map { .init(term: $0, meaning: "词") })
+        let summary = TranscriptSummary.make(from: draft, source: words.joined(separator: " "), entryCount: 1)
+        #expect(summary.vocabulary.count == TranscriptSummary.maxVocabulary)
+    }
+
+    @Test func outdatedOnceParagraphsAreAdded() {
+        var session = TranscriptSession()
+        let key = SpeakerKey(run: 1, source: .system, slot: 0)
+        session.entries = [TranscriptEntry(speaker: key, startedAt: .now, text: "a", lastUpdate: .now)]
+        #expect(!session.summaryIsOutdated)
+        session.summary = TranscriptSummary(overview: "o", keyPoints: [], vocabulary: [], createdAt: .now, entryCount: 1)
+        #expect(!session.summaryIsOutdated)
+        session.entries.append(TranscriptEntry(speaker: key, startedAt: .now, text: "b", lastUpdate: .now))
+        #expect(session.summaryIsOutdated)
+    }
+}
+
+/// Returns a fixed draft, or fails.
+struct FakeSummarizer: Summarizing {
+    var failure: TranslatorError?
+
+    func summarize(lines: [String], progress: @escaping @Sendable (Int, Int) -> Void) async throws -> SummaryDraft {
+        progress(0, 1)
+        if let failure { throw failure }
+        return SummaryDraft(overview: "共 \(lines.count) 行。", keyPoints: ["要点"], vocabulary: [.init(term: "会議", meaning: "会议")])
+    }
+}
+
+@MainActor
+struct TranscriptStoreSummaryTests {
+    private let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
+
+    private func store(_ summarizer: FakeSummarizer) -> TranscriptStore {
+        let library = SessionLibrary(directory: directory)
+        var session = TranscriptSession()
+        let key = SpeakerKey(run: 1, source: .system, slot: 0)
+        session.entries = [
+            TranscriptEntry(speaker: key, startedAt: .now, text: "会議です。", lastUpdate: .now, spokenLanguage: .japanese),
+            TranscriptEntry(speaker: key, startedAt: .now, text: "はい。", lastUpdate: .now, spokenLanguage: .japanese),
+        ]
+        library.save(session)
+        let store = TranscriptStore(library: library, translator: FakeTranslator(), summarizer: summarizer)
+        store.translateToChinese = false
+        store.open(session.id)
+        return store
+    }
+
+    @Test func summarizesAndSavesTheSummary() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = store(FakeSummarizer())
+        await store.summarize()
+
+        #expect(store.session.summary?.overview == "共 2 行。")
+        #expect(store.session.summary?.vocabulary.map(\.term) == ["会議"])
+        #expect(store.session.summary?.entryCount == 2)
+        #expect(!store.isSummarizing)
+        #expect(SessionLibrary(directory: directory).sessions.first?.summary?.overview == "共 2 行。")
+    }
+
+    @Test func reportsSummaryErrors() async {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = store(FakeSummarizer(failure: .unsupported(.japanese)))
+        await store.summarize()
+        #expect(store.session.summary == nil)
+        #expect(store.summaryError != nil)
+        #expect(!store.isSummarizing)
+    }
+}
+
+/// Uses Apple's real on-device model; needs Apple Intelligence.
+@Suite(.enabled(if: ProcessInfo.processInfo.environment["EARSHOT_INTEGRATION"] == "1"), .serialized)
+struct OnDeviceSummarizerIntegrationTests {
+    private let lines = [
+        "Speaker 1: もしもし、今ちょっと話せますか。（打扰一下，现在可以聊一会儿吗？）",
+        "Speaker 2: はい、大丈夫ですよ。どうしましたか？（好的，没关系哦，怎么了？）",
+        "Speaker 1: 来週の会議の時間を変更したいんです。（我想变更下周会议的时间。）",
+        "Speaker 2: わかりました。何曜日がいいですか？（知道了，你方便哪一天？）",
+        "Speaker 1: 水曜日の午後はどうでしょう。（周三下午怎么样呢？）",
+        "Speaker 2: 水曜日の午後3時なら空いています。（周三下午3点的话有空。）",
+    ]
+
+    @Test(.timeLimit(.minutes(2)))
+    func summarizesAShortConversationInChinese() async throws {
+        let draft = try await OnDeviceSummarizer().summarize(lines: lines) { _, _ in }
+        let summary = TranscriptSummary.make(from: draft, source: lines.joined(), entryCount: lines.count)
+        let all = ([summary.overview] + summary.keyPoints).joined()
+        #expect(all.contains("会议"), "\(all)")
+        #expect(all.contains("周三") || all.contains("星期三"), "\(all)")
+        #expect(!summary.keyPoints.isEmpty)
+    }
+
+    @Test(.timeLimit(.minutes(5)))
+    func combinesChunksOfALongConversation() async throws {
+        let long = Array(repeating: lines, count: 8).flatMap { $0 }   // about 3x the chunk size
+        #expect(SummaryInput.chunks(long, maxCharacters: OnDeviceSummarizer.chunkCharacters).count > 1)
+        let steps = StepCounter()
+        let draft = try await OnDeviceSummarizer().summarize(lines: long) { done, total in steps.record(done, total) }
+        #expect(!draft.overview.isEmpty)
+        #expect(steps.last.map { $0.done == $0.total - 1 } == true)   // the combine step ran
+    }
+}
+
+final class StepCounter: @unchecked Sendable {
+    private let lock = NSLock()
+    private var steps: [(done: Int, total: Int)] = []
+    func record(_ done: Int, _ total: Int) { lock.withLock { steps.append((done, total)) } }
+    var last: (done: Int, total: Int)? { lock.withLock { steps.last } }
+}

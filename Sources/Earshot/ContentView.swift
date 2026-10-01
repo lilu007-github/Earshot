@@ -116,6 +116,11 @@ struct ContentView: View {
                 Label("Translate to Chinese", systemImage: "translate")
             }
             .help(store.translateToChinese ? "Hide the Chinese translation" : "Show a Chinese translation under each paragraph")
+            Button("Summarize", systemImage: "sparkles") {
+                Task { await store.summarize() }
+            }
+            .help("Write a Chinese summary, key points, and vocabulary with Apple's on-device model")
+            .disabled(store.session.entries.isEmpty || store.isSummarizing)
             Button("Copy", systemImage: "doc.on.doc") {
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString(store.session.plainText(clean: clean, withTranslation: store.translateToChinese),
@@ -143,6 +148,12 @@ struct ContentView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 14) {
+                    if let summary = store.session.summary {
+                        SummaryCard(summary: summary, isOutdated: store.session.summaryIsOutdated,
+                                    isSummarizing: store.isSummarizing) {
+                            Task { await store.summarize() }
+                        }
+                    }
                     ForEach(store.session.entries) { entry in
                         let text = entry.displayText(clean: clean)
                         if !text.isEmpty {
@@ -182,6 +193,12 @@ struct ContentView: View {
     private var statusBar: some View {
         HStack(spacing: 6) {
             switch store.status {
+            case _ where store.summaryProgress != nil:
+                ProgressView().controlSize(.small)
+                Text("Summarizing \(store.summaryProgress ?? "")…")
+            case _ where store.summaryError != nil:
+                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow)
+                Text(store.summaryError ?? "").lineLimit(2)
             case .idle where store.translationError != nil, .running where store.translationError != nil:
                 Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow)
                 Text(store.translationError ?? "").lineLimit(2)
@@ -336,5 +353,72 @@ private struct PreviewView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
+    }
+}
+
+/// The Chinese summary at the top of a transcript.
+private struct SummaryCard: View {
+    let summary: TranscriptSummary
+    let isOutdated: Bool
+    let isSummarizing: Bool
+    let onRegenerate: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Label("摘要", systemImage: "sparkles").font(.headline)
+                Spacer()
+                if isOutdated {
+                    Text("之后又有新内容").font(.caption).foregroundStyle(.orange)
+                }
+                Button("Regenerate", systemImage: "arrow.clockwise", action: onRegenerate)
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.borderless)
+                    .help("Summarize again")
+                    .disabled(isSummarizing)
+                Button("Copy summary", systemImage: "doc.on.doc") {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(plainText, forType: .string)
+                }
+                .labelStyle(.iconOnly)
+                .buttonStyle(.borderless)
+            }
+
+            if !summary.overview.isEmpty {
+                Text(summary.overview).textSelection(.enabled)
+            }
+            if !summary.keyPoints.isEmpty {
+                VStack(alignment: .leading, spacing: 4) {
+                    ForEach(summary.keyPoints, id: \.self) { point in
+                        Text("• " + point).textSelection(.enabled)
+                    }
+                }
+            }
+            if !summary.vocabulary.isEmpty {
+                Divider()
+                Text("生词").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+                Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 4) {
+                    ForEach(summary.vocabulary, id: \.term) { term in
+                        GridRow {
+                            Text(term.term).fontWeight(.medium)
+                            Text(term.meaning).foregroundStyle(.secondary)
+                        }
+                        .textSelection(.enabled)
+                    }
+                }
+            }
+        }
+        .padding(14)
+        .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 10))
+    }
+
+    private var plainText: String {
+        var parts = [summary.overview]
+        parts += summary.keyPoints.map { "• \($0)" }
+        if !summary.vocabulary.isEmpty {
+            parts.append("生词：")
+            parts += summary.vocabulary.map { "\($0.term)：\($0.meaning)" }
+        }
+        return parts.joined(separator: "\n")
     }
 }

@@ -75,6 +75,13 @@ struct TranscriptSession: Identifiable, Codable {
     var entries: [TranscriptEntry] = []
     var speakers: [SpeakerKey: Speaker] = [:]
     var runs = 0
+    var summary: TranscriptSummary?
+
+    /// True when paragraphs were added after the summary was made.
+    var summaryIsOutdated: Bool {
+        guard let summary else { return false }
+        return summary.entryCount != entries.count
+    }
 
     var title: String {
         (startedAt ?? createdAt).formatted(date: .abbreviated, time: .shortened)

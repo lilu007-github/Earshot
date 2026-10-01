@@ -140,6 +140,12 @@ FINAL 10.68-19.37 わかりました。何曜日がいいですか水曜日の�
 - **codesign 找不到证书**：证书导入到单独的钥匙串后，`codesign --keychain <路径> --sign <名字或指纹>` 都报 "no identity found"。原来 codesign 只在用户的钥匙串搜索列表里找身份，`--keychain` 参数并不够。把这个钥匙串加进搜索列表后就好了（`security list-keychains -d user -s …`，注意要带上原有的钥匙串，否则会把登录钥匙串挤掉）。证书显示 "CSSMERR_TP_NOT_TRUSTED" 不影响签名。
 - **脚本莫名退出，返回码 141**：生成随机密码用了 `tr -dc … < /dev/urandom | head -c 32`。`head` 读够后关闭管道，`tr` 收到 SIGPIPE；脚本开着 `set -o pipefail`，于是整个脚本失败。改用 `openssl rand -hex 24`。
 
+## 17. 本机大模型做摘要
+
+- **`@Generable` 编译不过**：报 "plugin for module 'FoundationModelsMacros' not found"。宏插件只随完整的 Xcode 提供。改用 `DynamicGenerationSchema` 在代码里描述输出结构，效果一样。
+- **直接读日语会编造**：第一版把日语原文交给模型，摘要里出现了"星期二"（实际是周三）、"会议地点未确定"（根本没提）。改成每行附上苹果翻译的中文，并说明"以翻译理解内容"，三次试验都准确了。小模型做跨语言任务很吃力，先翻译再总结更稳。
+- **生词里混进说话人名字和没说过的词**：提示词里说明行首是名字；再在程序里过滤，只保留原文中出现过的词。能用确定的代码规则解决的，就不要只靠提示词。
+
 ## 仍未解决
 
 - 外放时麦克风会把电脑声音再录一遍，造成重复。目前只能戴耳机，见 [设计文档](DESIGN.md#已知限制)。

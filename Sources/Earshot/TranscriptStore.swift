@@ -71,11 +71,18 @@ final class TranscriptStore {
         }
     }
     private let translator: any Translating
+    private let summarizer: any Summarizing
+    /// Progress of the summary being made, e.g. "2/5"; nil when not summarizing.
+    private(set) var summaryProgress: String?
+    private(set) var summaryError: String?
+    var isSummarizing: Bool { summaryProgress != nil }
     private var translating: Set<TranscriptEntry.ID> = []
 
-    init(library: SessionLibrary, translator: any Translating = AppleTranslator()) {
+    init(library: SessionLibrary, translator: any Translating = AppleTranslator(),
+         summarizer: any Summarizing = OnDeviceSummarizer()) {
         self.library = library
         self.translator = translator
+        self.summarizer = summarizer
     }
 
     var isRunning: Bool { status == .running }
@@ -96,6 +103,7 @@ final class TranscriptStore {
         saveNow()
         session = TranscriptSession()
         previews.removeAll()
+        summaryError = nil
     }
 
     func open(_ id: UUID) {
@@ -103,6 +111,7 @@ final class TranscriptStore {
         saveNow()
         session = saved
         previews.removeAll()
+        summaryError = nil
         translatePending()
     }
 
@@ -225,6 +234,32 @@ final class TranscriptStore {
                 scheduleSave()
                 translatePending()
             }
+        }
+    }
+
+    // MARK: - Summary
+
+    /// Summarizes the open transcript in Chinese and saves the summary with it.
+    func summarize() async {
+        guard !isSummarizing, !session.entries.isEmpty else { return }
+        let sessionID = session.id
+        let lines = SummaryInput.lines(for: session)
+        let entryCount = session.entries.count
+        summaryError = nil
+        summaryProgress = "…"
+        defer { summaryProgress = nil }
+        do {
+            let draft = try await summarizer.summarize(lines: lines) { done, total in
+                Task { @MainActor [weak self] in
+                    if self?.isSummarizing == true { self?.summaryProgress = "\(done + 1)/\(total)" }
+                }
+            }
+            guard session.id == sessionID else { return }
+            session.summary = TranscriptSummary.make(from: draft, source: lines.joined(separator: "\n"),
+                                                     entryCount: entryCount)
+            saveNow()
+        } catch {
+            summaryError = error.localizedDescription
         }
     }
 

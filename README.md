@@ -10,6 +10,7 @@
 - **两路声音**：麦克风（面对面对话）和电脑播放的声音（Zoom、YouTube、手机外放等）可以同时转写。
 - **区分说话人**：按声音特征自动标出 Speaker 1、Speaker 2……点名字可以改名。
 - **更准的定稿**：实时预览用苹果的语音识别，定稿用 NVIDIA Parakeet 重新识别。
+- **中文摘要**：一键生成中文概述、要点和生词，用 macOS 自带的本机大模型（需要开启 Apple Intelligence），不联网。
 - **自动保存**：每份转写自动存盘，左侧列出历史记录，可以继续录、在 Finder 中显示、删除。
 - **精简模式**：一键隐藏 um、uh、"you you you" 这类重复（日语是 えーと、あのー 等），原文照样保留。
 
@@ -48,6 +49,7 @@ open build/Earshot.app
 | 魔棒（Clean） | 切换原文 / 精简版 |
 | 翻译按钮 | 在每段下面显示中文翻译 |
 | 字幕按钮（任何程序里 ⌃⌥S） | 打开或关闭悬浮字幕窗；鼠标移上去可以调字号、只看中文、关闭；拖动可以移动，拖边缘可以改大小 |
+| ✨ Summarize | 生成中文摘要，显示在转写最上面；有新内容后可以重新生成 |
 | Copy | 复制当前看到的版本（打开翻译时连同中文一起复制） |
 | 点说话人名字 | 改名，比如改成"我""ChatGPT" |
 | 左侧列表 | 历史转写；新建按钮开一份新的；右键可在 Finder 中显示或删除 |
@@ -85,6 +87,7 @@ Sources/Earshot/
   TextCleaner.swift                     精简模式
   Translator.swift                      翻译成中文（苹果 Translation 框架）
   SubtitlePanel.swift                   悬浮字幕窗
+  Summarizer.swift                      中文摘要（苹果本机大模型）
   MenuBarMenu.swift, GlobalHotKey.swift 菜单栏菜单、全局快捷键
   PCMConverter.swift                    音频格式转换
 Tests/EarshotTests/                     Swift Testing 测试
