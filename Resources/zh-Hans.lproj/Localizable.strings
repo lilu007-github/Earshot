@@ -92,7 +92,6 @@
 "Import Audio or Video" = "导入音频或视频";
 "Import Audio or Video…" = "导入音频或视频…";
 "Transcribe an audio or video file (you can also drop one on the window)" = "转写音频或视频文件（也可以把文件拖进窗口）";
-"Choose an audio or video file to transcribe" = "选择要转写的音频或视频文件";
 "Export" = "导出";
 "Markdown Notes…" = "Markdown 笔记…";
 "Subtitles (SRT)" = "字幕（SRT）";
@@ -392,3 +391,7 @@
 "Record a short sample so your words are always labelled as you. Name anyone once, and Earshot recognizes their voice in later transcripts." = "录一小段自己的声音，你说的话就总标成你。给别人改过一次名字，以后的转写也会认出他的声音。";
 "Files, notes, and summaries" = "文件、笔记和摘要";
 "Drop an audio or video file to transcribe it, click a timestamp to hear that moment, take your own notes beside the transcript, and get a summary when recording stops." = "把音频或视频拖进来就能转写，点时间戳听当时的原声，在转写旁边记自己的笔记，停止录音后自动生成摘要。";
+
+/* Batch import */
+"Choose audio or video files to transcribe" = "选择要转写的音频或视频文件（可多选）";
+"(%lld of %lld)" = "（第 %1$lld 个，共 %2$lld 个）";

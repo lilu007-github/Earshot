@@ -64,8 +64,8 @@ struct ContentView: View {
         .onAppear { store.undoManager = undoManager }
         .onChange(of: undoManager) { store.undoManager = undoManager }
         .dropDestination(for: URL.self) { urls, _ in
-            guard let url = urls.first, store.isIdle else { return false }
-            Task { await store.importFile(url) }
+            guard !urls.isEmpty, store.isIdle else { return false }
+            Task { await store.importFiles(urls) }
             return true
         }
         .sheet(isPresented: $store.showVoiceSetup) { VoiceSetupView(store: store) }
@@ -240,7 +240,8 @@ struct ContentView: View {
             }
             .help("Click to show or hide translations; open the menu to choose their language")
             Button("Import Audio or Video", systemImage: "square.and.arrow.down") {
-                if let url = MediaPicker.chooseFile() { Task { await store.importFile(url) } }
+                let urls = MediaPicker.chooseFiles()
+                if !urls.isEmpty { Task { await store.importFiles(urls) } }
             }
             .help("Transcribe an audio or video file (you can also drop one on the window)")
             .disabled(!store.isIdle)
@@ -874,12 +875,12 @@ private struct SummaryCard: View {
 enum MediaPicker {
     /// Asks for an audio or video file to transcribe.
     @MainActor
-    static func chooseFile() -> URL? {
+    static func chooseFiles() -> [URL] {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.audio, .movie, .audiovisualContent]
-        panel.allowsMultipleSelection = false
-        panel.message = String(localized: "Choose an audio or video file to transcribe")
-        return panel.runModal() == .OK ? panel.url : nil
+        panel.allowsMultipleSelection = true
+        panel.message = String(localized: "Choose audio or video files to transcribe")
+        return panel.runModal() == .OK ? panel.urls : []
     }
 }
 

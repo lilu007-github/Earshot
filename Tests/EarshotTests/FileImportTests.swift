@@ -130,3 +130,23 @@ struct FileTranscriberIntegrationTests {
         #expect(language(of: "winter") == .english, "\(described)")
     }
 }
+
+@MainActor
+struct BatchImportTests {
+    @Test func importsEachFileIntoItsOwnTranscript() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let long = String(repeating: "We agreed to ship the new onboarding flow next week. ", count: 5)
+        let store = TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: directory),
+                                    translator: FakeTranslator(), summarizer: FakeSummarizer(),
+                                    fileTranscriber: FakeFileTranscriber(pieces: [.init(speaker: 0, text: long, start: 0)]))
+        store.showTranslation = false
+        let names = ["Lecture 1", "Lecture 2", "Lecture 3"]
+        await store.importFiles(names.map { URL(fileURLWithPath: "/tmp/\($0).m4a") })
+        let saved = SessionLibrary(directory: directory).sessions
+        #expect(Set(saved.compactMap(\.name)) == Set(names))
+        #expect(saved.allSatisfy { $0.summary != nil })   // each was summarized before the next replaced it
+        #expect(store.importQueue == nil)
+        #expect(store.isIdle)
+    }
+}

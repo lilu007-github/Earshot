@@ -502,6 +502,11 @@ final class TranscriptStore {
     // MARK: - Importing files
 
     /// Transcribes an audio or video file into a new transcript named after it.
+    /// " (2 of 5)" while importing several files.
+    private var queueSuffix: String {
+        importQueue.map { " " + String(localized: "(\($0.position) of \($0.total))") } ?? ""
+    }
+
     func importFile(_ url: URL) async {
         guard isIdle else { return }
         saveNow()
@@ -517,7 +522,7 @@ final class TranscriptStore {
         run = 1
         pipelineStart = imported.startedAt ?? .now
         microphoneMeSlot = nil
-        status = .preparing(String(localized: "Transcribing “\(name)”…"))
+        status = .preparing(String(localized: "Transcribing “\(name)”…") + queueSuffix)
 
         let choice = languageChoice
         let task = Task { [fileTranscriber] in
@@ -525,7 +530,7 @@ final class TranscriptStore {
                 let pieces = try await fileTranscriber.transcribe(url, language: choice) { fraction in
                     Task { @MainActor [weak self] in
                         guard let self, self.isImporting else { return }
-                        self.status = .preparing(String(localized: "Transcribing “\(name)”… \(Int(fraction * 100))%"))
+                        self.status = .preparing(String(localized: "Transcribing “\(name)”… \(Int(fraction * 100))%") + self.queueSuffix)
                     }
                 }
                 for piece in pieces { add(piece, from: .system) }
@@ -535,7 +540,7 @@ final class TranscriptStore {
                 translatePending()
                 status = .idle
                 await recognizeKnownVoices()
-                summarizeIfWanted()
+                autoSummary = summarizeIfWanted()
             } catch is CancellationError {
                 status = .idle
             } catch {
@@ -560,7 +565,25 @@ final class TranscriptStore {
     }
 
     func cancelImport() {
+        importQueue = nil
         importTask?.cancel()
+    }
+
+    /// Files still to import after the current one, as (position, total), when importing several.
+    private(set) var importQueue: (position: Int, total: Int)?
+    @ObservationIgnored private var autoSummary: Task<Void, Never>?
+
+    /// Imports files one after another, each into its own transcript. Cancelling stops the rest too.
+    func importFiles(_ urls: [URL]) async {
+        guard isIdle, !urls.isEmpty else { return }
+        for (index, url) in urls.enumerated() {
+            if index > 0 && importQueue == nil { break }   // cancelled
+            importQueue = urls.count > 1 ? (index + 1, urls.count) : nil
+            await importFile(url)
+            await autoSummary?.value   // summarize this file before the next one replaces it
+            autoSummary = nil
+        }
+        importQueue = nil
     }
 
     // MARK: - Voice profile
@@ -1013,12 +1036,13 @@ final class TranscriptStore {
     /// turned on, the transcript is long enough, and its summary is missing or out of date. Waits for
     /// translations first so the summary can use them. Failures (such as Apple Intelligence being off)
     /// stay quiet: the user didn't ask for this summary.
-    func summarizeIfWanted() {
+    @discardableResult
+    func summarizeIfWanted() -> Task<Void, Never>? {
         guard summarizeWhenDone, !isSummarizing, session.summary == nil || session.summaryIsOutdated,
               session.entries.reduce(0, { $0 + $1.text.count }) >= Self.minimumCharactersToSummarize
-        else { return }
+        else { return nil }
         let sessionID = session.id
-        Task {
+        return Task {
             for _ in 0..<200 where !translating.isEmpty { try? await Task.sleep(for: .milliseconds(100)) }
             guard session.id == sessionID, isIdle else { return }
             await summarize(quietly: true)

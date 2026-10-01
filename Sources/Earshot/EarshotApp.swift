@@ -28,7 +28,8 @@ struct EarshotApp: App {
         .commands {
             CommandGroup(after: .newItem) {
                 Button("Import Audio or Video…") {
-                    if let url = MediaPicker.chooseFile() { Task { await store.importFile(url) } }
+                    let urls = MediaPicker.chooseFiles()
+                    if !urls.isEmpty { Task { await store.importFiles(urls) } }
                 }
                 .keyboardShortcut("o")
                 .disabled(!store.isIdle)
