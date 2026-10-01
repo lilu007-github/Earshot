@@ -1,4 +1,18 @@
+import CoreTransferable
 import Foundation
+import UniformTypeIdentifiers
+
+/// A transcript to share as a Markdown file; the file is written only when the user picks a destination.
+struct SharedTranscript: Transferable {
+    let session: TranscriptSession
+    let clean: Bool
+
+    static var transferRepresentation: some TransferRepresentation {
+        FileRepresentation(exportedContentType: .plainText) { shared in
+            SentTransferredFile(try TranscriptExporter.temporaryMarkdownFile(for: shared.session, clean: shared.clean))
+        }
+    }
+}
 
 /// Turns a transcript into files: Markdown notes and SRT subtitles.
 enum TranscriptExporter {
@@ -187,6 +201,16 @@ enum TranscriptExporter {
     }
 
     /// A file name such as "Earshot 2026-10-01 14.30".
+    /// Writes the Markdown notes to a temporary file named after the transcript, for sharing.
+    static func temporaryMarkdownFile(for session: TranscriptSession, clean: Bool) throws -> URL {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "Earshot Share \(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let safeTitle = session.title.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: ".")
+        let url = directory.appending(path: safeTitle + ".md")
+        try markdown(session, clean: clean).write(to: url, atomically: true, encoding: .utf8)
+        return url
+    }
+
     static func fileName(for session: TranscriptSession) -> String {
         let formatter = DateFormatter()
         formatter.dateFormat = "yyyy-MM-dd HH.mm"

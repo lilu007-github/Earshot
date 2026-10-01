@@ -73,3 +73,34 @@ struct TranscriptSearchTests {
         #expect(TranscriptSearch.highlighted("abc", query: "").runs.allSatisfy { $0.backgroundColor == nil })
     }
 }
+
+struct SearchNavigationTests {
+    @Test func listsMatchingParagraphsInOrder() {
+        var session = TranscriptSession()
+        let key = SpeakerKey(run: 1, source: .system, slot: 0)
+        session.speakers[key] = Speaker(number: 1)
+        let texts = ["The budget is tight.", "Hello.", "No more budget talk.", "OK."]
+        session.entries = texts.enumerated().map { index, text in
+            TranscriptEntry(speaker: key, startedAt: Date(timeIntervalSince1970: Double(index)), text: text,
+                            lastUpdate: Date(timeIntervalSince1970: Double(index)))
+        }
+        session.entries[3].translation = "预算没问题"
+        #expect(TranscriptSearch.matchingEntryIDs(in: session, for: "BUDGET") == [session.entries[0].id, session.entries[2].id])
+        #expect(TranscriptSearch.matchingEntryIDs(in: session, for: "预算") == [session.entries[3].id])
+        #expect(TranscriptSearch.matchingEntryIDs(in: session, for: "  ").isEmpty)
+    }
+}
+
+struct ShareTests {
+    @Test func writesMarkdownNamedAfterTheTranscript() throws {
+        var session = TranscriptSession()
+        session.name = "Q3 plan: v2/final"
+        let key = SpeakerKey(run: 1, source: .system, slot: 0)
+        session.speakers[key] = Speaker(number: 1)
+        session.entries = [TranscriptEntry(speaker: key, startedAt: .now, text: "Ship it.", lastUpdate: .now)]
+        let url = try TranscriptExporter.temporaryMarkdownFile(for: session, clean: false)
+        defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        #expect(url.lastPathComponent == "Q3 plan. v2-final.md")
+        #expect(try String(contentsOf: url, encoding: .utf8) == TranscriptExporter.markdown(session, clean: false))
+    }
+}

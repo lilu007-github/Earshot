@@ -322,3 +322,9 @@
 /* Automatic summary */
 "Summarize When Recording Stops" = "停止录音后自动写摘要";
 "Write a summary with Apple's on-device model after recording or importing (needs Apple Intelligence)" = "录音停止或导入完成后，用苹果本机大模型写摘要（需要 Apple Intelligence）";
+
+/* Share and find */
+"Share…" = "分享…";
+"%lld of %lld" = "第 %1$lld 个，共 %2$lld 个";
+"Previous Match" = "上一个结果";
+"Next Match" = "下一个结果";

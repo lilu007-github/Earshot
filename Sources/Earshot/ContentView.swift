@@ -5,6 +5,8 @@ struct ContentView: View {
     @State private var pendingDelete: TranscriptSession?
     @AppStorage("cleanTranscript") private var clean = false
     @State private var searchQuery = ""
+    @State private var matchIndex = 0
+    @State private var scrollTarget: TranscriptEntry.ID?
     @State private var playback = PlaybackController()
     @State private var renaming: TranscriptSession?
     @State private var showHighlightsOnly = false
@@ -266,6 +268,11 @@ struct ContentView: View {
                     }
                 }
                 Button("Plain Text…") { export(.text) }
+                Divider()
+                ShareLink(item: SharedTranscript(session: store.session, clean: clean),
+                          preview: SharePreview(store.session.title)) {
+                    Text("Share…")
+                }
             } label: {
                 Label("Export", systemImage: "square.and.arrow.up")
             }
@@ -367,13 +374,20 @@ struct ContentView: View {
             .onChange(of: store.session.entries.last?.text) { proxy.scrollTo("bottom", anchor: .bottom) }
             .onChange(of: Array(store.previews.values)) { proxy.scrollTo("bottom", anchor: .bottom) }
             .onChange(of: store.session.id) {
+                matchIndex = 0
                 playback.stop()
                 scrollToFirstMatch(proxy)
             }
             .onChange(of: playingEntryID) {
                 if let playingEntryID, playback.isPlaying { withAnimation { proxy.scrollTo(playingEntryID, anchor: .center) } }
             }
-            .onChange(of: searchQuery) { scrollToFirstMatch(proxy) }
+            .onChange(of: searchQuery) {
+                matchIndex = 0
+                scrollToFirstMatch(proxy)
+            }
+            .onChange(of: scrollTarget) {
+                if let scrollTarget { withAnimation { proxy.scrollTo(scrollTarget, anchor: .center) } }
+            }
         }
     }
 
@@ -401,6 +415,12 @@ struct ContentView: View {
         guard let translation = entry.translation(in: store.translationTarget) else { return nil }
         if store.showTranslation { return translation }
         return isSearching && !TranscriptSearch.ranges(of: searchQuery, in: translation).isEmpty ? translation : nil
+    }
+
+    /// Moves to the next (or previous) paragraph that matches the search, wrapping around.
+    private func jump(by offset: Int, in matches: [TranscriptEntry.ID]) {
+        matchIndex = (min(matchIndex, matches.count - 1) + offset + matches.count) % matches.count
+        scrollTarget = matches[matchIndex]
     }
 
     private func scrollToFirstMatch(_ proxy: ScrollViewProxy) {
@@ -451,6 +471,20 @@ struct ContentView: View {
                 Text(message).lineLimit(2)
             }
             Spacer()
+            if isSearching {
+                let matches = TranscriptSearch.matchingEntryIDs(in: store.session, for: searchQuery)
+                if !matches.isEmpty {
+                    Text("\(min(matchIndex, matches.count - 1) + 1) of \(matches.count)").monospacedDigit()
+                    ControlGroup {
+                        Button("Previous Match", systemImage: "chevron.up") { jump(by: -1, in: matches) }
+                            .keyboardShortcut("g", modifiers: [.command, .shift])
+                        Button("Next Match", systemImage: "chevron.down") { jump(by: 1, in: matches) }
+                            .keyboardShortcut("g", modifiers: .command)
+                    }
+                    .controlSize(.small)
+                    .fixedSize()
+                }
+            }
         }
         .font(.callout)
         .foregroundStyle(.secondary)

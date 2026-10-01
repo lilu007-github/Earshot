@@ -70,6 +70,14 @@ enum TranscriptSearch {
         return snippet.map { Result(matchCount: count, snippet: $0, firstEntryID: firstEntryID) }
     }
 
+    /// The paragraphs whose text or translation contains `query`, in transcript order.
+    static func matchingEntryIDs(in session: TranscriptSession, for query: String) -> [TranscriptEntry.ID] {
+        guard !query.trimmingCharacters(in: .whitespaces).isEmpty else { return [] }
+        return session.entries.filter { entry in
+            !ranges(of: query, in: entry.text).isEmpty || !ranges(of: query, in: entry.translation ?? "").isEmpty
+        }.map(\.id)
+    }
+
     /// About `radius` characters either side of the match, with "…" where text was cut.
     static func excerpt(of text: String, around range: Range<String.Index>, radius: Int = 20) -> String {
         let start = text.index(range.lowerBound, offsetBy: -radius, limitedBy: text.startIndex) ?? text.startIndex
