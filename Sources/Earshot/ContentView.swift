@@ -3,6 +3,7 @@ import SwiftUI
 struct ContentView: View {
     @State private var store = TranscriptStore(library: SessionLibrary())
     @State private var pendingDelete: TranscriptSession?
+    @AppStorage("cleanTranscript") private var clean = false
 
     var body: some View {
         NavigationSplitView {
@@ -83,9 +84,14 @@ struct ContentView: View {
         }
 
         ToolbarItemGroup {
+            Toggle(isOn: $clean) {
+                Label("Clean", systemImage: "wand.and.stars")
+            }
+            .help(clean ? "Showing clean text without filler or repeated words. Click to show exactly what was said."
+                        : "Hide filler words (um, uh) and repeated words")
             Button("Copy", systemImage: "doc.on.doc") {
                 NSPasteboard.general.clearContents()
-                NSPasteboard.general.setString(store.session.plainText, forType: .string)
+                NSPasteboard.general.setString(store.session.plainText(clean: clean), forType: .string)
             }
             .disabled(store.session.entries.isEmpty)
             recordButton
@@ -109,13 +115,19 @@ struct ContentView: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 14) {
                     ForEach(store.session.entries) { entry in
-                        EntryView(entry: entry, speaker: store.session.speaker(for: entry.speaker),
-                                  sessionStart: store.session.startedAt) { store.rename(entry.speaker, to: $0) }
-                            .id(entry.id)
+                        let text = clean ? TextCleaner.clean(entry.text) : entry.text
+                        if !text.isEmpty {
+                            EntryView(entry: entry, text: text, speaker: store.session.speaker(for: entry.speaker),
+                                      sessionStart: store.session.startedAt) { store.rename(entry.speaker, to: $0) }
+                                .id(entry.id)
+                        }
                     }
                     ForEach(AudioSource.allCases, id: \.self) { source in
-                        if let text = store.previews[source]?.text, !text.isEmpty {
-                            PreviewView(source: source, text: text)
+                        if let raw = store.previews[source]?.text {
+                            let text = clean ? TextCleaner.clean(raw) : raw
+                            if !text.isEmpty {
+                                PreviewView(source: source, text: text)
+                            }
                         }
                     }
                     Color.clear.frame(height: 1).id("bottom")
@@ -206,6 +218,7 @@ func formatDuration(_ interval: TimeInterval) -> String {
 
 private struct EntryView: View {
     let entry: TranscriptEntry
+    let text: String
     let speaker: Speaker
     let sessionStart: Date?
     let onRename: (String) -> Void
@@ -246,7 +259,7 @@ private struct EntryView: View {
             }
             .font(.caption)
 
-            Text(entry.text)
+            Text(text)
                 .font(.body)
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)

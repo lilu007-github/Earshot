@@ -74,9 +74,11 @@ struct TranscriptSession: Identifiable, Codable {
         speakers[key] ?? Speaker(number: 0)
     }
 
-    var plainText: String {
+    func plainText(clean: Bool) -> String {
         entries
-            .map { "\(speaker(for: $0.speaker).displayName): \($0.text)" }
+            .map { (speaker(for: $0.speaker).displayName, clean ? TextCleaner.clean($0.text) : $0.text) }
+            .filter { !$0.1.isEmpty }
+            .map { "\($0.0): \($0.1)" }
             .joined(separator: "\n\n")
     }
 }

@@ -1,0 +1,93 @@
+import Foundation
+
+/// Builds the "clean" reading of a transcript: drops filler words and collapses stutters
+/// ("you you you" → "you", "I think I think" → "I think"). The saved text stays verbatim.
+enum TextCleaner {
+    private static let fillers: Set<String> = ["um", "umm", "uh", "uhh", "uhm", "er", "erm", "ah", "hmm", "hm", "mm", "mmm"]
+    /// Words that are legitimately doubled ("had had", "that that", "bye bye").
+    private static let allowedDoubles: Set<String> = ["had", "that", "bye", "ha"]
+    private static let longestRepeat = 3
+
+    private struct Token {
+        var prefix: Substring   // opening punctuation such as quotes or brackets
+        var core: Substring
+        var suffix: Substring   // trailing punctuation
+
+        var key: String { core.lowercased() }
+        var endsSentence: Bool { suffix.contains { ".?!".contains($0) } }
+        var text: String { String(prefix + core + suffix) }
+    }
+
+    static func clean(_ text: String) -> String {
+        var tokens = text.split(separator: " ").map(token)
+        tokens = removeFillers(tokens)
+        tokens = collapseRepeats(tokens)
+        return capitalizeSentences(tokens).map(\.text).joined(separator: " ")
+    }
+
+    private static func token(_ word: Substring) -> Token {
+        let isWordCharacter: (Character) -> Bool = { $0.isLetter || $0.isNumber }
+        let start = word.firstIndex(where: isWordCharacter) ?? word.endIndex
+        let end = word.lastIndex(where: isWordCharacter).map(word.index(after:)) ?? start
+        return Token(prefix: word[..<start], core: word[start..<end], suffix: word[end...])
+    }
+
+    private static func removeFillers(_ tokens: [Token]) -> [Token] {
+        var kept: [Token] = []
+        var carriedPrefix: Substring = ""
+        for var token in tokens {
+            guard fillers.contains(token.key) else {
+                token.prefix = carriedPrefix + token.prefix
+                carriedPrefix = ""
+                kept.append(token)
+                continue
+            }
+            // An opening quote or bracket on the filler moves to the next word.
+            carriedPrefix += token.prefix
+            // "small talk, uh." keeps its full stop: move the filler's sentence ending to the previous word.
+            if token.endsSentence, let last = kept.indices.last, !kept[last].endsSentence {
+                kept[last].suffix = token.suffix
+            }
+        }
+        return kept
+    }
+
+    private static func collapseRepeats(_ tokens: [Token]) -> [Token] {
+        var tokens = tokens
+        var changed = true
+        while changed {
+            changed = false
+            for length in stride(from: longestRepeat, through: 1, by: -1) {
+                var i = 0
+                while i + 2 * length <= tokens.count {
+                    let first = tokens[i..<(i + length)]
+                    let second = tokens[(i + length)..<(i + 2 * length)]
+                    let isRepeat = first.map(\.key) == second.map(\.key)
+                        && !first.contains(where: \.endsSentence)      // "Hello? Hello?" is deliberate
+                        && !first.contains(where: { $0.core.isEmpty })
+                        && !(length == 1 && allowedDoubles.contains(first.first!.key))
+                    if isRepeat {
+                        // Keep the second copy: it carries the punctuation that follows the phrase.
+                        tokens.removeSubrange(i..<(i + length))
+                        changed = true
+                    } else {
+                        i += 1
+                    }
+                }
+            }
+        }
+        return tokens
+    }
+
+    private static func capitalizeSentences(_ tokens: [Token]) -> [Token] {
+        var tokens = tokens
+        var atSentenceStart = true
+        for i in tokens.indices {
+            if atSentenceStart, let first = tokens[i].core.first, first.isLowercase {
+                tokens[i].core = Substring(first.uppercased()) + tokens[i].core.dropFirst()
+            }
+            atSentenceStart = tokens[i].suffix.last.map { ".?!".contains($0) } ?? false
+        }
+        return tokens
+    }
+}
