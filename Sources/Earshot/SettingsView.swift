@@ -271,6 +271,7 @@ private struct SubtitleSettings: View {
     @AppStorage(SubtitleStyle.opacityKey) private var backgroundOpacity = SubtitleStyle.defaultOpacity
     @AppStorage(SubtitleStyle.linesKey) private var maxLines = SubtitleStyle.defaultLines
     @AppStorage(SubtitleStyle.speakerDotKey) private var showsSpeakerDot = true
+    @AppStorage(SubtitleStyle.historyKey) private var historyCount = 0
 
     var body: some View {
         Form {
@@ -283,6 +284,11 @@ private struct SubtitleSettings: View {
             Picker("Lines per Caption", selection: $maxLines) {
                 ForEach(1...3, id: \.self) { Text(verbatim: "\($0)").tag($0) }
             }
+            Picker("Earlier Sentences", selection: $historyCount) {
+                Text("None").tag(0)
+                ForEach(1...2, id: \.self) { Text(verbatim: "\($0)").tag($0) }
+            }
+            .help("Keep the last sentences visible above the caption, dimmer, so you can catch up")
             Toggle("Show original", isOn: $showsOriginal)
             Toggle("Show Speaker", isOn: $showsSpeakerDot)
                 .help("A coloured dot for each speaker, with their name once they have one")

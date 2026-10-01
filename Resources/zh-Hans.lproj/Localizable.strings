@@ -464,3 +464,6 @@
 "%@ failed: %@" = "%1$@ 出错：%2$@";
 "no details" = "没有详细信息";
 "Recording Time in Menu Bar" = "菜单栏显示录音时长";
+"None" = "不显示";
+"Earlier Sentences" = "保留前几句";
+"Keep the last sentences visible above the caption, dimmer, so you can catch up" = "在当前字幕上方暗一点显示前面几句，漏听了也能补上";

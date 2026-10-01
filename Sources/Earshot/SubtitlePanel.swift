@@ -15,14 +15,27 @@ struct Caption: Equatable {
     let speakerNumber: Int?
     /// The speaker's name when the user (or voice recognition) gave one; numbered speakers have none.
     var speakerName: String? = nil
+    /// Earlier paragraphs, oldest first, shown dimmer above the caption.
+    var history: [HistoryLine] = []
+
+    struct HistoryLine: Equatable {
+        let original: String
+        let translation: String?
+    }
 
     var hasTranslation: Bool { translation != nil || liveTranslation != nil }
 
     @MainActor
     static func make(session: TranscriptSession, previews: [AudioSource: String],
                      previewTranslations: [AudioSource: String] = [:], clean: Bool,
-                     translate: Bool, language: TranscriptionLanguage, target: TranscriptionLanguage = .chinese) -> Caption? {
+                     translate: Bool, language: TranscriptionLanguage, target: TranscriptionLanguage = .chinese,
+                     historyCount: Int = 0) -> Caption? {
         let latest = session.entries.last { !$0.displayText(clean: clean).isEmpty }
+        let latestIndex = latest.flatMap { entry in session.entries.lastIndex { $0.id == entry.id } } ?? session.entries.count
+        let history = session.entries[..<latestIndex]
+            .filter { !$0.displayText(clean: clean).isEmpty }
+            .suffix(historyCount)
+            .map { HistoryLine(original: $0.displayText(clean: clean), translation: translate ? $0.translation(in: target) : nil) }
         let live = AudioSource.allCases
             .compactMap { previews[$0] }
             .map { clean ? TextCleaner.clean($0, language: language) : $0 }
@@ -42,7 +55,7 @@ struct Caption: Equatable {
         return Caption(original: original, translation: translation,
                        liveTranslation: liveTranslation.isEmpty ? nil : liveTranslation,
                        speakerNumber: latest.map { session.speaker(for: $0.speaker).number },
-                       speakerName: latest.flatMap { session.speaker(for: $0.speaker).name })
+                       speakerName: latest.flatMap { session.speaker(for: $0.speaker).name }, history: history)
     }
 }
 
@@ -151,13 +164,15 @@ struct SubtitleView: View {
     @AppStorage("cleanTranscript") private var clean = false
     @AppStorage("subtitleFontSize") private var fontSize = 24.0
     @AppStorage("subtitleShowsOriginal") private var showsOriginal = true
+    @AppStorage(SubtitleStyle.historyKey) private var historyCount = 0
     @State private var isHovering = false
     @State private var showsControls = false
     @State private var hideControls: Task<Void, Never>?
 
     private var caption: Caption? {
         Caption.make(session: store.session, previews: store.visiblePreviews, previewTranslations: store.previewTranslations,
-                     clean: clean, translate: store.showTranslation, language: store.language, target: store.translationTarget)
+                     clean: clean, translate: store.showTranslation, language: store.language, target: store.translationTarget,
+                     historyCount: SubtitleStyle.history(historyCount))
     }
 
     var body: some View {
@@ -198,6 +213,10 @@ struct SubtitleView: View {
         VStack(spacing: 4) {
             if let caption {
                 let translated = caption.hasTranslation
+                ForEach(Array(caption.history.enumerated()), id: \.offset) { _, line in
+                    let text = translated && !showsOriginal ? (line.translation ?? line.original) : line.original
+                    CaptionText(text: text, size: fontSize * 0.55, opacity: 0.55, accent: nil)
+                }
                 if !caption.original.isEmpty && (showsOriginal || !translated) {
                     CaptionText(text: caption.original, size: translated ? fontSize * 0.68 : fontSize,
                                 opacity: translated ? 0.85 : 1, accent: caption.speakerNumber, name: caption.speakerName)
@@ -240,11 +259,13 @@ enum SubtitleStyle {
     static let opacityKey = "subtitleBackgroundOpacity"
     static let linesKey = "subtitleMaxLines"
     static let speakerDotKey = "subtitleShowsSpeakerDot"
+    static let historyKey = "subtitleHistoryLines"
     static let defaultOpacity = 0.75
     static let defaultLines = 2
 
     static func lines(_ value: Int) -> Int { min(max(value, 1), 3) }
     static func opacity(_ value: Double) -> Double { min(max(value, 0), 1) }
+    static func history(_ value: Int) -> Int { min(max(value, 0), 2) }
 }
 
 /// One caption line: centred text on a background that hugs it, a few lines at most, cut from the front.

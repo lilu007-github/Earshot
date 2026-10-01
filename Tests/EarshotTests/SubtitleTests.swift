@@ -37,6 +37,21 @@ struct CaptionTests {
         #expect(caption(named)?.speakerName == "Kim")
     }
 
+    @Test func keepsTheRequestedNumberOfEarlierSentences() {
+        var withTranslations = session(["一。", "二。", "三。", "四。"])
+        for index in withTranslations.entries.indices {
+            withTranslations.entries[index].translation = "T\(index)"
+            withTranslations.entries[index].translationSource = withTranslations.entries[index].textToTranslate
+        }
+        let none = Caption.make(session: withTranslations, previews: [:], clean: false, translate: true, language: .japanese)
+        #expect(none?.history.isEmpty == true)
+        let two = Caption.make(session: withTranslations, previews: [:], clean: false, translate: true, language: .japanese,
+                               historyCount: 2)
+        #expect(two?.history == [.init(original: "二。", translation: "T1"), .init(original: "三。", translation: "T2")])
+        #expect(two?.original == "四。")
+        #expect(SubtitleStyle.history(5) == 2)
+    }
+
     @Test func joinsEnglishWithASpace() {
         let result = caption(session(["Hello there."], language: .english), previews: [.microphone: "how are"],
                              language: .english)
