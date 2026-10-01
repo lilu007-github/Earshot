@@ -42,6 +42,7 @@ struct MenuBarMenu: View {
         Toggle("Translate to Chinese", isOn: $store.translateToChinese)
         Toggle("Subtitles", isOn: $store.showSubtitles)
             .keyboardShortcut("s", modifiers: [.control, .option])
+        Toggle("Save Audio for Playback", isOn: $store.saveAudio)
 
         Divider()
 

@@ -70,6 +70,8 @@ Only the Command Line Tools are installed (no Xcode): use SwiftPM, not `xcodebui
   `SystemAudioCapture` excludes Earshot's own process so this speech is not transcribed.
 - `FileTranscriber` (behind `FileTranscribing`): imports audio/video files; diarizes the whole file, then cuts
   windows with the live `nextCut` rules. `TranscriptStore.importFile(_:)` makes a transcript named after the file.
+- `AudioFileRecorder` saves each run/source as AAC (`TranscriptSession.recordings`); `PlaybackLocator` maps
+  paragraphs to file offsets and `PlaybackController` (AVPlayer) plays them. Tests must not start playback.
 - `TextCleaner`: the "Clean" reading mode (drops fillers, collapses stutters). Saved text stays verbatim.
 - `TranscriptStore` (UI state) → `TranscriptSession` (model) → `SessionLibrary` (JSON files in
   `~/Library/Application Support/Earshot/Transcripts`).

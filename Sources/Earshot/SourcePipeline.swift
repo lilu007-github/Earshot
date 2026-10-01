@@ -72,6 +72,7 @@ final class SourcePipeline: @unchecked Sendable {
     private let automatic: Bool
     private let recognizer: any SpeechRecognizing
     private let tracker: SpeakerTracker
+    private let recorder: AudioFileRecorder?
     private let floatConverter = PCMConverter.float16kMono()
     private let onEvent: (Event) -> Void
     private var commitTask: Task<Void, Never>?
@@ -91,11 +92,12 @@ final class SourcePipeline: @unchecked Sendable {
     /// `previewLanguage` is the language Apple's preview starts in; with `automatic`, it follows what is
     /// detected. `onEvent` is called on the main queue, in order.
     init(previewLanguage: TranscriptionLanguage, automatic: Bool = false, recognizer: any SpeechRecognizing,
-         tracker: SpeakerTracker, onEvent: @escaping (Event) -> Void) {
+         tracker: SpeakerTracker, recorder: AudioFileRecorder? = nil, onEvent: @escaping (Event) -> Void) {
         self.previewLanguage = previewLanguage
         self.automatic = automatic
         self.recognizer = recognizer
         self.tracker = tracker
+        self.recorder = recorder
         self.onEvent = onEvent
     }
 
@@ -110,6 +112,7 @@ final class SourcePipeline: @unchecked Sendable {
         lock.withLock { transcriber }.append(buffer)
         if let samples = floatConverter.samples(from: buffer) {
             tracker.append(samples)
+            recorder?.write(samples)
         }
     }
 
@@ -118,6 +121,7 @@ final class SourcePipeline: @unchecked Sendable {
         await lock.withLock { transcriber }.stop()
         tracker.finish()
         await commitTask?.value
+        recorder?.finish()
     }
 
     private func emit(_ event: Event) {

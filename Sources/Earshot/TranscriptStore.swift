@@ -73,6 +73,11 @@ final class TranscriptStore {
     private let voiceStore: VoiceProfileStore
     /// The microphone diarizer's slot for the user's voice in the current run.
     var microphoneMeSlot: Int?
+    /// Keep each recording's audio so transcripts can be played back.
+    var saveAudio = UserDefaults.standard.object(forKey: "saveAudio") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(saveAudio, forKey: "saveAudio") }
+    }
+
     /// Shows the voice setup sheet in the main window (it can be requested from the menu bar).
     var showVoiceSetup = false
 
@@ -318,12 +323,22 @@ final class TranscriptStore {
             status = .preparing("Starting…")
             let sources = AudioSource.allCases.filter { $0 == .microphone ? captureMicrophone : captureSystemAudio }
             microphoneMeSlot = nil
+            let nextRun = session.runs + 1
+            var recordings: [Recording] = []
             for source in sources {
                 let enrollment = source == .microphone ? voiceProfile?.samples : nil
                 let tracker = SpeakerTracker(models: try await ModelLibrary.shared.sortformerModels(), enrollment: enrollment)
                 if source == .microphone { microphoneMeSlot = tracker.enrolledSlot }
+                var recorder: AudioFileRecorder?
+                if saveAudio {
+                    let fileName = "run\(nextRun)-\(source.rawValue).m4a"
+                    recorder = try? AudioFileRecorder(url: library.audioDirectory(for: session.id).appending(path: fileName))
+                    if recorder != nil {
+                        recordings.append(Recording(run: nextRun, source: source, fileName: fileName, startedAt: .now))
+                    }
+                }
                 let pipeline = SourcePipeline(previewLanguage: previewLanguage, automatic: choice == nil,
-                                              recognizer: recognizer, tracker: tracker) { [weak self] event in
+                                              recognizer: recognizer, tracker: tracker, recorder: recorder) { [weak self] event in
                     MainActor.assumeIsolated { self?.handle(event, from: source) }
                 }
                 try await pipeline.start()
@@ -333,6 +348,10 @@ final class TranscriptStore {
             session.runs += 1
             run = session.runs
             pipelineStart = .now
+            // The files start with the first captured buffer, which is about now.
+            session.recordings = (session.recordings ?? []) + recordings.map {
+                Recording(run: $0.run, source: $0.source, fileName: $0.fileName, startedAt: pipelineStart)
+            }
             startSpeechOutput()
             if let pipeline = pipelines[.microphone] {
                 let capture = MicrophoneCapture()

@@ -15,6 +15,7 @@
 - **中文摘要**：一键生成中文概述、要点和生词，用 macOS 自带的本机大模型（需要开启 Apple Intelligence），不联网。
 - **搜索**：在历史记录里搜原文、中文翻译、摘要和说话人，匹配处高亮。
 - **导出**：存成 Markdown 笔记（含摘要、原文、中文），或 SRT 字幕（原文、中文或双语）。
+- **回放**：录音时同时保存音频（每路每小时约 14 MB），点任意一段的时间戳就从那里播放，正在播放的段落会高亮；导入的文件直接播放原文件。
 - **自动保存**：每份转写自动存盘，左侧列出历史记录，可以继续录、在 Finder 中显示、删除。
 - **精简模式**：一键隐藏 um、uh、"you you you" 这类重复（日语是 えーと、あのー 等），原文照样保留。
 
@@ -56,6 +57,7 @@ open build/Earshot.app
 | 字幕按钮（任何程序里 ⌃⌥S） | 打开或关闭悬浮字幕窗；鼠标移上去可以调字号、只看中文、关闭；拖动可以移动，拖边缘可以改大小 |
 | 导出按钮 | Markdown 笔记，或 SRT 字幕（原文 / 中文 / 双语）。字幕时间从开始录音算起，要配回视频，开始录音时视频要正好从头播放 |
 | Speak to Meeting 菜单 | 打开 "Speak My Words Translated"，选对方听到的语言、语音、输出设备（默认 BlackHole），可选同时送出自己的原声。需要先安装 BlackHole（`brew install blackhole-2ch`）并重启 Mac，再在 Zoom 里把麦克风选成 BlackHole |
+| 段落时间戳 ▶ | 从这里播放原声；底部播放条可暂停、快退快进 5 秒、拖动、调 1×–2× 速度 |
 | 导入按钮 / ⌘O / 拖文件进窗口 | 转写音频或视频文件；状态栏显示进度，可以取消 |
 | ✨ Summarize | 生成中文摘要，显示在转写最上面；有新内容后可以重新生成 |
 | Copy | 复制当前看到的版本（打开翻译时连同中文一起复制） |
@@ -68,7 +70,7 @@ open build/Earshot.app
 
 戴 AirPods 等蓝牙耳机也没问题：电脑声音在送到耳机之前就被抓取，录音中途戴上或摘下耳机会自动重连。麦克风默认用 Mac 自带的（"Automatic"），因为蓝牙耳机的麦克风一启用，耳机就会切到通话模式，声音变闷。要换麦克风，点工具栏麦克风按钮旁边的小箭头，或者在菜单栏菜单的 Microphone 里选。
 
-转写文件是 JSON，存在 `~/Library/Application Support/Earshot/Transcripts/`。
+转写文件是 JSON，存在 `~/Library/Application Support/Earshot/Transcripts/`，录音在同一目录的 `Audio/<转写 ID>/` 下。不想保存录音，可以在菜单栏菜单里关掉 "Save Audio for Playback"。
 
 ## 测试
 
@@ -105,6 +107,7 @@ Sources/Earshot/
   VoiceProfile.swift, VoiceSetupView.swift  登记"我"的声音
   SpeechOutput.swift                    说给会议听：合成语音送进 BlackHole
   FileTranscriber.swift                 导入音频、视频文件转写
+  AudioRecorder.swift, PlaybackController.swift  保存录音、回放
   PCMConverter.swift                    音频格式转换
 Tests/EarshotTests/                     Swift Testing 测试
 scripts/                                build.sh、test.sh

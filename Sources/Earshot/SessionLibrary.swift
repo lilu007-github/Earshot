@@ -24,6 +24,12 @@ final class SessionLibrary {
         directory.appending(path: "\(id.uuidString).json")
     }
 
+    /// Where a transcript's recorded audio is kept.
+    func audioDirectory(for id: UUID) -> URL {
+        directory.appending(path: "Audio", directoryHint: .isDirectory)
+            .appending(path: id.uuidString, directoryHint: .isDirectory)
+    }
+
     func save(_ session: TranscriptSession) {
         guard !session.entries.isEmpty else { return }
         do {
@@ -48,6 +54,7 @@ final class SessionLibrary {
 
     func delete(_ id: UUID) {
         try? FileManager.default.removeItem(at: fileURL(for: id))
+        try? FileManager.default.removeItem(at: audioDirectory(for: id))
         sessions.removeAll { $0.id == id }
     }
 

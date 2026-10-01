@@ -70,6 +70,16 @@ struct TranscriptEntry: Identifiable, Codable {
     }
 }
 
+/// The audio of one source during one Start/Stop run, saved for playback.
+struct Recording: Codable, Equatable {
+    let run: Int
+    let source: AudioSource
+    /// File name inside the transcript's audio folder.
+    let fileName: String
+    /// When the file's second zero was recorded.
+    let startedAt: Date
+}
+
 /// One recording, possibly spanning several Start/Stop runs. Saved as one JSON file.
 struct TranscriptSession: Identifiable, Codable {
     var id = UUID()
@@ -84,6 +94,8 @@ struct TranscriptSession: Identifiable, Codable {
     var name: String?
     /// The imported audio or video file this transcript came from.
     var sourceFile: URL?
+    /// Saved audio of each run and source (optional so older transcripts still load).
+    var recordings: [Recording]?
 
     /// True when paragraphs were added after the summary was made.
     var summaryIsOutdated: Bool {

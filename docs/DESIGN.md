@@ -124,6 +124,12 @@ NVIDIA 的端到端流式模型，直接输出每 80 ms 里 4 个"说话人槽�
 
 结果放进一份新转写，`name` 是文件名，`sourceFile` 记下原文件。进度显示在状态栏，可以取消（窗口之间检查 `Task.isCancelled`）。整段音频放在内存里：1 小时约 230 MB。
 
+### 保存录音与回放
+
+- 录音时每路声音另存一个 AAC 文件（16 kHz 单声道，24 kbps，每小时约 14 MB），由 `SourcePipeline` 把转换好的样本交给 `AudioFileRecorder` 在后台队列写入。文件按"第几轮-哪一路"命名，`TranscriptSession.recordings` 记下每个文件对应的轮次、来源和开始时间（可选字段，旧文件照常读取）。
+- 回放：段落属于哪一轮、哪一路，就播放那个文件，偏移量 = 段落开始时间 − 文件开始时间（`PlaybackLocator`）；导入的转写播放原文件。`PlaybackController` 用 `AVPlayer`，每 0.2 秒更新位置，据此找出正在播放的段落并高亮、滚动。
+- 删除转写时一并删除录音目录。
+
 ### 说给会议听（语音翻译）
 
 用户说中文，Zoom 里的对方听到英文。macOS 不允许普通程序冒充麦克风，所以借助虚拟声卡 BlackHole：Earshot 把语音送进 BlackHole 的输出，Zoom 把 BlackHole 当麦克风。

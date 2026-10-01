@@ -5,6 +5,7 @@ struct ContentView: View {
     @State private var pendingDelete: TranscriptSession?
     @AppStorage("cleanTranscript") private var clean = false
     @State private var searchQuery = ""
+    @State private var playback = PlaybackController()
 
     private var isSearching: Bool { !searchQuery.trimmingCharacters(in: .whitespaces).isEmpty }
 
@@ -14,6 +15,10 @@ struct ContentView: View {
         } detail: {
             VStack(spacing: 0) {
                 transcript
+                if playback.location != nil {
+                    Divider()
+                    PlayerBar(playback: playback)
+                }
                 Divider()
                 statusBar
             }
@@ -232,10 +237,14 @@ struct ContentView: View {
                     ForEach(store.session.entries) { entry in
                         let text = entry.displayText(clean: clean)
                         if !text.isEmpty {
+                            let location = PlaybackLocator.location(of: entry, in: store.session,
+                                                                    audioDirectory: store.library.audioDirectory(for: store.session.id))
                             EntryView(entry: entry, text: text,
                                       translation: shownTranslation(of: entry), highlight: isSearching ? searchQuery : "",
                                       speaker: store.session.speaker(for: entry.speaker),
-                                      sessionStart: store.session.startedAt) { store.rename(entry.speaker, to: $0) }
+                                      sessionStart: store.session.startedAt,
+                                      isPlaying: entry.id == playingEntryID,
+                                      onPlay: location.map { location in { playback.play(location) } }) { store.rename(entry.speaker, to: $0) }
                                 .id(entry.id)
                         }
                     }
@@ -261,9 +270,22 @@ struct ContentView: View {
             }
             .onChange(of: store.session.entries.last?.text) { proxy.scrollTo("bottom", anchor: .bottom) }
             .onChange(of: Array(store.previews.values)) { proxy.scrollTo("bottom", anchor: .bottom) }
-            .onChange(of: store.session.id) { scrollToFirstMatch(proxy) }
+            .onChange(of: store.session.id) {
+                playback.stop()
+                scrollToFirstMatch(proxy)
+            }
+            .onChange(of: playingEntryID) {
+                if let playingEntryID, playback.isPlaying { withAnimation { proxy.scrollTo(playingEntryID, anchor: .center) } }
+            }
             .onChange(of: searchQuery) { scrollToFirstMatch(proxy) }
         }
+    }
+
+    /// The paragraph whose audio is playing.
+    private var playingEntryID: TranscriptEntry.ID? {
+        guard let location = playback.location, let time = playback.currentTime else { return nil }
+        return PlaybackLocator.entry(at: time, in: store.session, playing: location.url,
+                                     audioDirectory: store.library.audioDirectory(for: store.session.id))
     }
 
     /// Translations show when translating, and also while searching if the translation is what matched.
@@ -386,6 +408,9 @@ private struct EntryView: View {
     var highlight = ""
     let speaker: Speaker
     let sessionStart: Date?
+    var isPlaying = false
+    /// Plays the paragraph's audio; nil when there is none.
+    var onPlay: (() -> Void)?
     let onRename: (String) -> Void
 
     @State private var isRenaming = false
@@ -418,9 +443,19 @@ private struct EntryView: View {
                 Image(systemName: entry.speaker.source.systemImage)
                     .foregroundStyle(.tertiary)
                     .help(entry.speaker.source.label)
-                Text(timestamp)
-                    .monospacedDigit()
-                    .foregroundStyle(.tertiary)
+                if let onPlay {
+                    Button(action: onPlay) {
+                        Label(timestamp, systemImage: isPlaying ? "speaker.wave.2.fill" : "play.fill")
+                            .monospacedDigit()
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(isPlaying ? AnyShapeStyle(.tint) : AnyShapeStyle(.tertiary))
+                    .help("Play from here")
+                } else {
+                    Text(timestamp)
+                        .monospacedDigit()
+                        .foregroundStyle(.tertiary)
+                }
             }
             .font(.caption)
 
@@ -443,6 +478,8 @@ private struct EntryView: View {
                     .help("Said aloud to the meeting")
             }
         }
+        .padding(isPlaying ? 6 : 0)
+        .background(isPlaying ? AnyShapeStyle(.tint.opacity(0.12)) : AnyShapeStyle(.clear), in: RoundedRectangle(cornerRadius: 6))
     }
 
     private var timestamp: String {
@@ -551,5 +588,38 @@ enum MediaPicker {
         panel.allowsMultipleSelection = false
         panel.message = "Choose an audio or video file to transcribe"
         return panel.runModal() == .OK ? panel.url : nil
+    }
+}
+
+/// Play/pause, position, and speed for transcript audio.
+private struct PlayerBar: View {
+    let playback: PlaybackController
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Button("Back 5 seconds", systemImage: "gobackward.5") { playback.skip(by: -5) }
+                .labelStyle(.iconOnly)
+            Button(playback.isPlaying ? "Pause" : "Play", systemImage: playback.isPlaying ? "pause.fill" : "play.fill") {
+                playback.togglePlayPause()
+            }
+            .labelStyle(.iconOnly)
+            Button("Forward 5 seconds", systemImage: "goforward.5") { playback.skip(by: 5) }
+                .labelStyle(.iconOnly)
+            Text(formatDuration(playback.position)).monospacedDigit().font(.caption)
+            Slider(value: Binding(get: { playback.position }, set: { playback.seek(to: $0) }),
+                   in: 0...max(playback.duration, max(playback.position, 1)))
+            Text(formatDuration(playback.duration)).monospacedDigit().font(.caption).foregroundStyle(.secondary)
+            Menu(String(format: "%g×", playback.rate)) {
+                ForEach(PlaybackController.rates, id: \.self) { rate in
+                    Button(String(format: "%g×", rate)) { playback.rate = rate }
+                }
+            }
+            .fixedSize()
+            Button("Close player", systemImage: "xmark") { playback.stop() }
+                .labelStyle(.iconOnly)
+        }
+        .buttonStyle(.borderless)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
     }
 }
