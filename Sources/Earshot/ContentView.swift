@@ -306,6 +306,12 @@ struct ContentView: View {
             }
             .help("Copy the transcript, or save it as notes, subtitles, or text")
             .disabled(store.session.entries.isEmpty)
+            if store.isRunning {
+                Button(store.isPaused ? "Resume" : "Pause", systemImage: store.isPaused ? "play.circle" : "pause.circle") {
+                    store.togglePause()
+                }
+                .help("Pause without ending the recording; speakers keep their labels when you resume")
+            }
             recordButton
         }
     }
@@ -504,6 +510,9 @@ struct ContentView: View {
                 if store.isImporting {
                     Button("Cancel") { store.cancelImport() }.controlSize(.small)
                 }
+            case .running where store.isPaused:
+                Image(systemName: "pause.circle.fill").foregroundStyle(.orange)
+                Text("Paused")
             case .running:
                 Image(systemName: "circle.fill").foregroundStyle(.red).font(.system(size: 8))
                 LevelMeters(store: store)

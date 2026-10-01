@@ -228,3 +228,22 @@ struct URLCommandTests {
         #expect(store.session.entries[0].isHighlighted == true)
     }
 }
+
+@MainActor
+struct PauseTests {
+    @Test func onlyARunningRecordingCanPause() {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
+        let store = TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: directory),
+                                    translator: FakeTranslator(), summarizer: FakeSummarizer())
+        store.togglePause()
+        #expect(!store.isPaused)
+        #expect(URLCommand(URL(string: "earshot://pause")!) == .pause)
+    }
+
+    @Test func theFlagIsSafeToReadFromCaptureThreads() async {
+        let flag = PauseFlag()
+        flag.isOn = true
+        let seen = await Task.detached { flag.isOn }.value
+        #expect(seen)
+    }
+}

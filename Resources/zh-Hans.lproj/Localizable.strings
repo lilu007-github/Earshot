@@ -421,3 +421,8 @@
 "Recognizing voices…" = "正在认人…";
 "Used for “%@”" = "已用于“%@”";
 "The keychain didn't accept the key, so it is only kept until Earshot quits." = "钥匙串没有接受这个密钥，它只保留到 Earshot 退出为止。";
+
+/* Pause */
+"Resume" = "继续";
+"Paused" = "已暂停";
+"Pause without ending the recording; speakers keep their labels when you resume" = "暂停但不结束这次录音；继续后说话人编号不变";

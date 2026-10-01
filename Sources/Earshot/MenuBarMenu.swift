@@ -15,6 +15,9 @@ struct MenuBarMenu: View {
         }
         .keyboardShortcut(GlobalHotKey.Action.toggleRecording.shortcut().keyboardShortcut)
         .disabled(store.isBusy)
+        if store.isRunning {
+            Button(store.isPaused ? "Resume" : "Pause") { store.togglePause() }
+        }
 
         Divider()
 

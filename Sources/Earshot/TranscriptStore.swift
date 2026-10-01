@@ -98,7 +98,7 @@ final class TranscriptStore {
         levelWatch = Task { [weak self] in
             while !Task.isCancelled {
                 guard let self else { return }
-                self.levels = self.pipelines.mapValues(\.level)
+                if !self.isPaused { self.levels = self.pipelines.mapValues(\.level) }
                 try? await Task.sleep(for: .milliseconds(100))
             }
         }
@@ -120,6 +120,7 @@ final class TranscriptStore {
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(15))
                 guard let self, !Task.isCancelled, self.isRunning else { return }
+                if self.isPaused { self.lastActivity = .now; continue }
                 if self.isSilentTooLong() {
                     Log.recording.info("Stopping after \(self.autoStopMinutes) minutes without speech")
                     await self.stop()
@@ -684,6 +685,24 @@ final class TranscriptStore {
     }
 
     var isRunning: Bool { status == .running }
+
+    /// While paused the sources stay open, so speakers keep their labels, but no audio is used: nothing is
+    /// transcribed or recorded, and the transcript's clock skips the pause.
+    private(set) var isPaused = false
+    @ObservationIgnored private let pauseFlag = PauseFlag()
+
+    func togglePause() {
+        guard isRunning else { return }
+        isPaused.toggle()
+        pauseFlag.isOn = isPaused
+        if isPaused {
+            previews.removeAll()
+            levels.removeAll()
+        } else {
+            lastActivity = .now   // the silence clock doesn't count the pause
+        }
+        Log.recording.info("Recording \(self.isPaused ? "paused" : "resumed", privacy: .public)")
+    }
     var isBusy: Bool { if case .preparing = status { true } else { false } }
     /// Switching or deleting transcripts is only allowed while nothing is recording.
     var isIdle: Bool { !isRunning && !isBusy }
@@ -973,7 +992,8 @@ final class TranscriptStore {
                 let output = speechOutput
                 try capture.start(device: { [weak self] in
                     AudioInputDevices.current(preferredUID: self?.microphoneUID)?.id
-                }) { buffer in
+                }) { [pauseFlag] buffer in
+                    guard !pauseFlag.isOn else { return }
                     pipeline.append(buffer)
                     output?.passThrough(buffer)
                 }
@@ -982,7 +1002,10 @@ final class TranscriptStore {
             if let pipeline = pipelines[.system] {
                 let capture = SystemAudioCapture()
                 systemAudio = capture
-                try capture.start(app: systemAudioApp) { pipeline.append($0) }
+                try capture.start(app: systemAudioApp) { [pauseFlag] buffer in
+                    guard !pauseFlag.isOn else { return }
+                    pipeline.append(buffer)
+                }
             }
 
             if session.startedAt == nil {
@@ -1031,6 +1054,8 @@ final class TranscriptStore {
         defer { stopSpeechOutput() }
         silenceWatch?.cancel()
         silenceWatch = nil
+        isPaused = false
+        pauseFlag.isOn = false
         levelWatch?.cancel()
         levelWatch = nil
         levels.removeAll()
@@ -1370,5 +1395,15 @@ final class TranscriptStore {
                 scheduleSave()
             }
         }
+    }
+}
+
+/// A switch the capture threads read to drop audio while paused.
+final class PauseFlag: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value = false
+    var isOn: Bool {
+        get { lock.withLock { value } }
+        set { lock.withLock { value = newValue } }
     }
 }

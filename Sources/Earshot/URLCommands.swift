@@ -2,10 +2,10 @@ import AppKit
 import Foundation
 
 /// Commands other apps can send with an earshot:// link, for Shortcuts, Raycast, Alfred, or a Stream Deck:
-/// earshot://start, earshot://stop, earshot://toggle, earshot://highlight, earshot://subtitles,
+/// earshot://start, earshot://stop, earshot://toggle, earshot://pause (or resume), earshot://highlight, earshot://subtitles,
 /// and earshot://note?text=… to add a line to the open transcript's notes.
 enum URLCommand: Equatable {
-    case start, stop, toggle, highlight, subtitles
+    case start, stop, toggle, pause, highlight, subtitles
     case note(String)
 
     init?(_ url: URL) {
@@ -16,6 +16,7 @@ enum URLCommand: Equatable {
         case "start": self = .start
         case "stop": self = .stop
         case "toggle": self = .toggle
+        case "pause": self = .pause
         case "highlight": self = .highlight
         case "subtitles": self = .subtitles
         case "note":
@@ -35,6 +36,7 @@ extension TranscriptStore {
         case .start: if isIdle { await start() }
         case .stop: await stop()
         case .toggle: await toggleRecording()
+        case .pause: togglePause()
         case .highlight: highlightLatest()
         case .subtitles: showSubtitles.toggle()
         case .note(let text):
