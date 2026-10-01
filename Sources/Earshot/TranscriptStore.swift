@@ -28,6 +28,14 @@ final class TranscriptStore {
         didSet { translatePreviews() }
     }
 
+    /// Learn the voices of people you name, and name them in new transcripts.
+    var recognizeVoices: Bool {
+        didSet { defaults.set(recognizeVoices, forKey: "recognizeVoices") }
+    }
+    let voiceLibrary: VoiceLibrary
+    private let embedder: any VoiceEmbedding
+    private let speakerAudio: any SpeakerAudioReading
+
     /// Stop recording after this many minutes without speech; 0 means never.
     var autoStopMinutes: Int {
         didSet { defaults.set(autoStopMinutes, forKey: "autoStopMinutes") }
@@ -268,9 +276,15 @@ final class TranscriptStore {
     init(defaults: UserDefaults = .standard, library: SessionLibrary, translator: any Translating = AppleTranslator(),
          summarizer: any Summarizing = OnDeviceSummarizer(), voiceStore: VoiceProfileStore = VoiceProfileStore(),
          fileTranscriber: any FileTranscribing = FileTranscriber(), answerer: any TranscriptAnswering = OnDeviceAnswerer(),
-         calendar: any MeetingCalendar = EventKitCalendar()) {
+         calendar: any MeetingCalendar = EventKitCalendar(), voiceLibrary: VoiceLibrary? = nil,
+         embedder: any VoiceEmbedding = WeSpeakerEmbedder.shared,
+         speakerAudio: any SpeakerAudioReading = RecordedSpeakerAudio()) {
         self.calendar = calendar
+        self.voiceLibrary = voiceLibrary ?? VoiceLibrary()
+        self.embedder = embedder
+        self.speakerAudio = speakerAudio
         self.defaults = defaults
+        self.recognizeVoices = defaults.object(forKey: "recognizeVoices") as? Bool ?? true
         self.autoStopMinutes = defaults.object(forKey: "autoStopMinutes") as? Int ?? 15
         self.summaryStyle = SummaryStyle(rawValue: defaults.string(forKey: "summaryStyle") ?? "") ?? .general
         self.summarizeWhenDone = defaults.object(forKey: "summarizeWhenDone") as? Bool ?? true
@@ -299,6 +313,59 @@ final class TranscriptStore {
         self.answerer = answerer
         self.voiceStore = voiceStore
         voiceProfile = voiceStore.load()
+    }
+
+    // MARK: - Voices
+
+    /// Seconds of a speaker's audio used for a voiceprint, and the least speech that gives a reliable one.
+    static let voiceSampleSeconds = 30.0
+    static let minimumVoiceSpeech = 3.0
+
+    /// A voiceprint of what `key` said in the open transcript, if there is enough saved audio.
+    private func voiceprint(of key: SpeakerKey, in session: TranscriptSession) async -> [Float]? {
+        guard let samples = await speakerAudio.samples(of: key, in: session, audioDirectory: library.audioDirectory(for: session.id),
+                                                       maxSeconds: Self.voiceSampleSeconds),
+              VoiceProfile.speechSeconds(in: samples) >= Self.minimumVoiceSpeech else { return nil }
+        do {
+            return try await embedder.embedding(of: samples)
+        } catch {
+            Log.models.error("Voiceprint failed: \(error.localizedDescription, privacy: .public)")
+            return nil
+        }
+    }
+
+    /// Learns the voice of a speaker the user just named.
+    func rememberVoice(of key: SpeakerKey, as name: String) async {
+        guard recognizeVoices, session.speakers[key]?.isMe != true,
+              let embedding = await voiceprint(of: key, in: session) else { return }
+        voiceLibrary.remember(name, embedding: embedding)
+        Log.recording.info("Remembered a voice (\(self.voiceLibrary.voices.count) known)")
+    }
+
+    /// Names unnamed speakers in the open transcript whose voices are known. Each known person is given
+    /// to at most one speaker (the closest), and never to someone already named in this transcript.
+    func recognizeKnownVoices() async {
+        guard recognizeVoices, !voiceLibrary.voices.isEmpty else { return }
+        let snapshot = session
+        var candidates: [(key: SpeakerKey, name: String, similarity: Float)] = []
+        for (key, speaker) in snapshot.speakers where speaker.name == nil && speaker.isMe != true {
+            guard let embedding = await voiceprint(of: key, in: snapshot),
+                  let match = voiceLibrary.match(embedding) else { continue }
+            candidates.append((key, match.voice.name, match.similarity))
+        }
+        guard session.id == snapshot.id else { return }
+        var used = Set(session.speakers.values.compactMap(\.name))
+        var named = 0
+        for candidate in candidates.sorted(by: { $0.similarity > $1.similarity })
+        where !used.contains(candidate.name) && session.speakers[candidate.key]?.name == nil {
+            session.speakers[candidate.key]?.name = candidate.name
+            used.insert(candidate.name)
+            named += 1
+        }
+        if named > 0 {
+            Log.recording.info("Recognized \(named) speakers by voice")
+            scheduleSave()
+        }
     }
 
     // MARK: - Calendar
@@ -435,6 +502,7 @@ final class TranscriptStore {
                 saveNow()
                 translatePending()
                 status = .idle
+                await recognizeKnownVoices()
                 summarizeIfWanted()
             } catch is CancellationError {
                 status = .idle
@@ -651,6 +719,7 @@ final class TranscriptStore {
         performEdit(String(localized: "Rename Speaker"), entries: [], speakers: [key]) {
             session.speakers[key]?.name = trimmed.isEmpty ? nil : trimmed
         }
+        if !trimmed.isEmpty { Task { await rememberVoice(of: key, as: trimmed) } }
     }
 
     // MARK: - Transcripts
@@ -810,7 +879,10 @@ final class TranscriptStore {
         await teardown()
         saveNow()
         status = .idle
-        summarizeIfWanted()
+        Task {
+            await recognizeKnownVoices()
+            summarizeIfWanted()
+        }
         Log.recording.info("Stopped run \(self.run, privacy: .public); transcript has \(self.session.entries.count) paragraphs")
     }
 

@@ -18,6 +18,7 @@ enum Storage {
             if name.hasPrefix("parakeet") { return String(localized: "English transcription (Parakeet)") }
             if name.hasPrefix("sensevoice") { return String(localized: "Chinese and language detection (SenseVoice)") }
             if name.hasPrefix("sortformer") { return String(localized: "Speaker separation (Sortformer)") }
+            if name.hasPrefix("speaker-diarization") { return String(localized: "Voice recognition (WeSpeaker)") }
             return folder.lastPathComponent
         }
     }

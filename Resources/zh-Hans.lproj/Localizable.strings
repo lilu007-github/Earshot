@@ -383,3 +383,10 @@
 /* Catch up */
 "What did I miss? (last 5 minutes)" = "我错过了什么？（最近 5 分钟）";
 "What was said in the last %lld minutes?" = "最近 %lld 分钟说了什么？";
+
+/* Voices */
+"Recognize People by Voice" = "按声音认人";
+"People" = "认识的人";
+"Forget" = "忘掉";
+"When you name a speaker, Earshot remembers their voice (only a voiceprint, no audio) and names them in later transcripts when recording stops. Needs saved audio." = "给说话人改名后，Earshot 会记住这个人的声音（只存声纹，不存录音），以后的转写在停止录音后自动标上名字。需要打开“保存录音”。";
+"Voice recognition (WeSpeaker)" = "按声音认人（WeSpeaker）";

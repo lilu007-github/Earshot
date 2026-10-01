@@ -59,3 +59,10 @@ struct ModelProgressTests {
         #expect(TranscriptionLanguage.allCases.allSatisfy { !$0.modelName.isEmpty })
     }
 }
+
+struct ModelPurposeTests {
+    @Test func namesTheVoiceRecognitionModel() {
+        let model = Storage.Model(folder: URL(fileURLWithPath: "/tmp/speaker-diarization"), bytes: 1)
+        #expect(model.purpose == "Voice recognition (WeSpeaker)")
+    }
+}

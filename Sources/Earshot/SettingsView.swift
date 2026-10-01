@@ -101,6 +101,19 @@ private struct AudioSettings: View {
                 SystemAudioAppPicker(store: store).pickerStyle(.menu)
             }
             Section {
+                Toggle("Recognize People by Voice", isOn: $store.recognizeVoices)
+                ForEach(store.voiceLibrary.voices) { voice in
+                    LabeledContent(voice.name) {
+                        Button("Forget", role: .destructive) { store.voiceLibrary.forget(voice.id) }
+                    }
+                }
+            } header: {
+                Text("People")
+            } footer: {
+                Text("When you name a speaker, Earshot remembers their voice (only a voiceprint, no audio) and names them in later transcripts when recording stops. Needs saved audio.")
+                    .foregroundStyle(.secondary)
+            }
+            Section {
                 Picker("Stop When Nobody Speaks For", selection: $store.autoStopMinutes) {
                     Text("Never").tag(0)
                     ForEach([5, 15, 30, 60], id: \.self) { minutes in

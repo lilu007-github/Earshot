@@ -8,7 +8,7 @@
 - 同时转写**麦克风**（面对面对话）和**电脑播放的声音**（Zoom、YouTube、手机外放等），电脑声音也可以只录某一个程序。
 - 边说边出灰色预览，每句话说完约 1 秒定稿：预览用苹果的语音识别，定稿用 NVIDIA Parakeet（英语、日语）或 SenseVoice（中文）重新识别，更准。
 - **英语、日语、中文**，或 **Automatic**：每句话自动判断语言，一次录音里混着说也行。
-- **区分说话人**：按声音特征标出 Speaker 1、2……，可以改名、合并；登记自己的声音后，你说的话每次都标成"我"。转写上方显示每个人说话时间的占比，点一下看**说话统计**：发言次数、字数、最长一次、提问次数、口头禅（um、えーと、嗯）出现频率——练口语时很有用。
+- **区分说话人**：按声音特征标出 Speaker 1、2……，可以改名、合并；登记自己的声音后，你说的话每次都标成"我"。**按声音认人**：给说话人改过一次名字，以后的转写停止录音后会自动认出他（只存声纹，不存录音）。转写上方显示每个人说话时间的占比，点一下看**说话统计**：发言次数、字数、最长一次、提问次数、口头禅（um、えーと、嗯）出现频率——练口语时很有用。
 - **自定义词汇**：总被识别错的人名、术语（"lou lee" → "Lu Li"），定稿时自动改正，也能一键改正已有的转写。
 - **精简模式**：隐藏 um、uh、えーと、嗯 和 "you you you" 这类重复，原文照样保留。
 
@@ -46,6 +46,7 @@
   | 模型 | 大小 | 什么时候下载 |
   |---|---|---|
   | Sortformer（区分说话人，所有语言共用） | 约 250 MB | 第一次开始录音 |
+  | WeSpeaker（按声音认人） | 约 13 MB | 第一次给说话人改名 |
   | Parakeet 英语 | 约 450 MB | 第一次用英语 |
   | Parakeet 日语 | 约 610 MB | 第一次用日语 |
   | SenseVoice（中文，以及自动识别语言） | 约 460 MB | 第一次用中文或"Automatic" |
@@ -149,6 +150,7 @@ Sources/Earshot/
   AudioRecorder.swift, PlaybackController.swift   保存录音、回放
   TranscriptExporter.swift, TranscriptSearch.swift   导出、搜索
   VoiceProfile.swift, VoiceSetupView.swift 认出"我"
+  VoiceLibrary.swift                       按声音认人（声纹库）
   MeetingDetector.swift, CalendarEvents.swift   会议提醒、日历命名
   MenuBarMenu.swift, GlobalHotKey.swift, AppPresence.swift   菜单栏、快捷键、登录和程序坞
   SidebarGroups.swift                      转写列表分组
@@ -165,7 +167,7 @@ docs/                                      设计文档、开发记录、backlog
 - [更新日志](CHANGELOG.md)：每个版本新增了什么
 - [设计文档](docs/DESIGN.md)：整体架构、每个技术选择的理由、已知限制
 - [开发记录：走过的弯路](docs/LESSONS.md)：试过但放弃的方案，以及踩过的坑
-- [Backlog](docs/BACKLOG.md)：还没做的事（跨平台、用 Claude 润色翻译、认出所有常见的人）
+- [Backlog](docs/BACKLOG.md)：还没做的事（跨平台、用 Claude 润色翻译）
 - [CLAUDE.md](CLAUDE.md)：项目规则（每个功能都要有测试、一个功能一个提交、提交后推送）
 
 ## 致谢
