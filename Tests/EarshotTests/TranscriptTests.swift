@@ -198,3 +198,35 @@ struct SpeakerStatsTests {
         #expect(SpeakerStats.compute(for: TranscriptSession()).isEmpty)
     }
 }
+
+struct SpeakerTimelineTests {
+    private func session(_ turns: [(Int, Double)]) -> TranscriptSession {
+        var session = TranscriptSession()
+        let start = Date(timeIntervalSince1970: 0)
+        session.startedAt = start
+        for slot in Set(turns.map(\.0)) {
+            session.speakers[SpeakerKey(run: 1, source: .system, slot: slot)] = Speaker(number: slot + 1)
+        }
+        session.entries = turns.map { slot, seconds in
+            TranscriptEntry(speaker: SpeakerKey(run: 1, source: .system, slot: slot), startedAt: start.addingTimeInterval(seconds),
+                            text: "x", lastUpdate: start.addingTimeInterval(seconds + 2))
+        }
+        return session
+    }
+
+    @Test func joinsNeighboursAndScalesToTheRecording() {
+        // Speaker 1 at 0 s and 10 s, speaker 2 at 20 s, speaker 1 again at 50 s (ends at 55 s).
+        let segments = SpeakerTimeline.segments(for: session([(0, 0), (0, 10), (1, 20), (0, 50)]))
+        #expect(segments.map(\.speakerNumber) == [1, 2, 1])
+        #expect(abs(segments[0].start) < 0.001 && abs(segments[0].end - 20.0 / 55) < 0.001)
+        #expect(abs(segments[1].end - 32.0 / 55) < 0.001)   // capped 10 s after its last words, not up to 50 s
+        #expect(abs(segments[2].end - 1) < 0.001)
+    }
+
+    @Test func findsTheStretchUnderAClick() {
+        let segments = SpeakerTimeline.segments(for: session([(0, 0), (1, 20), (0, 50)]))
+        #expect(SpeakerTimeline.segment(at: 0.5, in: segments)?.speakerNumber == 2)
+        #expect(SpeakerTimeline.segment(at: 0.99, in: segments)?.speakerNumber == 1)
+        #expect(SpeakerTimeline.segments(for: session([(0, 0)])).isEmpty)
+    }
+}

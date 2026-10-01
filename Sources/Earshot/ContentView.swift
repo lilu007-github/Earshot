@@ -375,6 +375,9 @@ struct ContentView: View {
                     if !shares.isEmpty {
                         let session = store.session
                         TalkTimeBar(shares: shares) { SpeakerStats.compute(for: session) }
+                        if session.duration >= 60 {
+                            SpeakerTimelineBar(segments: SpeakerTimeline.segments(for: session)) { scrollTarget = $0 }
+                        }
                     }
                     if let summary = store.session.summary {
                         SummaryCard(summary: summary, isOutdated: store.session.summaryIsOutdated,

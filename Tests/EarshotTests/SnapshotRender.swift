@@ -62,5 +62,15 @@ struct SnapshotRender {
         try render(SpeakerStatsView(stats: SpeakerStats.compute(for: store.session)), size: CGSize(width: 560, height: 200), name: "stats")
         try render(NotesView(store: store), size: CGSize(width: 320, height: 200), name: "notes")
         try render(ClaudeSettings(store: store), size: CGSize(width: 560, height: 360), name: "claude")
+        var long = TranscriptSession()
+        long.startedAt = Date(timeIntervalSince1970: 0)
+        for slot in 0..<3 { long.speakers[SpeakerKey(run: 1, source: .system, slot: slot)] = Speaker(number: slot + 1) }
+        long.entries = (0..<40).map { index in
+            let time = Date(timeIntervalSince1970: Double(index * 20))
+            return TranscriptEntry(speaker: SpeakerKey(run: 1, source: .system, slot: [0, 0, 1, 2, 1][index % 5]),
+                                   startedAt: time, text: "x", lastUpdate: time.addingTimeInterval(12))
+        }
+        try render(SpeakerTimelineBar(segments: SpeakerTimeline.segments(for: long)) { _ in }.padding(),
+                   size: CGSize(width: 600, height: 50), name: "timeline")
     }
 }

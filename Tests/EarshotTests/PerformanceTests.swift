@@ -37,6 +37,7 @@ struct LongTranscriptPerformanceTests {
         _ = SpeakerStats.compute(for: session)   // the first time counts fillers in every paragraph
         #expect(seconds { _ = SpeakerStats.compute(for: session) } < 0.1)
         #expect(seconds { _ = TranscriptContext.recentLines(for: session, minutes: 5) } < 0.1)
+        #expect(seconds { _ = SpeakerTimeline.segments(for: session) } < 0.1)
         #expect(seconds { _ = WordReplacements.apply([WordReplacement(find: "会議", replace: "ミーティング")], to: session.entries[0].text) } < 0.01)
 
         // A thousand transcripts in the sidebar, grouped on every redraw.

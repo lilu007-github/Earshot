@@ -426,3 +426,4 @@
 "Resume" = "继续";
 "Paused" = "已暂停";
 "Pause without ending the recording; speakers keep their labels when you resume" = "暂停但不结束这次录音；继续后说话人编号不变";
+"Who spoke when; click to jump there" = "谁在什么时候说话；点击跳到那里";
