@@ -75,3 +75,19 @@ Platforms also include free features: macOS 26 translates live in FaceTime, Phon
 2. To test the market cheaply: open-source it on GitHub and introduce it on V2EX, sspai, and Reddit r/macapps, then watch the feedback for a few weeks.
 3. If people respond, charge for one niche (e.g. a $20–30 one-time purchase): Chinese speakers watching Japanese and English video; language learners (the fewest competitors); privacy-minded professionals.
 4. Before testing: an English landing page, screenshots, and a pre-open-source cleanup (check for keys and personal information).
+
+## Subtitles when casting to a TV (AirPlay)
+
+Current state (analysed 2026-10-01, **not tested**):
+
+| Casting method | Do the subtitles reach the TV? |
+|---|---|
+| Sending the video itself (the AirPlay button in Safari, the Apple TV app, QuickTime) | **No**. The TV fetches and plays the stream itself, and the floating subtitles are a Mac window; the sound also plays on the TV, so the Mac may not hear it and live subtitles may not appear at all |
+| Screen mirroring | Yes. The subtitle window floats on top, also over full-screen video (`.fullScreenAuxiliary`) |
+| TV as an extended display | Yes, and it works best: drag both the video and the subtitles onto the TV's screen |
+
+To verify: whether the process tap still captures audio once it plays on the TV (it should, as with AirPods), and whether the subtitle size suits a TV.
+
+Subtitle files: players on Apple TV such as Infuse play videos from the Mac over the network and load the `.srt` beside them; QuickTime's AirPlay doesn't send external subtitles.
+
+**A feature that could be added**: "video with subtitles" — burn the Chinese subtitles into the picture with ffmpeg and write a new video, so they show with any casting method and any player. Cost: re-encoding (a few to over ten minutes for an hour of video), and the subtitles can't be turned off.
