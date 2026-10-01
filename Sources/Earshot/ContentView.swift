@@ -282,6 +282,7 @@ struct ContentView: View {
                 .keyboardShortcut("c", modifiers: [.command, .shift])
                 Divider()
                 Button("Markdown Notes…") { export(.markdown) }
+                Button("Word Document…") { export(.word) }
                 Menu("Subtitles (SRT)") {
                     ForEach(TranscriptExporter.SubtitleText.allCases) { kind in
                         Button(kind.title + "…") { export(.srt(kind)) }
@@ -309,6 +310,7 @@ struct ContentView: View {
 
     private enum ExportFormat {
         case markdown
+        case word
         case srt(TranscriptExporter.SubtitleText)
         case vtt(TranscriptExporter.SubtitleText)
         case text
@@ -316,18 +318,26 @@ struct ContentView: View {
 
     private func export(_ format: ExportFormat) {
         let session = store.session
-        let (contents, fileExtension): (String, String) = switch format {
-        case .markdown: (TranscriptExporter.markdown(session, clean: clean), "md")
-        case .srt(let kind): (TranscriptExporter.srt(session, text: kind, clean: clean), "srt")
-        case .vtt(let kind): (TranscriptExporter.vtt(session, text: kind, clean: clean), "vtt")
-        case .text: (TranscriptExporter.plainText(session, clean: clean, target: store.translationTarget), "txt")
+        let fileExtension = switch format {
+        case .markdown: "md"
+        case .word: "docx"
+        case .srt: "srt"
+        case .vtt: "vtt"
+        case .text: "txt"
         }
         let panel = NSSavePanel()
         panel.nameFieldStringValue = TranscriptExporter.fileName(for: session) + "." + fileExtension
         panel.canCreateDirectories = true
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
-            try contents.write(to: url, atomically: true, encoding: .utf8)
+            let contents: Data = switch format {
+            case .markdown: Data(TranscriptExporter.markdown(session, clean: clean).utf8)
+            case .word: try TranscriptExporter.wordDocument(session, clean: clean)
+            case .srt(let kind): Data(TranscriptExporter.srt(session, text: kind, clean: clean).utf8)
+            case .vtt(let kind): Data(TranscriptExporter.vtt(session, text: kind, clean: clean).utf8)
+            case .text: Data(TranscriptExporter.plainText(session, clean: clean, target: store.translationTarget).utf8)
+            }
+            try contents.write(to: url, options: .atomic)
         } catch {
             NSAlert(error: error).runModal()
         }

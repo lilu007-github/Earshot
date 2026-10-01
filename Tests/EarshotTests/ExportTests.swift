@@ -106,3 +106,29 @@ struct ExportTests {
         #expect(TranscriptExporter.fileName(for: session()).hasPrefix("Earshot 20"))
     }
 }
+
+struct WordExportTests {
+    @Test func writesADocxThatReadsBack() throws {
+        var session = TranscriptSession()
+        session.name = "Weekly sync"
+        session.startedAt = Date(timeIntervalSince1970: 0)
+        let key = SpeakerKey(run: 1, source: .system, slot: 0)
+        session.speakers[key] = Speaker(number: 1, name: "Kim")
+        var entry = TranscriptEntry(speaker: key, startedAt: Date(timeIntervalSince1970: 65), text: "Ship on Friday.",
+                                    lastUpdate: Date(timeIntervalSince1970: 65))
+        entry.translation = "周五发布。"
+        session.entries = [entry]
+        session.notes = "Remember the demo"
+        session.summary = TranscriptSummary(overview: "A short sync.", keyPoints: ["Ship Friday"], actionItems: ["Kim ships"],
+                                            vocabulary: [], createdAt: .now, entryCount: 1)
+
+        let data = try TranscriptExporter.wordDocument(session, clean: false)
+        #expect(data.prefix(2) == Data("PK".utf8))   // a .docx is a zip archive
+        let text = try NSAttributedString(data: data, options: [.documentType: NSAttributedString.DocumentType.officeOpenXML],
+                                          documentAttributes: nil).string
+        for expected in ["Weekly sync", "A short sync.", "Ship Friday", "Kim ships", "Remember the demo",
+                         "Kim · 1:05", "Ship on Friday.", "周五发布。"] {
+            #expect(text.contains(expected), "missing \(expected)")
+        }
+    }
+}

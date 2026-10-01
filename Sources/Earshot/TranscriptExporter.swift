@@ -1,3 +1,4 @@
+import AppKit
 import CoreTransferable
 import Foundation
 import UniformTypeIdentifiers
@@ -86,6 +87,65 @@ enum TranscriptExporter {
             lines.append("")
         }
         return lines.joined(separator: "\n")
+    }
+
+    // MARK: - Word
+
+    /// The same notes as `markdown`, formatted as a Word document (.docx) that Pages and Google Docs also open.
+    static func wordDocument(_ session: TranscriptSession, clean: Bool) throws -> Data {
+        let document = NSMutableAttributedString()
+        func add(_ text: String, size: CGFloat = 13, bold: Bool = false, italic: Bool = false,
+                 color: NSColor = .black, spacingAfter: CGFloat = 6) {
+            var font = NSFont.systemFont(ofSize: size, weight: bold ? .semibold : .regular)
+            if italic { font = NSFontManager.shared.convert(font, toHaveTrait: .italicFontMask) }
+            let paragraph = NSMutableParagraphStyle()
+            paragraph.paragraphSpacing = spacingAfter
+            document.append(NSAttributedString(string: text + "\n", attributes: [
+                .font: font, .foregroundColor: color, .paragraphStyle: paragraph,
+            ]))
+        }
+        let grey = NSColor(white: 0.4, alpha: 1)
+
+        add(session.title, size: 22, bold: true)
+        var facts: [String] = []
+        if let start = session.startedAt { facts.append(start.formatted(date: .long, time: .shortened)) }
+        if session.duration > 0 { facts.append(formatDuration(session.duration)) }
+        if !facts.isEmpty { add(facts.joined(separator: " · "), color: grey, spacingAfter: 14) }
+
+        if let summary = session.summary {
+            add(String(localized: "Summary"), size: 16, bold: true)
+            add(summary.overview)
+            for point in summary.keyPoints { add("•  " + point, spacingAfter: 3) }
+            if let actions = summary.actionItems, !actions.isEmpty {
+                add(String(localized: "Action Items"), size: 14, bold: true)
+                for action in actions { add("☐  " + action, spacingAfter: 3) }
+            }
+            if !summary.vocabulary.isEmpty {
+                add(String(localized: "Vocabulary"), size: 14, bold: true)
+                for term in summary.vocabulary { add("\(term.term) — \(term.meaning)", spacingAfter: 3) }
+            }
+            add("", spacingAfter: 8)
+        }
+        if let notes = session.trimmedNotes {
+            add(String(localized: "My Notes"), size: 16, bold: true)
+            add(notes, spacingAfter: 14)
+        }
+
+        add(String(localized: "Transcript"), size: 16, bold: true)
+        for entry in session.entries {
+            let text = entry.displayText(clean: clean)
+            guard !text.isEmpty else { continue }
+            let time = formatDuration(entry.startedAt.timeIntervalSince(session.startedAt ?? entry.startedAt))
+            let star = entry.isHighlighted == true ? "⭐ " : ""
+            add("\(star)\(session.speaker(for: entry.speaker).displayName) · \(time)", size: 11, bold: true, color: grey,
+                spacingAfter: 2)
+            add(text, spacingAfter: entry.translation?.isEmpty == false ? 2 : 10)
+            if let translation = entry.translation, !translation.isEmpty {
+                add(translation, italic: true, color: grey, spacingAfter: 10)
+            }
+        }
+        return try document.data(from: NSRange(location: 0, length: document.length),
+                                 documentAttributes: [.documentType: NSAttributedString.DocumentType.officeOpenXML])
     }
 
     // MARK: - SRT
