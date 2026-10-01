@@ -164,6 +164,11 @@ enum TranscriptExporter {
             add(String(localized: "Summary"), size: 16, bold: true)
             add(summary.overview)
             for point in summary.keyPoints { add("•  " + point, spacingAfter: 3) }
+            let chapters = session.chapterList()
+            if !chapters.isEmpty {
+                add(String(localized: "Chapters"), size: 14, bold: true)
+                for chapter in chapters { add("\(chapter.time)   \(chapter.title)", spacingAfter: 3) }
+            }
             if let actions = summary.actionItems, !actions.isEmpty {
                 add(String(localized: "Action Items"), size: 14, bold: true)
                 for action in actions { add("☐  " + action, spacingAfter: 3) }

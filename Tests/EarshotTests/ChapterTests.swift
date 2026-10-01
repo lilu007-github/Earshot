@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Testing
 @testable import Earshot
@@ -63,6 +64,10 @@ struct ChapterStoreTests {
         #expect(chapters.first?.title == "Part 1")
         #expect(chapters.first?.id == store.session.entries.first?.id)
         #expect(TranscriptExporter.markdown(store.session, clean: false).contains("### Chapters"))
+        let word = try? NSAttributedString(data: TranscriptExporter.wordDocument(store.session, clean: false),
+                                           options: [.documentType: NSAttributedString.DocumentType.officeOpenXML],
+                                           documentAttributes: nil)
+        #expect(word?.string.contains("Part 2") == true)
     }
 }
 
