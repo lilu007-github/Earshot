@@ -29,6 +29,14 @@ struct CaptionTests {
         #expect(result?.translation == nil)
     }
 
+    @Test func carriesTheSpeakersNameOnceTheyHaveOne() {
+        var named = session(["一。"])
+        let key = named.entries[0].speaker
+        #expect(caption(named)?.speakerName == nil)
+        named.speakers[key]?.name = "Kim"
+        #expect(caption(named)?.speakerName == "Kim")
+    }
+
     @Test func joinsEnglishWithASpace() {
         let result = caption(session(["Hello there."], language: .english), previews: [.microphone: "how are"],
                              language: .english)

@@ -264,7 +264,8 @@
 "“%@” is not running. Open it first, or capture system audio from all apps." = "“%@”没有在运行。请先打开它，或者改为录制所有程序的声音。";
 "Background" = "背景";
 "Lines per Caption" = "每条字幕行数";
-"Show Speaker Colour" = "显示说话人颜色";
+"Show Speaker" = "显示说话人";
+"A coloured dot for each speaker, with their name once they have one" = "每个说话人一个颜色圆点，有名字后也显示名字";
 
 /* Shortcuts */
 "Shortcuts from Any App" = "全局快捷键";

@@ -215,7 +215,8 @@ private struct SubtitleSettings: View {
                 ForEach(1...3, id: \.self) { Text(verbatim: "\($0)").tag($0) }
             }
             Toggle("Show original", isOn: $showsOriginal)
-            Toggle("Show Speaker Colour", isOn: $showsSpeakerDot)
+            Toggle("Show Speaker", isOn: $showsSpeakerDot)
+                .help("A coloured dot for each speaker, with their name once they have one")
         }
         .formStyle(.grouped)
     }

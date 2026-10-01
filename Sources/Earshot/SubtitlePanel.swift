@@ -13,6 +13,8 @@ struct Caption: Equatable {
     /// Rough translation of the live text, shown after `translation` until that text is committed.
     let liveTranslation: String?
     let speakerNumber: Int?
+    /// The speaker's name when the user (or voice recognition) gave one; numbered speakers have none.
+    var speakerName: String? = nil
 
     var hasTranslation: Bool { translation != nil || liveTranslation != nil }
 
@@ -39,7 +41,8 @@ struct Caption: Equatable {
         guard !original.isEmpty || translation != nil || !liveTranslation.isEmpty else { return nil }
         return Caption(original: original, translation: translation,
                        liveTranslation: liveTranslation.isEmpty ? nil : liveTranslation,
-                       speakerNumber: latest.map { session.speaker(for: $0.speaker).number })
+                       speakerNumber: latest.map { session.speaker(for: $0.speaker).number },
+                       speakerName: latest.flatMap { session.speaker(for: $0.speaker).name })
     }
 }
 
@@ -197,7 +200,7 @@ struct SubtitleView: View {
                 let translated = caption.hasTranslation
                 if !caption.original.isEmpty && (showsOriginal || !translated) {
                     CaptionText(text: caption.original, size: translated ? fontSize * 0.68 : fontSize,
-                                opacity: translated ? 0.85 : 1, accent: caption.speakerNumber)
+                                opacity: translated ? 0.85 : 1, accent: caption.speakerNumber, name: caption.speakerName)
                 }
                 if translated {
                     CaptionText(text: caption.translation ?? "", live: caption.liveTranslation,
@@ -256,6 +259,8 @@ private struct CaptionText: View {
     let opacity: Double
     /// Speaker number whose colour marks the line, if any.
     let accent: Int?
+    /// Shown after the dot when the speaker has a name.
+    var name: String? = nil
 
     var body: some View {
         Text(styled)
@@ -281,6 +286,12 @@ private struct CaptionText: View {
         var dot = AttributedString("● ")
         dot.foregroundColor = Speaker(number: accent).color
         dot.font = .system(size: size * 0.6)
+        if let name, !name.isEmpty {
+            var label = AttributedString(name + "  ")
+            label.foregroundColor = Speaker(number: accent).color
+            label.font = .system(size: size * 0.75, weight: .semibold)
+            dot += label
+        }
         return dot + body
     }
 }
