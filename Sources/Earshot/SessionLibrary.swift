@@ -11,7 +11,7 @@ final class SessionLibrary {
 
     let directory: URL
 
-    static let defaultDirectory = URL.applicationSupportDirectory
+    nonisolated static let defaultDirectory = URL.applicationSupportDirectory
         .appending(path: "Earshot", directoryHint: .isDirectory)
         .appending(path: "Transcripts", directoryHint: .isDirectory)
 
