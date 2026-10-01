@@ -140,7 +140,9 @@ struct EchoRemovalTests {
         store.handle(.committed([piece("you have any habits that shift when the season")]), from: .microphone)
         store.handle(.committed([piece("Do you have any habits that shift when the seasons do?")]), from: .system)
         store.handle(.committed([piece("I sleep more in the winter.", speaker: 1)]), from: .microphone)
-        try await Task.sleep(for: .milliseconds(200))
+        // Held text is released after a short delay; wait for it rather than for a fixed time.
+        for _ in 0..<200 where store.session.entries.count < 2 { try await Task.sleep(for: .milliseconds(10)) }
+        try await Task.sleep(for: .milliseconds(100))   // and make sure the echo does not arrive late
 
         #expect(store.session.entries.map(\.text) == ["Do you have any habits that shift when the seasons do?",
                                                       "I sleep more in the winter."])
