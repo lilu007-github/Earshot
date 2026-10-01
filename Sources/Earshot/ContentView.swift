@@ -753,6 +753,14 @@ private struct EntryView: View {
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString(text + (translation.map { "\n" + $0 } ?? ""), forType: .string)
             }
+            Menu("Read Aloud") {
+                Button("Original") { ReadAloud.shared.speak(text, language: entry.language) }
+                if let translation {
+                    Button("Translation") { ReadAloud.shared.speak(translation, language: entry.translationLanguage ?? .chinese) }
+                }
+                Divider()
+                Button("Stop Reading") { ReadAloud.shared.stop() }
+            }
             if let mergeWithPrevious = actions.mergeWithPrevious {
                 Button("Merge with Previous Paragraph", action: mergeWithPrevious)
             }

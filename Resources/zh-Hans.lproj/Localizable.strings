@@ -432,3 +432,8 @@
 "Chapters" = "章节";
 "chapters" = "章节";
 "Jump to this chapter" = "跳到这一章";
+
+/* Read aloud */
+"Read Aloud" = "朗读";
+"Stop Reading" = "停止朗读";
+"Translation" = "译文";

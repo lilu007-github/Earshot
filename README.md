@@ -89,7 +89,7 @@ open build/Earshot.app
 | ⭐ 只看重点 | 只显示标为重点的段落 |
 | 段落时间戳 ▶ | 从这里播放原声；底部播放条可暂停、快退快进 5 秒、拖动、调 1×–2× 速度 |
 | 点说话人名字 | 改名（打开日历命名后可以直接选受邀的人）；右键可以合并到另一个说话人 |
-| 右键段落 | 标记重点、编辑文字（翻译会重新生成；空一行就拆成两段）、与上一段合并、改说话人或新建说话人、复制、删除；改错了按 ⌘Z 撤销 |
+| 右键段落 | 朗读原文或译文（稍慢，适合跟读）、标记重点、编辑文字（翻译会重新生成；空一行就拆成两段）、与上一段合并、改说话人或新建说话人、复制、删除；改错了按 ⌘Z 撤销 |
 
 **整理**
 
@@ -148,7 +148,7 @@ Sources/Earshot/
   Translator.swift                         翻译（苹果 Translation 框架）
   ClaudePolish.swift                       可选：用 Claude 润色翻译、写摘要、回答问题
   SubtitlePanel.swift                      悬浮字幕
-  SpeechOutput.swift                       说给会议听
+  SpeechOutput.swift, ReadAloud.swift      说给会议听、朗读段落
   Summarizer.swift, TranscriptQA.swift, ChatView.swift   摘要、问 AI（苹果本机大模型）
   Chapters.swift, SpeakerTimeline.swift    章节、说话人时间轴
   NotesView.swift                          笔记

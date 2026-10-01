@@ -129,3 +129,16 @@ struct SpeechSynthesisIntegrationTests {
         #expect(seconds > 1.5, "only \(seconds) s of audio")
     }
 }
+
+@MainActor
+struct ReadAloudTests {
+    @Test func usesTheLanguagesVoiceAtALearnerPace() {
+        for language in TranscriptionLanguage.allCases {
+            let utterance = ReadAloud.utterance("Hello", language: language)
+            #expect(utterance.rate == ReadAloud.learnerRate)
+            if let voice = utterance.voice {   // every Mac has at least one voice per language, but don't depend on it
+                #expect(voice.language.hasPrefix(String(language.appleLocaleID.prefix(2))))
+            }
+        }
+    }
+}
