@@ -249,9 +249,9 @@ NVIDIA 的端到端流式模型，直接输出每 80 ms 里 4 个"说话人槽�
 - **用订阅代替 API key**：Claude Pro/Max、ChatGPT Plus/Pro 订阅不能给第三方 App 当 API 用，但用户本机装好并登录的 Claude Code（`claude`）和 Codex（`codex`）命令行工具用的就是订阅。所有 AI 请求都走一个 `TextCompleting` 接口，后端可以是 API（`ClaudeClient`）或 `CommandLineCompleter`：每次请求在一个空的临时文件夹里运行一次工具。Claude Code 用 `claude -p --system-prompt … --model … --tools "" --strict-mcp-config --setting-sources ""`（没有工具、MCP、设置和 CLAUDE.md，只让模型回答），提示从标准输入给；Codex 用 `codex exec --sandbox read-only --ephemeral --output-last-message <文件> -`，它没有系统提示参数，就把指令放在提示开头，答案从文件读（标准输出里有别的信息）。从访达打开的 App 的 PATH 很短，所以到常见安装位置（`~/.local/bin`、`/opt/homebrew/bin` 等）找工具，并把这些目录加进 PATH（Codex 是 Node 脚本，需要找到 node）。每次启动工具要 5–7 秒，Codex 每次还会额外用掉约 1.5 万 token 的额度，所以润色一次只发一批，发完再发下一批。不能用 `--bare`：它不读钥匙串，订阅登录就失效了。
 - **摘要和问 AI 也可以改用 Claude**（另一个开关）。本机模型上下文只有约 4k token，长转写要分块摘要再合并；Claude 一次就能读完整份转写，所以一个请求、直接返回 JSON（概述、要点、待办、生词），摘要类型的侧重点同样加在系统提示里。没填 key 或关掉开关时自动退回本机模型。
 
-### 中文摘要
+### 摘要
 
-用 macOS 26 的 Foundation Models（`SystemLanguageModel`），本机运行，不需要 API key。
+默认用 macOS 26 的 Foundation Models（`SystemLanguageModel`），本机运行，不需要 API key；摘要用翻译语言（中文、英语或日语）写，也可以改用 Claude / ChatGPT（见上面的"用 Claude 润色翻译"一节）。
 
 - **输入**：每段一行，"说话人: 原文（中文翻译）"。本机模型很小，直接读日语时会编造内容（实测把"周三"说成"星期二"，还加了对话里没有的"地点未定"）；给它苹果翻好的中文后就准确了。原文保留，用来挑生词。所以摘要效果最好时，翻译开关是开着的。
 - **结构化输出**：要求返回概述、要点、待办事项（谁要做什么）、生词。摘要用翻译目标语言写，指令和字段说明按语言分别准备（`SummaryPrompts`）。`@Generable` 宏需要 Xcode 自带的宏插件，Command Line Tools 里没有，所以用 `DynamicGenerationSchema` 在代码里描述结构。温度设为 0.2，减少随意发挥。
