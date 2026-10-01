@@ -126,7 +126,9 @@ NVIDIA 的端到端流式模型，直接输出每 80 ms 里 4 个"说话人槽�
 - `hidesOnDeactivate = false`：面板默认在程序失去焦点时隐藏，Earshot 本来就不在前台，必须关掉。
 - `level = .floating`，`collectionBehavior` 加 `.canJoinAllSpaces` 和 `.fullScreenAuxiliary`：浮在所有窗口上面，切换桌面和全屏视频时也在。
 - 样式模仿视频自带字幕：窗口完全透明，只在文字后面衬一条贴身的暗底，居中，每行最多两行，太长从前面截掉，保证最新的字总能看到。
-- 窗口高度跟着文字变（`SubtitlePanel.fitHeight`），底边固定，字多了往上长；宽度由用户拖边缘决定。鼠标移上去才显示虚线边框和控制按钮。
+- 窗口高度跟着文字变（`SubtitlePanel.fitHeight`），底边固定，字多了往上长。
+- 透明窗口里，AppKit 自带的"拖背景移动窗口"和"拖边缘改大小"都不起作用（只有画出来的部分接收鼠标，而且内容是 SwiftUI）。所以拖动由字幕本身的 `DragGesture` 驱动，按屏幕坐标移动窗口（`SubtitlePanel.drag`）；宽度用悬停按钮调整，围绕中心变宽变窄。宿主视图接受"第一下点击"（`acceptsFirstMouse`），因为 Earshot 用字幕时从不在前台。
+- 鼠标移到字幕上，上方出现控制按钮；离开 1.2 秒后才隐藏，留时间把鼠标移过去。
 - 显示的内容（`Caption.make`）：上面小字是最新一段原文加上正在识别的灰字，下面大字是最近一条已有的中文翻译。新一段还在翻译时继续显示上一条翻译，中文那行不会闪烁。
 - 内容是 SwiftUI（`NSHostingView`），直接观察 `TranscriptStore`。字号、是否显示原文、位置和宽度都会记住。
 

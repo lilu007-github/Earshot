@@ -57,6 +57,44 @@ final class SubtitlePanel: NSPanel {
         guard abs(frame.height - height) > 0.5 else { return }
         setFrame(NSRect(x: frame.minX, y: frame.minY, width: frame.width, height: height), display: true)
     }
+
+    // MARK: Moving and sizing
+    // The window is transparent and its content is SwiftUI, so AppKit's own background dragging and edge
+    // resizing do not work. The captions drive these instead.
+
+    private var dragStart: (mouse: NSPoint, origin: NSPoint)?
+
+    /// Moves the window with the mouse; `mouse` is in screen coordinates.
+    func drag(to mouse: NSPoint) {
+        if dragStart == nil { dragStart = (mouse, frame.origin) }
+        guard let start = dragStart else { return }
+        setFrameOrigin(NSPoint(x: start.origin.x + mouse.x - start.mouse.x, y: start.origin.y + mouse.y - start.mouse.y))
+    }
+
+    func endDrag() {
+        dragStart = nil
+    }
+
+    /// Makes the window wider or narrower around its centre.
+    func adjustWidth(by delta: CGFloat) {
+        let maxWidth = screen?.visibleFrame.width ?? 4000
+        let width = min(max(frame.width + delta, minSize.width), maxWidth)
+        setFrame(NSRect(x: frame.midX - width / 2, y: frame.minY, width: width, height: frame.height), display: true)
+    }
+}
+
+/// Earshot is never the active app while subtitles are in use, so every click is a "first mouse" click;
+/// accept it so dragging and the buttons work on the first try.
+final class SubtitleHostingView<Content: View>: NSHostingView<Content> {
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+}
+
+/// What the subtitle view can ask of its window.
+struct SubtitleWindowActions {
+    var fitHeight: (CGFloat) -> Void = { _ in }
+    var drag: (NSPoint) -> Void = { _ in }
+    var endDrag: () -> Void = {}
+    var adjustWidth: (CGFloat) -> Void = { _ in }
 }
 
 @MainActor
@@ -69,9 +107,12 @@ final class SubtitlePanelController {
     func show(store: TranscriptStore) {
         if panel == nil {
             let panel = SubtitlePanel()
-            panel.contentView = NSHostingView(rootView: SubtitleView(store: store) { [weak panel] height in
-                panel?.fitHeight(height)
-            })
+            let actions = SubtitleWindowActions(
+                fitHeight: { [weak panel] in panel?.fitHeight($0) },
+                drag: { [weak panel] in panel?.drag(to: $0) },
+                endDrag: { [weak panel] in panel?.endDrag() },
+                adjustWidth: { [weak panel] in panel?.adjustWidth(by: $0) })
+            panel.contentView = SubtitleHostingView(rootView: SubtitleView(store: store, window: actions))
             if !panel.setFrameUsingName("EarshotSubtitles"), let screen = NSScreen.main?.visibleFrame {
                 // First run: centred near the bottom of the screen, where subtitles usually are.
                 panel.setFrameOrigin(NSPoint(x: screen.midX - panel.frame.width / 2, y: screen.minY + 60))
@@ -89,13 +130,14 @@ final class SubtitlePanelController {
 
 struct SubtitleView: View {
     let store: TranscriptStore
-    /// Reports the height the captions need, so the window can fit them.
-    let onHeightChange: (CGFloat) -> Void
+    let window: SubtitleWindowActions
 
     @AppStorage("cleanTranscript") private var clean = false
     @AppStorage("subtitleFontSize") private var fontSize = 24.0
     @AppStorage("subtitleShowsOriginal") private var showsOriginal = true
     @State private var isHovering = false
+    @State private var showsControls = false
+    @State private var hideControls: Task<Void, Never>?
 
     private var caption: Caption? {
         Caption.make(session: store.session, previews: store.previews, clean: clean,
@@ -105,23 +147,35 @@ struct SubtitleView: View {
     var body: some View {
         VStack(spacing: 0) {
             Spacer(minLength: 0)
-            captionStack
-                .fixedSize(horizontal: false, vertical: true)
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { onHeightChange($0) }
+            VStack(spacing: 6) {
+                if showsControls { controls }
+                captionStack
+                    .gesture(DragGesture(minimumDistance: 2)
+                        .onChanged { _ in window.drag(NSEvent.mouseLocation) }
+                        .onEnded { _ in window.endDrag() })
+                    .help("Drag to move")
+            }
+            .padding(.vertical, 8)
+            .padding(.horizontal, 12)
+            .fixedSize(horizontal: false, vertical: true)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { window.fitHeight($0) }
+            .onHover(perform: hover)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .contentShape(Rectangle())
-        .overlay {
-            if isHovering {
-                RoundedRectangle(cornerRadius: 10)
-                    .strokeBorder(.white.opacity(0.35), style: StrokeStyle(lineWidth: 1, dash: [5, 4]))
-                    .allowsHitTesting(false)
+    }
+
+    /// Only the drawn parts of a transparent window receive the mouse, so moving from the captions to the
+    /// controls briefly leaves both; wait a moment before hiding the controls.
+    private func hover(_ inside: Bool) {
+        hideControls?.cancel()
+        if inside {
+            showsControls = true
+        } else {
+            hideControls = Task {
+                try? await Task.sleep(for: .seconds(1.2))
+                if !Task.isCancelled { showsControls = false }
             }
         }
-        .overlay(alignment: .topTrailing) {
-            if isHovering { controls }
-        }
-        .onHover { isHovering = $0 }
     }
 
     private var captionStack: some View {
@@ -135,18 +189,20 @@ struct SubtitleView: View {
                 if let translation = caption.translation {
                     CaptionText(text: translation, size: fontSize, opacity: 1, accent: nil)
                 }
-            } else if isHovering || !store.isRunning {
+            } else {
+                // Always leave something visible to grab.
                 CaptionText(text: store.isRunning ? "Listening…" : "Earshot subtitles · press Start",
                             size: fontSize * 0.6, opacity: 0.7, accent: nil)
             }
         }
-        .padding(.vertical, 8)
-        .padding(.horizontal, 12)
         .frame(maxWidth: .infinity)
     }
 
     private var controls: some View {
         HStack(spacing: 4) {
+            Button("Narrower", systemImage: "arrow.right.and.line.vertical.and.arrow.left") { window.adjustWidth(-80) }
+            Button("Wider", systemImage: "arrow.left.and.line.vertical.and.arrow.right") { window.adjustWidth(80) }
+            Divider().frame(height: 14)
             Button("Smaller text", systemImage: "textformat.size.smaller") { fontSize = max(14, fontSize - 2) }
             Button("Larger text", systemImage: "textformat.size.larger") { fontSize = min(56, fontSize + 2) }
             Button(showsOriginal ? "Hide original" : "Show original",
@@ -162,7 +218,6 @@ struct SubtitleView: View {
         .foregroundStyle(.white)
         .padding(5)
         .background(.black.opacity(0.6), in: Capsule())
-        .padding(4)
     }
 }
 

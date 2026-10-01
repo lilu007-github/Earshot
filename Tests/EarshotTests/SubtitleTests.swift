@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 import Foundation
 import Testing
 @testable import Earshot
@@ -73,6 +74,32 @@ struct SubtitlePanelTests {
         panel.fitHeight(10)   // never shorter than the minimum, so it can still be grabbed
         #expect(panel.frame.height == panel.minSize.height)
         #expect(!panel.isOpaque && panel.backgroundColor == .clear)
+    }
+
+    @Test func acceptsTheFirstClick() {
+        #expect(SubtitleHostingView(rootView: Text("x")).acceptsFirstMouse(for: nil))
+    }
+
+    @Test func dragsWithTheMouse() {
+        let panel = SubtitlePanel()
+        panel.setFrame(NSRect(x: 100, y: 50, width: 700, height: 120), display: false)
+        panel.drag(to: NSPoint(x: 500, y: 100))     // first event only records where the drag began
+        panel.drag(to: NSPoint(x: 530, y: 80))
+        #expect(panel.frame.origin == NSPoint(x: 130, y: 30))
+        panel.endDrag()
+        panel.drag(to: NSPoint(x: 0, y: 0))         // a new drag starts from the new position
+        panel.drag(to: NSPoint(x: 10, y: 10))
+        #expect(panel.frame.origin == NSPoint(x: 140, y: 40))
+    }
+
+    @Test func adjustsWidthAroundItsCentre() {
+        let panel = SubtitlePanel()
+        panel.setFrame(NSRect(x: 100, y: 50, width: 700, height: 120), display: false)
+        panel.adjustWidth(by: 100)
+        #expect(panel.frame == NSRect(x: 50, y: 50, width: 800, height: 120))
+        panel.adjustWidth(by: -10_000)
+        #expect(panel.frame.width == panel.minSize.width)
+        #expect(panel.frame.midX == 450)
     }
 
     @Test func floatsAboveOtherWindowsAndFullScreenVideo() {
