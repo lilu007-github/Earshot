@@ -22,6 +22,11 @@ Write interface text in English and add its Simplified Chinese translation to
 `LocalizedStringKey` in views and `String(localized:)` in code; never build interface text with `+` or a
 ternary of plain strings.
 
+## Logging
+
+Log notable events with `Log.<category>` (`Diagnostics.swift`, subsystem `com.luli.Earshot`). Never log
+transcript text or translations; mark device names, languages, and error messages `privacy: .public`.
+
 ## Commands
 
 - Build the app: `./scripts/build.sh` → `build/Earshot.app` (open with `open build/Earshot.app`). It signs with

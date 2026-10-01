@@ -301,6 +301,7 @@ final class TranscriptStore {
                     }
                 }
                 for piece in pieces { add(piece, from: .system) }
+                Log.recording.info("Imported a file: \(pieces.count) pieces")
                 if let language = pieces.last?.language, choice == nil { detectedLanguage = language }
                 saveNow()
                 translatePending()
@@ -308,6 +309,7 @@ final class TranscriptStore {
             } catch is CancellationError {
                 status = .idle
             } catch {
+                Log.recording.error("Import failed: \(error.localizedDescription, privacy: .public)")
                 status = .failed(error.localizedDescription)
             }
         }
@@ -541,7 +543,9 @@ final class TranscriptStore {
 
             if session.startedAt == nil { session.startedAt = pipelineStart }
             status = .running
+            Log.recording.info("Started run \(self.run, privacy: .public): sources \(sources.map(\.rawValue), privacy: .public), language \(choice?.rawValue ?? "automatic", privacy: .public), voice profile \(self.voiceProfile != nil), me slot \(self.microphoneMeSlot ?? -1)")
         } catch {
+            Log.recording.error("Could not start: \(error.localizedDescription, privacy: .public)")
             await teardown()
             status = .failed(error.localizedDescription)
         }
@@ -562,6 +566,7 @@ final class TranscriptStore {
         await teardown()
         saveNow()
         status = .idle
+        Log.recording.info("Stopped run \(self.run, privacy: .public); transcript has \(self.session.entries.count) paragraphs")
     }
 
     private func teardown() async {
@@ -690,6 +695,7 @@ final class TranscriptStore {
                     translatePending()
                 } catch {
                     translating.remove(id)
+                    Log.translation.error("Translation failed: \(error.localizedDescription, privacy: .public)")
                     translationError = error.localizedDescription
                 }
             }
@@ -753,6 +759,7 @@ final class TranscriptStore {
         guard speakTranslation else { return }
         guard let device = AudioOutputDevices.current(preferredUID: speechOutputUID) else {
             speechError = SpeechOutputError.noMeetingDevice.localizedDescription
+            Log.audio.error("Spoken translation: no virtual output device")
             return
         }
         do {
@@ -760,6 +767,7 @@ final class TranscriptStore {
             if let speechVoiceID { output.voiceIdentifiers[spokenLanguage] = speechVoiceID }
             speechOutput = output
             speaker = output
+            Log.audio.info("Spoken translation into \(device.name, privacy: .public)")
         } catch {
             speechError = error.localizedDescription
         }

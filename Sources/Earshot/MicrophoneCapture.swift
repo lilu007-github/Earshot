@@ -52,6 +52,7 @@ final class MicrophoneCapture {
 
     private func restart() {
         guard onBuffer != nil else { return }
+        Log.audio.info("Microphone hardware changed; restarting capture")
         stopEngine()
         try? startEngine()
     }

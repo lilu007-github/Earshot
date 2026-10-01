@@ -50,7 +50,9 @@ final class SystemAudioCapture {
         do {
             try connect()
             reconnections += 1
+            Log.audio.info("System audio moved to the new output device")
         } catch {
+            Log.audio.error("System audio reconnect failed, retrying: \(error.localizedDescription, privacy: .public)")
             // The new device may still be coming up (Bluetooth takes a moment); try once more shortly.
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
                 guard let self, self.onBuffer != nil, self.aggregateID == kAudioObjectUnknown else { return }

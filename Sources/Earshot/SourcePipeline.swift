@@ -11,6 +11,7 @@ actor ModelLibrary {
     func asrManager(for language: TranscriptionLanguage, progress: ProgressHandler? = nil) async throws -> AsrManager {
         if let manager = asr[language] { return manager }
         guard let version = language.parakeetModel else { preconditionFailure("\(language) has no Parakeet model") }
+        Log.models.info("Loading Parakeet for \(language.rawValue, privacy: .public)")
         let models = try await AsrModels.downloadAndLoad(version: version, progressHandler: progress)
         let manager = AsrManager()
         try await manager.loadModels(models)
@@ -171,6 +172,7 @@ final class SourcePipeline: @unchecked Sendable {
             return transcriber
         }
         previewLanguage = language
+        Log.recording.info("Preview switched to \(language.rawValue, privacy: .public)")
         emit(.languageDetected(language))
         await previous.stop()
     }

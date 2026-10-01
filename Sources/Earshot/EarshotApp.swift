@@ -32,6 +32,7 @@ struct EarshotApp: App {
             }
             CommandGroup(replacing: .help) {
                 Button("Welcome to Earshot") { store.showWelcome = true }
+                Button("Export Diagnostics…") { exportDiagnostics() }
                 Button("Earshot on GitHub") {
                     NSWorkspace.shared.open(URL(string: "https://github.com/lilu007-github/Earshot")!)
                 }
@@ -45,6 +46,17 @@ struct EarshotApp: App {
         MenuBarExtra("Earshot", systemImage: store.isRunning ? "waveform.circle.fill" : "waveform") {
             MenuBarMenu(store: store)
         }
+    }
+}
+
+extension EarshotApp {
+    /// Saves a troubleshooting report; it contains settings, devices, and logs, but no transcript text.
+    @MainActor
+    private func exportDiagnostics() {
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = "Earshot Diagnostics.txt"
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        try? Diagnostics.report(store: store).write(to: url, atomically: true, encoding: .utf8)
     }
 }
 

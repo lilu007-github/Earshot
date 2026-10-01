@@ -41,6 +41,7 @@ final class SessionLibrary {
             lastError = nil
         } catch {
             lastError = String(localized: "Could not save transcript: \(error.localizedDescription)")
+            Log.storage.error("Save failed: \(error.localizedDescription, privacy: .public)")
             return
         }
 
