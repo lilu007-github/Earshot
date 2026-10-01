@@ -137,6 +137,15 @@ struct SilenceStopTests {
         #expect(!store.isSilentTooLong(now: .now.addingTimeInterval(24 * 3600)))
     }
 
+    @Test func theSilenceNoteClearsWithAnotherTranscript() {
+        let store = makeStore()
+        store.markStoppedForSilence()
+        store.handle(.committed([.init(speaker: 0, text: "Hello.", start: 0)]), from: .system)
+        #expect(store.stoppedForSilence)   // same transcript
+        store.newSession()
+        #expect(!store.stoppedForSilence)
+    }
+
     @Test func notRecordingHasNoStartTime() {
         #expect(makeStore().recordingStartedAt == nil)
     }

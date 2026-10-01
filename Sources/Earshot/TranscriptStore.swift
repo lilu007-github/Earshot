@@ -23,7 +23,12 @@ final class TranscriptStore {
 
     let library: SessionLibrary
     var status: Status = .idle
-    private(set) var session = TranscriptSession()
+    private(set) var session = TranscriptSession() {
+        didSet {
+            // A note about the last recording stopping by itself belongs to that transcript only.
+            if oldValue.id != session.id { stoppedForSilence = false }
+        }
+    }
     var previews: [AudioSource: String] = [:] {
         didSet { translatePreviews() }
     }
@@ -91,6 +96,8 @@ final class TranscriptStore {
         autoStopMinutes > 0 && now.timeIntervalSince(lastActivity) >= Double(autoStopMinutes) * 60
     }
 
+    func markStoppedForSilence() { stoppedForSilence = true }
+
     private func watchForSilence() {
         silenceWatch?.cancel()
         silenceWatch = Task { [weak self] in
@@ -100,7 +107,7 @@ final class TranscriptStore {
                 if self.isSilentTooLong() {
                     Log.recording.info("Stopping after \(self.autoStopMinutes) minutes without speech")
                     await self.stop()
-                    self.stoppedForSilence = true
+                    self.markStoppedForSilence()
                     return
                 }
             }
