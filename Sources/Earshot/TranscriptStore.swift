@@ -85,6 +85,16 @@ final class TranscriptStore {
 
     /// Shows the voice setup sheet in the main window (it can be requested from the menu bar).
     var showVoiceSetup = false
+    /// Offer to start transcribing when a meeting app starts using the microphone.
+    var detectMeetings = UserDefaults.standard.object(forKey: "detectMeetings") as? Bool ?? true {
+        didSet {
+            UserDefaults.standard.set(detectMeetings, forKey: "detectMeetings")
+            if detectMeetings { watchForMeetings() } else { meetingWatch?.cancel(); meetingWatch = nil }
+        }
+    }
+    private var meetingDetector = MeetingDetector()
+    private var meetingWatch: Task<Void, Never>?
+
     /// Shows the welcome sheet: on first launch, or from the Help menu.
     var showWelcome = Welcome.shouldShow()
 
@@ -178,6 +188,47 @@ final class TranscriptStore {
         self.fileTranscriber = fileTranscriber
         self.voiceStore = voiceStore
         voiceProfile = voiceStore.load()
+    }
+
+    // MARK: - Meetings
+
+    /// Polls which apps use the microphone every few seconds and shows a prompt when a meeting starts or ends.
+    func watchForMeetings() {
+        guard detectMeetings, meetingWatch == nil else { return }
+        meetingWatch = Task { [weak self] in
+            while !Task.isCancelled, let self {
+                self.checkForMeeting(recordingApps: AudioProcesses.recordingApps())
+                try? await Task.sleep(for: .seconds(3))
+            }
+        }
+    }
+
+    /// One detection step; separate from polling so it can be tested.
+    func checkForMeeting(recordingApps: Set<String>) {
+        guard detectMeetings,
+              let suggestion = meetingDetector.update(recordingApps: recordingApps, isRecording: isRunning || isBusy)
+        else { return }
+        meetingSuggestion = suggestion
+        if let presentMeetingPrompt {
+            presentMeetingPrompt(suggestion)
+        } else {
+            MeetingPromptController.shared.show(suggestion, store: self)
+        }
+    }
+
+    /// Replaces the meeting prompt window, in tests.
+    @ObservationIgnored var presentMeetingPrompt: ((MeetingDetector.Suggestion) -> Void)?
+
+    /// The latest prompt, for tests and the menu bar.
+    private(set) var meetingSuggestion: MeetingDetector.Suggestion?
+
+    func startForMeeting() async {
+        meetingDetector.startedRecordingForMeeting()
+        await start()
+    }
+
+    func dismissMeeting() {
+        meetingDetector.dismiss()
     }
 
     // MARK: - Importing files

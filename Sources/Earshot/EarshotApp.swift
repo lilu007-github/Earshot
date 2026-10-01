@@ -11,7 +11,10 @@ struct EarshotApp: App {
         _store = State(initialValue: store)
         HotKeys.register(for: store)
         // Windows can only be created once the app has finished launching.
-        DispatchQueue.main.async { store.applySubtitleVisibility() }
+        DispatchQueue.main.async {
+            store.applySubtitleVisibility()
+            store.watchForMeetings()
+        }
     }
 
     var body: some Scene {

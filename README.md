@@ -9,6 +9,7 @@
 - **悬浮字幕**：一个浮在最上层、不抢焦点的半透明字幕窗，看网页视频时不用切换窗口（有些网站一失去焦点就暂停视频）。
 - **菜单栏和全局快捷键**：在任何程序里按 ⌃⌥E 开始/停止，⌃⌥S 显示/隐藏字幕；菜单栏图标里可以切换语言、翻译、字幕。不用切回 Earshot，视频不会暂停。
 - **导入文件**：把音频或视频文件（mp3、m4a、wav、mp4、mov……）拖进窗口或按 ⌘O，离线转写成一份以文件名命名的转写，同样区分说话人、自动识别语言、可翻译和摘要。
+- **会议提醒**：Zoom、Teams、FaceTime、腾讯会议、微信等开始用麦克风时，右上角弹出不抢焦点的小提示，一点就开始转写；会议结束时提示停止。
 - **两路声音**：麦克风（面对面对话）和电脑播放的声音（Zoom、YouTube、手机外放等）可以同时转写。
 - **区分说话人**：按声音特征自动标出 Speaker 1、Speaker 2……点名字可以改名。登记自己的声音后，你说的话每次都自动标成"我"。转写上方显示每个人说话时间的占比。
 - **更准的定稿**：实时预览用苹果的语音识别，定稿用 NVIDIA Parakeet 重新识别。
@@ -107,6 +108,7 @@ Sources/Earshot/
   SubtitlePanel.swift                   悬浮字幕窗
   Summarizer.swift                      中文摘要（苹果本机大模型）
   SettingsView.swift, Storage.swift     设置窗口、模型与存储管理
+  MeetingDetector.swift                 检测会议开始和结束
   TranscriptExporter.swift              导出 Markdown 和 SRT
   TranscriptSearch.swift                搜索与高亮
   MenuBarMenu.swift, GlobalHotKey.swift 菜单栏菜单、全局快捷键

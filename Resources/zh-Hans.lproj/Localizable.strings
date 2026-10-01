@@ -220,3 +220,13 @@
 "Action Items" = "待办事项";
 "Action Items:" = "待办事项：";
 "Estimated share of talking time" = "估算的说话时间占比";
+
+/* Meetings */
+"%@ meeting started" = "%@ 会议开始了";
+"%@ meeting ended" = "%@ 会议结束了";
+"Start Transcribing" = "开始转写";
+"Not Now" = "现在不要";
+"Stop Transcribing" = "停止转写";
+"Keep Going" = "继续转写";
+"Offer to Transcribe Meetings" = "会议开始时提示转写";
+"When Zoom, Teams, FaceTime, or another meeting app starts using the microphone, offer to start transcribing" = "当 Zoom、Teams、FaceTime 等会议软件开始使用麦克风时，提示开始转写";

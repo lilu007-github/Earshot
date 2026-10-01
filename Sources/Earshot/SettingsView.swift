@@ -35,6 +35,8 @@ private struct GeneralSettings: View {
             Toggle("Translate to Chinese", isOn: $store.translateToChinese)
             Toggle("Clean", isOn: $clean)
             Toggle("Save Audio for Playback", isOn: $store.saveAudio)
+            Toggle("Offer to Transcribe Meetings", isOn: $store.detectMeetings)
+                .help("When Zoom, Teams, FaceTime, or another meeting app starts using the microphone, offer to start transcribing")
             LabeledContent("Start or Stop") { Text(verbatim: GlobalHotKey.Shortcut.toggleRecording.display) }
             LabeledContent("Subtitles") { Text(verbatim: GlobalHotKey.Shortcut.toggleSubtitles.display) }
         }

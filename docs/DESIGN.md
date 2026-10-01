@@ -246,6 +246,15 @@ NVIDIA 的端到端流式模型，直接输出每 80 ms 里 4 个"说话人槽�
 - 显示的内容（`Caption.make`）：上面小字是最新一段原文加上正在识别的灰字，下面大字是最近一条已有的中文翻译。新一段还在翻译时继续显示上一条翻译，中文那行不会闪烁。
 - 内容是 SwiftUI（`NSHostingView`），直接观察 `TranscriptStore`。字号、是否显示原文、位置和宽度都会记住。
 
+### 会议提醒
+
+每 3 秒用 Core Audio 的进程对象（`kAudioHardwarePropertyProcessObjectList`，macOS 14.2+）查一次哪些程序正在录音（`kAudioProcessPropertyIsRunningInput`），按 bundle ID 认出会议软件（`MeetingDetector.meetingApps`）。浏览器不算：它们用麦克风的场景太多，没法判断。
+
+- 会议开始且 Earshot 没在录音：在右上角弹出不抢焦点的提示（复用字幕窗的 `SubtitlePanel`），30 秒后自动消失。
+- 点"现在不要"后，这场会议不再提示，直到它结束。
+- 由提示开始的录音，会议结束时提示停止；用户自己开始的录音不会被打扰。
+- 检测逻辑是纯状态机，测试直接喂"正在录音的程序"集合。
+
 ### 菜单栏和全局快捷键
 
 用字幕看视频时，任何需要切回 Earshot 的操作都会让浏览器失去焦点、视频暂停。所以常用操作都要能在不激活 Earshot 的情况下完成：
