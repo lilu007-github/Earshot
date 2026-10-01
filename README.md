@@ -121,6 +121,8 @@ open build/Earshot.app
 ./scripts/test.sh --integration  # 加上真实模型的集成测试，约 1 分钟
 ```
 
+界面截图（不需要屏幕，比如在没人看的机器上检查布局）：`EARSHOT_SNAPSHOTS=<文件夹> ./scripts/test.sh --filter SnapshotRender`，主窗口、设置、生词本、说话统计等会存成 PNG。
+
 集成测试用 `Tests/EarshotTests/Fixtures/` 里系统 `say` 合成的对话（英语、日语、中文和三种语言混合，都是一男一女，另有一段视频）跑真实模型，检查关键句子识别出来、两个人分对、每句的语言判断正确。还有一个 3 小时、3000 段转写的性能测试。
 
 ## 项目结构

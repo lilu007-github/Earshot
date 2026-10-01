@@ -1,0 +1,65 @@
+import AppKit
+import SwiftUI
+import Testing
+@testable import Earshot
+
+/// Renders views to PNG files for a visual check without a screen: EARSHOT_SNAPSHOTS=/some/folder.
+@MainActor
+@Suite(.enabled(if: ProcessInfo.processInfo.environment["EARSHOT_SNAPSHOTS"] != nil))
+struct SnapshotRender {
+    let folder = URL(fileURLWithPath: ProcessInfo.processInfo.environment["EARSHOT_SNAPSHOTS"] ?? "/tmp")
+
+    func render<V: View>(_ view: V, size: CGSize, name: String) throws {
+        let window = NSWindow(contentRect: CGRect(origin: .zero, size: size), styleMask: [.titled, .resizable],
+                              backing: .buffered, defer: false)
+        let host = NSHostingView(rootView: view.frame(width: size.width, height: size.height))
+        window.contentView = host
+        host.layoutSubtreeIfNeeded()
+        RunLoop.main.run(until: Date.now.addingTimeInterval(0.5))
+        host.layoutSubtreeIfNeeded()
+        let rep = try #require(host.bitmapImageRepForCachingDisplay(in: host.bounds))
+        host.cacheDisplay(in: host.bounds, to: rep)
+        try rep.representation(using: .png, properties: [:])?.write(to: folder.appending(path: name + ".png"))
+    }
+
+    func sampleStore() -> TranscriptStore {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotSnap-\(UUID().uuidString)")
+        let store = TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: directory),
+                                    translator: FakeTranslator(), summarizer: FakeSummarizer(),
+                                    voiceLibrary: VoiceLibrary(url: directory.appending(path: "Voices.json")))
+        store.showTranslation = false
+        store.handle(.committed([.init(speaker: 0, text: "Um, can we move the design review to Wednesday?", start: 0)]), from: .system)
+        store.handle(.committed([.init(speaker: 1, text: "Sure. Wednesday afternoon works for me. What time?", start: 6)]), from: .system)
+        store.handle(.committed([.init(speaker: 0, text: "Three o'clock, uh, in the big room.", start: 14)]), from: .system)
+        store.rename(store.session.entries[0].speaker, to: "Kim")
+        store.updateNotes("Ask about the budget")
+        return store
+    }
+
+    @Test func mainWindow() async throws {
+        let store = sampleStore()
+        await store.summarize()
+        try render(ContentView(store: store), size: CGSize(width: 1000, height: 700), name: "main")
+    }
+
+    @Test func settings() throws {
+        try render(SettingsView(store: sampleStore()), size: CGSize(width: 560, height: 640), name: "settings")
+    }
+
+    @Test func vocabulary() async throws {
+        let store = sampleStore()
+        await store.summarize()
+        store.flush()
+        try render(VocabularyView(store: store), size: CGSize(width: 720, height: 300), name: "vocabulary")
+    }
+
+    @Test func panels() throws {
+        let store = sampleStore()
+        store.wordReplacements = [WordReplacement(find: "lou lee", replace: "Lu Li")]
+        store.voiceLibrary.remember("Kim (snapshot)", embedding: [1, 0])
+        try render(AudioSettings(store: store), size: CGSize(width: 560, height: 640), name: "audio")
+        try render(VocabularySettings(store: store), size: CGSize(width: 560, height: 420), name: "words")
+        try render(SpeakerStatsView(stats: SpeakerStats.compute(for: store.session)), size: CGSize(width: 560, height: 200), name: "stats")
+        try render(NotesView(store: store), size: CGSize(width: 320, height: 200), name: "notes")
+    }
+}
