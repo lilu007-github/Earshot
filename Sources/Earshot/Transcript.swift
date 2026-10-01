@@ -109,6 +109,8 @@ struct TranscriptSession: Identifiable, Codable {
     var name: String?
     /// The imported audio or video file this transcript came from.
     var sourceFile: URL?
+    /// The web page of a video transcribed from a link.
+    var sourceLink: URL?
     /// Saved audio of each run and source (optional so older transcripts still load).
     var recordings: [Recording]?
     /// Kept at the top of the transcript list.

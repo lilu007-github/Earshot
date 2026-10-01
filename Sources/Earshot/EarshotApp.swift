@@ -37,6 +37,9 @@ struct EarshotApp: App {
                 }
                 .keyboardShortcut("o")
                 .disabled(!store.isIdle)
+                Button("Transcribe from Link…") { store.showLinkPrompt = true }
+                    .keyboardShortcut("o", modifiers: [.command, .shift])
+                    .disabled(!store.isIdle)
             }
             CommandGroup(replacing: .help) {
                 Button("Welcome to Earshot") { store.showWelcome = true }

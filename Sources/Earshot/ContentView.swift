@@ -14,6 +14,7 @@ struct ContentView: View {
     @State private var inspectorPanel = InspectorPanel.notes
     @Environment(\.undoManager) private var undoManager
     @State private var renameDraft = ""
+    @State private var linkDraft = ""
 
     enum InspectorPanel { case notes, ask, coach }
 
@@ -67,11 +68,28 @@ struct ContentView: View {
         .onChange(of: undoManager) { store.undoManager = undoManager }
         .dropDestination(for: URL.self) { urls, _ in
             guard !urls.isEmpty, store.isIdle else { return false }
-            Task { await store.importFiles(urls) }
+            let files = urls.filter(\.isFileURL)
+            if let link = urls.first(where: { !$0.isFileURL && ($0.scheme == "https" || $0.scheme == "http") }), files.isEmpty {
+                Task { await store.importLink(link) }
+            } else {
+                Task { await store.importFiles(files) }
+            }
             return true
         }
         .sheet(isPresented: $store.showVoiceSetup) { VoiceSetupView(store: store) }
         .sheet(isPresented: $store.showWelcome) { WelcomeView(store: store) }
+        .alert("Transcribe from a Link", isPresented: $store.showLinkPrompt) {
+            TextField(text: $linkDraft, prompt: Text(verbatim: "https://www.youtube.com/watch?v=…")) { EmptyView() }
+            Button("Transcribe") {
+                if let link = URL(string: linkDraft.trimmingCharacters(in: .whitespacesAndNewlines)), link.scheme?.hasPrefix("http") == true {
+                    Task { await store.importLink(link) }
+                }
+                linkDraft = ""
+            }
+            Button("Cancel", role: .cancel) { linkDraft = "" }
+        } message: {
+            Text("The audio is downloaded with yt-dlp (YouTube and many other sites) and transcribed on this Mac.")
+        }
         .alert("Rename Transcript", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
             TextField(renaming?.title ?? "", text: $renameDraft)
             Button("Rename") {
@@ -158,6 +176,9 @@ struct ContentView: View {
                     Button("Show in Finder") {
                         NSWorkspace.shared.activateFileViewerSelecting([store.library.fileURL(for: session.id)])
                     }
+                    if let link = session.sourceLink {
+                        Button("Open Original Video") { NSWorkspace.shared.open(link) }
+                    }
                     Button("Delete…", role: .destructive) { pendingDelete = session }
                         .disabled(!store.isIdle)
                 }
@@ -241,11 +262,19 @@ struct ContentView: View {
                 store.showTranslation.toggle()
             }
             .help("Click to show or hide translations; open the menu to choose their language")
-            Button("Import Audio or Video", systemImage: "square.and.arrow.down") {
+            Menu {
+                Button("Audio or Video Files…") {
+                    let urls = MediaPicker.chooseFiles()
+                    if !urls.isEmpty { Task { await store.importFiles(urls) } }
+                }
+                Button("From a Link (YouTube…)…") { store.showLinkPrompt = true }
+            } label: {
+                Label("Import Audio or Video", systemImage: "square.and.arrow.down")
+            } primaryAction: {
                 let urls = MediaPicker.chooseFiles()
                 if !urls.isEmpty { Task { await store.importFiles(urls) } }
             }
-            .help("Transcribe an audio or video file (you can also drop one on the window)")
+            .help("Transcribe audio or video files, or a video link (you can also drop either on the window)")
             .disabled(!store.isIdle)
             Toggle(isOn: panelBinding(.notes)) {
                 Label("Notes", systemImage: "note.text")

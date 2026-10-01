@@ -476,3 +476,17 @@
 "More Natural Phrases" = "更地道的说法";
 "Pronunciation" = "发音";
 "Reviewed %@" = "点评于 %@";
+
+/* Links */
+"Audio or Video Files…" = "音频或视频文件…";
+"From a Link (YouTube…)…" = "从链接（YouTube 等）…";
+"Transcribe audio or video files, or a video link (you can also drop either on the window)" = "转写音频、视频文件或视频链接（也可以直接拖进窗口）";
+"Transcribe from a Link" = "从链接转写";
+"Transcribe from Link…" = "从链接转写…";
+"Transcribe" = "转写";
+"The audio is downloaded with yt-dlp (YouTube and many other sites) and transcribed on this Mac." = "用 yt-dlp 下载音频（支持 YouTube 和很多其他网站），在本机转写。";
+"Open Original Video" = "打开原视频";
+"Downloading audio from %@…" = "正在从 %@ 下载音频…";
+"Downloading audio from %@… %lld%%" = "正在从 %1$@ 下载音频… %2$lld%%";
+"Transcribing links needs yt-dlp. Install it in Terminal with: brew install yt-dlp" = "从链接转写需要 yt-dlp。请在终端里运行：brew install yt-dlp";
+"Couldn't download the audio: %@" = "无法下载音频：%@";

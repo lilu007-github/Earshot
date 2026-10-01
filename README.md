@@ -39,6 +39,7 @@
 - **问 AI**：就转写提问（"会议改到星期几？"），只依据说过的内容回答并注明时间；开会走神了点"我错过了什么？"，总结最近 5 分钟。
 - **搜索**：在所有转写的原文、译文、笔记、摘要和说话人里搜索；⌘G / ⇧⌘G 在当前转写里逐个跳到结果。
 - **导入文件**：把音频或视频拖进窗口（或 ⌘O）离线转写，一次可以拖多个，依次转写。
+- **从链接转写**：贴 YouTube 等视频链接（⇧⌘O，或把链接拖进窗口），只下载音频在本机转写、翻译，可以回放，也能导出双语字幕。需要 yt-dlp（`brew install yt-dlp`）。
 - **导出和分享**：Markdown 笔记、Word 文档、PDF、SRT / WebVTT 字幕（原文、译文或双语）、纯文本；也可以通过隔空投送、邮件、备忘录分享。
 
 **界面**：中文和英文界面（跟随系统，也可以只给 Earshot 选中文），设置窗口（⌘,），首次启动欢迎页。
@@ -58,6 +59,7 @@
   | SenseVoice（中文、韩语、粤语，以及自动识别语言） | 约 460 MB | 第一次用这几种语言或"Automatic" |
 
 - 苹果的语音识别和翻译语言包由系统管理；翻译需要在"系统设置 → 通用 → 语言与地区 → 翻译语言"里下载相应语言。
+- "从链接转写"需要 yt-dlp（`brew install yt-dlp`，它会用到 ffmpeg）。
 - "说给会议听"需要安装 BlackHole（`brew install blackhole-2ch`）并**重启 Mac**，再在会议软件里把麦克风选成 BlackHole。
 
 ## 构建与运行
@@ -159,7 +161,7 @@ Sources/Earshot/
   NotesView.swift                          笔记
   SpeakingCoach.swift, CoachView.swift     口语教练
   VocabularyNotebook.swift                 生词本
-  FileTranscriber.swift                    导入文件
+  FileTranscriber.swift, LinkDownloader.swift   导入文件、从链接下载
   AudioRecorder.swift, PlaybackController.swift   保存录音、回放
   TranscriptExporter.swift, TranscriptSearch.swift   导出、搜索
   VoiceProfile.swift, VoiceSetupView.swift 认出"我"

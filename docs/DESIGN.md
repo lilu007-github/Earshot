@@ -127,6 +127,10 @@ NVIDIA 的端到端流式模型，直接输出每 80 ms 里 4 个"说话人槽�
 
 结果放进一份新转写，`name` 是文件名，`sourceFile` 记下原文件。进度显示在状态栏，可以取消（窗口之间检查 `Task.isCancelled`）。整段音频放在内存里：1 小时约 230 MB。
 
+### 从链接转写
+
+用 yt-dlp（用户自己装，`brew install yt-dlp`）只下载音频并用 ffmpeg 转成 m4a：`--no-playlist --format bestaudio/best --extract-audio --audio-format m4a`。下载目标是新转写自己的音频文件夹（先生成转写 ID），所以回放能用，删除转写时一起删掉；下载失败或取消就删掉这个文件夹。进度用 `--progress-template` 让它每行打印"[earshot] 42.5%"，结果用 `--print after_move:%(title)s<TAB>%(filepath)s` 拿到标题和文件路径。和调用 Claude Code / Codex 一样，要把常见安装目录加进 PATH，否则从访达打开的 App 找不到 ffmpeg。下载好后走导入文件的同一条路，转写名用视频标题，原链接存在 `sourceLink`，导出时写进 Markdown，右键可以打开原视频。
+
 ### 段落
 
 同一个说话人的连续定稿并进同一段，直到：换人、换语言、停顿超过 10 秒、段落超过约 600 字或 90 秒。最后两条是为了可读性，也因为翻译以段落为单位，每多一句整段都要重翻，段落太长会让翻译越来越慢。

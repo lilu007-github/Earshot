@@ -331,6 +331,8 @@ final class TranscriptStore {
 
     /// Shows the welcome sheet: on first launch, or from the Help menu.
     var showWelcome = Welcome.shouldShow()
+    /// Asks for a video link to transcribe (File → Transcribe from Link).
+    var showLinkPrompt = false
 
     // MARK: Spoken translation settings
 
@@ -418,7 +420,7 @@ final class TranscriptStore {
     private(set) var isAnswering = false
     private var importTask: Task<Void, Never>?
     /// True while an audio or video file is being transcribed.
-    var isImporting: Bool { importTask != nil }
+    var isImporting: Bool { importTask != nil || downloadTask != nil }
     /// Progress of the summary being made, e.g. "2/5"; nil when not summarizing.
     private(set) var summaryProgress: String?
     private(set) var summaryError: String?
@@ -433,7 +435,9 @@ final class TranscriptStore {
          fileTranscriber: any FileTranscribing = FileTranscriber(), answerer: any TranscriptAnswering = OnDeviceAnswerer(),
          calendar: any MeetingCalendar = EventKitCalendar(), voiceLibrary: VoiceLibrary? = nil,
          embedder: any VoiceEmbedding = WeSpeakerEmbedder.shared,
-         speakerAudio: any SpeakerAudioReading = RecordedSpeakerAudio()) {
+         speakerAudio: any SpeakerAudioReading = RecordedSpeakerAudio(),
+         downloader: any MediaDownloading = YTDLPDownloader()) {
+        self.downloader = downloader
         self.calendar = calendar
         self.voiceLibrary = voiceLibrary ?? VoiceLibrary()
         self.embedder = embedder
@@ -673,13 +677,15 @@ final class TranscriptStore {
     /// Transcribes an audio or video file into a new transcript; returns false if it couldn't start
     /// because Earshot was busy.
     @discardableResult
-    func importFile(_ url: URL) async -> Bool {
+    func importFile(_ url: URL, name: String? = nil, link: URL? = nil, sessionID: UUID? = nil) async -> Bool {
         guard isIdle else { return false }
         saveNow()
-        let name = url.deletingPathExtension().lastPathComponent
+        let name = name ?? url.deletingPathExtension().lastPathComponent
         var imported = TranscriptSession()
+        if let sessionID { imported.id = sessionID }
         imported.name = name
         imported.sourceFile = url
+        imported.sourceLink = link
         imported.startedAt = .now
         imported.runs = 1
         session = imported
@@ -738,6 +744,45 @@ final class TranscriptStore {
     func cancelImport() {
         importQueue = nil
         importTask?.cancel()
+        downloadTask?.cancel()
+    }
+
+    @ObservationIgnored let downloader: any MediaDownloading
+    private var downloadTask: Task<(title: String, file: URL), Error>?
+
+    /// Downloads a web video's audio with yt-dlp into the new transcript's folder (so it plays back and is
+    /// deleted with the transcript), then transcribes it like an imported file.
+    @discardableResult
+    func importLink(_ link: URL) async -> Bool {
+        guard isIdle else { return false }
+        let id = UUID()
+        let folder = library.audioDirectory(for: id)
+        let site = link.host() ?? link.absoluteString
+        status = .preparing(String(localized: "Downloading audio from \(site)…"))
+        let downloader = self.downloader
+        let task = Task {
+            try await downloader.download(link, into: folder) { fraction in
+                Task { @MainActor [weak self] in
+                    guard let self, self.downloadTask != nil else { return }
+                    self.status = .preparing(String(localized: "Downloading audio from \(site)… \(Int(fraction * 100))%"))
+                }
+            }
+        }
+        downloadTask = task
+        defer { downloadTask = nil }
+        do {
+            let (title, file) = try await task.value
+            status = .idle
+            return await importFile(file, name: title, link: link, sessionID: id)
+        } catch is CancellationError {
+            try? FileManager.default.removeItem(at: folder)
+            status = .idle
+        } catch {
+            try? FileManager.default.removeItem(at: folder)
+            Log.recording.error("Link download failed: \(error.localizedDescription, privacy: .public)")
+            status = .failed(error.localizedDescription)
+        }
+        return false
     }
 
     /// Files still to import after the current one, as (position, total), when importing several.

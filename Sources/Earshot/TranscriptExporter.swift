@@ -50,6 +50,7 @@ enum TranscriptExporter {
         let languages = Set(session.entries.map(\.language)).map(\.displayName).sorted()
         if !languages.isEmpty { facts.append(languages.joined(separator: ", ")) }
         if !facts.isEmpty { lines += [facts.joined(separator: " · "), ""] }
+        if let link = session.sourceLink { lines += ["<\(link.absoluteString)>", ""] }
 
         if let summary = session.summary {
             lines += ["## " + String(localized: "Summary"), "", summary.overview, ""]
