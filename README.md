@@ -25,6 +25,7 @@
 **整理和回顾**
 - **回放**：点任意一段的时间戳，从那里播放当时的原声。
 - **编辑**：改正文字、改说话人、删除段落、标记重点、重命名转写，都可以 ⌘Z 撤销、⇧⌘Z 重做。
+- **笔记**：录音时在右侧面板记自己的笔记，和转写一起保存、导出、搜索，摘要和问 AI 也会参考。
 - **摘要**：概述、要点、待办事项和生词，用 macOS 自带的本机大模型生成。
 - **问 AI**：就转写提问（"会议改到星期几？"），只依据说过的内容回答并注明时间。
 - **搜索**：在所有转写的原文、译文、摘要和说话人里搜索。
@@ -88,6 +89,7 @@ open build/Earshot.app
 | 操作 | 说明 |
 |---|---|
 | ✨ 摘要 | 生成概述、要点、待办事项和生词，用翻译语言写，显示在转写最上面 |
+| 笔记 | 右侧面板记自己的笔记（录音前也可以先写议程） |
 | 提问 | 右侧面板就当前转写提问，回答保存在转写里 |
 | 导入按钮 / ⌘O / 拖文件进窗口 | 转写音频或视频文件；状态栏显示进度，可以取消 |
 | 导出菜单 | 复制文字（⇧⌘C）、Markdown 笔记、SRT / WebVTT 字幕、纯文本。字幕时间从开始录音算起 |
@@ -136,6 +138,7 @@ Sources/Earshot/
   SubtitlePanel.swift                      悬浮字幕
   SpeechOutput.swift                       说给会议听
   Summarizer.swift, TranscriptQA.swift, ChatView.swift   摘要、问 AI（苹果本机大模型）
+  NotesView.swift                          笔记
   FileTranscriber.swift                    导入文件
   AudioRecorder.swift, PlaybackController.swift   保存录音、回放
   TranscriptExporter.swift, TranscriptSearch.swift   导出、搜索

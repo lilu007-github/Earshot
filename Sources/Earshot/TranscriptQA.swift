@@ -18,7 +18,7 @@ protocol TranscriptAnswering: Sendable {
 enum TranscriptContext {
     /// The transcript as numbered-by-time lines, with translations when there are any.
     static func lines(for session: TranscriptSession) -> [String] {
-        session.entries.compactMap { entry in
+        SummaryInput.noteLines(for: session) + session.entries.compactMap { entry in
             let text = entry.displayText(clean: true)
             guard !text.isEmpty else { return nil }
             let time = formatDuration(entry.startedAt.timeIntervalSince(session.startedAt ?? entry.startedAt))
@@ -65,7 +65,7 @@ struct OnDeviceAnswerer: TranscriptAnswering {
 
     private static let instructions = """
         你根据一段对话记录回答用户的问题。只依据记录内容，记录里没有的就直接说不知道，不要编造。\
-        每行开头的 [分:秒] 是时间，接着是说话人的名字。括号里是翻译。\
+        每行开头的 [分:秒] 是时间，接着是说话人的名字。括号里是翻译。以 [我的笔记] 开头的是用户自己记的笔记。\
         用和问题相同的语言回答，简洁，必要时注明时间，例如“（3:15）”。
         """
 

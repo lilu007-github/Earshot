@@ -305,3 +305,10 @@
 "Changed %lld paragraphs." = "改了 %lld 段。";
 "Each finished sentence is corrected as it is transcribed, for example a name the recognizer keeps writing wrong. Capitals don't matter; English words only match whole." = "每句话定稿时自动改正，比如总被识别错的人名。不分大小写；英文只匹配完整的单词。";
 "Apply Custom Words" = "应用自定义词汇";
+
+/* Notes */
+"Notes" = "笔记";
+"My Notes" = "我的笔记";
+"Panel" = "面板";
+"Write your own notes next to the transcript" = "在转写旁边记自己的笔记";
+"Write your own notes here. They are saved with the transcript, exported with it, and used by summaries and questions." = "在这里记自己的笔记。笔记和转写一起保存、一起导出，摘要和问 AI 也会参考。";

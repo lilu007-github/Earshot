@@ -8,9 +8,20 @@ struct ContentView: View {
     @State private var playback = PlaybackController()
     @State private var renaming: TranscriptSession?
     @State private var showHighlightsOnly = false
-    @State private var showChat = false
+    @State private var showInspector = false
+    @State private var inspectorPanel = InspectorPanel.notes
     @Environment(\.undoManager) private var undoManager
     @State private var renameDraft = ""
+
+    enum InspectorPanel { case notes, ask }
+
+    /// On when the inspector shows `panel`; turning it on switches to that panel.
+    private func panelBinding(_ panel: InspectorPanel) -> Binding<Bool> {
+        Binding(get: { showInspector && inspectorPanel == panel },
+                set: { on in
+                    if on { inspectorPanel = panel; showInspector = true } else { showInspector = false }
+                })
+    }
 
     private var isSearching: Bool { !searchQuery.trimmingCharacters(in: .whitespaces).isEmpty }
 
@@ -28,9 +39,22 @@ struct ContentView: View {
                 statusBar
             }
             .navigationTitle(store.session.entries.isEmpty ? "Earshot" : store.session.title)
-            .inspector(isPresented: $showChat) {
-                ChatView(store: store)
-                    .inspectorColumnWidth(min: 260, ideal: 320, max: 480)
+            .inspector(isPresented: $showInspector) {
+                VStack(spacing: 0) {
+                    Picker("Panel", selection: $inspectorPanel) {
+                        Text("Notes").tag(InspectorPanel.notes)
+                        Text("Ask").tag(InspectorPanel.ask)
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .padding(10)
+                    Divider()
+                    switch inspectorPanel {
+                    case .notes: NotesView(store: store)
+                    case .ask: ChatView(store: store)
+                    }
+                }
+                .inspectorColumnWidth(min: 260, ideal: 320, max: 480)
             }
             .toolbar { detailToolbar }
         }
@@ -203,7 +227,11 @@ struct ContentView: View {
             }
             .help("Transcribe an audio or video file (you can also drop one on the window)")
             .disabled(!store.isIdle)
-            Toggle(isOn: $showChat) {
+            Toggle(isOn: panelBinding(.notes)) {
+                Label("Notes", systemImage: "note.text")
+            }
+            .help("Write your own notes next to the transcript")
+            Toggle(isOn: panelBinding(.ask)) {
                 Label("Ask", systemImage: "bubble.left.and.text.bubble.right")
             }
             .help("Ask questions about this transcript")

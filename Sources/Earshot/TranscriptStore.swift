@@ -490,6 +490,13 @@ final class TranscriptStore {
         return changes.count
     }
 
+    /// Replaces the open transcript's notes.
+    func updateNotes(_ notes: String) {
+        guard notes != (session.notes ?? "") else { return }
+        session.notes = notes.isEmpty ? nil : notes
+        scheduleSave()
+    }
+
     func deleteEntry(_ id: TranscriptEntry.ID) {
         performEdit(String(localized: "Delete Paragraph"), entries: [id]) { session.deleteEntry(id) }
     }

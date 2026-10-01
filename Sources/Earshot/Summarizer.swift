@@ -62,7 +62,7 @@ enum SummaryInput {
     /// One line per paragraph, with the Chinese translation in brackets when there is one. The model
     /// understands the conversation from the Chinese and picks vocabulary from the original.
     static func lines(for session: TranscriptSession) -> [String] {
-        session.entries.compactMap { entry in
+        noteLines(for: session) + session.entries.compactMap { entry in
             let text = entry.displayText(clean: true)
             guard !text.isEmpty else { return nil }
             var line = "\(session.speaker(for: entry.speaker).displayName): \(text)"
@@ -71,6 +71,15 @@ enum SummaryInput {
             }
             return line
         }
+    }
+
+    /// The user's notes as lines marked so the model can tell them from what was said.
+    static func noteLines(for session: TranscriptSession) -> [String] {
+        guard let notes = session.trimmedNotes else { return [] }
+        return notes.split(whereSeparator: \.isNewline)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+            .map { "[我的笔记] \($0)" }
     }
 
     /// Splits lines into chunks of at most `maxCharacters`, never splitting a line unless it alone is too long.

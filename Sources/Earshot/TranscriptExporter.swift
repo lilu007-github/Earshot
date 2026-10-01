@@ -52,6 +52,10 @@ enum TranscriptExporter {
             }
         }
 
+        if let notes = session.trimmedNotes {
+            lines += ["## " + String(localized: "My Notes"), "", notes, ""]
+        }
+
         lines += ["## " + String(localized: "Transcript"), ""]
         for entry in session.entries {
             let text = entry.displayText(clean: clean)

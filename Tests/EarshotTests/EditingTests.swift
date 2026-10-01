@@ -307,3 +307,46 @@ struct WordReplacementStoreTests {
         #expect(store.session.entries.map(\.text) == ["Call lou lee.", "OK."])
     }
 }
+
+@MainActor
+struct NotesTests {
+    private func session(notes: String?) -> TranscriptSession {
+        var session = TranscriptSession()
+        session.startedAt = Date(timeIntervalSince1970: 0)
+        let key = SpeakerKey(run: 1, source: .system, slot: 0)
+        session.speakers[key] = Speaker(number: 1)
+        session.entries = [TranscriptEntry(speaker: key, startedAt: Date(timeIntervalSince1970: 5), text: "Ship on Friday.",
+                                           lastUpdate: Date(timeIntervalSince1970: 5))]
+        session.notes = notes
+        return session
+    }
+
+    @Test func notesGoIntoSummariesQuestionsSearchAndExport() {
+        let withNotes = session(notes: "  Ask about budget\n\nfollow up with Kim \n")
+        #expect(SummaryInput.lines(for: withNotes).prefix(2) == ["[我的笔记] Ask about budget", "[我的笔记] follow up with Kim"])
+        #expect(TranscriptContext.lines(for: withNotes).first == "[我的笔记] Ask about budget")
+        #expect(TranscriptSearch.search(withNotes, for: "budget")?.matchCount == 1)
+        let markdown = TranscriptExporter.markdown(withNotes, clean: false)
+        #expect(markdown.contains("## My Notes\n\nAsk about budget\n\nfollow up with Kim\n"))
+        #expect(markdown.range(of: "My Notes")!.lowerBound < markdown.range(of: "## Transcript")!.lowerBound)
+    }
+
+    @Test func blankNotesAreIgnored() {
+        let blank = session(notes: " \n ")
+        #expect(blank.trimmedNotes == nil)
+        #expect(SummaryInput.lines(for: blank) == ["Speaker 1: Ship on Friday."])
+        #expect(!TranscriptExporter.markdown(blank, clean: false).contains("My Notes"))
+    }
+
+    @Test func notesAreSavedEvenBeforeAnythingIsTranscribed() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
+        let store = TranscriptStore(library: SessionLibrary(directory: directory), translator: FakeTranslator(),
+                                    summarizer: FakeSummarizer())
+        store.updateNotes("Agenda: hiring")
+        store.flush()
+        let reloaded = SessionLibrary(directory: directory)
+        #expect(reloaded.sessions.first?.notes == "Agenda: hiring")
+        store.updateNotes("")
+        #expect(store.session.notes == nil)
+    }
+}

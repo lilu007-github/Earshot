@@ -45,6 +45,13 @@ enum TranscriptSearch {
                 }
             }
         }
+        if let notes = session.trimmedNotes {
+            let found = ranges(of: query, in: notes)
+            if let first = found.first {
+                count += found.count
+                if snippet == nil { snippet = excerpt(of: notes, around: first) }
+            }
+        }
         if let summary = session.summary {
             let texts = [summary.overview] + summary.keyPoints + (summary.actionItems ?? [])
                 + summary.vocabulary.map { "\($0.term)：\($0.meaning)" }

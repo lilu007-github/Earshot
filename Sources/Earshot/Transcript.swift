@@ -109,6 +109,14 @@ struct TranscriptSession: Identifiable, Codable {
     var sourceFile: URL?
     /// Saved audio of each run and source (optional so older transcripts still load).
     var recordings: [Recording]?
+    /// What the user typed during the conversation; summaries and answers take it into account.
+    var notes: String?
+
+    /// The notes without surrounding blank space, or nil when there are none.
+    var trimmedNotes: String? {
+        let trimmed = notes?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return trimmed.isEmpty ? nil : trimmed
+    }
 
     /// True when paragraphs were added after the summary was made.
     var summaryIsOutdated: Bool {

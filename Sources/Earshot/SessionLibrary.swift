@@ -31,7 +31,7 @@ final class SessionLibrary {
     }
 
     func save(_ session: TranscriptSession) {
-        guard !session.entries.isEmpty else { return }
+        guard !session.entries.isEmpty || session.trimmedNotes != nil else { return }
         do {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             let encoder = JSONEncoder()
