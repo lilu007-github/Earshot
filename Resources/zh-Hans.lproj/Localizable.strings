@@ -384,7 +384,7 @@
 "Recognize People by Voice" = "按声音认人";
 "People" = "认识的人";
 "Forget" = "忘掉";
-"When you name a speaker, Earshot remembers their voice (only a voiceprint, no audio) and names them in later transcripts when recording stops. Needs saved audio." = "给说话人改名后，Earshot 会记住这个人的声音（只存声纹，不存录音），以后的转写在停止录音后自动标上名字。需要打开“保存录音”。";
+"When you name a speaker, Earshot remembers their voice (only a voiceprint, no audio) and names them in later transcripts. Needs saved audio." = "给说话人改名后，Earshot 会记住这个人的声音（只存声纹，不存录音），以后的转写里自动标上名字。需要打开“保存录音”。";
 "Voice recognition (WeSpeaker)" = "按声音认人（WeSpeaker）";
 
 /* Welcome (updated) */
