@@ -86,10 +86,12 @@ struct TranscriptSummaryTests {
 struct FakeSummarizer: Summarizing {
     var failure: TranslatorError?
 
-    func summarize(lines: [String], progress: @escaping @Sendable (Int, Int) -> Void) async throws -> SummaryDraft {
+    func summarize(lines: [String], in language: TranscriptionLanguage,
+                   progress: @escaping @Sendable (Int, Int) -> Void) async throws -> SummaryDraft {
         progress(0, 1)
         if let failure { throw failure }
-        return SummaryDraft(overview: "共 \(lines.count) 行。", keyPoints: ["要点"], vocabulary: [.init(term: "会議", meaning: "会议")])
+        return SummaryDraft(overview: "共 \(lines.count) 行（\(language.rawValue)）。", keyPoints: ["要点"],
+                            vocabulary: [.init(term: "会議", meaning: "会议")])
     }
 }
 
@@ -117,11 +119,11 @@ struct TranscriptStoreSummaryTests {
         let store = store(FakeSummarizer())
         await store.summarize()
 
-        #expect(store.session.summary?.overview == "共 2 行。")
+        #expect(store.session.summary?.overview == "共 2 行（chinese）。")
         #expect(store.session.summary?.vocabulary.map(\.term) == ["会議"])
         #expect(store.session.summary?.entryCount == 2)
         #expect(!store.isSummarizing)
-        #expect(SessionLibrary(directory: directory).sessions.first?.summary?.overview == "共 2 行。")
+        #expect(SessionLibrary(directory: directory).sessions.first?.summary?.overview == "共 2 行（chinese）。")
     }
 
     @Test func reportsSummaryErrors() async {
@@ -148,7 +150,7 @@ struct OnDeviceSummarizerIntegrationTests {
 
     @Test(.timeLimit(.minutes(2)))
     func summarizesAShortConversationInChinese() async throws {
-        let draft = try await OnDeviceSummarizer().summarize(lines: lines) { _, _ in }
+        let draft = try await OnDeviceSummarizer().summarize(lines: lines, in: .chinese) { _, _ in }
         let summary = TranscriptSummary.make(from: draft, source: lines.joined(), entryCount: lines.count)
         let all = ([summary.overview] + summary.keyPoints).joined()
         #expect(all.contains("会议"), "\(all)")
@@ -163,8 +165,16 @@ struct OnDeviceSummarizerIntegrationTests {
             "Speaker 2: Sure, I'll send it on Friday morning.（好的，我周五上午发给你。）",
             "Speaker 1: And please book the meeting room for Monday.（另外请预订周一的会议室。）",
         ]
-        let draft = try await OnDeviceSummarizer().summarize(lines: lines) { _, _ in }
+        let draft = try await OnDeviceSummarizer().summarize(lines: lines, in: .chinese) { _, _ in }
         #expect(!draft.actionItems.isEmpty, "no action items: \(draft)")
+    }
+
+    @Test(.timeLimit(.minutes(2)))
+    func writesTheSummaryInTheTargetLanguage() async throws {
+        let draft = try await OnDeviceSummarizer().summarize(lines: lines, in: .english) { _, _ in }
+        let text = ([draft.overview] + draft.keyPoints).joined(separator: " ")
+        #expect(text.lowercased().contains("meeting"), "\(text)")
+        #expect(!text.contains { ("\u{4E00}"..."\u{9FFF}").contains($0) }, "Chinese characters in an English summary: \(text)")
     }
 
     @Test(.timeLimit(.minutes(5)))
@@ -172,7 +182,7 @@ struct OnDeviceSummarizerIntegrationTests {
         let long = Array(repeating: lines, count: 8).flatMap { $0 }   // about 3x the chunk size
         #expect(SummaryInput.chunks(long, maxCharacters: OnDeviceSummarizer.chunkCharacters).count > 1)
         let steps = StepCounter()
-        let draft = try await OnDeviceSummarizer().summarize(lines: long) { done, total in steps.record(done, total) }
+        let draft = try await OnDeviceSummarizer().summarize(lines: long, in: .chinese) { done, total in steps.record(done, total) }
         #expect(!draft.overview.isEmpty)
         #expect(steps.last.map { $0.done == $0.total - 1 } == true)   // the combine step ran
     }

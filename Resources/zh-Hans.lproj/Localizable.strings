@@ -80,7 +80,7 @@
 "Summarize" = "摘要";
 "Summarize again" = "重新生成摘要";
 "Summarizing %@…" = "正在生成摘要 %@…";
-"Write a Chinese summary, key points, and vocabulary with Apple's on-device model" = "用苹果本机模型生成中文摘要、要点和生词";
+"Write a summary, key points, action items, and vocabulary in the translation language with Apple's on-device model" = "用苹果本机模型以翻译语言生成摘要、要点、待办事项和生词";
 "Summary" = "摘要";
 "New content since this summary" = "之后又有新内容";
 "Regenerate" = "重新生成";

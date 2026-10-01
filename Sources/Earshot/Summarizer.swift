@@ -52,8 +52,10 @@ struct SummaryDraft: Equatable {
 }
 
 protocol Summarizing: Sendable {
-    /// `lines` are "Speaker: original（Chinese translation）". `progress` reports (done, total) steps.
-    func summarize(lines: [String], progress: @escaping @Sendable (Int, Int) -> Void) async throws -> SummaryDraft
+    /// `lines` are "Speaker: original（translation）"; the summary is written in `language`.
+    /// `progress` reports (done, total) steps.
+    func summarize(lines: [String], in language: TranscriptionLanguage,
+                   progress: @escaping @Sendable (Int, Int) -> Void) async throws -> SummaryDraft
 }
 
 enum SummaryInput {
@@ -108,6 +110,78 @@ enum SummarizerError: LocalizedError {
     }
 }
 
+/// The wording of the summary request, in the language the summary is written in.
+struct SummaryPrompts {
+    let instructions: String
+    let transcript: String
+    let combineAll: String
+    let combineSome: String
+    let part: (Int) -> String
+    let overview: String
+    let keyPoints: String
+    let actionItems: String
+    let vocabulary: String
+    let term: String
+    let meaning: String
+
+    static func `for`(_ language: TranscriptionLanguage) -> SummaryPrompts {
+        switch language {
+        case .chinese:
+            SummaryPrompts(
+                instructions: """
+                    你帮助用户理解一段对话。根据对话记录写简体中文摘要。只依据记录内容，不要编造。\
+                    每行开头是说话人的名字（如 Speaker 1），不是对话内容。\
+                    有括号里的翻译时，以翻译理解内容；生词从原文里选。
+                    """,
+                transcript: "对话记录：\n",
+                combineAll: "下面是一段长对话各部分的摘要，请合并成整段对话的摘要：\n",
+                combineSome: "下面是一段长对话几个部分的摘要，请合并：\n",
+                part: { "第\($0)部分：" },
+                overview: "两三句完整的简体中文句子：这段对话在讲什么，结论是什么",
+                keyPoints: "要点，每条是一句完整的简体中文，日期、星期、时间都译成中文",
+                actionItems: "需要跟进的事项：谁要做什么、什么时候，每条一句简体中文；对话里没有就返回空列表",
+                vocabulary: "对话内容里值得学习的外语词语，不包括说话人名字",
+                term: "原文中出现的词语",
+                meaning: "这个词的中文意思")
+        case .english:
+            SummaryPrompts(
+                instructions: """
+                    You help the user understand a conversation. Write an English summary from the transcript. \
+                    Use only what the transcript says; do not invent anything. \
+                    Each line starts with the speaker's name (such as Speaker 1), which is not part of what was said. \
+                    When a line has a translation in brackets, use it to understand the line; pick vocabulary from the original.
+                    """,
+                transcript: "Transcript:\n",
+                combineAll: "These are summaries of the parts of a long conversation. Combine them into one summary:\n",
+                combineSome: "These are summaries of some parts of a long conversation. Combine them:\n",
+                part: { "Part \($0): " },
+                overview: "Two or three complete English sentences: what the conversation is about and what was concluded",
+                keyPoints: "Key points, each one complete English sentence",
+                actionItems: "Follow-ups: who will do what, and when, one English sentence each; an empty list if there are none",
+                vocabulary: "Words from the conversation worth learning, in languages other than English, not including speaker names",
+                term: "A word as it appears in the original",
+                meaning: "What the word means, in English")
+        case .japanese:
+            SummaryPrompts(
+                instructions: """
+                    あなたは会話の理解を手伝います。会話の記録から日本語の要約を書いてください。記録の内容だけに基づき、作り話をしないでください。\
+                    各行の先頭は話者の名前（Speaker 1 など）で、発言の内容ではありません。\
+                    括弧内に翻訳がある場合はそれを参考に理解し、単語は原文から選んでください。
+                    """,
+                transcript: "会話の記録：\n",
+                combineAll: "長い会話の各部分の要約です。会話全体の要約にまとめてください：\n",
+                combineSome: "長い会話のいくつかの部分の要約です。まとめてください：\n",
+                part: { "第\($0)部：" },
+                overview: "日本語の完全な文で二、三文：会話の内容と結論",
+                keyPoints: "要点。それぞれ日本語の完全な一文",
+                actionItems: "フォローアップ事項：誰が何をいつまでにするか、それぞれ日本語の一文。なければ空のリスト",
+                vocabulary: "会話に出てきた日本語以外の覚える価値のある単語。話者の名前は含めない",
+                term: "原文に出てくる単語",
+                meaning: "その単語の日本語の意味")
+        }
+    }
+}
+
 /// Summarizes with Apple's on-device language model (Foundation Models). Its context is small (about
 /// 4,000 tokens), so long transcripts are summarized in chunks and the chunk summaries are then combined.
 struct OnDeviceSummarizer: Summarizing {
@@ -115,32 +189,28 @@ struct OnDeviceSummarizer: Summarizing {
     /// for the instructions, the schema, and the answer.
     static let chunkCharacters = 2_000
 
-    private static let instructions = """
-        你帮助只懂中文的用户理解一段外语对话。根据对话记录写简体中文摘要。只依据记录内容，不要编造。\
-        每行开头是说话人的名字（如 Speaker 1），不是对话内容。\
-        有括号里的中文翻译时，以翻译理解内容；生词从原文里选。
-        """
-
-    func summarize(lines: [String], progress: @escaping @Sendable (Int, Int) -> Void) async throws -> SummaryDraft {
+    func summarize(lines: [String], in language: TranscriptionLanguage,
+                   progress: @escaping @Sendable (Int, Int) -> Void) async throws -> SummaryDraft {
         switch SystemLanguageModel.default.availability {
         case .available: break
         case .unavailable(let reason): throw SummarizerError.modelUnavailable(String(describing: reason))
         }
+        let prompts = SummaryPrompts.for(language)
 
         let chunks = SummaryInput.chunks(lines, maxCharacters: Self.chunkCharacters)
         var drafts: [SummaryDraft] = []
         for (index, chunk) in chunks.enumerated() {
             progress(index, chunks.count + (chunks.count > 1 ? 1 : 0))
-            drafts.append(try await generate(prompt: "对话记录：\n" + chunk.joined(separator: "\n"), vocabulary: true))
+            drafts.append(try await generate(prompt: prompts.transcript + chunk.joined(separator: "\n"),
+                                             prompts: prompts, vocabulary: true))
         }
         guard drafts.count > 1 else { return drafts.first ?? SummaryDraft(overview: "", keyPoints: [], vocabulary: []) }
 
-        // Combine the chunk summaries; vocabulary comes from the chunks, which saw the original words.
         progress(chunks.count, chunks.count + 1)
         let notes = drafts.enumerated().map { index, draft in
-            "第\(index + 1)部分：\(draft.overview)\n" + draft.keyPoints.map { "- \($0)" }.joined(separator: "\n")
+            prompts.part(index + 1) + draft.overview + "\n" + draft.keyPoints.map { "- \($0)" }.joined(separator: "\n")
         }
-        var combined = try await combine(notes)
+        var combined = try await combine(notes, prompts: prompts)
         // Vocabulary and follow-ups come from the chunks, which saw the conversation itself.
         combined.vocabulary = drafts.flatMap(\.vocabulary)
         combined.actionItems = drafts.flatMap(\.actionItems)
@@ -148,24 +218,22 @@ struct OnDeviceSummarizer: Summarizing {
     }
 
     /// Reduces chunk notes to one summary, in several rounds if the notes themselves are too long.
-    private func combine(_ notes: [String]) async throws -> SummaryDraft {
+    private func combine(_ notes: [String], prompts: SummaryPrompts) async throws -> SummaryDraft {
         let groups = SummaryInput.chunks(notes, maxCharacters: Self.chunkCharacters)
         if groups.count == 1 {
-            return try await generate(prompt: "下面是一段长对话各部分的摘要，请合并成整段对话的摘要：\n" + notes.joined(separator: "\n"),
-                                      vocabulary: false)
+            return try await generate(prompt: prompts.combineAll + notes.joined(separator: "\n"), prompts: prompts, vocabulary: false)
         }
         var reduced: [String] = []
         for group in groups {
-            let draft = try await generate(prompt: "下面是一段长对话几个部分的摘要，请合并：\n" + group.joined(separator: "\n"),
-                                           vocabulary: false)
+            let draft = try await generate(prompt: prompts.combineSome + group.joined(separator: "\n"), prompts: prompts, vocabulary: false)
             reduced.append(draft.overview + "\n" + draft.keyPoints.map { "- \($0)" }.joined(separator: "\n"))
         }
-        return try await combine(reduced)
+        return try await combine(reduced, prompts: prompts)
     }
 
-    private func generate(prompt: String, vocabulary: Bool) async throws -> SummaryDraft {
-        let session = LanguageModelSession(instructions: Self.instructions)
-        let response = try await session.respond(to: prompt, schema: try Self.schema(vocabulary: vocabulary),
+    private func generate(prompt: String, prompts: SummaryPrompts, vocabulary: Bool) async throws -> SummaryDraft {
+        let session = LanguageModelSession(instructions: prompts.instructions)
+        let response = try await session.respond(to: prompt, schema: try Self.schema(prompts, vocabulary: vocabulary),
                                                  options: GenerationOptions(temperature: 0.2))
         let content = response.content
         let terms = vocabulary ? (try? content.value([GeneratedContent].self, forProperty: "vocabulary")) ?? [] : []
@@ -182,22 +250,21 @@ struct OnDeviceSummarizer: Summarizing {
 
     /// Built in code because the `@Generable` macro needs Xcode's macro plugins, which the Command Line
     /// Tools do not ship.
-    private static func schema(vocabulary: Bool) throws -> GenerationSchema {
+    private static func schema(_ prompts: SummaryPrompts, vocabulary: Bool) throws -> GenerationSchema {
         let text = DynamicGenerationSchema(type: String.self)
         let term = DynamicGenerationSchema(name: "Term", properties: [
-            .init(name: "term", description: "原文中出现的词语", schema: text),
-            .init(name: "meaning", description: "这个词的中文意思", schema: text),
+            .init(name: "term", description: prompts.term, schema: text),
+            .init(name: "meaning", description: prompts.meaning, schema: text),
         ])
         var properties: [DynamicGenerationSchema.Property] = [
-            .init(name: "overview", description: "两三句完整的简体中文句子：这段对话在讲什么，结论是什么", schema: text),
-            .init(name: "keyPoints", description: "要点，每条是一句完整的简体中文，日期、星期、时间都译成中文",
+            .init(name: "overview", description: prompts.overview, schema: text),
+            .init(name: "keyPoints", description: prompts.keyPoints,
                   schema: DynamicGenerationSchema(arrayOf: text, minimumElements: 1, maximumElements: 6)),
         ]
         if vocabulary {
-            properties.append(.init(name: "actionItems",
-                                    description: "需要跟进的事项：谁要做什么、什么时候，每条一句简体中文；对话里没有就返回空列表",
+            properties.append(.init(name: "actionItems", description: prompts.actionItems,
                                     schema: DynamicGenerationSchema(arrayOf: text, minimumElements: 0, maximumElements: 6)))
-            properties.append(.init(name: "vocabulary", description: "对话内容里值得学习的外语词语，不包括说话人名字",
+            properties.append(.init(name: "vocabulary", description: prompts.vocabulary,
                                     schema: DynamicGenerationSchema(arrayOf: term, minimumElements: 0, maximumElements: 8)))
         }
         return try GenerationSchema(root: DynamicGenerationSchema(name: "Summary", properties: properties),

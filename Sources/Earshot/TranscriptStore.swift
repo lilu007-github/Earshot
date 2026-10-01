@@ -665,7 +665,7 @@ final class TranscriptStore {
         summaryProgress = "…"
         defer { summaryProgress = nil }
         do {
-            let draft = try await summarizer.summarize(lines: lines) { done, total in
+            let draft = try await summarizer.summarize(lines: lines, in: translationTarget) { done, total in
                 Task { @MainActor [weak self] in
                     if self?.isSummarizing == true { self?.summaryProgress = "\(done + 1)/\(total)" }
                 }

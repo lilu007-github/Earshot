@@ -206,7 +206,7 @@ struct ContentView: View {
             Button("Summarize", systemImage: "sparkles") {
                 Task { await store.summarize() }
             }
-            .help("Write a Chinese summary, key points, and vocabulary with Apple's on-device model")
+            .help("Write a summary, key points, action items, and vocabulary in the translation language with Apple's on-device model")
             .disabled(store.session.entries.isEmpty || store.isSummarizing)
             Toggle(isOn: $showHighlightsOnly) {
                 Label("Highlights Only", systemImage: showHighlightsOnly ? "star.fill" : "star")
