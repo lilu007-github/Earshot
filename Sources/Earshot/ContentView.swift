@@ -475,6 +475,9 @@ struct ContentView: View {
                 if let error = store.library.lastError {
                     Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow)
                     Text(error).lineLimit(2)
+                } else if store.stoppedForSilence {
+                    Image(systemName: "pause.circle").foregroundStyle(.secondary)
+                    Text("Stopped after \(store.autoStopMinutes) minutes without speech · Saved")
                 } else {
                     Text(store.session.entries.isEmpty ? LocalizedStringKey("Ready") : LocalizedStringKey("Saved"))
                 }
@@ -486,6 +489,11 @@ struct ContentView: View {
                 }
             case .running:
                 Image(systemName: "circle.fill").foregroundStyle(.red).font(.system(size: 8))
+                if let start = store.recordingStartedAt {
+                    Text(timerInterval: start...Date.distantFuture, countsDown: false)
+                        .monospacedDigit()
+                    Text(verbatim: "·")
+                }
                 if store.languageChoice == nil {
                     Text("Listening · \(store.language.displayName) (detected)")
                 } else {

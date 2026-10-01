@@ -30,6 +30,40 @@ final class TranscriptStore {
 
     /// Drop microphone text that is only the speakers being picked up (see `EchoFilter`). Off for
     /// shadowing practice, when you deliberately repeat what a video says.
+    /// Stop recording after this many minutes without speech; 0 means never.
+    var autoStopMinutes = UserDefaults.standard.object(forKey: "autoStopMinutes") as? Int ?? 15 {
+        didSet { UserDefaults.standard.set(autoStopMinutes, forKey: "autoStopMinutes") }
+    }
+    /// When something was last heard while recording.
+    private(set) var lastActivity = Date.now
+    /// True when the last recording stopped by itself because nobody spoke.
+    private(set) var stoppedForSilence = false
+    @ObservationIgnored private var silenceWatch: Task<Void, Never>?
+
+    /// When the current recording started; nil when not recording.
+    var recordingStartedAt: Date? { isRunning ? pipelineStart : nil }
+
+    /// True when nothing has been heard for `autoStopMinutes`.
+    func isSilentTooLong(now: Date = .now) -> Bool {
+        autoStopMinutes > 0 && now.timeIntervalSince(lastActivity) >= Double(autoStopMinutes) * 60
+    }
+
+    private func watchForSilence() {
+        silenceWatch?.cancel()
+        silenceWatch = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(15))
+                guard let self, !Task.isCancelled, self.isRunning else { return }
+                if self.isSilentTooLong() {
+                    Log.recording.info("Stopping after \(self.autoStopMinutes) minutes without speech")
+                    await self.stop()
+                    self.stoppedForSilence = true
+                    return
+                }
+            }
+        }
+    }
+
     /// What summaries emphasize.
     var summaryStyle = SummaryStyle(rawValue: UserDefaults.standard.string(forKey: "summaryStyle") ?? "") ?? .general {
         didSet { UserDefaults.standard.set(summaryStyle.rawValue, forKey: "summaryStyle") }
@@ -705,6 +739,9 @@ final class TranscriptStore {
                 nameAfterCalendarMeeting()
             }
             status = .running
+            lastActivity = .now
+            stoppedForSilence = false
+            watchForSilence()
             Log.recording.info("Started run \(self.run, privacy: .public): sources \(sources.map(\.rawValue), privacy: .public), language \(choice?.rawValue ?? "automatic", privacy: .public), voice profile \(self.voiceProfile != nil), me slot \(self.microphoneMeSlot ?? -1)")
         } catch {
             Log.recording.error("Could not start: \(error.localizedDescription, privacy: .public)")
@@ -734,6 +771,8 @@ final class TranscriptStore {
 
     private func teardown() async {
         defer { stopSpeechOutput() }
+        silenceWatch?.cancel()
+        silenceWatch = nil
         microphone?.stop()
         systemAudio?.stop()
         microphone = nil
@@ -754,13 +793,16 @@ final class TranscriptStore {
         switch event {
         case .preview(let text):
             previews[source] = WordReplacements.apply(wordReplacements, to: text)
+            if !text.isEmpty { lastActivity = .now }
         case .languageDetected(let detected):
             detectedLanguage = detected
         case .committed(let pieces) where source == .microphone && isFilteringEcho:
+            lastActivity = .now
             let now = Date.now
             heldMicrophonePieces += pieces.map { ($0, now) }
             scheduleEchoFlush()
         case .committed(let pieces):
+            if !pieces.isEmpty { lastActivity = .now }
             for piece in pieces {
                 add(piece, from: source)
             }

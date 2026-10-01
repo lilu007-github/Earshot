@@ -103,3 +103,41 @@ struct ShortcutSettingsTests {
         #expect(defaults.dictionary(forKey: "shortcut.highlight") == nil)
     }
 }
+
+@MainActor
+struct SilenceStopTests {
+    private func makeStore() -> TranscriptStore {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
+        let store = TranscriptStore(library: SessionLibrary(directory: directory), translator: FakeTranslator(),
+                                    summarizer: FakeSummarizer())
+        store.showTranslation = false
+        store.removeSpeakerEcho = false
+        store.autoStopMinutes = 15  // explicit: tests run in parallel and share UserDefaults
+        return store
+    }
+
+    @Test func speechResetsTheSilenceClock() {
+        let store = makeStore()
+        store.handle(.committed([.init(speaker: 0, text: "Hello.", start: 0)]), from: .system)
+        let heard = store.lastActivity
+        #expect(!store.isSilentTooLong(now: heard.addingTimeInterval(14 * 60)))
+        #expect(store.isSilentTooLong(now: heard.addingTimeInterval(15 * 60)))
+
+        store.handle(.preview("and then"), from: .microphone)
+        #expect(store.lastActivity >= heard)
+        let previewed = store.lastActivity
+        store.handle(.preview(""), from: .microphone)
+        #expect(store.lastActivity == previewed)
+    }
+
+    @Test func neverStopsWhenTurnedOff() {
+        let store = makeStore()
+        store.autoStopMinutes = 0
+        defer { store.autoStopMinutes = 15 }
+        #expect(!store.isSilentTooLong(now: .now.addingTimeInterval(24 * 3600)))
+    }
+
+    @Test func notRecordingHasNoStartTime() {
+        #expect(makeStore().recordingStartedAt == nil)
+    }
+}

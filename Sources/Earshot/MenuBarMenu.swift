@@ -62,12 +62,16 @@ struct MenuBarMenu: View {
             .keyboardShortcut("q")
     }
 
+    private var elapsed: String {
+        store.recordingStartedAt.map { " · " + formatDuration(Date.now.timeIntervalSince($0)) } ?? ""
+    }
+
     private var statusText: String {
         switch store.status {
         case .idle: String(localized: "Not recording · \(store.language.displayName)")
         case .preparing(let message): message
-        case .running where store.languageChoice == nil: String(localized: "Recording · \(store.language.displayName) (detected)")
-        case .running: String(localized: "Recording · \(store.language.displayName)")
+        case .running where store.languageChoice == nil: String(localized: "Recording · \(store.language.displayName) (detected)") + elapsed
+        case .running: String(localized: "Recording · \(store.language.displayName)") + elapsed
         case .failed(let message): message
         }
     }

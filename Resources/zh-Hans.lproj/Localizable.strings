@@ -344,3 +344,10 @@
 "Previous 30 Days" = "过去 30 天";
 "Star" = "加星标";
 "Remove Star" = "移除星标";
+
+/* Auto stop */
+"Stop When Nobody Speaks For" = "没人说话多久后停止";
+"%lld minutes" = "%lld 分钟";
+"Saves you from recording for hours after a meeting ends." = "免得会议结束后忘了停，一直录下去。";
+"Stopped after %lld minutes without speech · Saved" = "%lld 分钟没人说话，已自动停止 · 已保存";
+"Never" = "从不";

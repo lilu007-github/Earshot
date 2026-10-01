@@ -100,6 +100,16 @@ private struct AudioSettings: View {
                 Toggle("Transcribe audio playing on this Mac", isOn: $store.captureSystemAudio)
                 SystemAudioAppPicker(store: store).pickerStyle(.menu)
             }
+            Section {
+                Picker("Stop When Nobody Speaks For", selection: $store.autoStopMinutes) {
+                    Text("Never").tag(0)
+                    ForEach([5, 15, 30, 60], id: \.self) { minutes in
+                        Text("\(minutes) minutes").tag(minutes)
+                    }
+                }
+            } footer: {
+                Text("Saves you from recording for hours after a meeting ends.").foregroundStyle(.secondary)
+            }
         }
         .formStyle(.grouped)
     }
