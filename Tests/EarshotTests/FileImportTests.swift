@@ -149,4 +149,40 @@ struct BatchImportTests {
         #expect(store.importQueue == nil)
         #expect(store.isIdle)
     }
+
+    @Test func staysBusyWhileRecognizingVoicesAfterAnImport() async {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
+        let library = VoiceLibrary(url: directory.appending(path: "Voices.json"))
+        library.remember("Kim", embedding: [1, 0, 0, 0])
+        let embedder = SlowEmbedder()
+        let store = TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: directory),
+                                    translator: FakeTranslator(), summarizer: FakeSummarizer(),
+                                    fileTranscriber: FakeFileTranscriber(pieces: [.init(speaker: 0, text: "Hello.", start: 0)]),
+                                    voiceLibrary: library, embedder: embedder, speakerAudio: LoudSpeakerAudio())
+        store.showTranslation = false
+        let task = Task { await store.importFiles([URL(fileURLWithPath: "/tmp/A.m4a"), URL(fileURLWithPath: "/tmp/B.m4a")]) }
+        for _ in 0..<200 where !(await embedder.started) { try? await Task.sleep(for: .milliseconds(10)) }
+        #expect(!store.isIdle)   // recognizing voices for A; B must not see Earshot as idle and be skipped
+        await embedder.release()
+        await task.value
+        #expect(Set(store.library.sessions.compactMap(\.name)) == ["A", "B"])
+    }
+}
+
+private struct LoudSpeakerAudio: SpeakerAudioReading {
+    func samples(of speaker: SpeakerKey, in session: TranscriptSession, audioDirectory: URL, maxSeconds: Double) async -> [Float]? {
+        [Float](repeating: 0.1, count: 16_000 * 5)
+    }
+}
+
+/// Holds the first voiceprint until released, so the test can look at the store meanwhile.
+private actor SlowEmbedder: VoiceEmbedding {
+    var started = false
+    private var released = false
+    func release() { released = true }
+    func embedding(of samples: [Float]) async throws -> [Float] {
+        started = true
+        while !released { try await Task.sleep(for: .milliseconds(10)) }
+        return [1, 0, 0, 0]
+    }
 }

@@ -551,8 +551,11 @@ final class TranscriptStore {
         importQueue.map { " " + String(localized: "(\($0.position) of \($0.total))") } ?? ""
     }
 
-    func importFile(_ url: URL) async {
-        guard isIdle else { return }
+    /// Transcribes an audio or video file into a new transcript; returns false if it couldn't start
+    /// because Earshot was busy.
+    @discardableResult
+    func importFile(_ url: URL) async -> Bool {
+        guard isIdle else { return false }
         saveNow()
         let name = url.deletingPathExtension().lastPathComponent
         var imported = TranscriptSession()
@@ -582,8 +585,12 @@ final class TranscriptStore {
                 if let language = pieces.last?.language, choice == nil { detectedLanguage = language }
                 saveNow()
                 translatePending()
+                if recognizeVoices && !voiceLibrary.voices.isEmpty {
+                    // Still busy: the first time, this also downloads the voice model.
+                    status = .preparing(String(localized: "Recognizing voices…"))
+                    await recognizeKnownVoices()
+                }
                 status = .idle
-                await recognizeKnownVoices()
                 autoSummary = summarizeIfWanted()
             } catch is CancellationError {
                 status = .idle
@@ -595,6 +602,7 @@ final class TranscriptStore {
         importTask = task
         await task.value
         importTask = nil
+        return true
     }
 
     /// Reports a model download in the status line while starting.
@@ -623,7 +631,10 @@ final class TranscriptStore {
         for (index, url) in urls.enumerated() {
             if index > 0 && importQueue == nil { break }   // cancelled
             importQueue = urls.count > 1 ? (index + 1, urls.count) : nil
-            await importFile(url)
+            guard await importFile(url) else {
+                Log.recording.error("Batch import stopped: Earshot was busy")
+                break
+            }
             await autoSummary?.value   // summarize this file before the next one replaces it
             autoSummary = nil
         }
