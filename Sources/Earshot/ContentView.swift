@@ -180,20 +180,21 @@ struct ContentView: View {
                 Label("Subtitles", systemImage: "captions.bubble")
             }
             .help("Floating subtitles that stay on top without taking focus from the video you are watching (\(GlobalHotKey.Action.toggleSubtitles.shortcut().display) from any app)")
-            Picker(selection: $store.translationTarget) {
-                ForEach(TranscriptionLanguage.allCases) { language in
-                    Text(verbatim: language.displayName).tag(language)
+            Menu {
+                Toggle("Translate", isOn: $store.showTranslation)
+                Divider()
+                Picker("Translate Into", selection: $store.translationTarget) {
+                    ForEach(TranscriptionLanguage.allCases) { language in
+                        Text(verbatim: language.displayName).tag(language)
+                    }
                 }
+                .pickerStyle(.inline)
             } label: {
-                Label("Translate Into", systemImage: "character.book.closed")
+                Label("Translate", systemImage: store.showTranslation ? "character.bubble.fill" : "character.bubble")
+            } primaryAction: {
+                store.showTranslation.toggle()
             }
-            .pickerStyle(.menu)
-            .help("The language translations are written in")
-            Toggle(isOn: $store.showTranslation) {
-                Label("Translate", systemImage: "translate")
-            }
-            .help(store.showTranslation ? LocalizedStringKey("Hide the translation")
-                                         : LocalizedStringKey("Show a translation under each paragraph"))
+            .help("Click to show or hide translations; open the menu to choose their language")
             Button("Import Audio or Video", systemImage: "square.and.arrow.down") {
                 if let url = MediaPicker.chooseFile() { Task { await store.importFile(url) } }
             }
@@ -214,6 +215,14 @@ struct ContentView: View {
             .help("Show only highlighted paragraphs (highlight with Control-Option-H while recording, or right-click a paragraph)")
             .disabled(!store.session.entries.contains { $0.isHighlighted == true } && !showHighlightsOnly)
             Menu {
+                Button("Copy Text") {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(store.session.plainText(clean: clean, withTranslation: store.showTranslation,
+                                                                           in: store.translationTarget),
+                                                   forType: .string)
+                }
+                .keyboardShortcut("c", modifiers: [.command, .shift])
+                Divider()
                 Button("Markdown Notes…") { export(.markdown) }
                 Menu("Subtitles (SRT)") {
                     ForEach(TranscriptExporter.SubtitleText.allCases) { kind in
@@ -229,14 +238,7 @@ struct ContentView: View {
             } label: {
                 Label("Export", systemImage: "square.and.arrow.up")
             }
-            .help("Save the transcript as notes, subtitles, or text")
-            .disabled(store.session.entries.isEmpty)
-            Button("Copy", systemImage: "doc.on.doc") {
-                NSPasteboard.general.clearContents()
-                NSPasteboard.general.setString(store.session.plainText(clean: clean, withTranslation: store.showTranslation,
-                                                                       in: store.translationTarget),
-                                               forType: .string)
-            }
+            .help("Copy the transcript, or save it as notes, subtitles, or text")
             .disabled(store.session.entries.isEmpty)
             recordButton
         }

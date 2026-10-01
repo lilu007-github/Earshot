@@ -285,3 +285,6 @@
 "90 Days" = "90 天";
 "1 Year" = "1 年";
 "Older recordings are deleted; their transcripts stay." = "更早的录音会被删除，转写文字保留。";
+"Click to show or hide translations; open the menu to choose their language" = "点按显示或隐藏翻译；打开菜单选择翻译语言";
+"Copy Text" = "复制文字";
+"Copy the transcript, or save it as notes, subtitles, or text" = "复制转写，或存成笔记、字幕、纯文本";
