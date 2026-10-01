@@ -27,6 +27,12 @@ struct EarshotApp: App {
                 .keyboardShortcut("o")
                 .disabled(!store.isIdle)
             }
+            CommandGroup(replacing: .help) {
+                Button("Welcome to Earshot") { store.showWelcome = true }
+                Button("Earshot on GitHub") {
+                    NSWorkspace.shared.open(URL(string: "https://github.com/lilu007-github/Earshot")!)
+                }
+            }
         }
 
         Settings {

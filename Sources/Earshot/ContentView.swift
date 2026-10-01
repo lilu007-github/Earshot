@@ -34,6 +34,7 @@ struct ContentView: View {
             return true
         }
         .sheet(isPresented: $store.showVoiceSetup) { VoiceSetupView(store: store) }
+        .sheet(isPresented: $store.showWelcome) { WelcomeView(store: store) }
         .alert("Rename Transcript", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
             TextField(renaming?.title ?? "", text: $renameDraft)
             Button("Rename") {

@@ -81,6 +81,8 @@ final class TranscriptStore {
 
     /// Shows the voice setup sheet in the main window (it can be requested from the menu bar).
     var showVoiceSetup = false
+    /// Shows the welcome sheet: on first launch, or from the Help menu.
+    var showWelcome = Welcome.shouldShow()
 
     // MARK: Spoken translation settings
 

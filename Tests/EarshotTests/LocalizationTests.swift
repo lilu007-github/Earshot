@@ -37,6 +37,8 @@ struct LocalizationTests {
             #/confirmationDialog\("([^"\\]*)"/#,
             #/LocalizedStringKey\("([^"\\]*)"\)/#,
             #/String\(localized: "([^"\\]*)"\)/#,
+            #/Step\(icon: "[^"]*", title: "([^"\\]*)"/#,
+            #/detail: "([^"\\]*)"\)/#,
         ]
         let notInterface: Set<String> = ["我", "Earshot"]   // a name placeholder, and the app's name
         let sources = try FileManager.default.contentsOfDirectory(at: Self.root.appending(path: "Sources/Earshot"),
@@ -62,5 +64,14 @@ struct LocalizationTests {
         #expect(defaults.string(forKey: "interfaceLanguage") == "zh-Hans")
         InterfaceLanguage.system.apply(to: defaults)
         #expect(defaults.persistentDomain(forName: "") == nil || defaults.object(forKey: "AppleLanguages") as? [String] != ["zh-Hans"])
+    }
+}
+
+struct WelcomeTests {
+    @Test func showsOnlyUntilSeen() throws {
+        let defaults = try #require(UserDefaults(suiteName: "EarshotTests-\(UUID().uuidString)"))
+        #expect(Welcome.shouldShow(defaults))
+        Welcome.markShown(defaults)
+        #expect(!Welcome.shouldShow(defaults))
     }
 }
