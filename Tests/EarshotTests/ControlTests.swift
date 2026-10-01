@@ -59,3 +59,11 @@ struct AppPresenceTests {
         _ = AppPresence.launchesAtLogin
     }
 }
+
+@MainActor
+struct DockPreferenceTests {
+    @Test func hidingTheDockIconUsesTheAccessoryPolicy() {
+        #expect(AppPresence.activationPolicy(showInDock: true) == .regular)
+        #expect(AppPresence.activationPolicy(showInDock: false) == .accessory)
+    }
+}

@@ -255,3 +255,5 @@
 "Clear Questions" = "清除提问";
 "Export Diagnostics…" = "导出诊断信息…";
 "Open at Login" = "登录时打开";
+"Show in Dock" = "在程序坞中显示";
+"When off, Earshot lives in the menu bar only" = "关闭后 Earshot 只显示在菜单栏";

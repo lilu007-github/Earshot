@@ -9,6 +9,18 @@ enum AppPresence {
         SMAppService.mainApp.status == .enabled
     }
 
+    static let showInDockKey = "showInDock"
+
+    /// Menu-bar-only mode hides the Dock icon; windows still open from the menu bar.
+    static func activationPolicy(showInDock: Bool) -> NSApplication.ActivationPolicy {
+        showInDock ? .regular : .accessory
+    }
+
+    static func applyDockPreference(_ defaults: UserDefaults = .standard) {
+        let show = defaults.object(forKey: showInDockKey) as? Bool ?? true
+        NSApp.setActivationPolicy(activationPolicy(showInDock: show))
+    }
+
     /// Returns an error message if macOS refused (for example, the app is not in an Applications folder).
     @discardableResult
     static func setLaunchesAtLogin(_ enabled: Bool) -> String? {

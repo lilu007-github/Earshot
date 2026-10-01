@@ -12,6 +12,7 @@ struct EarshotApp: App {
         HotKeys.register(for: store)
         // Windows can only be created once the app has finished launching.
         DispatchQueue.main.async {
+            AppPresence.applyDockPreference()
             store.applySubtitleVisibility()
             store.watchForMeetings()
         }
