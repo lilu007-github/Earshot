@@ -28,6 +28,17 @@ enum TranscriptContext {
         }
     }
 
+    /// The lines said in the last `minutes` before the transcript's latest paragraph (so it works both
+    /// while recording and afterwards), with the user's notes.
+    static func recentLines(for session: TranscriptSession, minutes: Int) -> [String] {
+        guard let end = session.entries.map(\.lastUpdate).max() else { return [] }
+        let cutoff = end.addingTimeInterval(-Double(minutes) * 60)
+        var recent = session
+        recent.entries = session.entries.filter { $0.lastUpdate >= cutoff }
+        recent.notes = nil
+        return lines(for: recent)
+    }
+
     /// The lines most relevant to `question` that fit in `budget` characters, kept in their original order.
     /// Relevance is how many of the question's character pairs a line contains, which works for Chinese,
     /// Japanese, and English alike. Short transcripts are returned whole.

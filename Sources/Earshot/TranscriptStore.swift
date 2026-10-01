@@ -329,7 +329,13 @@ final class TranscriptStore {
     // MARK: - Questions
 
     /// Asks a question about the open transcript; the answer is saved with it.
-    func ask(_ question: String) async {
+    /// Asks for a summary of the last few minutes, for catching up after drifting off in a meeting.
+    func catchUp(minutes: Int = 5) async {
+        await ask(String(localized: "What was said in the last \(minutes) minutes?"),
+                  lines: TranscriptContext.recentLines(for: session, minutes: minutes))
+    }
+
+    func ask(_ question: String, lines: [String]? = nil) async {
         let question = question.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !question.isEmpty, !isAnswering, !session.entries.isEmpty else { return }
         let sessionID = session.id
@@ -339,7 +345,7 @@ final class TranscriptStore {
         defer { isAnswering = false }
         let answer: String
         do {
-            answer = try await answerer.answer(question, lines: TranscriptContext.lines(for: session))
+            answer = try await answerer.answer(question, lines: lines ?? TranscriptContext.lines(for: session))
         } catch {
             answer = "⚠️ " + error.localizedDescription
         }

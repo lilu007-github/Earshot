@@ -80,3 +80,42 @@ struct OnDeviceAnswererIntegrationTests {
         #expect(answer.contains("三") || answer.contains("3"), "\(answer)")
     }
 }
+
+@MainActor
+struct CatchUpTests {
+    @Test func recentLinesCoverTheLastMinutesBeforeTheLatestParagraph() {
+        var session = TranscriptSession()
+        let start = Date(timeIntervalSince1970: 0)
+        session.startedAt = start
+        let key = SpeakerKey(run: 1, source: .system, slot: 0)
+        session.speakers[key] = Speaker(number: 1)
+        session.notes = "my note"
+        session.entries = [0, 300, 500, 600].map { seconds in
+            let time = start.addingTimeInterval(Double(seconds))
+            return TranscriptEntry(speaker: key, startedAt: time, text: "At \(seconds).", lastUpdate: time)
+        }
+        let lines = TranscriptContext.recentLines(for: session, minutes: 5)
+        #expect(lines == ["[5:00] Speaker 1: At 300.", "[8:20] Speaker 1: At 500.", "[10:00] Speaker 1: At 600."])
+        #expect(TranscriptContext.recentLines(for: TranscriptSession(), minutes: 5).isEmpty)
+    }
+
+    @Test func catchUpAsksAboutRecentLinesOnly() async {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
+        let answerer = RecordingAnswerer()
+        let store = TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: directory),
+                                    translator: FakeTranslator(), summarizer: FakeSummarizer(), answerer: answerer)
+        store.handle(.committed([.init(speaker: 0, text: "Long ago.", start: 0)]), from: .system)
+        store.handle(.committed([.init(speaker: 0, text: "Just now.", start: 900)]), from: .system)
+        await store.catchUp()
+        #expect(store.session.chat?.first?.question == "What was said in the last 5 minutes?")
+        #expect(await answerer.lastLines.map { $0.contains("Just now.") } == [true])
+    }
+}
+
+private actor RecordingAnswerer: TranscriptAnswering {
+    var lastLines: [String] = []
+    func answer(_ question: String, lines: [String]) async throws -> String {
+        lastLines = lines
+        return "ok"
+    }
+}

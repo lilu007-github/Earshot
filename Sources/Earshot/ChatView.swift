@@ -44,6 +44,14 @@ struct ChatView: View {
                 }
             }
             Divider()
+            Button { Task { await store.catchUp() } } label: {
+                Label("What did I miss? (last 5 minutes)", systemImage: "clock.arrow.circlepath")
+            }
+            .buttonStyle(.borderless)
+            .disabled(store.session.entries.isEmpty || store.isAnswering)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 10)
+            .padding(.top, 8)
             HStack {
                 TextField("Ask about this transcript", text: $question, axis: .vertical)
                     .textFieldStyle(.roundedBorder)

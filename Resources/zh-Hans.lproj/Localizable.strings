@@ -379,3 +379,7 @@
 "Merge Paragraphs" = "合并段落";
 "Merge with Previous Paragraph" = "与上一段合并";
 "Option-Return starts a new line; a blank line splits the paragraph in two." = "Option-Return 换行；空一行就把这段拆成两段。";
+
+/* Catch up */
+"What did I miss? (last 5 minutes)" = "我错过了什么？（最近 5 分钟）";
+"What was said in the last %lld minutes?" = "最近 %lld 分钟说了什么？";
