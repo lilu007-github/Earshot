@@ -143,7 +143,15 @@ open build/Earshot.app
 ```
 Sources/Earshot/
   EarshotApp.swift, ContentView.swift      主窗口
-  TranscriptStore.swift                    界面状态：开始/停止、定稿、翻译、摘要、提问、导入
+  TranscriptStore.swift                    界面状态和设置（所有可变状态都在这里）
+  TranscriptStore+Recording.swift          开始/停止、定稿文字、去回声、转写库
+  TranscriptStore+Translation.swift        翻译段落和灰字、AI 润色
+  TranscriptStore+AI.swift                 摘要、章节、提问、口语教练
+  TranscriptStore+Voices.swift             我的声音、按声音认人
+  TranscriptStore+Editing.swift            编辑和撤销
+  TranscriptStore+Import.swift             导入文件和链接
+  TranscriptStore+Meetings.swift           会议提醒、日历命名
+  TranscriptStore+SpokenTranslation.swift  说给会议听
   Transcript.swift, SessionLibrary.swift   数据模型、保存与读取
   TranscriptionLanguage.swift              支持的语言及各自的模型
   MicrophoneCapture.swift, SystemAudioCapture.swift, AudioDevices.swift   采集声音、设备

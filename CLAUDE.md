@@ -118,7 +118,10 @@ Only the Command Line Tools are installed (no Xcode): use SwiftPM, not `xcodebui
   then it is imported like a file.
 - Other pure helpers with tests: `WordReplacements` (custom words), `SpeakerStats`, `SpeakerTimeline`,
   `SidebarGroups`, `CalendarMatcher`, `VocabularyNotebook`, `URLCommand` (earshot:// links).
-- `TranscriptStore` (UI state; settings through an injected `UserDefaults`, so tests pass `MemoryDefaults`) →
+- `TranscriptStore` (UI state; settings through an injected `UserDefaults`, so tests pass `MemoryDefaults`). All
+  stored state is declared in `TranscriptStore.swift`; behaviour lives in `TranscriptStore+<Area>.swift`
+  extensions (Recording, Translation, AI, Voices, Editing, Import, Meetings, SpokenTranslation). Members the
+  extensions share are internal rather than private; keep helpers used by one file `private` there. →
   `TranscriptSession` (model) → `SessionLibrary` (JSON files in `~/Library/Application Support/Earshot/Transcripts`).
 
 Models are cached in `~/Library/Application Support/FluidAudio` (about 1.8 GB with every language). Without the local signing

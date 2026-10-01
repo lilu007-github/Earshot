@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- **Code cleanup**: `TranscriptStore` (over 1,500 lines) is split by area into 8 extension files; behaviour is unchanged.
 - **English docs**: the README, changelog, design doc, lessons, and backlog now have English versions (`.en.md`) with a language switch at the top; a test checks that both languages have the same sections.
 
 ## 0.5 (2026-10-01)

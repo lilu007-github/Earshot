@@ -1,0 +1,300 @@
+import FluidAudio
+import Foundation
+
+/// Starting and stopping, committed text, speaker echo, and the transcript library.
+extension TranscriptStore {
+
+    // MARK: - Transcripts
+
+    func newSession() {
+        guard isIdle else { return }
+        saveNow()
+        session = TranscriptSession()
+        previews.removeAll()
+        summaryError = nil
+    }
+
+    func open(_ id: UUID) {
+        guard isIdle, id != session.id, let saved = library.sessions.first(where: { $0.id == id }) else { return }
+        saveNow()
+        session = saved
+        previews.removeAll()
+        summaryError = nil
+        translatePending()
+    }
+
+    func delete(_ id: UUID) {
+        guard isIdle else { return }
+        if id == session.id {
+            pendingSave?.cancel()
+            session = TranscriptSession()
+        }
+        library.delete(id)
+    }
+
+    func scheduleSave() {
+        pendingSave?.cancel()
+        pendingSave = Task {
+            try? await Task.sleep(for: Self.saveDelay)
+            guard !Task.isCancelled else { return }
+            saveNow()
+        }
+    }
+
+    /// Saves now instead of after the usual short delay, e.g. before the app quits.
+    func flush() {
+        saveNow()
+    }
+
+    func saveNow() {
+        pendingSave?.cancel()
+        pendingSave = nil
+        library.save(session)
+    }
+
+    func start() async {
+        guard !isRunning, !isBusy, captureMicrophone || captureSystemAudio else { return }
+
+        do {
+            let choice = languageChoice
+            let previewLanguage = language
+            status = .preparing(String(localized: "Loading Apple speech model for \(previewLanguage.displayName)…"))
+            _ = try await LiveTranscriber.prepare(localeID: previewLanguage.appleLocaleID)
+
+            let recognizer: any SpeechRecognizing
+            if let choice {
+                status = .preparing(String(localized: "Loading \(choice.displayName) models (the first run downloads about \(choice.modelSize))…"))
+                recognizer = try await ModelLibrary.shared.recognizer(for: choice, progress: modelProgress(choice.modelName))
+            } else {
+                status = .preparing(String(localized: "Loading language detection (the first run downloads about \(SenseVoiceRecognizer.modelSize))…"))
+                recognizer = AutomaticRecognizer(senseVoice: try await ModelLibrary.shared.senseVoiceManager(
+                                                     progress: modelProgress(TranscriptionLanguage.chinese.modelName)),
+                                                 initialLanguage: previewLanguage)
+                detectedLanguage = previewLanguage
+            }
+
+            if captureMicrophone {
+                status = .preparing(String(localized: "Waiting for microphone access…"))
+                guard await MicrophoneCapture.requestPermission() else { throw MicrophoneError.permissionDenied }
+            }
+
+            status = .preparing(String(localized: "Starting…"))
+            let sources = AudioSource.allCases.filter { $0 == .microphone ? captureMicrophone : captureSystemAudio }
+            microphoneMeSlot = nil
+            let nextRun = session.runs + 1
+            var recordings: [Recording] = []
+            for source in sources {
+                let enrollment = source == .microphone ? voiceProfile?.samples : nil
+                let models = try await ModelLibrary.shared.sortformerModels(progress: modelProgress(SpeakerTracker.modelName))
+                let tracker = SpeakerTracker(models: models, enrollment: enrollment)
+                if source == .microphone { microphoneMeSlot = tracker.enrolledSlot }
+                var recorder: AudioFileRecorder?
+                if saveAudio {
+                    let fileName = "run\(nextRun)-\(source.rawValue).m4a"
+                    recorder = try? AudioFileRecorder(url: library.audioDirectory(for: session.id).appending(path: fileName))
+                    if recorder != nil {
+                        recordings.append(Recording(run: nextRun, source: source, fileName: fileName, startedAt: .now))
+                    }
+                }
+                let pipeline = SourcePipeline(previewLanguage: previewLanguage, automatic: choice == nil,
+                                              recognizer: recognizer, tracker: tracker, recorder: recorder) { [weak self] event in
+                    MainActor.assumeIsolated { self?.handle(event, from: source) }
+                }
+                try await pipeline.start()
+                pipelines[source] = pipeline
+            }
+
+            session.runs += 1
+            run = session.runs
+            pipelineStart = .now
+            // The files start with the first captured buffer, which is about now.
+            session.recordings = (session.recordings ?? []) + recordings.map {
+                Recording(run: $0.run, source: $0.source, fileName: $0.fileName, startedAt: pipelineStart)
+            }
+            startSpeechOutput()
+            if let pipeline = pipelines[.microphone] {
+                let capture = MicrophoneCapture()
+                microphone = capture
+                let output = speechOutput
+                try capture.start(device: { [weak self] in
+                    AudioInputDevices.current(preferredUID: self?.microphoneUID)?.id
+                }) { [pauseFlag] buffer in
+                    guard !pauseFlag.isOn else { return }
+                    pipeline.append(buffer)
+                    output?.passThrough(buffer)
+                }
+            }
+            systemAudioActive = pipelines[.system] != nil
+            if let pipeline = pipelines[.system] {
+                let capture = SystemAudioCapture()
+                systemAudio = capture
+                try capture.start(app: systemAudioApp) { [pauseFlag] buffer in
+                    guard !pauseFlag.isOn else { return }
+                    pipeline.append(buffer)
+                }
+            }
+
+            if session.startedAt == nil {
+                session.startedAt = pipelineStart
+                nameAfterCalendarMeeting()
+            }
+            status = .running
+            lastActivity = .now
+            stoppedForSilence = false
+            watchLevels()
+            // Speaker keys repeat across transcripts (each starts at run 1), so attempts start over.
+            liveRecognitionAttempts.removeAll()
+            watchForSilence()
+            Log.recording.info("Started run \(self.run, privacy: .public): sources \(sources.map(\.rawValue), privacy: .public), language \(choice?.rawValue ?? "automatic", privacy: .public), voice profile \(self.voiceProfile != nil), me slot \(self.microphoneMeSlot ?? -1)")
+        } catch {
+            Log.recording.error("Could not start: \(error.localizedDescription, privacy: .public)")
+            await teardown()
+            status = .failed(error.localizedDescription)
+        }
+    }
+
+    /// Start if idle, stop if recording; ignored while starting or finishing.
+    func toggleRecording() async {
+        if isRunning {
+            await stop()
+        } else if isIdle {
+            await start()
+        }
+    }
+
+    func stop() async {
+        guard isRunning else { return }
+        status = .preparing(String(localized: "Finishing…"))
+        await teardown()
+        saveNow()
+        status = .idle
+        polishPending()
+        Task {
+            await recognizeKnownVoices()
+            summarizeIfWanted()
+        }
+        Log.recording.info("Stopped run \(self.run, privacy: .public); transcript has \(self.session.entries.count) paragraphs")
+    }
+
+    private func teardown() async {
+        defer { stopSpeechOutput() }
+        silenceWatch?.cancel()
+        silenceWatch = nil
+        isPaused = false
+        pauseFlag.isOn = false
+        levelWatch?.cancel()
+        levelWatch = nil
+        levels.removeAll()
+        elapsedSeconds = 0
+        microphone?.stop()
+        systemAudio?.stop()
+        microphone = nil
+        systemAudio = nil
+        for pipeline in pipelines.values {
+            await pipeline.finish()
+        }
+        pipelines.removeAll()
+
+        // Let events already queued on the main thread land before clearing the previews.
+        await Task.yield()
+        flushHeldMicrophonePieces(all: true)
+        systemAudioActive = false
+        previews.removeAll()
+    }
+
+    func handle(_ event: SourcePipeline.Event, from source: AudioSource) {
+        switch event {
+        case .preview(let text):
+            previews[source] = WordReplacements.apply(wordReplacements, to: text)
+            if !text.isEmpty { lastActivity = .now }
+        case .languageDetected(let detected):
+            detectedLanguage = detected
+        case .committed(let pieces) where source == .microphone && isFilteringEcho:
+            lastActivity = .now
+            let now = Date.now
+            heldMicrophonePieces += pieces.map { ($0, now) }
+            scheduleEchoFlush()
+        case .committed(let pieces):
+            if !pieces.isEmpty { lastActivity = .now }
+            for piece in pieces {
+                add(piece, from: source)
+            }
+            if !pieces.isEmpty {
+                scheduleSave()
+                translatePending()
+            }
+        }
+    }
+
+    // MARK: - Speaker echo
+
+    private func scheduleEchoFlush() {
+        guard echoFlush == nil else { return }
+        echoFlush = Task {
+            try? await Task.sleep(for: .seconds(echoHoldSeconds))
+            echoFlush = nil
+            flushHeldMicrophonePieces(all: false)
+            if !heldMicrophonePieces.isEmpty { scheduleEchoFlush() }
+        }
+    }
+
+    /// Adds held microphone pieces that have waited long enough, dropping those that system audio also heard.
+    func flushHeldMicrophonePieces(all: Bool) {
+        let cutoff = Date.now.addingTimeInterval(-echoHoldSeconds)
+        var added = false
+        heldMicrophonePieces.removeAll { held in
+            guard all || held.time <= cutoff else { return false }
+            let time = pipelineStart.addingTimeInterval(held.piece.start)
+            let system = recentSystemText(around: time) + " " + (previews[.system] ?? "")
+            if !EchoFilter.isEcho(held.piece.text, of: system) {
+                add(held.piece, from: .microphone)
+                added = true
+            }
+            return true
+        }
+        if added {
+            scheduleSave()
+            translatePending()
+        }
+    }
+
+    /// What system audio said within `EchoFilter.window` of a moment.
+    func recentSystemText(around time: Date) -> String {
+        session.entries
+            .filter { $0.speaker.source == .system && $0.lastUpdate >= time.addingTimeInterval(-EchoFilter.window)
+                && $0.startedAt <= time.addingTimeInterval(EchoFilter.window) }
+            .map(\.text)
+            .joined(separator: " ")
+    }
+
+    // MARK: - Committed text
+
+    func add(_ raw: SourcePipeline.Piece, from source: AudioSource) {
+        let piece = SourcePipeline.Piece(speaker: raw.speaker, text: WordReplacements.apply(wordReplacements, to: raw.text),
+                                         start: raw.start, language: raw.language)
+        let language = piece.language
+        guard !piece.text.isEmpty else { return }
+        let key = SpeakerKey(run: run, source: source, slot: piece.speaker)
+        if session.speakers[key] == nil {
+            let isMe = source == .microphone && piece.speaker == microphoneMeSlot && voiceProfile != nil
+            session.speakers[key] = Speaker(number: session.speakers.count + 1,
+                                            name: isMe ? voiceProfile?.name : nil, isMe: isMe ? true : nil)
+        }
+
+        let time = pipelineStart.addingTimeInterval(piece.start)
+        if let last = session.entries.indices.last, session.entries[last].speaker == key,
+           session.entries[last].language == language,
+           time.timeIntervalSince(session.entries[last].lastUpdate) < Self.paragraphGap,
+           session.entries[last].text.count < Self.maxParagraphCharacters,
+           time.timeIntervalSince(session.entries[last].startedAt) < Self.maxParagraphDuration {
+            let separator = language.usesWordSpacing ? " " : ""
+            session.entries[last].text += separator + SentenceAligner.continuing(session.entries[last].text, with: piece.text)
+            session.entries[last].lastUpdate = max(time, session.entries[last].lastUpdate)
+        } else {
+            session.entries.append(TranscriptEntry(speaker: key, startedAt: time, text: piece.text, lastUpdate: time,
+                                                   spokenLanguage: language))
+        }
+        if source == .microphone, let entry = session.entries.last { speakTranslation(of: piece, in: entry.id) }
+        recognizeWhileRecording(key)
+    }
+}

@@ -143,7 +143,15 @@ The integration tests run the real models on conversations in `Tests/EarshotTest
 ```
 Sources/Earshot/
   EarshotApp.swift, ContentView.swift      Main window
-  TranscriptStore.swift                    UI state: start/stop, finalizing, translation, summary, Ask, import
+  TranscriptStore.swift                    UI state and settings (all mutable state lives here)
+  TranscriptStore+Recording.swift          Start/stop, committed text, echo removal, transcript library
+  TranscriptStore+Translation.swift        Translating paragraphs and live text, AI polishing
+  TranscriptStore+AI.swift                 Summaries, chapters, Ask, speaking coach
+  TranscriptStore+Voices.swift             My voice, recognizing people by voice
+  TranscriptStore+Editing.swift            Editing and undo
+  TranscriptStore+Import.swift             Importing files and links
+  TranscriptStore+Meetings.swift           Meeting prompts, calendar naming
+  TranscriptStore+SpokenTranslation.swift  Speak to Meeting
   Transcript.swift, SessionLibrary.swift   Data model, saving and loading
   TranscriptionLanguage.swift              Supported languages and their models
   MicrophoneCapture.swift, SystemAudioCapture.swift, AudioDevices.swift   Audio capture, devices

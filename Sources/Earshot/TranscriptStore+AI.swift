@@ -1,0 +1,193 @@
+import FluidAudio
+import Foundation
+
+/// Summaries, chapters, questions, and the speaking coach (on-device or the AI backend).
+extension TranscriptStore {
+
+    // MARK: - Speaking coach
+
+    /// Reviews how `speaker` spoke and saves the feedback with the transcript.
+    func coach(_ speaker: SpeakerKey) async {
+        guard !isCoaching else { return }
+        let entries = session.entries.filter { $0.speaker == speaker && !$0.text.isEmpty }
+        guard !entries.isEmpty else { return }
+        let sessionID = session.id
+        let name = session.speaker(for: speaker).displayName
+        // The language the speaker used most.
+        let counts = Dictionary(entries.map { ($0.language, $0.text.count) }, uniquingKeysWith: +)
+        let spoken: TranscriptionLanguage = counts.max { $0.value < $1.value }?.key ?? .english
+        let feedbackLanguage = translationTarget   // explanations in the language the user reads
+        let coach = speakingCoach ?? (aiClient.map { AISpeakingCoach(client: $0) } ?? OnDeviceSpeakingCoach())
+        isCoaching = true
+        coachingError = nil
+        defer { isCoaching = false }
+        do {
+            let reply = try await coach.review(entries.map { $0.displayText(clean: true) }, speaker: name,
+                                               spoken: spoken, feedback: feedbackLanguage)
+            guard var feedback = SpeakingFeedback.parse(reply, speakerName: name, paragraphCount: entries.count) else {
+                throw ClaudeClient.APIError(status: 200, message: String(localized: "unreadable answer"))
+            }
+            guard session.id == sessionID else { return }
+            feedback.spokenLanguage = spoken
+            session.coaching = feedback
+            saveNow()
+        } catch {
+            coachingError = error.localizedDescription
+        }
+    }
+
+    /// Adds chapter titles to the summary of a long transcript; quietly does nothing if titling fails.
+    private func addChapters(sessionID: UUID) async {
+        let sections = ChapterSplitter.sections(of: session)
+        guard !sections.isEmpty else { return }
+        let texts = sections.map { ChapterSplitter.text(of: $0, in: session) }
+        guard let titles = try? await activeChapterTitler.titles(for: texts, in: translationTarget),
+              titles.count == sections.count, session.id == sessionID, session.summary != nil else { return }
+        session.summary?.chapters = zip(sections, titles).compactMap { section, title in
+            guard let first = section.first, !title.isEmpty else { return nil }
+            return Chapter(entryID: first.id, title: title)
+        }
+        saveNow()
+    }
+
+    /// Samples each pipeline's loudness ten times a second for the meters, and keeps the elapsed time.
+    func watchLevels() {
+        levelWatch?.cancel()
+        levelWatch = Task { [weak self] in
+            while !Task.isCancelled {
+                guard let self else { return }
+                if !self.isPaused { self.levels = self.pipelines.mapValues(\.level) }
+                let elapsed = Int(Date.now.timeIntervalSince(self.pipelineStart))
+                if elapsed != self.elapsedSeconds { self.elapsedSeconds = elapsed }
+                try? await Task.sleep(for: .milliseconds(100))
+            }
+        }
+    }
+
+    /// True when nothing has been heard for `autoStopMinutes`.
+    func isSilentTooLong(now: Date = .now) -> Bool {
+        autoStopMinutes > 0 && now.timeIntervalSince(lastActivity) >= Double(autoStopMinutes) * 60
+    }
+
+    func markStoppedForSilence() { stoppedForSilence = true }
+
+    func watchForSilence() {
+        silenceWatch?.cancel()
+        silenceWatch = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(15))
+                guard let self, !Task.isCancelled, self.isRunning else { return }
+                if self.isPaused { self.lastActivity = .now; continue }
+                if self.isSilentTooLong() {
+                    Log.recording.info("Stopping after \(self.autoStopMinutes) minutes without speech")
+                    await self.stop()
+                    self.markStoppedForSilence()
+                    return
+                }
+            }
+        }
+    }
+
+    /// Applies `keepRecordingsDays`, sparing the open transcript.
+    func deleteOldRecordings(now: Date = .now) {
+        guard keepRecordingsDays > 0 else { return }
+        library.deleteRecordings(recordedBefore: now.addingTimeInterval(-Double(keepRecordingsDays) * 86_400), except: session.id)
+    }
+
+    // MARK: - Questions
+
+    /// Asks a question about the open transcript; the answer is saved with it.
+    /// Asks for a summary of the last few minutes, for catching up after drifting off in a meeting.
+    func catchUp(minutes: Int = 5) async {
+        await ask(String(localized: "What was said in the last \(minutes) minutes?"),
+                  lines: TranscriptContext.recentLines(for: session, minutes: minutes))
+    }
+
+    func ask(_ question: String, lines: [String]? = nil) async {
+        let question = question.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !question.isEmpty, !isAnswering, !session.entries.isEmpty else { return }
+        let sessionID = session.id
+        let message = ChatMessage(question: question, answer: "")
+        session.chat = (session.chat ?? []) + [message]
+        isAnswering = true
+        defer { isAnswering = false }
+        let answer: String
+        do {
+            answer = try await activeAnswerer.answer(question, lines: lines ?? TranscriptContext.lines(for: session))
+        } catch {
+            answer = "⚠️ " + error.localizedDescription
+        }
+        guard session.id == sessionID, let index = session.chat?.firstIndex(where: { $0.id == message.id }) else { return }
+        session.chat?[index].answer = answer
+        saveNow()
+    }
+
+    func clearChat() {
+        session.chat = nil
+        scheduleSave()
+    }
+
+    // MARK: - Summary
+
+    /// Summarizes the open transcript in the background after recording or importing, when that is
+    /// turned on, the transcript is long enough, and its summary is missing or out of date. Waits for
+    /// translations first so the summary can use them. Failures (such as Apple Intelligence being off)
+    /// stay quiet: the user didn't ask for this summary.
+    @discardableResult
+    func summarizeIfWanted() -> Task<Void, Never>? {
+        guard summarizeWhenDone, !isSummarizing, session.summary == nil || session.summaryIsOutdated,
+              session.entries.reduce(0, { $0 + $1.text.count }) >= Self.minimumCharactersToSummarize
+        else { return nil }
+        let sessionID = session.id
+        return Task {
+            for _ in 0..<200 where !translating.isEmpty { try? await Task.sleep(for: .milliseconds(100)) }
+            guard session.id == sessionID, isIdle else { return }
+            await summarize(quietly: true)
+        }
+    }
+
+    /// Chooses a summary style from the Summarize menu and rewrites the summary in it.
+    func chooseSummaryStyle(_ style: SummaryStyle) async {
+        summaryStyle = style
+        if isSummarizing {
+            resummarizeWhenDone = true
+        } else if !session.entries.isEmpty {
+            await summarize()
+        }
+    }
+
+    func summarize(quietly: Bool = false) async {
+        guard !isSummarizing, !session.entries.isEmpty else { return }
+        defer {
+            if resummarizeWhenDone {
+                resummarizeWhenDone = false
+                Task { await summarize() }
+            }
+        }
+        let sessionID = session.id
+        let lines = SummaryInput.lines(for: session)
+        let entryCount = session.entries.count
+        summaryError = nil
+        summaryProgress = "…"
+        defer { summaryProgress = nil }
+        do {
+            let draft = try await activeSummarizer.summarize(lines: lines, in: translationTarget, style: summaryStyle) { done, total in
+                Task { @MainActor [weak self] in
+                    if self?.isSummarizing == true { self?.summaryProgress = "\(done + 1)/\(total)" }
+                }
+            }
+            guard session.id == sessionID else { return }
+            session.summary = TranscriptSummary.make(from: draft, source: lines.joined(separator: "\n"),
+                                                     entryCount: entryCount)
+            saveNow()
+            summaryProgress = String(localized: "chapters")
+            await addChapters(sessionID: sessionID)
+        } catch {
+            if quietly {
+                Log.recording.info("Automatic summary skipped: \(error.localizedDescription, privacy: .public)")
+            } else {
+                summaryError = error.localizedDescription
+            }
+        }
+    }
+}
