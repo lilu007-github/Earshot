@@ -30,6 +30,11 @@ final class TranscriptStore {
 
     /// Drop microphone text that is only the speakers being picked up (see `EchoFilter`). Off for
     /// shadowing practice, when you deliberately repeat what a video says.
+    /// What summaries emphasize.
+    var summaryStyle = SummaryStyle(rawValue: UserDefaults.standard.string(forKey: "summaryStyle") ?? "") ?? .general {
+        didSet { UserDefaults.standard.set(summaryStyle.rawValue, forKey: "summaryStyle") }
+    }
+
     /// Write a summary when recording stops or a file finishes importing.
     var summarizeWhenDone = UserDefaults.standard.object(forKey: "summarizeWhenDone") as? Bool ?? true {
         didSet { UserDefaults.standard.set(summarizeWhenDone, forKey: "summarizeWhenDone") }
@@ -827,7 +832,7 @@ final class TranscriptStore {
         summaryProgress = "…"
         defer { summaryProgress = nil }
         do {
-            let draft = try await summarizer.summarize(lines: lines, in: translationTarget) { done, total in
+            let draft = try await summarizer.summarize(lines: lines, in: translationTarget, style: summaryStyle) { done, total in
                 Task { @MainActor [weak self] in
                     if self?.isSummarizing == true { self?.summaryProgress = "\(done + 1)/\(total)" }
                 }

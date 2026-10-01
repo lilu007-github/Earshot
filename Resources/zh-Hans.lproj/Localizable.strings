@@ -328,3 +328,10 @@
 "%lld of %lld" = "第 %1$lld 个，共 %2$lld 个";
 "Previous Match" = "上一个结果";
 "Next Match" = "下一个结果";
+
+/* Summary styles */
+"Meeting" = "会议";
+"Lecture or Class" = "课堂或讲座";
+"Interview" = "面试或访谈";
+"Summary Style" = "摘要类型";
+"Write a summary, key points, action items, and vocabulary in the translation language with Apple's on-device model; open the menu to choose the kind of conversation" = "用苹果本机模型以翻译语言生成摘要、要点、待办事项和生词；打开菜单选择对话类型";

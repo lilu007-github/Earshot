@@ -52,10 +52,58 @@ struct SummaryDraft: Equatable {
 }
 
 protocol Summarizing: Sendable {
-    /// `lines` are "Speaker: original（translation）"; the summary is written in `language`.
-    /// `progress` reports (done, total) steps.
-    func summarize(lines: [String], in language: TranscriptionLanguage,
+    /// `lines` are "Speaker: original（translation）"; the summary is written in `language` with the
+    /// emphasis of `style`. `progress` reports (done, total) steps.
+    func summarize(lines: [String], in language: TranscriptionLanguage, style: SummaryStyle,
                    progress: @escaping @Sendable (Int, Int) -> Void) async throws -> SummaryDraft
+}
+
+extension Summarizing {
+    func summarize(lines: [String], in language: TranscriptionLanguage,
+                   progress: @escaping @Sendable (Int, Int) -> Void) async throws -> SummaryDraft {
+        try await summarize(lines: lines, in: language, style: .general, progress: progress)
+    }
+}
+
+/// What kind of conversation a summary is for, which decides what it emphasizes.
+enum SummaryStyle: String, CaseIterable, Identifiable, Codable {
+    case general, meeting, lecture, interview
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .general: String(localized: "General")
+        case .meeting: String(localized: "Meeting")
+        case .lecture: String(localized: "Lecture or Class")
+        case .interview: String(localized: "Interview")
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .general: "text.alignleft"
+        case .meeting: "person.3"
+        case .lecture: "graduationcap"
+        case .interview: "person.2.wave.2"
+        }
+    }
+
+    /// An extra instruction, in the summary's language; nil for the general style.
+    func focus(in language: TranscriptionLanguage) -> String? {
+        switch (self, language) {
+        case (.general, _): nil
+        case (.meeting, .chinese): "这是一次会议。要点侧重做出的决定、仍有分歧或待定的问题；待办事项写明负责人和期限。"
+        case (.meeting, .english): "This is a meeting. Focus the key points on decisions made and open or disputed questions; give each follow-up an owner and a deadline."
+        case (.meeting, .japanese): "これは会議です。要点は決定事項と未解決・意見の分かれた問題を中心に。フォローアップには担当者と期限を書いてください。"
+        case (.lecture, .chinese): "这是一堂课或讲座。要点侧重讲到的概念、定义、例子和结论，像复习笔记；待办事项写作业和需要复习的内容。"
+        case (.lecture, .english): "This is a lecture or class. Focus the key points on the concepts, definitions, examples, and conclusions taught, like study notes; follow-ups are assignments and things to review."
+        case (.lecture, .japanese): "これは講義・授業です。要点は説明された概念、定義、例、結論を中心に、復習ノートのように。フォローアップは課題と復習すべき内容です。"
+        case (.interview, .chinese): "这是一次面试或访谈。要点侧重被访者对每个问题的回答、经历、优势和顾虑；待办事项写下一步安排。"
+        case (.interview, .english): "This is an interview. Focus the key points on the interviewee's answers to each question, their experience, strengths, and concerns; follow-ups are next steps."
+        case (.interview, .japanese): "これは面接・インタビューです。要点は各質問への回答、経験、強み、懸念を中心に。フォローアップは次のステップです。"
+        }
+    }
 }
 
 enum SummaryInput {
@@ -133,6 +181,19 @@ struct SummaryPrompts {
     let term: String
     let meaning: String
 
+    /// The prompts for `language`, with the style's focus added to the instructions.
+    static func `for`(_ language: TranscriptionLanguage, style: SummaryStyle) -> SummaryPrompts {
+        var prompts = self.for(language)
+        if let focus = style.focus(in: language) {
+            prompts = SummaryPrompts(instructions: prompts.instructions + "\n" + focus, transcript: prompts.transcript,
+                                     combineAll: prompts.combineAll, combineSome: prompts.combineSome, part: prompts.part,
+                                     overview: prompts.overview, keyPoints: prompts.keyPoints,
+                                     actionItems: prompts.actionItems, vocabulary: prompts.vocabulary,
+                                     term: prompts.term, meaning: prompts.meaning)
+        }
+        return prompts
+    }
+
     static func `for`(_ language: TranscriptionLanguage) -> SummaryPrompts {
         switch language {
         case .chinese:
@@ -198,13 +259,13 @@ struct OnDeviceSummarizer: Summarizing {
     /// for the instructions, the schema, and the answer.
     static let chunkCharacters = 2_000
 
-    func summarize(lines: [String], in language: TranscriptionLanguage,
+    func summarize(lines: [String], in language: TranscriptionLanguage, style: SummaryStyle,
                    progress: @escaping @Sendable (Int, Int) -> Void) async throws -> SummaryDraft {
         switch SystemLanguageModel.default.availability {
         case .available: break
         case .unavailable(let reason): throw SummarizerError.modelUnavailable(String(describing: reason))
         }
-        let prompts = SummaryPrompts.for(language)
+        let prompts = SummaryPrompts.for(language, style: style)
 
         let chunks = SummaryInput.chunks(lines, maxCharacters: Self.chunkCharacters)
         var drafts: [SummaryDraft] = []

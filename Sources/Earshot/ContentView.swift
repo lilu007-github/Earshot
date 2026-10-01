@@ -237,10 +237,20 @@ struct ContentView: View {
                 Label("Ask", systemImage: "bubble.left.and.text.bubble.right")
             }
             .help("Ask questions about this transcript")
-            Button("Summarize", systemImage: "sparkles") {
+            Menu {
+                Picker("Summary Style", selection: $store.summaryStyle) {
+                    ForEach(SummaryStyle.allCases) { style in
+                        Label(style.title, systemImage: style.systemImage).tag(style)
+                    }
+                }
+                .pickerStyle(.inline)
+            } label: {
+                Label("Summarize", systemImage: "sparkles")
+            } primaryAction: {
                 Task { await store.summarize() }
             }
-            .help("Write a summary, key points, action items, and vocabulary in the translation language with Apple's on-device model")
+            .onChange(of: store.summaryStyle) { Task { await store.summarize() } }
+            .help("Write a summary, key points, action items, and vocabulary in the translation language with Apple's on-device model; open the menu to choose the kind of conversation")
             .disabled(store.session.entries.isEmpty || store.isSummarizing)
             Toggle(isOn: $showHighlightsOnly) {
                 Label("Highlights Only", systemImage: showHighlightsOnly ? "star.fill" : "star")

@@ -86,11 +86,12 @@ struct TranscriptSummaryTests {
 struct FakeSummarizer: Summarizing {
     var failure: TranslatorError?
 
-    func summarize(lines: [String], in language: TranscriptionLanguage,
+    func summarize(lines: [String], in language: TranscriptionLanguage, style: SummaryStyle,
                    progress: @escaping @Sendable (Int, Int) -> Void) async throws -> SummaryDraft {
         progress(0, 1)
         if let failure { throw failure }
-        return SummaryDraft(overview: "共 \(lines.count) 行（\(language.rawValue)）。", keyPoints: ["要点"],
+        let styleNote = style == .general ? "" : "[\(style.rawValue)]"
+        return SummaryDraft(overview: "共 \(lines.count) 行（\(language.rawValue)）。" + styleNote, keyPoints: ["要点"],
                             vocabulary: [.init(term: "会議", meaning: "会议")])
     }
 }
@@ -110,6 +111,7 @@ struct TranscriptStoreSummaryTests {
         library.save(session)
         let store = TranscriptStore(library: library, translator: FakeTranslator(), summarizer: summarizer)
         store.showTranslation = false
+        store.summaryStyle = .general  // explicit: tests run in parallel and share UserDefaults
         store.open(session.id)
         return store
     }
@@ -251,5 +253,32 @@ struct AutomaticSummaryTests {
         await store.importFile(URL(fileURLWithPath: "/tmp/Lecture.m4a"))
         await waitForSummary(store)
         #expect(store.session.summary != nil)
+    }
+}
+
+@MainActor
+struct SummaryStyleTests {
+    @Test func everyStyleHasAFocusInEveryLanguageExceptGeneral() {
+        for language in TranscriptionLanguage.allCases {
+            #expect(SummaryStyle.general.focus(in: language) == nil)
+            #expect(SummaryPrompts.for(language, style: .general).instructions == SummaryPrompts.for(language).instructions)
+            for style in SummaryStyle.allCases where style != .general {
+                let focus = try? #require(style.focus(in: language))
+                #expect(SummaryPrompts.for(language, style: style).instructions.hasSuffix(focus ?? "-"))
+            }
+        }
+    }
+
+    @Test func theStoreUsesTheChosenStyle() async {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
+        let store = TranscriptStore(library: SessionLibrary(directory: directory), translator: FakeTranslator(),
+                                    summarizer: FakeSummarizer())
+        store.showTranslation = false
+        store.handle(.committed([.init(speaker: 0, text: "Let's decide.", start: 0)]), from: .system)
+        let previous = store.summaryStyle
+        defer { store.summaryStyle = previous }
+        store.summaryStyle = .meeting
+        await store.summarize()
+        #expect(store.session.summary?.overview.hasSuffix("[meeting]") == true)
     }
 }
