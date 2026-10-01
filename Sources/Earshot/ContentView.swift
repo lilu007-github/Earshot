@@ -6,6 +6,8 @@ struct ContentView: View {
     @AppStorage("cleanTranscript") private var clean = false
     @State private var searchQuery = ""
     @State private var playback = PlaybackController()
+    @State private var renaming: TranscriptSession?
+    @State private var renameDraft = ""
 
     private var isSearching: Bool { !searchQuery.trimmingCharacters(in: .whitespaces).isEmpty }
 
@@ -32,6 +34,16 @@ struct ContentView: View {
             return true
         }
         .sheet(isPresented: $store.showVoiceSetup) { VoiceSetupView(store: store) }
+        .alert("Rename Transcript", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
+            TextField(renaming?.title ?? "", text: $renameDraft)
+            Button("Rename") {
+                if let renaming { store.renameSession(renaming.id, to: renameDraft) }
+                renaming = nil
+            }
+            Button("Cancel", role: .cancel) { renaming = nil }
+        } message: {
+            Text("Leave empty to use the date.")
+        }
         .confirmationDialog("Delete this transcript?", isPresented: .constant(pendingDelete != nil),
                             presenting: pendingDelete) { session in
             Button("Delete", role: .destructive) {
@@ -71,6 +83,10 @@ struct ContentView: View {
                     .tag(session.id)
                     .contextMenu {
                         if store.library.sessions.contains(where: { $0.id == session.id }) {
+                            Button("Rename…") {
+                                renameDraft = session.name ?? ""
+                                renaming = session
+                            }
                             Button("Show in Finder") {
                                 NSWorkspace.shared.activateFileViewerSelecting([store.library.fileURL(for: session.id)])
                             }
@@ -244,7 +260,9 @@ struct ContentView: View {
                                       speaker: store.session.speaker(for: entry.speaker),
                                       sessionStart: store.session.startedAt,
                                       isPlaying: entry.id == playingEntryID,
-                                      onPlay: location.map { location in { playback.play(location) } }) { store.rename(entry.speaker, to: $0) }
+                                      onPlay: location.map { location in { playback.play(location) } },
+                                      speakers: store.session.orderedSpeakers,
+                                      actions: entryActions(for: entry))
                                 .id(entry.id)
                         }
                     }
@@ -279,6 +297,16 @@ struct ContentView: View {
             }
             .onChange(of: searchQuery) { scrollToFirstMatch(proxy) }
         }
+    }
+
+    private func entryActions(for entry: TranscriptEntry) -> EntryActions {
+        EntryActions(
+            rename: { store.rename(entry.speaker, to: $0) },
+            editText: { store.updateText(of: entry.id, to: $0) },
+            assign: { store.assign(entry.id, to: $0) },
+            assignToNewSpeaker: { store.assignToNewSpeaker(entry.id) },
+            mergeSpeaker: { store.merge(entry.speaker, into: $0) },
+            delete: { store.deleteEntry(entry.id) })
     }
 
     /// The paragraph whose audio is playing.
@@ -411,10 +439,14 @@ private struct EntryView: View {
     var isPlaying = false
     /// Plays the paragraph's audio; nil when there is none.
     var onPlay: (() -> Void)?
-    let onRename: (String) -> Void
+    /// Everyone in the transcript, for reassigning this paragraph.
+    let speakers: [(key: SpeakerKey, speaker: Speaker)]
+    let actions: EntryActions
 
     @State private var isRenaming = false
     @State private var draftName = ""
+    @State private var isEditing = false
+    @State private var draftText = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -435,10 +467,11 @@ private struct EntryView: View {
                         .frame(width: 180)
                         .padding(12)
                         .onSubmit {
-                            onRename(draftName)
+                            actions.rename(draftName)
                             isRenaming = false
                         }
                 }
+                .contextMenu { speakerMenu }
 
                 Image(systemName: entry.speaker.source.systemImage)
                     .foregroundStyle(.tertiary)
@@ -459,11 +492,27 @@ private struct EntryView: View {
             }
             .font(.caption)
 
-            Text(TranscriptSearch.highlighted(text, query: highlight))
-                .font(.body)
-                .textSelection(.enabled)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            if let translation {
+            if isEditing {
+                TextField("Text", text: $draftText, axis: .vertical)
+                    .textFieldStyle(.roundedBorder)
+                    .lineLimit(2...12)
+                HStack {
+                    Button("Cancel") { isEditing = false }
+                        .keyboardShortcut(.cancelAction)
+                    Button("Save") {
+                        actions.editText(draftText)
+                        isEditing = false
+                    }
+                    .keyboardShortcut(.defaultAction)
+                }
+                .controlSize(.small)
+            } else {
+                Text(TranscriptSearch.highlighted(text, query: highlight))
+                    .font(.body)
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            if let translation, !isEditing {
                 Text(TranscriptSearch.highlighted(translation, query: highlight))
                     .font(.body)
                     .foregroundStyle(.secondary)
@@ -480,6 +529,39 @@ private struct EntryView: View {
         }
         .padding(isPlaying ? 6 : 0)
         .background(isPlaying ? AnyShapeStyle(.tint.opacity(0.12)) : AnyShapeStyle(.clear), in: RoundedRectangle(cornerRadius: 6))
+        .contextMenu {
+            Button("Edit Text…") {
+                draftText = entry.text
+                isEditing = true
+            }
+            Menu("Speaker") {
+                ForEach(speakers, id: \.key) { key, other in
+                    Button(other.displayName) { actions.assign(key) }
+                        .disabled(key == entry.speaker)
+                }
+                Divider()
+                Button("New Speaker") { actions.assignToNewSpeaker() }
+            }
+            Button("Copy") {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(text + (translation.map { "\n" + $0 } ?? ""), forType: .string)
+            }
+            Divider()
+            Button("Delete Paragraph", role: .destructive) { actions.delete() }
+        }
+    }
+
+    /// Right-clicking a speaker's name: rename, or merge them into someone else.
+    @ViewBuilder private var speakerMenu: some View {
+        Button("Rename…") {
+            draftName = speaker.name ?? ""
+            isRenaming = true
+        }
+        Menu("Merge Into") {
+            ForEach(speakers.filter { $0.key != entry.speaker }, id: \.key) { key, other in
+                Button(other.displayName) { actions.mergeSpeaker(key) }
+            }
+        }
     }
 
     private var timestamp: String {
@@ -622,4 +704,14 @@ private struct PlayerBar: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
     }
+}
+
+/// What can be done to a paragraph.
+struct EntryActions {
+    var rename: (String) -> Void
+    var editText: (String) -> Void
+    var assign: (SpeakerKey) -> Void
+    var assignToNewSpeaker: () -> Void
+    var mergeSpeaker: (SpeakerKey) -> Void
+    var delete: () -> Void
 }

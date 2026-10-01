@@ -43,7 +43,7 @@ struct Speaker: Codable {
 
 struct TranscriptEntry: Identifiable, Codable {
     var id = UUID()
-    let speaker: SpeakerKey
+    var speaker: SpeakerKey
     let startedAt: Date
     var text: String
     var lastUpdate: Date
@@ -130,6 +130,50 @@ struct TranscriptSession: Identifiable, Codable {
                 return block
             }
             .joined(separator: "\n\n")
+    }
+
+    // MARK: Editing
+
+    /// Speakers in order of their numbers, for menus.
+    var orderedSpeakers: [(key: SpeakerKey, speaker: Speaker)] {
+        speakers.map { ($0.key, $0.value) }.sorted { $0.speaker.number < $1.speaker.number }
+    }
+
+    /// Replaces a paragraph's text; its translation is redone because the text no longer matches.
+    mutating func updateText(of id: TranscriptEntry.ID, to text: String) {
+        guard let index = entries.firstIndex(where: { $0.id == id }) else { return }
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty {
+            entries.remove(at: index)
+        } else {
+            entries[index].text = trimmed
+        }
+    }
+
+    mutating func assign(_ id: TranscriptEntry.ID, to speaker: SpeakerKey) {
+        guard let index = entries.firstIndex(where: { $0.id == id }), speakers[speaker] != nil else { return }
+        entries[index].speaker = speaker
+    }
+
+    /// A new speaker for paragraphs that diarization gave to the wrong person.
+    mutating func addSpeaker(like key: SpeakerKey) -> SpeakerKey {
+        let slot = (speakers.keys.filter { $0.run == key.run && $0.source == key.source }.map(\.slot).max() ?? 0) + 100
+        let newKey = SpeakerKey(run: key.run, source: key.source, slot: slot)
+        speakers[newKey] = Speaker(number: (speakers.values.map(\.number).max() ?? 0) + 1)
+        return newKey
+    }
+
+    /// Gives all of one speaker's paragraphs to another and removes the first.
+    mutating func merge(_ source: SpeakerKey, into target: SpeakerKey) {
+        guard source != target, speakers[target] != nil else { return }
+        for index in entries.indices where entries[index].speaker == source {
+            entries[index].speaker = target
+        }
+        speakers[source] = nil
+    }
+
+    mutating func deleteEntry(_ id: TranscriptEntry.ID) {
+        entries.removeAll { $0.id == id }
     }
 
     /// Stores a translation, unless the entry changed while it was being translated.

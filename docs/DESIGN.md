@@ -124,6 +124,10 @@ NVIDIA 的端到端流式模型，直接输出每 80 ms 里 4 个"说话人槽�
 
 结果放进一份新转写，`name` 是文件名，`sourceFile` 记下原文件。进度显示在状态栏，可以取消（窗口之间检查 `Task.isCancelled`）。整段音频放在内存里：1 小时约 230 MB。
 
+### 编辑
+
+编辑都在 `TranscriptSession` 上做（纯数据操作，便于测试），`TranscriptStore` 负责保存和重新翻译：改文字后翻译因为 `translationSource` 对不上而自动重做；文字清空等于删除段落；改说话人只能改成已有的说话人，或者新建一个（同一轮、同一来源，槽位号避开 Sortformer 用的 0–3）；合并说话人把所有段落改过去再删掉原来的说话人。
+
 ### 保存录音与回放
 
 - 录音时每路声音另存一个 AAC 文件（16 kHz 单声道，24 kbps，每小时约 14 MB），由 `SourcePipeline` 把转换好的样本交给 `AudioFileRecorder` 在后台队列写入。文件按"第几轮-哪一路"命名，`TranscriptSession.recordings` 记下每个文件对应的轮次、来源和开始时间（可选字段，旧文件照常读取）。

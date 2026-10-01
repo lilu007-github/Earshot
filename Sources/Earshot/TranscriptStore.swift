@@ -246,6 +246,48 @@ final class TranscriptStore {
     /// Switching or deleting transcripts is only allowed while nothing is recording.
     var isIdle: Bool { !isRunning && !isBusy }
 
+    // MARK: - Editing
+
+    func updateText(of id: TranscriptEntry.ID, to text: String) {
+        session.updateText(of: id, to: text)
+        scheduleSave()
+        translatePending()
+    }
+
+    func assign(_ id: TranscriptEntry.ID, to speaker: SpeakerKey) {
+        session.assign(id, to: speaker)
+        scheduleSave()
+    }
+
+    func assignToNewSpeaker(_ id: TranscriptEntry.ID) {
+        guard let entry = session.entries.first(where: { $0.id == id }) else { return }
+        let key = session.addSpeaker(like: entry.speaker)
+        session.assign(id, to: key)
+        scheduleSave()
+    }
+
+    func merge(_ source: SpeakerKey, into target: SpeakerKey) {
+        session.merge(source, into: target)
+        scheduleSave()
+    }
+
+    func deleteEntry(_ id: TranscriptEntry.ID) {
+        session.deleteEntry(id)
+        scheduleSave()
+    }
+
+    /// Renames a transcript; an empty name goes back to the date.
+    func renameSession(_ id: UUID, to name: String) {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        if id == session.id {
+            session.name = trimmed.isEmpty ? nil : trimmed
+            saveNow()
+        } else if var saved = library.sessions.first(where: { $0.id == id }) {
+            saved.name = trimmed.isEmpty ? nil : trimmed
+            library.save(saved)
+        }
+    }
+
     func rename(_ key: SpeakerKey, to name: String) {
         let trimmed = name.trimmingCharacters(in: .whitespaces)
         session.speakers[key]?.name = trimmed.isEmpty ? nil : trimmed
