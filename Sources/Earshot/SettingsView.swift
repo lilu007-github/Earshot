@@ -327,9 +327,13 @@ struct ShortcutRecorder: View {
     @State private var shortcut: GlobalHotKey.Shortcut?
     @State private var isRecording = false
     @State private var monitor: Any?
+    @State private var conflict: GlobalHotKey.Action?
 
     var body: some View {
         HStack(spacing: 6) {
+            if let conflict {
+                Text("Used for “\(String(localized: conflict.title))”").font(.caption).foregroundStyle(.orange)
+            }
             Button {
                 isRecording ? stopRecording() : startRecording()
             } label: {
@@ -353,6 +357,8 @@ struct ShortcutRecorder: View {
 
     private func startRecording() {
         isRecording = true
+        conflict = nil
+        HotKeys.suspend()   // or pressing a combination already in use would run that action instead
         monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
             if event.keyCode == UInt16(kVK_Escape) {
                 stopRecording()
@@ -363,17 +369,23 @@ struct ShortcutRecorder: View {
                 modifiers: GlobalHotKey.Shortcut.carbonModifiers(event.modifierFlags),
                 keyName: (event.charactersIgnoringModifiers ?? "").uppercased())
             guard recorded.isUsable, !recorded.keyName.isEmpty else { return nil }
+            if let other = action.conflict(with: recorded) {
+                conflict = other
+                stopRecording()
+                return nil
+            }
             action.save(recorded)
             shortcut = recorded
             stopRecording()
-            HotKeys.reload()
             return nil
         }
     }
 
     private func stopRecording() {
         if let monitor { NSEvent.removeMonitor(monitor) }
+        let wasRecording = isRecording
         monitor = nil
         isRecording = false
+        if wasRecording { HotKeys.reload() }
     }
 }

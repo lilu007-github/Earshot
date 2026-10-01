@@ -191,3 +191,15 @@ struct ShortcutHelpTests {
         #expect(GlobalHotKey.Shortcut(keyCode: 96, modifiers: UInt32(controlKey), keyName: "F5").keyboardShortcut == nil)
     }
 }
+
+@MainActor
+struct ShortcutConflictTests {
+    @Test func findsAnotherActionUsingTheSameKeys() {
+        let defaults = MemoryDefaults()
+        let subtitles = GlobalHotKey.Action.toggleSubtitles.shortcut(in: defaults)
+        #expect(GlobalHotKey.Action.highlight.conflict(with: subtitles, in: defaults) == .toggleSubtitles)
+        #expect(GlobalHotKey.Action.toggleSubtitles.conflict(with: subtitles, in: defaults) == nil)   // its own keys
+        let fresh = GlobalHotKey.Shortcut(keyCode: 4, modifiers: UInt32(cmdKey | shiftKey), keyName: "J")
+        #expect(GlobalHotKey.Action.highlight.conflict(with: fresh, in: defaults) == nil)
+    }
+}

@@ -90,6 +90,12 @@ enum HotKeys {
         reload()
     }
 
+    /// Turns the global shortcuts off, so Settings can record a key combination that one of them uses.
+    static func suspend() {
+        registered.forEach { $0.unregister() }
+        registered = []
+    }
+
     /// Registers the current shortcuts again, after one was changed in Settings.
     static func reload() {
         registered.forEach { $0.unregister() }

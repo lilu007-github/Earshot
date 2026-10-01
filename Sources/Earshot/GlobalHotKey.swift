@@ -91,6 +91,14 @@ final class GlobalHotKey {
             return Shortcut(keyCode: UInt32(code), modifiers: UInt32(modifiers), keyName: name)
         }
 
+        /// Another action already using these keys, if any.
+        func conflict(with shortcut: Shortcut, in defaults: UserDefaults = .standard) -> Action? {
+            Action.allCases.first { other in
+                let existing = other.shortcut(in: defaults)
+                return other != self && existing.keyCode == shortcut.keyCode && existing.modifiers == shortcut.modifiers
+            }
+        }
+
         func save(_ shortcut: Shortcut?, in defaults: UserDefaults = .standard) {
             guard let shortcut, shortcut != defaultShortcut else {
                 defaults.removeObject(forKey: key)
