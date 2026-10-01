@@ -112,7 +112,7 @@ Sources/Earshot/
   AudioRecorder.swift, PlaybackController.swift  保存录音、回放
   PCMConverter.swift                    音频格式转换
 Tests/EarshotTests/                     Swift Testing 测试
-scripts/                                build.sh、test.sh
+scripts/                                build.sh、test.sh、setup-signing.sh、make-icon.swift（生成图标）
 docs/                                   设计文档、开发记录
 ```
 

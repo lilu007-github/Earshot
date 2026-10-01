@@ -6,6 +6,8 @@
 	<string>Earshot</string>
 	<key>CFBundleIdentifier</key>
 	<string>com.luli.Earshot</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
 	<key>CFBundleName</key>
 	<string>Earshot</string>
 	<key>CFBundleDisplayName</key>

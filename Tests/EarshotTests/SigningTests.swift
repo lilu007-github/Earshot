@@ -22,6 +22,15 @@ struct SigningTests {
         return String(decoding: output.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
     }
 
+    @Test func bundleHasTheAppIcon() throws {
+        try #require(FileManager.default.fileExists(atPath: Self.app.path), "run scripts/build.sh first")
+        let info = try #require(NSDictionary(contentsOf: Self.app.appending(path: "Contents/Info.plist")))
+        #expect(info["CFBundleIconFile"] as? String == "AppIcon")
+        let icon = Self.app.appending(path: "Contents/Resources/AppIcon.icns")
+        let size = try FileManager.default.attributesOfItem(atPath: icon.path)[.size] as? Int ?? 0
+        #expect(size > 10_000, "AppIcon.icns is \(size) bytes")
+    }
+
     @Test func buildIsSignedWithTheStableLocalIdentity() throws {
         try #require(FileManager.default.fileExists(atPath: Self.app.path), "run scripts/build.sh first")
         let requirement = try designatedRequirement()
