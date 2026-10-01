@@ -54,6 +54,8 @@ Only the Command Line Tools are installed (no Xcode): use SwiftPM, not `xcodebui
   Apple's on-device model. Uses `DynamicGenerationSchema` because `@Generable` needs Xcode's macro plugins.
   Feeds "original（Chinese translation）" lines and chunks long transcripts (about 4k-token context).
 - `TranscriptExporter`: pure functions for Markdown notes and SRT subtitles (original / Chinese / bilingual).
+- `TranscriptSearch`: case/width-insensitive search over text, translations, summaries, and speaker names,
+  plus highlighting for the sidebar and transcript.
 - `TextCleaner`: the "Clean" reading mode (drops fillers, collapses stutters). Saved text stays verbatim.
 - `TranscriptStore` (UI state) → `TranscriptSession` (model) → `SessionLibrary` (JSON files in
   `~/Library/Application Support/Earshot/Transcripts`).

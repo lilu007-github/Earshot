@@ -4,6 +4,9 @@ struct ContentView: View {
     @Bindable var store: TranscriptStore
     @State private var pendingDelete: TranscriptSession?
     @AppStorage("cleanTranscript") private var clean = false
+    @State private var searchQuery = ""
+
+    private var isSearching: Bool { !searchQuery.trimmingCharacters(in: .whitespaces).isEmpty }
 
     var body: some View {
         NavigationSplitView {
@@ -41,10 +44,19 @@ struct ContentView: View {
         return sessions
     }
 
+    /// The sidebar's sessions, narrowed to those matching the search, with their match details.
+    private var visibleSessions: [(session: TranscriptSession, match: TranscriptSearch.Result?)] {
+        guard isSearching else { return sidebarSessions.map { ($0, nil) } }
+        return sidebarSessions.compactMap { session in
+            TranscriptSearch.search(session, for: searchQuery).map { (session, $0) }
+        }
+    }
+
     private var sidebar: some View {
         List(selection: Binding(get: { store.session.id }, set: { if let id = $0 { store.open(id) } })) {
-            ForEach(sidebarSessions) { session in
-                SessionRow(session: session, isRecording: session.id == store.session.id && store.isRunning)
+            ForEach(visibleSessions, id: \.session.id) { session, match in
+                SessionRow(session: session, isRecording: session.id == store.session.id && store.isRunning,
+                           match: match, query: searchQuery)
                     .tag(session.id)
                     .contextMenu {
                         if store.library.sessions.contains(where: { $0.id == session.id }) {
@@ -58,7 +70,13 @@ struct ContentView: View {
             }
         }
         .disabled(!store.isIdle)
-        .navigationSplitViewColumnWidth(min: 180, ideal: 220)
+        .overlay {
+            if isSearching && visibleSessions.isEmpty {
+                ContentUnavailableView.search(text: searchQuery)
+            }
+        }
+        .searchable(text: $searchQuery, placement: .sidebar, prompt: "Search transcripts")
+        .navigationSplitViewColumnWidth(min: 200, ideal: 240)
         .toolbar {
             Button("New Transcript", systemImage: "square.and.pencil") { store.newSession() }
                 .disabled(!store.isIdle || store.session.entries.isEmpty)
@@ -192,7 +210,7 @@ struct ContentView: View {
                         let text = entry.displayText(clean: clean)
                         if !text.isEmpty {
                             EntryView(entry: entry, text: text,
-                                      translation: store.translateToChinese ? entry.translation : nil,
+                                      translation: shownTranslation(of: entry), highlight: isSearching ? searchQuery : "",
                                       speaker: store.session.speaker(for: entry.speaker),
                                       sessionStart: store.session.startedAt) { store.rename(entry.speaker, to: $0) }
                                 .id(entry.id)
@@ -220,7 +238,23 @@ struct ContentView: View {
             }
             .onChange(of: store.session.entries.last?.text) { proxy.scrollTo("bottom", anchor: .bottom) }
             .onChange(of: Array(store.previews.values)) { proxy.scrollTo("bottom", anchor: .bottom) }
-            .onChange(of: store.session.id) { proxy.scrollTo("bottom", anchor: .bottom) }
+            .onChange(of: store.session.id) { scrollToFirstMatch(proxy) }
+            .onChange(of: searchQuery) { scrollToFirstMatch(proxy) }
+        }
+    }
+
+    /// Translations show when translating, and also while searching if the translation is what matched.
+    private func shownTranslation(of entry: TranscriptEntry) -> String? {
+        guard let translation = entry.translation else { return nil }
+        if store.translateToChinese { return translation }
+        return isSearching && !TranscriptSearch.ranges(of: searchQuery, in: translation).isEmpty ? translation : nil
+    }
+
+    private func scrollToFirstMatch(_ proxy: ScrollViewProxy) {
+        if isSearching, let id = TranscriptSearch.search(store.session, for: searchQuery)?.firstEntryID {
+            proxy.scrollTo(id, anchor: .center)
+        } else {
+            proxy.scrollTo("bottom", anchor: .bottom)
         }
     }
 
@@ -265,6 +299,8 @@ struct ContentView: View {
 private struct SessionRow: View {
     let session: TranscriptSession
     let isRecording: Bool
+    var match: TranscriptSearch.Result? = nil
+    var query = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -276,14 +312,25 @@ private struct SessionRow: View {
                     .fontWeight(.medium)
                     .lineLimit(1)
                 Spacer()
-                if session.duration > 0 {
+                if let match, match.matchCount > 0 {
+                    Text("\(match.matchCount)")
+                        .font(.caption2.weight(.semibold))
+                        .padding(.horizontal, 6)
+                        .background(.yellow.opacity(0.45), in: Capsule())
+                        .help("\(match.matchCount) matches")
+                } else if session.duration > 0 {
                     Text(formatDuration(session.duration))
                         .font(.caption)
                         .monospacedDigit()
                         .foregroundStyle(.secondary)
                 }
             }
-            if !session.entries.isEmpty {
+            if let match {
+                Text(TranscriptSearch.highlighted(match.snippet, query: query))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+            } else if !session.entries.isEmpty {
                 Text(session.preview)
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -306,6 +353,8 @@ private struct EntryView: View {
     let entry: TranscriptEntry
     let text: String
     let translation: String?
+    /// Search text to highlight; empty for none.
+    var highlight = ""
     let speaker: Speaker
     let sessionStart: Date?
     let onRename: (String) -> Void
@@ -346,12 +395,12 @@ private struct EntryView: View {
             }
             .font(.caption)
 
-            Text(text)
+            Text(TranscriptSearch.highlighted(text, query: highlight))
                 .font(.body)
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
             if let translation {
-                Text(translation)
+                Text(TranscriptSearch.highlighted(translation, query: highlight))
                     .font(.body)
                     .foregroundStyle(.secondary)
                     .textSelection(.enabled)

@@ -11,6 +11,7 @@
 - **区分说话人**：按声音特征自动标出 Speaker 1、Speaker 2……点名字可以改名。
 - **更准的定稿**：实时预览用苹果的语音识别，定稿用 NVIDIA Parakeet 重新识别。
 - **中文摘要**：一键生成中文概述、要点和生词，用 macOS 自带的本机大模型（需要开启 Apple Intelligence），不联网。
+- **搜索**：在历史记录里搜原文、中文翻译、摘要和说话人，匹配处高亮。
 - **导出**：存成 Markdown 笔记（含摘要、原文、中文），或 SRT 字幕（原文、中文或双语）。
 - **自动保存**：每份转写自动存盘，左侧列出历史记录，可以继续录、在 Finder 中显示、删除。
 - **精简模式**：一键隐藏 um、uh、"you you you" 这类重复（日语是 えーと、あのー 等），原文照样保留。
@@ -55,6 +56,7 @@ open build/Earshot.app
 | Copy | 复制当前看到的版本（打开翻译时连同中文一起复制） |
 | 点说话人名字 | 改名，比如改成"我""ChatGPT" |
 | 左侧列表 | 历史转写；新建按钮开一份新的；右键可在 Finder 中显示或删除 |
+| 左侧搜索框 | 搜所有转写的原文、中文、摘要、说话人；列表显示匹配次数和片段，打开后高亮并跳到第一处 |
 
 建议戴耳机：用外放时，电脑放出的声音会被麦克风再录一遍，同一句话会出现两次。
 
@@ -91,6 +93,7 @@ Sources/Earshot/
   SubtitlePanel.swift                   悬浮字幕窗
   Summarizer.swift                      中文摘要（苹果本机大模型）
   TranscriptExporter.swift              导出 Markdown 和 SRT
+  TranscriptSearch.swift                搜索与高亮
   MenuBarMenu.swift, GlobalHotKey.swift 菜单栏菜单、全局快捷键
   PCMConverter.swift                    音频格式转换
 Tests/EarshotTests/                     Swift Testing 测试
