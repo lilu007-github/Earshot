@@ -30,6 +30,8 @@ Only the Command Line Tools are installed (no Xcode): use SwiftPM, not `xcodebui
 
 - `MicrophoneCapture` / `SystemAudioCapture` (Core Audio process tap) deliver `AVAudioPCMBuffer`s.
   `SystemAudioCapture` rebuilds itself when the default output device changes (`AudioDeviceObserver`).
+  `MicrophoneCapture` records from `AudioInputDevices.choose` (built-in mic instead of a Bluetooth default,
+  so AirPods do not drop to call quality) and restarts on `AVAudioEngineConfigurationChange`.
 - `SourcePipeline`, one per audio source:
   - `LiveTranscriber`: Apple `SpeechAnalyzer`, only the grey live preview (with per-word times).
   - `SpeakerTracker`: FluidAudio Sortformer streaming diarization plus recent 16 kHz audio.

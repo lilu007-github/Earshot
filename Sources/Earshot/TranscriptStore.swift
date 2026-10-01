@@ -26,6 +26,10 @@ final class TranscriptStore {
     private(set) var previewTranslations: [AudioSource: String] = [:]
     private var previewsTranslating: Set<AudioSource> = []
     var captureMicrophone = true
+    /// The microphone the user picked, by device UID; nil picks automatically (see `AudioInputDevices.choose`).
+    var microphoneUID = UserDefaults.standard.string(forKey: "microphoneUID") {
+        didSet { UserDefaults.standard.set(microphoneUID, forKey: "microphoneUID") }
+    }
     var captureSystemAudio = true
     var language = TranscriptionLanguage(rawValue: UserDefaults.standard.string(forKey: "language") ?? "") ?? .english {
         didSet { UserDefaults.standard.set(language.rawValue, forKey: "language") }
@@ -159,7 +163,9 @@ final class TranscriptStore {
             if let pipeline = pipelines[.microphone] {
                 let capture = MicrophoneCapture()
                 microphone = capture
-                try capture.start { pipeline.append($0) }
+                try capture.start(device: { [weak self] in
+                    AudioInputDevices.current(preferredUID: self?.microphoneUID)?.id
+                }) { pipeline.append($0) }
             }
             if let pipeline = pipelines[.system] {
                 let capture = SystemAudioCapture()

@@ -24,6 +24,12 @@ struct MenuBarMenu: View {
             }
         }
         .disabled(!store.isIdle)
+        Menu("Microphone") {
+            Toggle("Transcribe Microphone", isOn: $store.captureMicrophone)
+            Divider()
+            MicrophonePicker(store: store)
+        }
+        .disabled(!store.isIdle)
         Toggle("Translate to Chinese", isOn: $store.translateToChinese)
         Toggle("Subtitles", isOn: $store.showSubtitles)
             .keyboardShortcut("s", modifiers: [.control, .option])
@@ -45,5 +51,24 @@ struct MenuBarMenu: View {
         case .running: "Recording · \(store.language.displayName)"
         case .failed(let message): message
         }
+    }
+}
+
+/// Lists the connected microphones. "Automatic" prefers the built-in microphone over a Bluetooth
+/// headset's, so AirPods keep playing in full quality.
+struct MicrophonePicker: View {
+    @Bindable var store: TranscriptStore
+
+    var body: some View {
+        let devices = AudioInputDevices.all()
+        let automatic = AudioInputDevices.choose(from: devices, preferredUID: nil, defaultID: AudioInputDevices.defaultInputID())
+        Picker("Microphone", selection: $store.microphoneUID) {
+            Text("Automatic" + (automatic.map { " (\($0.name))" } ?? "")).tag(String?.none)
+            ForEach(devices) { device in
+                Text(device.isBluetooth ? "\(device.name) — lowers headphone sound quality" : device.name)
+                    .tag(String?.some(device.uid))
+            }
+        }
+        .pickerStyle(.inline)
     }
 }

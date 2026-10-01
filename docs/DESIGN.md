@@ -101,6 +101,16 @@ NVIDIA 的端到端流式模型，直接输出每 80 ms 里 4 个"说话人槽�
 
 聚合设备以当前的输出设备为时钟。输出设备一换（戴上或摘下 AirPods、在控制中心选了别的扬声器），旧设备就不再送音频。所以 `SystemAudioCapture` 监听系统默认输出设备的变化（`AudioDeviceObserver`，一连串通知合并成一次），一变就拆掉旧的聚合设备，在新设备上重建。蓝牙设备刚连上时可能还没准备好，失败了 1 秒后再试一次。
 
+### 选哪个麦克风
+
+蓝牙耳机（AirPods 等）的麦克风一旦被打开，耳机就从高音质的 A2DP 切到通话用的 HFP，播放的声音也会变闷。用户戴着 AirPods 看视频时，系统默认输入往往就是 AirPods。所以 `AudioInputDevices.choose` 的规则是：
+
+1. 用户在菜单里指定过、且现在连着的麦克风优先。
+2. 否则用系统默认输入，**除非它是蓝牙设备**，这时改用 Mac 自带的麦克风。
+3. 没有自带麦克风时，才退回系统默认。
+
+`MicrophoneCapture` 把选中的设备设到 `AVAudioEngine` 输入节点的音频单元上（`kAudioOutputUnitProperty_CurrentDevice`）。音频硬件变化时（比如 AirPods 连上），引擎会停下并发出 `AVAudioEngineConfigurationChange`，这时重新选一次设备并重启。
+
 没用 ScreenCaptureKit 的原因：它要"屏幕录制"权限，看起来像在录屏，用户会紧张；macOS 15 以后还会定期弹窗重新确认。process tap 只要"系统音频录制"权限，只录声音。
 
 ### 保存

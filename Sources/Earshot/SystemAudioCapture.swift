@@ -17,6 +17,8 @@ struct CoreAudioError: LocalizedError {
 /// disconnect, or the user picks other speakers) the old device stops delivering audio, so capture is
 /// rebuilt on the new device automatically.
 final class SystemAudioCapture {
+    static let deviceName = "Earshot System Audio"
+
     private var tapID = AudioObjectID(kAudioObjectUnknown)
     private var aggregateID = AudioObjectID(kAudioObjectUnknown)
     private var procID: AudioDeviceIOProcID?
@@ -77,7 +79,7 @@ final class SystemAudioCapture {
 
         let outputUID = try defaultOutputDeviceUID()
         let aggregate: [String: Any] = [
-            kAudioAggregateDeviceNameKey: "Earshot System Audio",
+            kAudioAggregateDeviceNameKey: Self.deviceName,
             kAudioAggregateDeviceUIDKey: UUID().uuidString,
             kAudioAggregateDeviceMainSubDeviceKey: outputUID,
             kAudioAggregateDeviceIsPrivateKey: true,

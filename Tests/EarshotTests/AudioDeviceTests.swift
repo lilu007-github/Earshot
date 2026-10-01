@@ -34,3 +34,42 @@ struct AudioDeviceObserverTests {
         #expect(changes == 0)
     }
 }
+
+struct MicrophoneChoiceTests {
+    private let builtIn = AudioInputDevice(id: 1, uid: "BuiltInMic", name: "MacBook Pro Microphone",
+                                           transportType: kAudioDeviceTransportTypeBuiltIn)
+    private let airPods = AudioInputDevice(id: 2, uid: "AirPods", name: "AirPods Pro",
+                                           transportType: kAudioDeviceTransportTypeBluetooth)
+    private let usb = AudioInputDevice(id: 3, uid: "USBMic", name: "USB Microphone",
+                                       transportType: kAudioDeviceTransportTypeUSB)
+
+    @Test func prefersTheBuiltInMicOverABluetoothDefault() {
+        #expect(AudioInputDevices.choose(from: [builtIn, airPods], preferredUID: nil, defaultID: airPods.id) == builtIn)
+        #expect(airPods.isBluetooth && !builtIn.isBluetooth)
+    }
+
+    @Test func usesANonBluetoothDefault() {
+        #expect(AudioInputDevices.choose(from: [builtIn, usb], preferredUID: nil, defaultID: usb.id) == usb)
+    }
+
+    @Test func aPickedMicrophoneWinsEvenIfBluetooth() {
+        #expect(AudioInputDevices.choose(from: [builtIn, airPods], preferredUID: "AirPods", defaultID: builtIn.id) == airPods)
+    }
+
+    @Test func fallsBackWhenThePickedMicrophoneIsGone() {
+        #expect(AudioInputDevices.choose(from: [builtIn, usb], preferredUID: "AirPods", defaultID: usb.id) == usb)
+    }
+
+    @Test func usesTheBluetoothMicWhenItIsTheOnlyOne() {
+        #expect(AudioInputDevices.choose(from: [airPods], preferredUID: nil, defaultID: airPods.id) == airPods)
+        #expect(AudioInputDevices.choose(from: [], preferredUID: nil, defaultID: nil) == nil)
+    }
+
+    @Test func listsThisMacsMicrophones() {
+        let devices = AudioInputDevices.all()
+        #expect(!devices.isEmpty)
+        #expect(devices.allSatisfy { !$0.uid.isEmpty && !$0.name.isEmpty })
+        #expect(!devices.contains { $0.name == SystemAudioCapture.deviceName })
+        print("Microphones:", devices.map { "\($0.name)\($0.isBuiltIn ? " [built-in]" : "")\($0.isBluetooth ? " [bluetooth]" : "")" })
+    }
+}

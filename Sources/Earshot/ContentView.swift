@@ -84,10 +84,16 @@ struct ContentView: View {
         }
 
         ToolbarItemGroup {
-            Toggle(isOn: $store.captureMicrophone) {
-                Label("Microphone", systemImage: "mic")
+            Menu {
+                Toggle("Transcribe Microphone", isOn: $store.captureMicrophone)
+                Divider()
+                MicrophonePicker(store: store)
+            } label: {
+                Label("Microphone", systemImage: store.captureMicrophone ? "mic.fill" : "mic.slash")
+            } primaryAction: {
+                store.captureMicrophone.toggle()
             }
-            .help("Transcribe your microphone")
+            .help("Click to turn the microphone on or off; open the menu to choose which microphone")
             .disabled(!store.isIdle)
             Toggle(isOn: $store.captureSystemAudio) {
                 Label("System Audio", systemImage: "speaker.wave.2")
