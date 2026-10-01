@@ -97,6 +97,20 @@ struct VoiceRecognitionStoreTests {
         #expect(second.session.speakers[second.session.entries[1].speaker]?.name == nil)
     }
 
+    @Test func recognizesASpeakerFromLiveAudioOnce() async {
+        let library = VoiceLibrary(url: voicesURL)
+        library.remember("Ravi", embedding: [0, 1, 0, 0])
+        let store = makeStore(library)
+        let first = store.session.entries[0].speaker, second = store.session.entries[1].speaker
+        let raviAudio = [Float](repeating: 0.2, count: 16_000 * 5)   // slot 1's fake voice
+        await store.recognize(first, from: [Float](repeating: 0.2, count: 100))   // too short to judge
+        #expect(store.session.speakers[first]?.name == nil)
+        await store.recognize(second, from: raviAudio)
+        #expect(store.session.speakers[second]?.name == "Ravi")
+        await store.recognize(first, from: raviAudio)                // Ravi already has a speaker
+        #expect(store.session.speakers[first]?.name == nil)
+    }
+
     @Test func doesNothingWhenTurnedOff() async {
         let library = VoiceLibrary(url: voicesURL)
         library.remember("Kim", embedding: [1, 0, 0, 0])
@@ -132,5 +146,26 @@ struct VoiceprintIntegrationTests {
         #expect(library.match(male) == nil)
         let other = try await WeSpeakerEmbedder.shared.embedding(of: Array(try load("conversation-ja").prefix(16_000 * 4)))
         #expect(library.match(other) == nil)
+    }
+
+    /// While recording, the diarizer's audio for each speaker is enough to recognize them.
+    @Test(.timeLimit(.minutes(5)))
+    func recognizesAVoiceFromTheDiarizersAudio() async throws {
+        let library = VoiceLibrary(url: FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)/Voices.json"))
+        library.remember("Samantha", embedding: try await WeSpeakerEmbedder.shared.embedding(of: try load("enroll-samantha")))
+        let tracker = SpeakerTracker(models: try await ModelLibrary.shared.sortformerModels())
+        let conversation = try load("conversation")
+        for start in stride(from: 0, to: conversation.count, by: 1_600) {
+            tracker.append(Array(conversation[start..<min(start + 1_600, conversation.count)]))
+        }
+        tracker.finish()
+        var names: [String?] = []
+        for slot in 0..<4 {
+            let audio = tracker.audio(of: slot, maxSeconds: 30)
+            guard VoiceProfile.speechSeconds(in: audio) >= 3 else { continue }
+            names.append(library.match(try await WeSpeakerEmbedder.shared.embedding(of: audio))?.voice.name)
+        }
+        #expect(names.count == 2)
+        #expect(names.filter { $0 == "Samantha" }.count == 1)
     }
 }

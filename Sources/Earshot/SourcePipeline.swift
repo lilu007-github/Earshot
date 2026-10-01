@@ -82,6 +82,11 @@ final class SourcePipeline: @unchecked Sendable {
     private let automatic: Bool
     private let recognizer: any SpeechRecognizing
     private let tracker: SpeakerTracker
+
+    /// Recent audio of one speaker, for recognizing their voice while recording.
+    func audio(ofSpeaker slot: Int, maxSeconds: Double) -> [Float] {
+        tracker.audio(of: slot, maxSeconds: maxSeconds)
+    }
     private let recorder: AudioFileRecorder?
     private let floatConverter = PCMConverter.float16kMono()
     private let onEvent: (Event) -> Void

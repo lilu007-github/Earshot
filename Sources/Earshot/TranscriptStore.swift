@@ -334,6 +334,38 @@ final class TranscriptStore {
         }
     }
 
+    /// Characters a new speaker must have said before each attempt to recognize them while recording;
+    /// later attempts have more audio to go on.
+    static let liveRecognitionSteps = [60, 200, 500]
+    @ObservationIgnored private var liveRecognitionAttempts: [SpeakerKey: Int] = [:]
+
+    /// While recording, tries to name a new speaker whose voice is known, a few times as they say more.
+    private func recognizeWhileRecording(_ key: SpeakerKey) {
+        guard recognizeVoices, !voiceLibrary.voices.isEmpty, session.speakers[key]?.name == nil,
+              session.speakers[key]?.isMe != true else { return }
+        let attempts = liveRecognitionAttempts[key, default: 0]
+        guard attempts < Self.liveRecognitionSteps.count else { return }
+        let said = session.entries.reduce(0) { $0 + ($1.speaker == key ? $1.text.count : 0) }
+        guard said >= Self.liveRecognitionSteps[attempts], let pipeline = pipelines[key.source] else { return }
+        liveRecognitionAttempts[key] = attempts + 1
+        let samples = pipeline.audio(ofSpeaker: key.slot, maxSeconds: Self.voiceSampleSeconds)
+        Task { await recognize(key, from: samples) }
+    }
+
+    /// Names `key` after the known person whose voice matches `samples`, unless they are named by now
+    /// or that person already has a speaker in this transcript.
+    func recognize(_ key: SpeakerKey, from samples: [Float]) async {
+        guard VoiceProfile.speechSeconds(in: samples) >= Self.minimumVoiceSpeech else { return }
+        let sessionID = session.id
+        guard let embedding = try? await embedder.embedding(of: samples),
+              let match = voiceLibrary.match(embedding),
+              session.id == sessionID, session.speakers[key]?.name == nil,
+              !session.speakers.values.contains(where: { $0.name == match.voice.name }) else { return }
+        session.speakers[key]?.name = match.voice.name
+        Log.recording.info("Recognized a speaker by voice while recording")
+        scheduleSave()
+    }
+
     /// Learns the voice of a speaker the user just named.
     func rememberVoice(of key: SpeakerKey, as name: String) async {
         guard recognizeVoices, session.speakers[key]?.isMe != true,
@@ -1097,6 +1129,7 @@ final class TranscriptStore {
                                                    spokenLanguage: language))
         }
         if source == .microphone, let entry = session.entries.last { speakTranslation(of: piece, in: entry.id) }
+        recognizeWhileRecording(key)
     }
 
     // MARK: - Spoken translation

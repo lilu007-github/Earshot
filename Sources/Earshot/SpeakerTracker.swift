@@ -88,6 +88,25 @@ final class SpeakerTracker: @unchecked Sendable {
         }
     }
 
+    /// The most recent audio (up to `maxSeconds`) in which `speaker` was talking, oldest first.
+    func audio(of speaker: Int, maxSeconds: Double) -> [Float] {
+        queue.sync {
+            guard let segments = diarizer.timeline.speakers[speaker]?.finalizedSegments else { return [] }
+            var pieces: [ArraySlice<Float>] = []
+            var total = 0
+            let limit = Int(maxSeconds * Self.sampleRate)
+            for segment in segments.sorted(by: { $0.startTime > $1.startTime }) where total < limit {
+                let lower = max(Int(Double(segment.startTime) * Self.sampleRate) - firstSampleIndex, 0)
+                let upper = min(Int(Double(segment.endTime) * Self.sampleRate) - firstSampleIndex, samples.count)
+                guard lower < upper else { continue }
+                let slice = samples[max(lower, upper - (limit - total))..<upper]
+                pieces.append(slice)
+                total += slice.count
+            }
+            return pieces.reversed().flatMap { $0 }
+        }
+    }
+
     private func updateDiarizedSeconds() {
         diarizedSeconds = Double(diarizer.numFramesProcessed) * Double(Self.config.frameDurationSeconds)
     }

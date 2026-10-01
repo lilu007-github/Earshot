@@ -110,7 +110,7 @@ struct AudioSettings: View {
             } header: {
                 Text("People")
             } footer: {
-                Text("When you name a speaker, Earshot remembers their voice (only a voiceprint, no audio) and names them in later transcripts when recording stops. Needs saved audio.")
+                Text("When you name a speaker, Earshot remembers their voice (only a voiceprint, no audio) and names them in later transcripts. Needs saved audio.")
                     .foregroundStyle(.secondary)
             }
             Section {
