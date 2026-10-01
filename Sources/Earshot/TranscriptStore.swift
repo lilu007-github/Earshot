@@ -22,6 +22,30 @@ final class TranscriptStore {
     var previews: [AudioSource: String] = [:] {
         didSet { translatePreviews() }
     }
+
+    /// Drop microphone text that is only the speakers being picked up (see `EchoFilter`). Off for
+    /// shadowing practice, when you deliberately repeat what a video says.
+    var removeSpeakerEcho = UserDefaults.standard.object(forKey: "removeSpeakerEcho") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(removeSpeakerEcho, forKey: "removeSpeakerEcho") }
+    }
+    /// Whether system audio is being transcribed right now; echo can only be detected against it.
+    var systemAudioActive = false
+    /// How long microphone text waits for system audio's copy of the same words, which may commit later.
+    var echoHoldSeconds: TimeInterval = 2.5
+    private var heldMicrophonePieces: [(piece: SourcePipeline.Piece, language: TranscriptionLanguage, time: Date)] = []
+    private var echoFlush: Task<Void, Never>?
+
+    private var isFilteringEcho: Bool { removeSpeakerEcho && systemAudioActive }
+
+    /// Live previews, minus microphone text that is just the speakers' sound.
+    var visiblePreviews: [AudioSource: String] {
+        guard isFilteringEcho, let microphone = previews[.microphone], !microphone.isEmpty else { return previews }
+        let system = recentSystemText(around: .now) + " " + (previews[.system] ?? "")
+        guard EchoFilter.isEcho(microphone, of: system) else { return previews }
+        var visible = previews
+        visible[.microphone] = nil
+        return visible
+    }
     /// Rough Chinese for the grey live text, replaced by the paragraph's translation once it is committed.
     private(set) var previewTranslations: [AudioSource: String] = [:]
     private var previewsTranslating: Set<AudioSource> = []
@@ -176,6 +200,7 @@ final class TranscriptStore {
                     AudioInputDevices.current(preferredUID: self?.microphoneUID)?.id
                 }) { pipeline.append($0) }
             }
+            systemAudioActive = pipelines[.system] != nil
             if let pipeline = pipelines[.system] {
                 let capture = SystemAudioCapture()
                 systemAudio = capture
@@ -219,13 +244,19 @@ final class TranscriptStore {
 
         // Let events already queued on the main thread land before clearing the previews.
         await Task.yield()
+        flushHeldMicrophonePieces(all: true)
+        systemAudioActive = false
         previews.removeAll()
     }
 
-    private func handle(_ event: SourcePipeline.Event, from source: AudioSource, language: TranscriptionLanguage) {
+    func handle(_ event: SourcePipeline.Event, from source: AudioSource, language: TranscriptionLanguage) {
         switch event {
         case .preview(let text):
             previews[source] = text
+        case .committed(let pieces) where source == .microphone && isFilteringEcho:
+            let now = Date.now
+            heldMicrophonePieces += pieces.map { ($0, language, now) }
+            scheduleEchoFlush()
         case .committed(let pieces):
             for piece in pieces {
                 add(piece, from: source, language: language)
@@ -235,6 +266,47 @@ final class TranscriptStore {
                 translatePending()
             }
         }
+    }
+
+    // MARK: - Speaker echo
+
+    private func scheduleEchoFlush() {
+        guard echoFlush == nil else { return }
+        echoFlush = Task {
+            try? await Task.sleep(for: .seconds(echoHoldSeconds))
+            echoFlush = nil
+            flushHeldMicrophonePieces(all: false)
+            if !heldMicrophonePieces.isEmpty { scheduleEchoFlush() }
+        }
+    }
+
+    /// Adds held microphone pieces that have waited long enough, dropping those that system audio also heard.
+    func flushHeldMicrophonePieces(all: Bool) {
+        let cutoff = Date.now.addingTimeInterval(-echoHoldSeconds)
+        var added = false
+        heldMicrophonePieces.removeAll { held in
+            guard all || held.time <= cutoff else { return false }
+            let time = pipelineStart.addingTimeInterval(held.piece.start)
+            let system = recentSystemText(around: time) + " " + (previews[.system] ?? "")
+            if !EchoFilter.isEcho(held.piece.text, of: system) {
+                add(held.piece, from: .microphone, language: held.language)
+                added = true
+            }
+            return true
+        }
+        if added {
+            scheduleSave()
+            translatePending()
+        }
+    }
+
+    /// What system audio said within `EchoFilter.window` of a moment.
+    private func recentSystemText(around time: Date) -> String {
+        session.entries
+            .filter { $0.speaker.source == .system && $0.lastUpdate >= time.addingTimeInterval(-EchoFilter.window)
+                && $0.startedAt <= time.addingTimeInterval(EchoFilter.window) }
+            .map(\.text)
+            .joined(separator: " ")
     }
 
     // MARK: - Summary

@@ -29,8 +29,10 @@ struct Caption: Equatable {
         let separator = language.usesWordSpacing ? " " : ""
         let original = ([latest?.displayText(clean: clean)].compactMap { $0 } + live).joined(separator: separator)
         let translation = translate ? session.entries.last(where: { $0.translation?.isEmpty == false })?.translation : nil
+        // Only sources whose live text is shown (an echoed microphone preview is hidden, so is its translation).
         let liveTranslation = translate
-            ? AudioSource.allCases.compactMap { previewTranslations[$0] }.filter { !$0.isEmpty }.joined()
+            ? AudioSource.allCases.filter { previews[$0]?.isEmpty == false }
+                .compactMap { previewTranslations[$0] }.filter { !$0.isEmpty }.joined()
             : ""
         guard !original.isEmpty || translation != nil || !liveTranslation.isEmpty else { return nil }
         return Caption(original: original, translation: translation,
@@ -149,7 +151,7 @@ struct SubtitleView: View {
     @State private var hideControls: Task<Void, Never>?
 
     private var caption: Caption? {
-        Caption.make(session: store.session, previews: store.previews, previewTranslations: store.previewTranslations,
+        Caption.make(session: store.session, previews: store.visiblePreviews, previewTranslations: store.previewTranslations,
                      clean: clean, translate: store.translateToChinese, language: store.language)
     }
 

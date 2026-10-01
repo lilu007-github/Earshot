@@ -73,3 +73,104 @@ struct MicrophoneChoiceTests {
         print("Microphones:", devices.map { "\($0.name)\($0.isBuiltIn ? " [built-in]" : "")\($0.isBluetooth ? " [bluetooth]" : "")" })
     }
 }
+
+struct EchoFilterTests {
+    private let conversation = """
+        Hey, what's up? Not too much. I'm here. Anything on your mind tonight? Not too much, just small talk. \
+        Sure, small talk. You know, it's that time of year where everything feels like it's shifting. \
+        The light is changing, and people's routines are changing too. Yeah, I guess I sleep more in the winter.
+        """
+
+    /// Real output from transcribing the conversation with room echo and noise added (as a microphone
+    /// would hear the speakers): fragmented and slightly wrong, but still echo.
+    @Test(arguments: ["what's", "up?", "Not too much, just small talk.", "The light has",
+                      "and people's routines are changing too.", "Yeah, I guess I sleep more in the winter."])
+    func recognizesANoisyFragmentedCopy(text: String) {
+        #expect(EchoFilter.isEcho(text, of: conversation))
+    }
+
+    @Test(arguments: ["I really like learning Japanese with videos every evening.",
+                      "Can you pause the video for a second?", "Wait, what did she say?"])
+    func keepsWhatOnlyTheMicrophoneHeardEvenAgainstLongSystemText(text: String) {
+        #expect(!EchoFilter.isEcho(text, of: conversation))
+    }
+
+    @Test func worksForJapanese() {
+        #expect(EchoFilter.isEcho("水曜日の午後3時なら", of: "水曜日の午後3時なら空いています。"))
+        #expect(EchoFilter.isEcho("水曜日の午後三時なら開いて", of: "わかりました。水曜日の午後3時なら空いています。"))
+        #expect(!EchoFilter.isEcho("来週の会議の件です", of: "水曜日の午後3時なら空いています。"))
+    }
+
+    @Test func shortFragmentsMustMatchExactly() {
+        #expect(EchoFilter.isEcho("Hey.", of: "Hey, what's up?"))
+        #expect(!EchoFilter.isEcho("Hay.", of: "Hey, what's up?"))
+        #expect(!EchoFilter.isEcho("a", of: "a b c"))
+        #expect(!EchoFilter.isEcho("anything", of: ""))
+    }
+
+    @Test func approximateSubstringDistance() {
+        #expect(EchoFilter.bestSubstringDistance(of: Array("light"), in: Array("thelightis")) == 0)
+        #expect(EchoFilter.bestSubstringDistance(of: Array("lihgt"), in: Array("thelightis")) == 2)
+        #expect(EchoFilter.bestSubstringDistance(of: Array("abc"), in: []) == 3)
+        #expect(EchoFilter.normalized("Hi, THERE! 3pm") == Array("hithere3pm"))
+    }
+}
+
+@MainActor
+struct EchoRemovalTests {
+    private let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
+
+    private func makeStore() -> TranscriptStore {
+        let store = TranscriptStore(library: SessionLibrary(directory: directory), translator: FakeTranslator(),
+                                    summarizer: FakeSummarizer())
+        store.translateToChinese = false
+        store.removeSpeakerEcho = true
+        store.systemAudioActive = true
+        store.echoHoldSeconds = 0.05
+        return store
+    }
+
+    private func piece(_ text: String, speaker: Int = 0) -> SourcePipeline.Piece {
+        .init(speaker: speaker, text: text, start: 0)
+    }
+
+    @Test func dropsMicrophoneTextThatSystemAudioAlsoHeardEvenIfItCommitsLater() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = makeStore()
+        store.handle(.committed([piece("you have any habits that shift when the season")]), from: .microphone, language: .english)
+        store.handle(.committed([piece("Do you have any habits that shift when the seasons do?")]), from: .system, language: .english)
+        store.handle(.committed([piece("I sleep more in the winter.", speaker: 1)]), from: .microphone, language: .english)
+        try await Task.sleep(for: .milliseconds(200))
+
+        #expect(store.session.entries.map(\.text) == ["Do you have any habits that shift when the seasons do?",
+                                                      "I sleep more in the winter."])
+    }
+
+    @Test func keepsEverythingWhenTurnedOff() {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = makeStore()
+        store.removeSpeakerEcho = false
+        store.handle(.committed([piece("Do you have any habits")]), from: .system, language: .english)
+        store.handle(.committed([piece("you have any habits")]), from: .microphone, language: .english)
+        #expect(store.session.entries.count == 2)
+    }
+
+    @Test func flushesHeldTextWhenRecordingStops() {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = makeStore()
+        store.echoHoldSeconds = 60
+        store.handle(.committed([piece("Only the microphone heard this.")]), from: .microphone, language: .english)
+        #expect(store.session.entries.isEmpty)
+        store.flushHeldMicrophonePieces(all: true)
+        #expect(store.session.entries.map(\.text) == ["Only the microphone heard this."])
+    }
+
+    @Test func hidesAnEchoedMicrophonePreview() {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = makeStore()
+        store.previews = [.system: "水曜日の午後3時なら空いています", .microphone: "水曜日の午後3時なら"]
+        #expect(store.visiblePreviews[.microphone] == nil)
+        store.previews[.microphone] = "来週の会議の件です"
+        #expect(store.visiblePreviews[.microphone] == "来週の会議の件です")
+    }
+}

@@ -28,6 +28,8 @@ struct MenuBarMenu: View {
             Toggle("Transcribe Microphone", isOn: $store.captureMicrophone)
             Divider()
             MicrophonePicker(store: store)
+            Divider()
+            Toggle("Remove Speaker Echo", isOn: $store.removeSpeakerEcho)
         }
         .disabled(!store.isIdle)
         Toggle("Translate to Chinese", isOn: $store.translateToChinese)

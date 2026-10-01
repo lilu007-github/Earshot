@@ -106,6 +106,9 @@ struct ContentView: View {
                 Toggle("Transcribe Microphone", isOn: $store.captureMicrophone)
                 Divider()
                 MicrophonePicker(store: store)
+                Divider()
+                Toggle("Remove Speaker Echo", isOn: $store.removeSpeakerEcho)
+                    .help("Without headphones the microphone hears the speakers too; drop that duplicate text. Turn off for shadowing practice.")
             } label: {
                 Label("Microphone", systemImage: store.captureMicrophone ? "mic.fill" : "mic.slash")
             } primaryAction: {
@@ -217,7 +220,7 @@ struct ContentView: View {
                         }
                     }
                     ForEach(AudioSource.allCases, id: \.self) { source in
-                        if let raw = store.previews[source] {
+                        if let raw = store.visiblePreviews[source] {
                             let text = clean ? TextCleaner.clean(raw, language: store.language) : raw
                             if !text.isEmpty {
                                 PreviewView(source: source, text: text,
@@ -230,7 +233,7 @@ struct ContentView: View {
                 .padding(16)
             }
             .overlay {
-                if store.session.entries.isEmpty && store.previews.values.allSatisfy(\.isEmpty) {
+                if store.session.entries.isEmpty && store.visiblePreviews.values.allSatisfy(\.isEmpty) {
                     ContentUnavailableView("No transcript yet",
                                            systemImage: "waveform",
                                            description: Text("Press Start or the space bar, then speak or play audio."))

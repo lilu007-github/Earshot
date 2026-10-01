@@ -56,6 +56,8 @@ Only the Command Line Tools are installed (no Xcode): use SwiftPM, not `xcodebui
 - `TranscriptExporter`: pure functions for Markdown notes and SRT subtitles (original / Chinese / bilingual).
 - `TranscriptSearch`: case/width-insensitive search over text, translations, summaries, and speaker names,
   plus highlighting for the sidebar and transcript.
+- `EchoFilter`: without headphones the microphone hears the speakers; microphone pieces are held 2.5 s and
+  dropped if they approximately match (edit distance) what system audio said nearby. Toggle: Remove Speaker Echo.
 - `TextCleaner`: the "Clean" reading mode (drops fillers, collapses stutters). Saved text stays verbatim.
 - `TranscriptStore` (UI state) → `TranscriptSession` (model) → `SessionLibrary` (JSON files in
   `~/Library/Application Support/Earshot/Transcripts`).
