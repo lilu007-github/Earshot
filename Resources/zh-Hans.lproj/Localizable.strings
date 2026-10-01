@@ -260,3 +260,10 @@
 "Subtitles (WebVTT)" = "字幕（WebVTT）";
 "Plain Text…" = "纯文本…";
 "Save the transcript as notes, subtitles, or text" = "把转写存成笔记、字幕或纯文本";
+
+/* System audio source */
+"Transcribe System Audio" = "转写电脑声音";
+"Click to turn system audio on or off; open the menu to capture one app only" = "点按开关电脑声音；打开菜单可以只录某一个程序";
+"Capture From" = "录制来源";
+"All Apps" = "所有程序";
+"“%@” is not running. Open it first, or capture system audio from all apps." = "“%@”没有在运行。请先打开它，或者改为录制所有程序的声音。";

@@ -77,6 +77,7 @@ private struct AudioSettings: View {
             }
             Section("System Audio") {
                 Toggle("Transcribe audio playing on this Mac", isOn: $store.captureSystemAudio)
+                SystemAudioAppPicker(store: store).pickerStyle(.menu)
             }
         }
         .formStyle(.grouped)

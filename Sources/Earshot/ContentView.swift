@@ -150,10 +150,16 @@ struct ContentView: View {
             }
             .help("Click to turn the microphone on or off; open the menu to choose which microphone")
             .disabled(!store.isIdle)
-            Toggle(isOn: $store.captureSystemAudio) {
-                Label("System Audio", systemImage: "speaker.wave.2")
+            Menu {
+                Toggle("Transcribe System Audio", isOn: $store.captureSystemAudio)
+                Divider()
+                SystemAudioAppPicker(store: store)
+            } label: {
+                Label("System Audio", systemImage: store.captureSystemAudio ? "speaker.wave.2.fill" : "speaker.slash")
+            } primaryAction: {
+                store.captureSystemAudio.toggle()
             }
-            .help("Transcribe audio playing on this Mac")
+            .help("Click to turn system audio on or off; open the menu to capture one app only")
             .disabled(!store.isIdle)
         }
 

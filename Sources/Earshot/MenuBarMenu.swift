@@ -236,3 +236,22 @@ struct InterfaceLanguageMenu: View {
         NSApp.terminate(nil)
     }
 }
+
+/// Capture every app's sound, or just one app's (for example only Zoom, so music and alerts stay out).
+struct SystemAudioAppPicker: View {
+    @Bindable var store: TranscriptStore
+
+    var body: some View {
+        let apps = AudioProcesses.capturableApps()
+        Picker("Capture From", selection: $store.systemAudioApp) {
+            Text("All Apps").tag(String?.none)
+            if let chosen = store.systemAudioApp, !apps.contains(where: { $0.bundleID == chosen }) {
+                Text(verbatim: chosen).tag(String?.some(chosen))   // chosen earlier, not running now
+            }
+            ForEach(apps, id: \.bundleID) { app in
+                Text(verbatim: app.name).tag(String?.some(app.bundleID))
+            }
+        }
+        .pickerStyle(.inline)
+    }
+}

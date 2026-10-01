@@ -68,3 +68,29 @@ struct MeetingPromptStoreTests {
         #expect(prompts.count == 1)
     }
 }
+
+struct AppCaptureTests {
+    private let processes = [
+        AudioProcesses.Process(object: 10, bundleID: "com.google.Chrome"),
+        AudioProcesses.Process(object: 11, bundleID: "com.google.Chrome.helper"),
+        AudioProcesses.Process(object: 12, bundleID: "com.google.Chrome.helper.Renderer"),
+        AudioProcesses.Process(object: 20, bundleID: "us.zoom.xos"),
+        AudioProcesses.Process(object: 30, bundleID: "com.google.ChromeRemoteDesktop"),
+    ]
+
+    @Test func anAppIncludesItsHelpersButNotLookalikes() {
+        #expect(AudioProcesses.processes(of: "com.google.Chrome", in: processes) == [10, 11, 12])
+        #expect(AudioProcesses.processes(of: "us.zoom.xos", in: processes) == [20])
+        #expect(AudioProcesses.processes(of: "com.apple.Music", in: processes).isEmpty)
+    }
+
+    @Test func listsThisMacsAudioProcesses() {
+        #expect(!AudioProcesses.all().isEmpty)
+    }
+
+    @MainActor
+    @Test func explainsAnAppThatIsNotRunning() {
+        let message = AppNotRunningError(bundleID: "com.example.not-installed").errorDescription ?? ""
+        #expect(message.contains("com.example.not-installed"))
+    }
+}

@@ -4,8 +4,52 @@ import SwiftUI
 
 /// Apps that are using audio right now, from Core Audio's process objects (macOS 14.2+).
 enum AudioProcesses {
+    /// A process known to the audio system.
+    struct Process: Equatable {
+        let object: AudioObjectID
+        let bundleID: String
+    }
+
     /// Bundle identifiers of other apps currently recording from a microphone.
     static func recordingApps() -> Set<String> {
+        let me = ProcessInfo.processInfo.processIdentifier
+        return Set(processObjects().compactMap { process -> String? in
+            guard uint32(kAudioProcessPropertyIsRunningInput, of: process) != 0,
+                  pid(of: process) != me else { return nil }
+            return bundleID(of: process)
+        })
+    }
+
+    /// Every other process the audio system knows, with its bundle identifier.
+    static func all() -> [Process] {
+        let me = ProcessInfo.processInfo.processIdentifier
+        return processObjects().compactMap { object in
+            guard pid(of: object) != me, let id = bundleID(of: object) else { return nil }
+            return Process(object: object, bundleID: id)
+        }
+    }
+
+    /// The processes of an app: the app itself and its helpers ("com.google.Chrome.helper"), which is
+    /// where browsers actually play sound.
+    static func processes(of bundleID: String, in processes: [Process]) -> [AudioObjectID] {
+        processes.filter { $0.bundleID == bundleID || $0.bundleID.hasPrefix(bundleID + ".") }.map(\.object)
+    }
+
+    /// Apps that can be captured on their own, by name, for the picker: running apps the audio system knows.
+    @MainActor
+    static func capturableApps() -> [(bundleID: String, name: String)] {
+        let known = Set(all().map(\.bundleID))
+        return NSWorkspace.shared.runningApplications
+            .filter { $0.activationPolicy == .regular }
+            .compactMap { app -> (String, String)? in
+                guard let id = app.bundleIdentifier, id != Bundle.main.bundleIdentifier,
+                      known.contains(where: { $0 == id || $0.hasPrefix(id + ".") }) else { return nil }
+                return (id, app.localizedName ?? id)
+            }
+            .sorted { $0.1.localizedCaseInsensitiveCompare($1.1) == .orderedAscending }
+    }
+
+    private static func processObjects() -> [AudioObjectID] {
         var address = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyProcessObjectList,
                                                  mScope: kAudioObjectPropertyScopeGlobal,
                                                  mElement: kAudioObjectPropertyElementMain)
@@ -15,13 +59,7 @@ enum AudioProcesses {
         var processes = [AudioObjectID](repeating: 0, count: Int(size) / MemoryLayout<AudioObjectID>.size)
         guard AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &address, 0, nil, &size, &processes) == noErr
         else { return [] }
-
-        let me = ProcessInfo.processInfo.processIdentifier
-        return Set(processes.compactMap { process -> String? in
-            guard uint32(kAudioProcessPropertyIsRunningInput, of: process) != 0,
-                  pid(of: process) != me else { return nil }
-            return bundleID(of: process)
-        })
+        return processes
     }
 
     private static func uint32(_ selector: AudioObjectPropertySelector, of object: AudioObjectID) -> UInt32 {

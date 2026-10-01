@@ -1,3 +1,4 @@
+import AppKit
 import AVFoundation
 import CoreAudio
 
@@ -7,6 +8,17 @@ struct CoreAudioError: LocalizedError {
 
     var errorDescription: String? {
         String(localized: "Could not capture system audio (\(step), error \(Int(status))). Check System Settings → Privacy & Security → Screen & System Audio Recording.")
+    }
+}
+
+/// The app chosen as the only source of system audio is not running.
+struct AppNotRunningError: LocalizedError {
+    let bundleID: String
+
+    var errorDescription: String? {
+        let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID)
+        let name = url.map { FileManager.default.displayName(atPath: $0.path) } ?? bundleID
+        return String(localized: "“\(name)” is not running. Open it first, or capture system audio from all apps.")
     }
 }
 
@@ -24,12 +36,15 @@ final class SystemAudioCapture {
     private var procID: AudioDeviceIOProcID?
     private let queue = DispatchQueue(label: "Earshot.SystemAudio", qos: .userInitiated)
     private var onBuffer: ((AVAudioPCMBuffer) -> Void)?
+    /// Capture only this app (and its helper processes); nil captures every app except Earshot.
+    private var appBundleID: String?
     private var outputObserver: AudioDeviceObserver?
     /// How many times capture moved to a new output device; for diagnostics.
     private(set) var reconnections = 0
 
-    func start(onBuffer: @escaping (AVAudioPCMBuffer) -> Void) throws {
+    func start(app bundleID: String? = nil, onBuffer: @escaping (AVAudioPCMBuffer) -> Void) throws {
         self.onBuffer = onBuffer
+        appBundleID = bundleID
         try connect()
         outputObserver = AudioDeviceObserver(
             selectors: [kAudioHardwarePropertyDefaultOutputDevice, kAudioHardwarePropertyDefaultSystemOutputDevice]
@@ -73,8 +88,15 @@ final class SystemAudioCapture {
 
     private func buildCapture() throws {
         guard let onBuffer else { return }
-        // Leave out Earshot's own sound: spoken translation must not be transcribed as someone else.
-        let description = CATapDescription(stereoGlobalTapButExcludeProcesses: Self.ownProcessObject().map { [$0] } ?? [])
+        let description: CATapDescription
+        if let appBundleID {
+            let processes = AudioProcesses.processes(of: appBundleID, in: AudioProcesses.all())
+            guard !processes.isEmpty else { throw AppNotRunningError(bundleID: appBundleID) }
+            description = CATapDescription(stereoMixdownOfProcesses: processes)
+        } else {
+            // Leave out Earshot's own sound: spoken translation must not be transcribed as someone else.
+            description = CATapDescription(stereoGlobalTapButExcludeProcesses: Self.ownProcessObject().map { [$0] } ?? [])
+        }
         description.uuid = UUID()
         description.name = "Earshot"
 

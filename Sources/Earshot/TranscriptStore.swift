@@ -60,6 +60,10 @@ final class TranscriptStore {
         didSet { UserDefaults.standard.set(microphoneUID, forKey: "microphoneUID") }
     }
     var captureSystemAudio = true
+    /// Capture system audio from one app only (bundle ID); nil takes every app.
+    var systemAudioApp = UserDefaults.standard.string(forKey: "systemAudioApp") {
+        didSet { UserDefaults.standard.set(systemAudioApp, forKey: "systemAudioApp") }
+    }
     /// The language picked in the menu; nil detects it automatically, sentence by sentence.
     var languageChoice = TranscriptionLanguage(rawValue: UserDefaults.standard.string(forKey: "language") ?? "") {
         didSet { UserDefaults.standard.set(languageChoice?.rawValue ?? "automatic", forKey: "language") }
@@ -538,7 +542,7 @@ final class TranscriptStore {
             if let pipeline = pipelines[.system] {
                 let capture = SystemAudioCapture()
                 systemAudio = capture
-                try capture.start { pipeline.append($0) }
+                try capture.start(app: systemAudioApp) { pipeline.append($0) }
             }
 
             if session.startedAt == nil { session.startedAt = pipelineStart }
