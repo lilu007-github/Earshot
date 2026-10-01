@@ -53,6 +53,7 @@
 只做一件事：**看日语视频，出中文字幕**。和 Earshot 是同一份代码打包出来的另一个 App（`build/Earshot Subtitles.app`），界面只有一个窗口：
 
 - **边看边翻译**：点"开始字幕"，在任何程序里播放日语视频，中文字幕（可选上方显示日语原文）就浮在最上层，不抢焦点。可以只录某一个程序（比如浏览器）的声音。
+- **字幕文件**：把日语视频文件拖进窗口（或点"选择视频文件"，可以多选排队），每个视频旁边生成 `视频名.zh.srt`（中文）和 `视频名.ja-zh.srt`（日中双语），IINA、VLC 等播放器会自动加载；视频所在文件夹写不进去时存到"下载"。用时大约是视频长度的十分之一。
 
 它的设置、转写和 Earshot 分开保存，模型共用、不会重复下载。会议、笔记、摘要、认人这些功能都不在简易版里。
 
@@ -157,6 +158,7 @@ Sources/Earshot/
   AppLauncher.swift                        启动时决定是 Earshot 还是简易版
   EarshotApp.swift, ContentView.swift      主窗口
   SubtitlesApp.swift, SubtitlesView.swift  简易版（Earshot 字幕）
+  SubtitleFiles.swift                      在视频旁边写字幕文件
   TranscriptStore.swift                    界面状态和设置（所有可变状态都在这里）
   TranscriptStore+Recording.swift          开始/停止、定稿文字、去回声、转写库
   TranscriptStore+Translation.swift        翻译段落和灰字、AI 润色

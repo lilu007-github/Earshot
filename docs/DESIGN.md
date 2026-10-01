@@ -392,7 +392,9 @@ NVIDIA 的端到端流式模型，直接输出每 80 ms 里 4 个"说话人槽�
 
 "看日语视频出中文字幕"的需求很大，所以从 Earshot 分出一个只做这件事的简易版。没有拆成共享库再写两个程序（那要把几十个类型都改成 `public`），也没有复制一份仓库（以后要修两次 bug），而是**同一个程序打包两次**：`build.sh` 编译一次，打出 `Earshot.app` 和 `Earshot Subtitles.app`，后者的 Info.plist 从前者自动生成（换名字和标识、去掉 earshot:// 链接和日历权限，版本号永远一致）。程序启动时 `AppLauncher` 看自己的标识（`com.luli.EarshotSubtitles`），启动 `SubtitlesApp` 或 `EarshotApp`。
 
-简易版底下还是同一个 `TranscriptStore`，只是 `SubtitlesApp.configure` 把设置固定为：日语、只录电脑声音、译成中文、不存录音、不自动摘要、不认人、不提醒会议，字幕不显示说话人颜色。设置存在它自己的偏好设置里（不同的标识），转写放在单独的文件夹，模型和 Earshot 共用。说话人区分模型（Sortformer）仍然要用，因为切句子靠它判断停顿和换人。
+简易版底下还是同一个 `TranscriptStore`，只是 `SubtitlesApp.configure` 把设置固定为：日语、只录电脑声音、译成中文、不存录音、不自动摘要、不认人、不提醒会议，字幕不显示说话人颜色。**字幕文件**走导入文件的同一条路（`importFile`），然后等所有段落翻译完（`waitForTranslations`：没有待翻译的段落、翻译出错，或者 60 秒没有进展才停），再用 SRT 导出写两份：`.zh.srt` 只有中文，`.ja-zh.srt` 日中双语。文件名和视频同名，IINA、VLC 打开视频时会自动加载；视频所在文件夹不可写时改存到"下载"。多个文件排队依次处理。
+
+设置存在它自己的偏好设置里（不同的标识），转写放在单独的文件夹，模型和 Earshot 共用。说话人区分模型（Sortformer）仍然要用，因为切句子靠它判断停顿和换人。
 
 ### 工程
 

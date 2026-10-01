@@ -129,4 +129,40 @@ extension TranscriptStore {
         }
         importQueue = nil
     }
+
+    // MARK: - Subtitle files
+
+    /// Waits until every paragraph is translated, or translation fails, or nothing has moved for `patience`.
+    func waitForTranslations(patience: Duration = .seconds(60)) async {
+        let target = translationTarget
+        var remaining = session.entries.filter { $0.needsTranslation(into: target) }.count
+        var lastProgress = ContinuousClock.now
+        while remaining > 0, translationError == nil, ContinuousClock.now - lastProgress < patience {
+            try? await Task.sleep(for: .milliseconds(200))
+            let now = session.entries.filter { $0.needsTranslation(into: target) }.count
+            if now < remaining { lastProgress = .now }
+            remaining = now
+            let done = session.entries.count - remaining
+            status = .preparing(String(localized: "Translating… \(done)/\(session.entries.count)"))
+        }
+    }
+
+    /// Transcribes a Japanese video file, translates every line into Chinese, and writes Chinese and
+    /// bilingual subtitle files next to it (or into Downloads). Returns the files, or nil if it failed.
+    func makeSubtitleFiles(for video: URL,
+                           fallback: URL = URL.downloadsDirectory) async -> SubtitleFiles.Written? {
+        guard await importFile(video), !session.entries.isEmpty else { return nil }
+        await waitForTranslations()
+        status = .idle
+        if let translationError {
+            status = .failed(translationError)
+            return nil
+        }
+        do {
+            return try SubtitleFiles.write(session, for: video, fallback: fallback)
+        } catch {
+            status = .failed(error.localizedDescription)
+            return nil
+        }
+    }
 }

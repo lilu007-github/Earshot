@@ -519,3 +519,8 @@
 "While You Watch" = "边看边翻译";
 "Play a Japanese video in any app and Chinese subtitles float above it. Drag them anywhere; hover to change the size. Everything runs on this Mac." = "在任何程序里播放日语视频，中文字幕就会浮在上面。可以拖到任意位置，鼠标移上去可以调大小。全部在本机运行。";
 "Listening for Japanese…" = "正在听日语…";
+"Choose Video Files…" = "选择视频文件…";
+"%lld more waiting" = "还有 %lld 个排队";
+"Subtitle Files" = "字幕文件";
+"Drop Japanese video files here (or choose them) to get subtitle files next to each video: Chinese (.zh.srt) and Japanese with Chinese (.ja-zh.srt). Players such as IINA and VLC load them automatically. Takes about a tenth of the video's length." = "把日语视频文件拖进来（或点按钮选择），每个视频旁边都会生成字幕文件：中文（.zh.srt）和日中双语（.ja-zh.srt）。IINA、VLC 等播放器会自动加载。用时大约是视频长度的十分之一。";
+"Translating… %lld/%lld" = "正在翻译… %1$lld/%2$lld";

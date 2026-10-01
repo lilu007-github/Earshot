@@ -4,6 +4,9 @@ import SwiftUI
 struct SubtitlesView: View {
     @Bindable var store: TranscriptStore
     @AppStorage("subtitleShowsOriginal") private var showsOriginal = true
+    @State private var made: [(video: String, files: SubtitleFiles.Written)] = []
+    @State private var queue: [URL] = []
+    @State private var isMaking = false
 
     var body: some View {
         Form {
@@ -37,10 +40,56 @@ struct SubtitlesView: View {
                 Text("Play a Japanese video in any app and Chinese subtitles float above it. Drag them anywhere; hover to change the size. Everything runs on this Mac.")
                     .foregroundStyle(.secondary)
             }
+            Section {
+                HStack {
+                    Button("Choose Video Files…", systemImage: "film") {
+                        add(MediaPicker.chooseFiles())
+                    }
+                    .disabled(store.isRunning)
+                    if isMaking {
+                        statusText
+                        if queue.count > 0 { Text("\(queue.count) more waiting").font(.caption).foregroundStyle(.secondary) }
+                    }
+                }
+                ForEach(Array(made.enumerated()), id: \.offset) { _, item in
+                    LabeledContent {
+                        Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([item.files.chinese, item.files.bilingual]) }
+                    } label: {
+                        Label(item.video, systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                    }
+                }
+            } header: {
+                Text("Subtitle Files")
+            } footer: {
+                Text("Drop Japanese video files here (or choose them) to get subtitle files next to each video: Chinese (.zh.srt) and Japanese with Chinese (.ja-zh.srt). Players such as IINA and VLC load them automatically. Takes about a tenth of the video's length.")
+                    .foregroundStyle(.secondary)
+            }
         }
         .formStyle(.grouped)
         .frame(width: 480)
+        .dropDestination(for: URL.self) { urls, _ in
+            let videos = urls.filter(\.isFileURL)
+            guard !videos.isEmpty, !store.isRunning else { return false }
+            add(videos)
+            return true
+        }
         .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// Adds videos to the queue and works through it one at a time.
+    private func add(_ videos: [URL]) {
+        queue += videos
+        guard !isMaking else { return }
+        isMaking = true
+        Task {
+            while !queue.isEmpty {
+                let video = queue.removeFirst()
+                if let files = await store.makeSubtitleFiles(for: video) {
+                    made.append((video.lastPathComponent, files))
+                }
+            }
+            isMaking = false
+        }
     }
 
     @ViewBuilder private var statusText: some View {

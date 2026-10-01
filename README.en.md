@@ -53,6 +53,7 @@ Earshot turns English, Japanese, Chinese, Korean, and Cantonese conversations in
 It does one thing: **Japanese video in, Chinese subtitles out**. It is another app packaged from the same code as Earshot (`build/Earshot Subtitles.app`), with a single window:
 
 - **While You Watch**: click Start Subtitles and play a Japanese video in any app; Chinese subtitles (optionally with the Japanese above) float on top without taking focus. Capture can be limited to one app, such as the browser.
+- **Subtitle Files**: drop Japanese video files on the window (or click Choose Video Files; several are queued) to get `Movie.zh.srt` (Chinese) and `Movie.ja-zh.srt` (Japanese with Chinese) next to each video. Players such as IINA and VLC load them automatically; if the video's folder can't be written, they go to Downloads. Takes about a tenth of the video's length.
 
 Its settings and transcripts are kept apart from Earshot's; the models are shared, so nothing is downloaded twice. Meetings, notes, summaries, and voice recognition are not part of it.
 
@@ -157,6 +158,7 @@ Sources/Earshot/
   AppLauncher.swift                        Decides at launch whether this is Earshot or the simple app
   EarshotApp.swift, ContentView.swift      Main window
   SubtitlesApp.swift, SubtitlesView.swift  The simple app (Earshot Subtitles)
+  SubtitleFiles.swift                      Writing subtitle files next to a video
   TranscriptStore.swift                    UI state and settings (all mutable state lives here)
   TranscriptStore+Recording.swift          Start/stop, committed text, echo removal, transcript library
   TranscriptStore+Translation.swift        Translating paragraphs and live text, AI polishing
