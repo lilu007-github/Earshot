@@ -15,7 +15,7 @@ struct ContentView: View {
     @Environment(\.undoManager) private var undoManager
     @State private var renameDraft = ""
 
-    enum InspectorPanel { case notes, ask }
+    enum InspectorPanel { case notes, ask, coach }
 
     /// On when the inspector shows `panel`; turning it on switches to that panel.
     private func panelBinding(_ panel: InspectorPanel) -> Binding<Bool> {
@@ -46,6 +46,7 @@ struct ContentView: View {
                     Picker("Panel", selection: $inspectorPanel) {
                         Text("Notes").tag(InspectorPanel.notes)
                         Text("Ask").tag(InspectorPanel.ask)
+                        Text("Coach").tag(InspectorPanel.coach)
                     }
                     .pickerStyle(.segmented)
                     .labelsHidden()
@@ -54,6 +55,7 @@ struct ContentView: View {
                     switch inspectorPanel {
                     case .notes: NotesView(store: store)
                     case .ask: ChatView(store: store)
+                    case .coach: CoachView(store: store)
                     }
                 }
                 .inspectorColumnWidth(min: 260, ideal: 320, max: 480)

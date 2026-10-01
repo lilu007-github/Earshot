@@ -467,3 +467,12 @@
 "None" = "不显示";
 "Earlier Sentences" = "保留前几句";
 "Keep the last sentences visible above the caption, dimmer, so you can catch up" = "在当前字幕上方暗一点显示前面几句，漏听了也能补上";
+
+/* Speaking coach */
+"Coach" = "教练";
+"Feedback on how one person spoke: grammar, more natural phrases, and words that were probably misheard because of pronunciation." = "点评一个人说得怎么样：语法、更地道的说法，以及可能因为发音被听错的词。";
+"Review Speaking" = "点评口语";
+"Corrections" = "改正";
+"More Natural Phrases" = "更地道的说法";
+"Pronunciation" = "发音";
+"Reviewed %@" = "点评于 %@";

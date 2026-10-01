@@ -82,6 +82,52 @@ final class TranscriptStore {
         return ClaudeChapterTitler(client: client)
     }
 
+    // MARK: - Speaking coach
+
+    /// Replaced in tests.
+    @ObservationIgnored var speakingCoach: (any SpeakingCoaching)?
+    private(set) var isCoaching = false
+    private(set) var coachingError: String?
+
+    /// The speaker to coach by default: the user's own voice if recognized, else whoever spoke most into
+    /// the microphone, else whoever spoke most.
+    var defaultCoachedSpeaker: SpeakerKey? {
+        if let me = session.speakers.first(where: { $0.value.isMe == true })?.key { return me }
+        let counts = Dictionary(session.entries.map { ($0.speaker, $0.text.count) }, uniquingKeysWith: +)
+        return counts.filter { $0.key.source == .microphone }.max { $0.value < $1.value }?.key
+            ?? counts.max { $0.value < $1.value }?.key
+    }
+
+    /// Reviews how `speaker` spoke and saves the feedback with the transcript.
+    func coach(_ speaker: SpeakerKey) async {
+        guard !isCoaching else { return }
+        let entries = session.entries.filter { $0.speaker == speaker && !$0.text.isEmpty }
+        guard !entries.isEmpty else { return }
+        let sessionID = session.id
+        let name = session.speaker(for: speaker).displayName
+        // The language the speaker used most.
+        let counts = Dictionary(entries.map { ($0.language, $0.text.count) }, uniquingKeysWith: +)
+        let spoken: TranscriptionLanguage = counts.max { $0.value < $1.value }?.key ?? .english
+        let feedbackLanguage = translationTarget   // explanations in the language the user reads
+        let coach = speakingCoach ?? (aiClient.map { AISpeakingCoach(client: $0) } ?? OnDeviceSpeakingCoach())
+        isCoaching = true
+        coachingError = nil
+        defer { isCoaching = false }
+        do {
+            let reply = try await coach.review(entries.map { $0.displayText(clean: true) }, speaker: name,
+                                               spoken: spoken, feedback: feedbackLanguage)
+            guard var feedback = SpeakingFeedback.parse(reply, speakerName: name, paragraphCount: entries.count) else {
+                throw ClaudeClient.APIError(status: 200, message: String(localized: "unreadable answer"))
+            }
+            guard session.id == sessionID else { return }
+            feedback.spokenLanguage = spoken
+            session.coaching = feedback
+            saveNow()
+        } catch {
+            coachingError = error.localizedDescription
+        }
+    }
+
     /// Adds chapter titles to the summary of a long transcript; quietly does nothing if titling fails.
     private func addChapters(sessionID: UUID) async {
         let sections = ChapterSplitter.sections(of: session)

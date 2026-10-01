@@ -53,7 +53,7 @@ struct SnapshotRender {
         try render(VocabularyView(store: store), size: CGSize(width: 720, height: 300), name: "vocabulary")
     }
 
-    @Test func panels() throws {
+    @Test func panels() async throws {
         let store = sampleStore()
         store.wordReplacements = [WordReplacement(find: "lou lee", replace: "Lu Li")]
         store.voiceLibrary.remember("Kim (snapshot)", embedding: [1, 0])
@@ -71,7 +71,16 @@ struct SnapshotRender {
             return TranscriptEntry(speaker: SpeakerKey(run: 1, source: .system, slot: [0, 0, 1, 2, 1][index % 5]),
                                    startedAt: time, text: "x", lastUpdate: time.addingTimeInterval(12))
         }
+        store.speakingCoach = SnapshotCoach()
+        await store.coach(store.session.entries[0].speaker)
+        try render(CoachView(store: store), size: CGSize(width: 340, height: 620), name: "coach")
         try render(SpeakerTimelineBar(segments: SpeakerTimeline.segments(for: long)) { _ in }.padding(),
                    size: CGSize(width: 600, height: 50), name: "timeline")
+    }
+}
+
+private struct SnapshotCoach: SpeakingCoaching {
+    func review(_ lines: [String], speaker: String, spoken: TranscriptionLanguage, feedback: TranscriptionLanguage) async throws -> String {
+        #"{"overview": "表达很清楚！重点练习过去时和 th 的发音。", "corrections": [{"original": "I go to office yesterday.", "better": "I went to the office yesterday.", "explanation": "说昨天的事要用过去时 went，office 前加 the。"}], "phrases": [{"phrase": "Let's touch base on Friday.", "meaning": "周五再碰一下"}], "pronunciation": [{"heard": "sink", "meant": "think", "tip": "th 要把舌尖轻放在上下齿之间吹气，不是 s。"}]}"#
     }
 }

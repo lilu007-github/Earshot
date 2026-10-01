@@ -115,6 +115,8 @@ struct TranscriptSession: Identifiable, Codable {
     var isStarred: Bool?
     /// People invited to the calendar meeting this was recorded in, offered as speaker names.
     var attendees: [String]?
+    /// Speaking-coach feedback for one speaker (optional so older transcripts still load).
+    var coaching: SpeakingFeedback?
     /// What the user typed during the conversation; summaries and answers take it into account.
     var notes: String?
 
