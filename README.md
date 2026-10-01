@@ -48,6 +48,14 @@
 
 **界面**：中文和英文界面（跟随系统，也可以只给 Earshot 选中文），设置窗口（⌘,），首次启动欢迎页。
 
+## Earshot 字幕（简易版）
+
+只做一件事：**看日语视频，出中文字幕**。和 Earshot 是同一份代码打包出来的另一个 App（`build/Earshot Subtitles.app`），界面只有一个窗口：
+
+- **边看边翻译**：点"开始字幕"，在任何程序里播放日语视频，中文字幕（可选上方显示日语原文）就浮在最上层，不抢焦点。可以只录某一个程序（比如浏览器）的声音。
+
+它的设置、转写和 Earshot 分开保存，模型共用、不会重复下载。会议、笔记、摘要、认人这些功能都不在简易版里。
+
 ## 系统要求
 
 - macOS 26（Tahoe）或更新，Apple Silicon；摘要和问 AI 需要开启 Apple Intelligence，或者在设置 → AI 里改用 Claude / ChatGPT。
@@ -70,8 +78,9 @@
 
 ```sh
 ./scripts/setup-signing.sh  # 只需运行一次：创建本地签名证书
-./scripts/build.sh          # 生成 build/Earshot.app
+./scripts/build.sh          # 生成 build/Earshot.app 和 build/Earshot Subtitles.app
 open build/Earshot.app
+open "build/Earshot Subtitles.app"   # 简易版
 ```
 
 第一次开始录音时，macOS 会要**麦克风**和**系统音频录制**两项权限。`setup-signing.sh` 建一个只给 Earshot 用的自签名证书（放在单独的钥匙串 `~/Library/Keychains/earshot-signing.keychain-db` 里），之后每次构建都用它签名，macOS 就会一直记住授权；没运行过这个脚本时，`build.sh` 退回临时签名，每次重新构建都可能要重新授权。
@@ -145,7 +154,9 @@ open build/Earshot.app
 
 ```
 Sources/Earshot/
+  AppLauncher.swift                        启动时决定是 Earshot 还是简易版
   EarshotApp.swift, ContentView.swift      主窗口
+  SubtitlesApp.swift, SubtitlesView.swift  简易版（Earshot 字幕）
   TranscriptStore.swift                    界面状态和设置（所有可变状态都在这里）
   TranscriptStore+Recording.swift          开始/停止、定稿文字、去回声、转写库
   TranscriptStore+Translation.swift        翻译段落和灰字、AI 润色

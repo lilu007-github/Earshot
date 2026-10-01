@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- **Earshot Subtitles (the simple app)**: a second app packaged from the same code that only does Japanese video with Chinese subtitles: click Start Subtitles and Chinese subtitles float over Japanese video playing in any app.
 - **Sync to a notes folder**: choose a folder in Settings → Models & Storage (Obsidian, iCloud Drive…) and every transcript is kept there as an up-to-date Markdown file.
 - **Ask All Transcripts** (⌥⌘A): ask about every transcript at once; answers name the transcript and time, and sources open with a click.
 - **Code cleanup**: `TranscriptStore` (over 1,500 lines) is split by area into 8 extension files; behaviour is unchanged.

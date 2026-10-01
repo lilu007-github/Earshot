@@ -47,7 +47,8 @@ transcript text or translations; mark device names, languages, and error message
 
 ## Commands
 
-- Build the app: `./scripts/build.sh` → `build/Earshot.app` (open with `open build/Earshot.app`). It signs with
+- Build the apps: `./scripts/build.sh` → `build/Earshot.app` and `build/Earshot Subtitles.app` (one binary
+  packaged twice; open with `open build/Earshot.app`). It signs with
   the stable local identity from `./scripts/setup-signing.sh` (run once) so macOS keeps permissions.
 - Unit tests: `./scripts/test.sh`
 - Docs (Chinese, each with an `.en.md` English twin): `README.md`, `docs/DESIGN.md` (architecture and
@@ -61,6 +62,9 @@ Only the Command Line Tools are installed (no Xcode): use SwiftPM, not `xcodebui
 
 ## Architecture
 
+- `AppLauncher` (`@main`): the same binary runs as Earshot (`EarshotApp`) or as the simple Japanese-video app
+  Earshot Subtitles (`SubtitlesApp`, bundle id `com.luli.EarshotSubtitles`), which reuses `TranscriptStore` with
+  settings fixed by `SubtitlesApp.configure`. Changes to shared code affect both apps.
 - `MicrophoneCapture` / `SystemAudioCapture` (Core Audio process tap) deliver `AVAudioPCMBuffer`s.
   `SystemAudioCapture` rebuilds itself when the default output device changes (`AudioDeviceObserver`).
   `MicrophoneCapture` records from `AudioInputDevices.choose` (built-in mic instead of a Bluetooth default,

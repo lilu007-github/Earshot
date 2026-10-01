@@ -510,3 +510,12 @@
 "Choose a folder for a Markdown copy of every transcript" = "选择一个文件夹，存放每份转写的 Markdown 副本";
 "Change…" = "更改…";
 "Choose" = "选择";
+
+/* Earshot Subtitles */
+"Earshot Subtitles" = "Earshot 字幕";
+"Start Subtitles" = "开始字幕";
+"Stop Subtitles" = "停止字幕";
+"Show Japanese Above the Chinese" = "在中文上方显示日语原文";
+"While You Watch" = "边看边翻译";
+"Play a Japanese video in any app and Chinese subtitles float above it. Drag them anywhere; hover to change the size. Everything runs on this Mac." = "在任何程序里播放日语视频，中文字幕就会浮在上面。可以拖到任意位置，鼠标移上去可以调大小。全部在本机运行。";
+"Listening for Japanese…" = "正在听日语…";

@@ -48,6 +48,14 @@ Earshot turns English, Japanese, Chinese, Korean, and Cantonese conversations in
 
 **Interface**: Chinese and English interface (follows the system, or you can choose Chinese for Earshot only), a Settings window (⌘,), and a welcome page on first launch.
 
+## Earshot Subtitles (the simple app)
+
+It does one thing: **Japanese video in, Chinese subtitles out**. It is another app packaged from the same code as Earshot (`build/Earshot Subtitles.app`), with a single window:
+
+- **While You Watch**: click Start Subtitles and play a Japanese video in any app; Chinese subtitles (optionally with the Japanese above) float on top without taking focus. Capture can be limited to one app, such as the browser.
+
+Its settings and transcripts are kept apart from Earshot's; the models are shared, so nothing is downloaded twice. Meetings, notes, summaries, and voice recognition are not part of it.
+
 ## Requirements
 
 - macOS 26 (Tahoe) or later, Apple Silicon. Summary and Ask need Apple Intelligence turned on, or you can switch to Claude / ChatGPT in Settings → AI.
@@ -70,8 +78,9 @@ Earshot turns English, Japanese, Chinese, Korean, and Cantonese conversations in
 
 ```sh
 ./scripts/setup-signing.sh  # run once: creates a local signing certificate
-./scripts/build.sh          # builds build/Earshot.app
+./scripts/build.sh          # builds build/Earshot.app and build/Earshot Subtitles.app
 open build/Earshot.app
+open "build/Earshot Subtitles.app"   # the simple app
 ```
 
 The first time you start recording, macOS asks for two permissions: **Microphone** and **System Audio Recording**. `setup-signing.sh` creates a self-signed certificate just for Earshot (kept in a separate keychain, `~/Library/Keychains/earshot-signing.keychain-db`). Every build is signed with it, so macOS keeps remembering the permissions. If you haven't run this script, `build.sh` falls back to ad-hoc signing, and you may need to grant permissions again after each rebuild.
@@ -145,7 +154,9 @@ The integration tests run the real models on conversations in `Tests/EarshotTest
 
 ```
 Sources/Earshot/
+  AppLauncher.swift                        Decides at launch whether this is Earshot or the simple app
   EarshotApp.swift, ContentView.swift      Main window
+  SubtitlesApp.swift, SubtitlesView.swift  The simple app (Earshot Subtitles)
   TranscriptStore.swift                    UI state and settings (all mutable state lives here)
   TranscriptStore+Recording.swift          Start/stop, committed text, echo removal, transcript library
   TranscriptStore+Translation.swift        Translating paragraphs and live text, AI polishing

@@ -46,6 +46,12 @@ struct SnapshotRender {
         try render(SettingsView(store: sampleStore()), size: CGSize(width: 560, height: 640), name: "settings")
     }
 
+    @Test func subtitlesApp() throws {
+        let store = sampleStore()
+        SubtitlesApp.configure(store)
+        try render(SubtitlesView(store: store), size: CGSize(width: 480, height: 300), name: "subtitles-app")
+    }
+
     @Test func vocabulary() async throws {
         let store = sampleStore()
         await store.summarize()

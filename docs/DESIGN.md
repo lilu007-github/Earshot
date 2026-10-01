@@ -388,6 +388,12 @@ NVIDIA 的端到端流式模型，直接输出每 80 ms 里 4 个"说话人槽�
 
 规则处理不了改口（"I it's"）和口头禅（like、you know）。
 
+### 简易版：一个程序，两个 App
+
+"看日语视频出中文字幕"的需求很大，所以从 Earshot 分出一个只做这件事的简易版。没有拆成共享库再写两个程序（那要把几十个类型都改成 `public`），也没有复制一份仓库（以后要修两次 bug），而是**同一个程序打包两次**：`build.sh` 编译一次，打出 `Earshot.app` 和 `Earshot Subtitles.app`，后者的 Info.plist 从前者自动生成（换名字和标识、去掉 earshot:// 链接和日历权限，版本号永远一致）。程序启动时 `AppLauncher` 看自己的标识（`com.luli.EarshotSubtitles`），启动 `SubtitlesApp` 或 `EarshotApp`。
+
+简易版底下还是同一个 `TranscriptStore`，只是 `SubtitlesApp.configure` 把设置固定为：日语、只录电脑声音、译成中文、不存录音、不自动摘要、不认人、不提醒会议，字幕不显示说话人颜色。设置存在它自己的偏好设置里（不同的标识），转写放在单独的文件夹，模型和 Earshot 共用。说话人区分模型（Sortformer）仍然要用，因为切句子靠它判断停顿和换人。
+
 ### 工程
 
 - 只有 Command Line Tools，没有 Xcode：用 SwiftPM 构建可执行文件，`scripts/build.sh` 包成 `.app`（放进 Info.plist 里的权限说明），再签名。

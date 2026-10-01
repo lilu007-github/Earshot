@@ -1,6 +1,6 @@
 import SwiftUI
 
-@main
+/// The full Earshot app; `AppLauncher` starts it unless this bundle is the subtitles app.
 struct EarshotApp: App {
     static let mainWindowID = "main"
     static let vocabularyWindowID = "vocabulary"

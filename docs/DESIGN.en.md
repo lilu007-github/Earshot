@@ -388,6 +388,12 @@ Japanese:
 
 Rules can't handle self-corrections ("I it's") or verbal tics (like, you know).
 
+### The simple app: one program, two apps
+
+Watching Japanese video with Chinese subtitles is a big need, so a simple app that does only that was split off Earshot. Rather than a shared library with two programs (dozens of types would have to become `public`) or a copy of the repository (every bug fixed twice), the **same program is packaged twice**: `build.sh` compiles once and makes `Earshot.app` and `Earshot Subtitles.app`, whose Info.plist is generated from Earshot's (new name and identifier, no earshot:// links or calendar access, the same version). At launch `AppLauncher` checks its bundle identifier (`com.luli.EarshotSubtitles`) and starts `SubtitlesApp` or `EarshotApp`.
+
+Underneath, the simple app is the same `TranscriptStore`; `SubtitlesApp.configure` fixes the settings: Japanese, computer audio only, translated into Chinese, no saved audio, no automatic summaries, no voice recognition, no meeting prompts, and no speaker colours in the subtitles. Its settings live in its own preferences (a different identifier), its transcripts in a separate folder, and the models are shared with Earshot. The speaker-separation model (Sortformer) is still needed, because it finds the pauses and speaker changes that sentences are cut at.
+
 ### Engineering
 
 - Only Command Line Tools, no Xcode: SwiftPM builds the executable, and `scripts/build.sh` packages it into a `.app` (adding the permission descriptions to Info.plist) and signs it.
