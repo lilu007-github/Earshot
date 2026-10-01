@@ -102,9 +102,14 @@ struct ContentView: View {
             }
             .help(clean ? "Showing clean text without filler or repeated words. Click to show exactly what was said."
                         : "Hide filler words (um, uh) and repeated words")
+            Toggle(isOn: $store.translateToChinese) {
+                Label("Translate to Chinese", systemImage: "translate")
+            }
+            .help(store.translateToChinese ? "Hide the Chinese translation" : "Show a Chinese translation under each paragraph")
             Button("Copy", systemImage: "doc.on.doc") {
                 NSPasteboard.general.clearContents()
-                NSPasteboard.general.setString(store.session.plainText(clean: clean), forType: .string)
+                NSPasteboard.general.setString(store.session.plainText(clean: clean, withTranslation: store.translateToChinese),
+                                               forType: .string)
             }
             .disabled(store.session.entries.isEmpty)
             recordButton
@@ -130,7 +135,9 @@ struct ContentView: View {
                     ForEach(store.session.entries) { entry in
                         let text = entry.displayText(clean: clean)
                         if !text.isEmpty {
-                            EntryView(entry: entry, text: text, speaker: store.session.speaker(for: entry.speaker),
+                            EntryView(entry: entry, text: text,
+                                      translation: store.translateToChinese ? entry.translation : nil,
+                                      speaker: store.session.speaker(for: entry.speaker),
                                       sessionStart: store.session.startedAt) { store.rename(entry.speaker, to: $0) }
                                 .id(entry.id)
                         }
@@ -163,6 +170,9 @@ struct ContentView: View {
     private var statusBar: some View {
         HStack(spacing: 6) {
             switch store.status {
+            case .idle where store.translationError != nil, .running where store.translationError != nil:
+                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow)
+                Text(store.translationError ?? "").lineLimit(2)
             case .idle:
                 if let error = store.library.lastError {
                     Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow)
@@ -232,6 +242,7 @@ func formatDuration(_ interval: TimeInterval) -> String {
 private struct EntryView: View {
     let entry: TranscriptEntry
     let text: String
+    let translation: String?
     let speaker: Speaker
     let sessionStart: Date?
     let onRename: (String) -> Void
@@ -276,6 +287,13 @@ private struct EntryView: View {
                 .font(.body)
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
+            if let translation {
+                Text(translation)
+                    .font(.body)
+                    .foregroundStyle(.secondary)
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
         }
     }
 

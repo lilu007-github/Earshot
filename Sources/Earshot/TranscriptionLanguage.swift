@@ -43,6 +43,22 @@ enum TranscriptionLanguage: String, CaseIterable, Codable, Identifiable {
         self == .english
     }
 
+    /// Language code for Apple's Translation framework.
+    var translationCode: String {
+        switch self {
+        case .english: "en"
+        case .japanese: "ja"
+        }
+    }
+
+    /// Name of the translation language pack in System Settings.
+    var translationName: String {
+        switch self {
+        case .english: "English"
+        case .japanese: "Japanese"
+        }
+    }
+
     /// Characters that end a sentence.
     var sentenceEndings: Set<Character> {
         switch self {

@@ -38,6 +38,9 @@ Only the Command Line Tools are installed (no Xcode): use SwiftPM, not `xcodebui
 - `TranscriptionLanguage`: per-language settings (Apple locale, Parakeet model, word spacing, punctuation).
 - `SentenceAligner`: pure functions behind the commit step (token→word, speaker labelling, grouping,
   punctuation). Put new transcript logic here or in other pure types so it can be unit tested.
+- `Translator` (`AppleTranslator`, behind the `Translating` protocol): on-device translation of each paragraph's
+  clean text into Simplified Chinese. `TranscriptStore.translatePending()` retranslates paragraphs whose text
+  changed since their last translation (`TranscriptEntry.translationSource`).
 - `TextCleaner`: the "Clean" reading mode (drops fillers, collapses stutters). Saved text stays verbatim.
 - `TranscriptStore` (UI state) → `TranscriptSession` (model) → `SessionLibrary` (JSON files in
   `~/Library/Application Support/Earshot/Transcripts`).

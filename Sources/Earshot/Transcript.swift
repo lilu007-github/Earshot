@@ -47,11 +47,22 @@ struct TranscriptEntry: Identifiable, Codable {
     var lastUpdate: Date
     /// Optional so transcripts saved before languages existed still load (as English).
     var spokenLanguage: TranscriptionLanguage?
+    /// Chinese translation of `translationSource`, the clean text at the time it was translated.
+    var translation: String?
+    var translationSource: String?
 
     var language: TranscriptionLanguage { spokenLanguage ?? .english }
 
     func displayText(clean: Bool) -> String {
         clean ? TextCleaner.clean(text, language: language) : text
+    }
+
+    /// What gets translated: the clean text, since fillers and stutters only confuse translation.
+    var textToTranslate: String { displayText(clean: true) }
+
+    /// True when the entry has text whose current version has not been translated yet.
+    var needsTranslation: Bool {
+        !textToTranslate.isEmpty && translationSource != textToTranslate
     }
 }
 
@@ -82,11 +93,25 @@ struct TranscriptSession: Identifiable, Codable {
         speakers[key] ?? Speaker(number: 0)
     }
 
-    func plainText(clean: Bool) -> String {
+    func plainText(clean: Bool, withTranslation: Bool = false) -> String {
         entries
-            .map { (speaker(for: $0.speaker).displayName, $0.displayText(clean: clean)) }
-            .filter { !$0.1.isEmpty }
-            .map { "\($0.0): \($0.1)" }
+            .compactMap { entry -> String? in
+                let text = entry.displayText(clean: clean)
+                guard !text.isEmpty else { return nil }
+                var block = "\(speaker(for: entry.speaker).displayName): \(text)"
+                if withTranslation, let translation = entry.translation { block += "\n\(translation)" }
+                return block
+            }
             .joined(separator: "\n\n")
+    }
+
+    /// Stores a translation, unless the entry changed while it was being translated.
+    @discardableResult
+    mutating func applyTranslation(_ translation: String, of source: String, to id: TranscriptEntry.ID) -> Bool {
+        guard let index = entries.firstIndex(where: { $0.id == id }),
+              entries[index].textToTranslate == source else { return false }
+        entries[index].translation = translation
+        entries[index].translationSource = source
+        return true
     }
 }

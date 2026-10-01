@@ -33,8 +33,21 @@ final class TranscriptStore {
     private var systemAudio: SystemAudioCapture?
     private var pendingSave: Task<Void, Never>?
 
-    init(library: SessionLibrary) {
+    /// Show a Chinese translation under each paragraph.
+    var translateToChinese = UserDefaults.standard.bool(forKey: "translateToChinese") {
+        didSet {
+            UserDefaults.standard.set(translateToChinese, forKey: "translateToChinese")
+            translationError = nil
+            translatePending()
+        }
+    }
+    private(set) var translationError: String?
+    private let translator: any Translating
+    private var translating: Set<TranscriptEntry.ID> = []
+
+    init(library: SessionLibrary, translator: any Translating = AppleTranslator()) {
         self.library = library
+        self.translator = translator
     }
 
     var isRunning: Bool { status == .running }
@@ -62,6 +75,7 @@ final class TranscriptStore {
         saveNow()
         session = saved
         previews.removeAll()
+        translatePending()
     }
 
     func delete(_ id: UUID) {
@@ -168,7 +182,33 @@ final class TranscriptStore {
             for piece in pieces {
                 add(piece, from: source, language: language)
             }
-            if !pieces.isEmpty { scheduleSave() }
+            if !pieces.isEmpty {
+                scheduleSave()
+                translatePending()
+            }
+        }
+    }
+
+    // MARK: - Translation
+
+    /// Translates every paragraph whose current text has no translation yet. Paragraphs that grow while
+    /// being translated are picked up again when that translation finishes.
+    func translatePending() {
+        guard translateToChinese else { return }
+        for entry in session.entries where entry.needsTranslation && !translating.contains(entry.id) {
+            translating.insert(entry.id)
+            let (id, source, language, sessionID) = (entry.id, entry.textToTranslate, entry.language, session.id)
+            Task {
+                defer { translating.remove(id) }
+                do {
+                    let translation = try await translator.translate(source, from: language)
+                    guard session.id == sessionID else { return }
+                    if session.applyTranslation(translation, of: source, to: id) { scheduleSave() }
+                    translatePending()
+                } catch {
+                    translationError = error.localizedDescription
+                }
+            }
         }
     }
 
