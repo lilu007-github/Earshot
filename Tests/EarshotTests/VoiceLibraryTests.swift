@@ -33,6 +33,19 @@ struct VoiceLibraryTests {
         #expect(library.voices.count == 1)
     }
 
+    @Test func renamingMovesOrMergesAVoice() {
+        let library = VoiceLibrary(url: url)
+        library.remember("Jonh", embedding: [1, 0])
+        library.rename("Jonh", to: "John")
+        #expect(library.voices.map(\.name) == ["John"])
+        library.remember("Kim", embedding: [0, 1])
+        library.rename("Kim", to: "John")   // they were the same person all along
+        #expect(library.voices.map(\.name) == ["John"])
+        #expect(library.voices[0].samples == 2)
+        library.rename("Nobody", to: "X")
+        #expect(library.voices.count == 1)
+    }
+
     @Test func clipsRunUntilTheNextParagraphInTheSameFile() {
         var session = TranscriptSession()
         let start = Date(timeIntervalSince1970: 1000)
@@ -109,6 +122,17 @@ struct VoiceRecognitionStoreTests {
         #expect(store.session.speakers[second]?.name == "Ravi")
         await store.recognize(first, from: raviAudio)                // Ravi already has a speaker
         #expect(store.session.speakers[first]?.name == nil)
+    }
+
+    @Test func correctingANameDoesNotLearnTheVoiceTwice() async {
+        let library = VoiceLibrary(url: voicesURL)
+        let store = makeStore(library)
+        let key = store.session.entries[0].speaker
+        store.rename(key, to: "Jonh")
+        for _ in 0..<100 where library.voices.isEmpty { try? await Task.sleep(for: .milliseconds(10)) }
+        store.rename(key, to: "John")
+        for _ in 0..<100 where library.voices.first?.samples != 2 { try? await Task.sleep(for: .milliseconds(10)) }
+        #expect(library.voices.map(\.name) == ["John"])
     }
 
     @Test func doesNothingWhenTurnedOff() async {

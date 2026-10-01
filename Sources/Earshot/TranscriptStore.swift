@@ -815,10 +815,14 @@ final class TranscriptStore {
 
     func rename(_ key: SpeakerKey, to name: String) {
         let trimmed = name.trimmingCharacters(in: .whitespaces)
+        let previous = session.speakers[key]?.name
         performEdit(String(localized: "Rename Speaker"), entries: [], speakers: [key]) {
             session.speakers[key]?.name = trimmed.isEmpty ? nil : trimmed
         }
-        if !trimmed.isEmpty { Task { await rememberVoice(of: key, as: trimmed) } }
+        guard !trimmed.isEmpty, trimmed != previous else { return }
+        // A corrected name keeps the voice learned under the old one instead of adding a near-copy.
+        if let previous { voiceLibrary.rename(previous, to: trimmed) }
+        Task { await rememberVoice(of: key, as: trimmed) }
     }
 
     // MARK: - Transcripts

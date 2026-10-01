@@ -90,6 +90,25 @@ final class VoiceLibrary {
         save()
     }
 
+    /// Moves a person's voiceprint to a new name (a corrected spelling, say), merging it into the
+    /// voice already known by that name so the two never compete as near-identical matches.
+    func rename(_ old: String, to new: String) {
+        let new = new.trimmingCharacters(in: .whitespaces)
+        guard old != new, !new.isEmpty, let index = voices.firstIndex(where: { $0.name == old }) else { return }
+        let moved = voices.remove(at: index)
+        if let existing = voices.firstIndex(where: { $0.name == new }) {
+            let total = Float(voices[existing].samples + moved.samples)
+            let mixed = zip(voices[existing].embedding, moved.embedding).map {
+                ($0 * Float(voices[existing].samples) + $1 * Float(moved.samples)) / total
+            }
+            voices[existing].embedding = Self.normalized(mixed)
+            voices[existing].samples += moved.samples
+        } else {
+            voices.append(KnownVoice(id: moved.id, name: new, embedding: moved.embedding, samples: moved.samples))
+        }
+        save()
+    }
+
     func forget(_ id: KnownVoice.ID) {
         voices.removeAll { $0.id == id }
         save()
