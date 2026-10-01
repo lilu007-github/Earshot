@@ -93,8 +93,10 @@ enum SummaryStyle: String, CaseIterable, Identifiable, Codable {
 
     /// An extra instruction, in the summary's language; nil for the general style.
     func focus(in language: TranscriptionLanguage) -> String? {
-        switch (self, language) {
-        case (.general, _): nil
+        // Summaries are only written in the translation targets; anything else gets the Chinese wording.
+        let language = TranscriptionLanguage.translationTargets.contains(language) ? language : .chinese
+        return switch (self, language) {
+        case (.general, _), (_, .korean), (_, .cantonese): nil
         case (.meeting, .chinese): "这是一次会议。要点侧重做出的决定、仍有分歧或待定的问题；待办事项写明负责人和期限。"
         case (.meeting, .english): "This is a meeting. Focus the key points on decisions made and open or disputed questions; give each follow-up an owner and a deadline."
         case (.meeting, .japanese): "これは会議です。要点は決定事項と未解決・意見の分かれた問題を中心に。フォローアップには担当者と期限を書いてください。"
@@ -198,6 +200,9 @@ struct SummaryPrompts {
 
     static func `for`(_ language: TranscriptionLanguage) -> SummaryPrompts {
         switch language {
+        case .korean, .cantonese:
+            // Summaries are only written in the translation targets.
+            Self.for(.chinese)
         case .chinese:
             SummaryPrompts(
                 instructions: """

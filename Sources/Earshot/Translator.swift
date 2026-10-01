@@ -38,7 +38,13 @@ actor AppleTranslator: Translating {
 
     func translate(_ text: String, from source: TranscriptionLanguage, to target: TranscriptionLanguage) async throws -> String {
         guard source != target else { return text }
-        return try await session(for: Pair(source: source, target: target)).translate(text).targetText
+        do {
+            return try await session(for: Pair(source: source, target: target)).translate(text).targetText
+        } catch TranslatorError.unsupported where source != .english && target != .english {
+            // Apple can't translate every pair directly (Cantonese → Chinese); go through English.
+            let english = try await session(for: Pair(source: source, target: .english)).translate(text).targetText
+            return try await session(for: Pair(source: .english, target: target)).translate(english).targetText
+        }
     }
 
     private func session(for pair: Pair) async throws -> TranslationSession {

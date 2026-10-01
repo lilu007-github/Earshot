@@ -217,3 +217,15 @@ struct SegmentingTests {
         #expect(SentenceAligner.text(of: runs, from: 0.6, to: 1.5) == "what's up?")
     }
 }
+
+struct KoreanTidyTests {
+    @Test(arguments: [
+        ("네, 괜찮 아요 무슨 일 에요?", "네, 괜찮아요 무슨 일에요?"),
+        ("다음 주 회의 시간 을 바꾸 고 싶어요.", "다음 주 회의 시간을 바꾸고 싶어요."),
+        ("수요일  오후는   어때요?", "수요일 오후는 어때요?"),
+        ("이 책 이 좋아요", "이 책이 좋아요"),   // a particle at the start stays a word
+    ])
+    func joinsSplitParticles(input: String, expected: String) {
+        #expect(SentenceAligner.tidy(input, language: .korean) == expected)
+    }
+}

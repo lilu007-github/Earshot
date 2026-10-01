@@ -35,13 +35,16 @@ enum TextCleaner {
     }
 
     private static func uncachedClean(_ text: String, language: TranscriptionLanguage) -> String {
+        let spacedFillers: Set<String>
         switch language {
-        case .english: break
+        case .english: spacedFillers = fillers
+        case .korean: spacedFillers = koreanFillers
         case .japanese: return cleanUnspaced(text, fillers: japaneseFillers, pauseFillers: japanesePauseFillers)
         case .chinese: return cleanUnspaced(text, fillers: chineseFillers, pauseFillers: chinesePauseFillers)
+        case .cantonese: return cleanUnspaced(text, fillers: cantoneseFillers, pauseFillers: cantonesePauseFillers)
         }
         var tokens = text.split(separator: " ").map(token)
-        tokens = removeFillers(tokens)
+        tokens = removeFillers(tokens, fillers: spacedFillers)
         tokens = collapseRepeats(tokens)
         return capitalizeSentences(tokens).map(\.text).joined(separator: " ")
     }
@@ -66,6 +69,10 @@ enum TextCleaner {
         switch language {
         case .english:
             return text.split(separator: " ").filter { fillers.contains(token($0).key) }.count
+        case .korean:
+            return text.split(separator: " ").filter { koreanFillers.contains(token($0).key) }.count
+        case .cantonese:
+            return countUnspaced(text, fillers: cantoneseFillers, pauseFillers: cantonesePauseFillers)
         case .japanese:
             return countUnspaced(text, fillers: japaneseFillers, pauseFillers: japanesePauseFillers)
         case .chinese:
@@ -94,6 +101,17 @@ enum TextCleaner {
     /// Fillers that can also be real words ("あの本" = "that book", "まあ" = "well"), removed only
     /// when a pause follows them.
     private static let japanesePauseFillers = ["えー", "あの", "まあ", "その"]
+
+    // MARK: - Korean
+
+    /// Hesitation sounds written as their own word ("음, 그러니까" → "그러니까").
+    private static let koreanFillers: Set<String> = ["음", "으음", "음음", "어", "어어", "에", "흠", "아아"]
+
+    // MARK: - Cantonese
+
+    private static let cantoneseFillers = ["呃", "嗯嗯", "嗯"]
+    /// "即係" ("that is") and "嗰個" ("that one") are fillers only when a pause follows.
+    private static let cantonesePauseFillers = ["即係", "嗰個", "咁"]
 
     // MARK: - Chinese
 
@@ -129,7 +147,7 @@ enum TextCleaner {
         return Token(prefix: word[..<start], core: word[start..<end], suffix: word[end...])
     }
 
-    private static func removeFillers(_ tokens: [Token]) -> [Token] {
+    private static func removeFillers(_ tokens: [Token], fillers: Set<String>) -> [Token] {
         var kept: [Token] = []
         var carriedPrefix: Substring = ""
         for var token in tokens {

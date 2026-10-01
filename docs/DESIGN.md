@@ -98,11 +98,14 @@ NVIDIA 的端到端流式模型，直接输出每 80 ms 里 4 个"说话人槽�
 | 语言 | 定稿模型 | 说明 |
 |---|---|---|
 | 英语、日语 | Parakeet（`ParakeetRecognizer`） | 每个词都有时间，一段里两个人说话可以拆开 |
-| 中文 | SenseVoice（`SenseVoiceRecognizer`） | 没有逐字时间，整段当作一个单位，按切分窗口的主要说话人归属（窗口本来就在换人处切开） |
+| 中文、韩语、粤语 | SenseVoice（`SenseVoiceRecognizer`） | 没有逐字时间，整段当作一个单位，按切分窗口的主要说话人归属（窗口本来就在换人处切开） |
 | 自动 | `AutomaticRecognizer` | 每句先用 SenseVoice 判断语言；英语、日语再交给 Parakeet 重新识别（更准，也有逐词时间），中文直接用 SenseVoice 的结果 |
 
 - SenseVoice 默认不加标点（`woitn`），要用 text-norm 14（`withitn`）才有"，？。"。
-- 自动模式下，英语或日语的 Parakeet 模型在第一次听到这种语言时才下载，下载好之前先用 SenseVoice 的结果。不支持的语言（比如韩语）按最近一次支持的语言处理。
+- 自动模式下，英语或日语的 Parakeet 模型在第一次听到这种语言时才下载，下载好之前先用 SenseVoice 的结果。不支持的语言（比如法语）按最近一次支持的语言处理。
+- **韩语、粤语**都用 SenseVoice，不需要新模型。SenseVoice 自己报告语言（`ko`、`yue`），自动模式能分开粤语和普通话。韩语用空格分词，但 SenseVoice 会把助词和词尾单独拆出来（"시간 을"、"괜찮 아요"），整理时把单独出现的助词、词尾接回前一个词。苹果预览用 `ko-KR`、`yue-CN`，第一次用时系统下载语音包。
+- 苹果翻译不能把粤语直接译成简体中文，`AppleTranslator` 遇到不支持的语言对时自动经英语中转（粤语 → 英语 → 中文）。翻译目标（也是摘要语言）仍然只有中文、英语、日语（`translationTargets`），摘要的提示词只写了这三种。
+- 测试音频：这台 Mac 上能用的韩语声音只有女声 Yuna（男声都没装好，生成出来是空的），第二个说话人用 Yuna 降调模拟，Sortformer 能分开；粤语只有一个声音（Sinji），只测识别和语言判断。
 - 苹果的灰字预览只能用一种语言。自动模式下，连续两句检测到另一种语言时，`SourcePipeline` 换一个新的 `LiveTranscriber`，在同一条时间轴上接着预览（新识别器的时间加上切换时已收到的音频长度）。
 - 中文段落不再翻译成中文（`isTranslated == false`）。
 

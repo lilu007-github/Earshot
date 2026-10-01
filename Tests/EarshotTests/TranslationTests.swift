@@ -302,3 +302,17 @@ struct ShownTranslationTests {
         #expect(caption?.translation == nil)
     }
 }
+
+/// Apple's translation for the newer languages, including Cantonese → Chinese through English.
+@Suite(.enabled(if: ProcessInfo.processInfo.environment["EARSHOT_INTEGRATION"] == "1"))
+struct KoreanCantoneseTranslationIntegrationTests {
+    @Test(.timeLimit(.minutes(3)))
+    func translatesKoreanAndCantoneseIntoChinese() async throws {
+        let translator = AppleTranslator()
+        let korean = try await translator.translate("수요일 오후 세 시면 좋아요.", from: .korean, to: .chinese)
+        #expect(korean.contains("星期三") || korean.contains("周三"), "\(korean)")
+        let cantonese = try await translator.translate("星期三下晝三點好唔好？", from: .cantonese, to: .chinese)
+        #expect(cantonese.contains("三") && !cantonese.isEmpty, "\(cantonese)")
+        print("Translations:", korean, "|", cantonese)
+    }
+}

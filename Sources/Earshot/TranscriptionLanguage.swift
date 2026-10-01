@@ -2,11 +2,18 @@ import FluidAudio
 import Foundation
 
 /// A spoken language Earshot can transcribe. Each one needs an Apple speech locale for the live preview
-/// and a model for the accurate pass: Parakeet for English and Japanese, SenseVoice for Chinese.
+/// and a model for the accurate pass: Parakeet for English and Japanese, SenseVoice for Chinese, Korean,
+/// and Cantonese.
 enum TranscriptionLanguage: String, CaseIterable, Codable, Identifiable {
     case english
     case japanese
     case chinese
+    case korean
+    case cantonese
+
+    /// Languages transcripts can be translated into (and summaries written in). Apple can't translate into
+    /// Cantonese, and summaries have prompts for these three.
+    static let translationTargets: [TranscriptionLanguage] = [.chinese, .english, .japanese]
 
     var id: Self { self }
 
@@ -15,6 +22,8 @@ enum TranscriptionLanguage: String, CaseIterable, Codable, Identifiable {
         case .english: "English"
         case .japanese: "日本語"
         case .chinese: "中文"
+        case .korean: "한국어"
+        case .cantonese: "粵語"
         }
     }
 
@@ -24,6 +33,8 @@ enum TranscriptionLanguage: String, CaseIterable, Codable, Identifiable {
         case .english: "English"
         case .japanese: "Japanese"
         case .chinese: "Simplified Chinese"
+        case .korean: "Korean"
+        case .cantonese: "Cantonese"
         }
     }
 
@@ -32,6 +43,8 @@ enum TranscriptionLanguage: String, CaseIterable, Codable, Identifiable {
         case .english: "en-US"
         case .japanese: "ja-JP"
         case .chinese: "zh-CN"
+        case .korean: "ko-KR"
+        case .cantonese: "yue-CN"
         }
     }
 
@@ -40,7 +53,7 @@ enum TranscriptionLanguage: String, CaseIterable, Codable, Identifiable {
         switch self {
         case .english: .v2
         case .japanese: .tdtJa
-        case .chinese: nil
+        case .chinese, .korean, .cantonese: nil
         }
     }
 
@@ -49,7 +62,7 @@ enum TranscriptionLanguage: String, CaseIterable, Codable, Identifiable {
         switch self {
         case .english: String(localized: "Parakeet (English)")
         case .japanese: String(localized: "Parakeet (Japanese)")
-        case .chinese: "SenseVoice"
+        case .chinese, .korean, .cantonese: "SenseVoice"
         }
     }
 
@@ -58,23 +71,25 @@ enum TranscriptionLanguage: String, CaseIterable, Codable, Identifiable {
         switch self {
         case .english: "450 MB"
         case .japanese: "610 MB"
-        case .chinese: SenseVoiceRecognizer.modelSize
+        case .chinese, .korean, .cantonese: SenseVoiceRecognizer.modelSize
         }
     }
 
     /// The language SenseVoice reports ("zh", "yue", "en", "ja", …), if Earshot supports it.
     static func detected(_ code: String?) -> TranscriptionLanguage? {
         switch code?.lowercased() {
-        case "zh", "yue": .chinese
+        case "zh": .chinese
+        case "yue": .cantonese
         case "en": .english
         case "ja": .japanese
+        case "ko": .korean
         default: nil
         }
     }
 
-    /// Whether words are separated by spaces. Japanese and Chinese are written without them.
+    /// Whether words are separated by spaces. English and Korean are; Japanese and Chinese are not.
     var usesWordSpacing: Bool {
-        self == .english
+        self == .english || self == .korean
     }
 
     /// Language code for Apple's Translation framework.
@@ -83,6 +98,8 @@ enum TranscriptionLanguage: String, CaseIterable, Codable, Identifiable {
         case .english: "en"
         case .japanese: "ja"
         case .chinese: "zh-Hans"
+        case .korean: "ko"
+        case .cantonese: "yue"
         }
     }
 
@@ -92,6 +109,8 @@ enum TranscriptionLanguage: String, CaseIterable, Codable, Identifiable {
         case .english: "English"
         case .japanese: "Japanese"
         case .chinese: "Chinese (Simplified)"
+        case .korean: "Korean"
+        case .cantonese: "Cantonese"
         }
     }
 
@@ -101,6 +120,8 @@ enum TranscriptionLanguage: String, CaseIterable, Codable, Identifiable {
         case .english: "en"
         case .japanese: "ja"
         case .chinese: "zh"
+        case .korean: "ko"
+        case .cantonese: "zh-HK"
         }
     }
 
@@ -110,15 +131,16 @@ enum TranscriptionLanguage: String, CaseIterable, Codable, Identifiable {
         switch self {
         case .english: 14
         case .japanese: 7
-        case .chinese: 5
+        case .chinese, .cantonese: 5
+        case .korean: 7
         }
     }
 
     /// Characters that end a sentence.
     var sentenceEndings: Set<Character> {
         switch self {
-        case .english: [".", "?", "!"]
-        case .japanese, .chinese: ["。", "？", "！", ".", "?", "!"]
+        case .english, .korean: [".", "?", "!"]
+        case .japanese, .chinese, .cantonese: ["。", "？", "！", ".", "?", "!"]
         }
     }
 }

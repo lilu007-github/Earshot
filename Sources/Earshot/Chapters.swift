@@ -66,7 +66,7 @@ protocol ChapterTitling: Sendable {
 struct OnDeviceChapterTitler: ChapterTitling {
     static func instructions(in language: TranscriptionLanguage) -> String {
         switch language {
-        case .chinese: "用一个不超过十二个字的简体中文短语概括这段对话的主题。只输出这个短语，不要标点。"
+        case .chinese, .korean, .cantonese: "用一个不超过十二个字的简体中文短语概括这段对话的主题。只输出这个短语，不要标点。"
         case .english: "Give the topic of this part of a conversation as a short English title of at most six words. Output only the title."
         case .japanese: "この会話の部分の話題を、十二文字以内の日本語の短いタイトルで表してください。タイトルだけを出力してください。"
         }

@@ -54,6 +54,32 @@ struct PipelineIntegrationTests {
         try expectTwoSpeakers(pieces, male: ["喂", "会议", "怎么样"], female: ["有什么事", "星期几", "有空"], lowercased: false)
     }
 
+    /// conversation-ko.wav, male voice (Reed) then female voice (Yuna):
+    /// 「여보세요, 지금 잠깐 통화할 수 있어요?」/「네, 괜찮아요. 무슨 일이에요?」/「다음 주 회의 시간을 바꾸고 싶어요.」/
+    /// 「알겠어요. 수요일 오후는 어때요?」/「수요일 오후 세 시면 좋아요.」
+    @Test(.timeLimit(.minutes(10)))
+    func transcribesAndSeparatesTwoKoreanSpeakers() async throws {
+        let pieces = try await transcribe("conversation-ko", language: .korean)
+        let text = pieces.map(\.text).joined(separator: " ")
+        for phrase in ["여보세요", "회의", "수요일"] {
+            #expect(text.contains(phrase), "missing 「\(phrase)」 in: \(text)")
+        }
+        #expect(pieces.allSatisfy { $0.language == .korean })
+        try expectTwoSpeakers(pieces, male: ["여보세요", "바꾸고"], female: ["괜찮아요", "어때요"], lowercased: false)
+    }
+
+    /// conversation-yue.wav, one Cantonese voice (Sinji):
+    /// 「你好，今日得唔得閒傾下計？」/「我想改下聽日開會嘅時間。」/「星期三下晝三點好唔好？」
+    /// With Automatic, SenseVoice should recognize Cantonese rather than Mandarin.
+    @Test(.timeLimit(.minutes(10)))
+    func recognizesCantoneseAutomatically() async throws {
+        let pieces = try await transcribe("conversation-yue", language: nil)
+        let text = pieces.map(\.text).joined()
+        let described = pieces.map { "\($0.language): \($0.text)" }.joined(separator: "\n")
+        #expect(text.contains("星期三") || text.contains("開會") || text.contains("开会"), "\(described)")
+        #expect(pieces.filter { $0.language == .cantonese }.count * 2 > pieces.count, "\(described)")
+    }
+
     /// conversation-mixed.wav: the Japanese, Chinese, and English conversations back to back. Automatic
     /// detection should give each sentence its own language and move the live preview along.
     @Test(.timeLimit(.minutes(10)))

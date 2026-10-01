@@ -43,7 +43,7 @@ private struct GeneralSettings: View {
             }
             Toggle("Translate", isOn: $store.showTranslation)
             Picker("Translate Into", selection: $store.translationTarget) {
-                ForEach(TranscriptionLanguage.allCases) { language in
+                ForEach(TranscriptionLanguage.translationTargets) { language in
                     Text(verbatim: language.displayName).tag(language)
                 }
             }

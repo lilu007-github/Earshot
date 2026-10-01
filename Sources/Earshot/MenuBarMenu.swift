@@ -43,7 +43,7 @@ struct MenuBarMenu: View {
         .disabled(!store.isIdle)
         Toggle("Translate", isOn: $store.showTranslation)
         Picker("Translate Into", selection: $store.translationTarget) {
-            ForEach(TranscriptionLanguage.allCases) { language in
+            ForEach(TranscriptionLanguage.translationTargets) { language in
                 Text(verbatim: language.displayName).tag(language)
             }
         }
@@ -131,7 +131,7 @@ struct SpokenTranslationMenu: View {
         }
         Divider()
         Picker("Other Side Hears", selection: $store.spokenLanguage) {
-            ForEach(TranscriptionLanguage.allCases) { language in
+            ForEach(TranscriptionLanguage.translationTargets) { language in
                 Text(language.displayName).tag(language)
             }
         }

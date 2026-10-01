@@ -201,8 +201,28 @@ enum SentenceAligner {
     static func tidy(_ text: String, language: TranscriptionLanguage = .english) -> String {
         switch language {
         case .english: tidyEnglish(text)
-        case .japanese, .chinese: tidyUnspaced(text)
+        case .korean: tidyKorean(text)
+        case .japanese, .chinese, .cantonese: tidyUnspaced(text)
         }
+    }
+
+    /// Particles and endings that never stand alone in Korean. SenseVoice sometimes splits them off
+    /// ("시간 을", "괜찮 아요"); they belong to the word before.
+    private static let koreanSuffixes: Set<String> = ["을", "를", "은", "는", "이", "가", "의", "에", "도", "고", "요",
+                                                        "아요", "어요", "에요", "이에요", "예요", "습니다", "니다", "서", "면"]
+
+    /// Korean: single spaces, with split-off particles and endings joined back to their word.
+    static func tidyKorean(_ text: String) -> String {
+        var words: [String] = []
+        for word in text.split(whereSeparator: \.isWhitespace).map(String.init) {
+            let core = word.trimmingCharacters(in: .punctuationCharacters)
+            if let last = words.last, koreanSuffixes.contains(core), !last.hasSuffix(","), !last.hasSuffix(".") {
+                words[words.count - 1] = last + word
+            } else {
+                words.append(word)
+            }
+        }
+        return words.joined(separator: " ")
     }
 
     /// Japanese and Chinese: no spaces between words, full-width sentence punctuation.

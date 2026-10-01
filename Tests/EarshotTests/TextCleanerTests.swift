@@ -83,10 +83,11 @@ struct ChineseTextCleanerTests {
 struct LanguageTests {
     @Test func mapsSenseVoiceLanguageCodes() {
         #expect(TranscriptionLanguage.detected("zh") == .chinese)
-        #expect(TranscriptionLanguage.detected("yue") == .chinese)
+        #expect(TranscriptionLanguage.detected("yue") == .cantonese)
         #expect(TranscriptionLanguage.detected("EN") == .english)
         #expect(TranscriptionLanguage.detected("ja") == .japanese)
-        #expect(TranscriptionLanguage.detected("ko") == nil)
+        #expect(TranscriptionLanguage.detected("ko") == .korean)
+        #expect(TranscriptionLanguage.detected("fr") == nil)
         #expect(TranscriptionLanguage.detected(nil) == nil)
     }
 
@@ -139,5 +140,17 @@ struct MixedLanguageStoreTests {
         #expect(store.language == .chinese)
         store.languageChoice = .japanese
         #expect(store.language == .japanese)
+    }
+}
+
+struct KoreanAndCantoneseCleaningTests {
+    @Test func removesKoreanHesitations() {
+        #expect(TextCleaner.clean("음, 그러니까 어 수요일 어때요?", language: .korean) == "그러니까 수요일 어때요?")
+        #expect(TextCleaner.fillerCount(in: "음, 그러니까 어 수요일", language: .korean) == 2)
+    }
+
+    @Test func removesCantoneseFillers() {
+        #expect(TextCleaner.clean("呃，即係，我想改時間", language: .cantonese) == "我想改時間")
+        #expect(TextCleaner.fillerCount(in: "呃，即係，我想改時間", language: .cantonese) == 2)
     }
 }
