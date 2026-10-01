@@ -9,17 +9,23 @@ struct AudioDeviceObserverTests {
         try await Task.sleep(for: .milliseconds(Int(seconds * 1000)))
     }
 
+    /// Polls up to two seconds, so a busy machine does not fail the test.
+    private func waitUntil(_ condition: () -> Bool) async throws {
+        for _ in 0..<200 where !condition() { try await Task.sleep(for: .milliseconds(10)) }
+    }
+
     @Test func coalescesABurstOfNotificationsIntoOneChange() async throws {
         var changes = 0
         let observer = AudioDeviceObserver(selectors: [kAudioHardwarePropertyDefaultOutputDevice], delay: 0.05) { changes += 1 }
         observer.propertyChanged()
         observer.propertyChanged()
         observer.propertyChanged()
-        try await wait(0.3)
+        try await waitUntil { changes >= 1 }
+        try await wait(0.2)   // no second change follows the burst
         #expect(changes == 1)
 
         observer.propertyChanged()
-        try await wait(0.3)
+        try await waitUntil { changes >= 2 }
         #expect(changes == 2)
         observer.invalidate()
     }
