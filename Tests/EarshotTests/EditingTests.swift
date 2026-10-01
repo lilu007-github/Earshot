@@ -237,3 +237,73 @@ struct UndoTests {
         #expect(store.session.speaker(for: key).name == nil)
     }
 }
+
+struct WordReplacementTests {
+    private func fix(_ text: String, _ pairs: [(String, String)]) -> String {
+        WordReplacements.apply(pairs.map { WordReplacement(find: $0.0, replace: $0.1) }, to: text)
+    }
+
+    @Test func replacesWholeEnglishWordsIgnoringCase() {
+        #expect(fix("I met lou lee and Lou Lee's sister.", [("Lou Lee", "Lu Li")]) == "I met Lu Li and Lu Li's sister.")
+        #expect(fix("Ann and Anna", [("ann", "Anne")]) == "Anne and Anna")
+    }
+
+    @Test func replacesChineseAndJapaneseAnywhere() {
+        #expect(fix("我们用奥特软件开会", [("奥特", "Otter")]) == "我们用Otter软件开会")
+        #expect(fix("これはイヤーショットです", [("イヤーショット", "Earshot")]) == "これはEarshotです")
+    }
+
+    @Test func preferLongerPhrasesAndKeepSpecialCharacters() {
+        #expect(fix("new york city", [("york", "X"), ("new york", "New York")]) == "New York city")
+        #expect(fix("price is cost", [("cost", "$1 (approx.)")]) == "price is $1 (approx.)")
+        #expect(fix("a.b and axb", [("a.b", "A.B")]) == "A.B and axb")
+        #expect(fix("unchanged", [("  ", "x")]) == "unchanged")
+    }
+
+    @Test func savesAndLoads() {
+        let defaults = UserDefaults(suiteName: "EarshotTests-\(UUID().uuidString)")!
+        let list = [WordReplacement(find: "a", replace: "b")]
+        WordReplacements.save(list, to: defaults)
+        #expect(WordReplacements.load(from: defaults) == list)
+    }
+}
+
+@MainActor
+struct WordReplacementStoreTests {
+    private func makeStore() -> TranscriptStore {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
+        let store = TranscriptStore(library: SessionLibrary(directory: directory), translator: FakeTranslator(),
+                                    summarizer: FakeSummarizer())
+        store.showTranslation = false
+        store.removeSpeakerEcho = false
+        return store
+    }
+
+    @Test func correctsNewSentencesAndPreviews() {
+        let store = makeStore()
+        defer { store.wordReplacements = [] }
+        store.wordReplacements = [WordReplacement(find: "ear shot", replace: "Earshot")]
+        store.handle(.preview("try ear shot"), from: .system)
+        store.handle(.committed([.init(speaker: 0, text: "I like ear shot.", start: 0)]), from: .system)
+        #expect(store.previews[.system] == "try Earshot")
+        #expect(store.session.entries.map(\.text) == ["I like Earshot."])
+    }
+
+    @Test func appliesToAnExistingTranscriptUndoably() {
+        let store = makeStore()
+        defer { store.wordReplacements = [] }
+        store.handle(.committed([.init(speaker: 0, text: "Call lou lee.", start: 0)]), from: .system)
+        store.handle(.committed([.init(speaker: 1, text: "OK.", start: 5)]), from: .system)
+        let undo = UndoManager()
+        undo.groupsByEvent = false
+        store.undoManager = undo
+        store.wordReplacements = [WordReplacement(find: "lou lee", replace: "Lu Li")]
+        undo.beginUndoGrouping()
+        let changed = store.applyWordReplacementsToTranscript()
+        undo.endUndoGrouping()
+        #expect(changed == 1)
+        #expect(store.session.entries.map(\.text) == ["Call Lu Li.", "OK."])
+        undo.undo()
+        #expect(store.session.entries.map(\.text) == ["Call lou lee.", "OK."])
+    }
+}

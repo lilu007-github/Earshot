@@ -30,6 +30,11 @@ final class TranscriptStore {
 
     /// Drop microphone text that is only the speakers being picked up (see `EchoFilter`). Off for
     /// shadowing practice, when you deliberately repeat what a video says.
+    /// Corrections applied to each finished sentence (Settings → Custom Words).
+    var wordReplacements = WordReplacements.load() {
+        didSet { WordReplacements.save(wordReplacements) }
+    }
+
     var removeSpeakerEcho = UserDefaults.standard.object(forKey: "removeSpeakerEcho") as? Bool ?? true {
         didSet { UserDefaults.standard.set(removeSpeakerEcho, forKey: "removeSpeakerEcho") }
     }
@@ -471,6 +476,20 @@ final class TranscriptStore {
         if session.highlightLatest() { scheduleSave() }
     }
 
+    /// Applies the vocabulary corrections to paragraphs already in the open transcript; returns how many changed.
+    @discardableResult
+    func applyWordReplacementsToTranscript() -> Int {
+        let changes = session.entries.compactMap { entry -> (TranscriptEntry.ID, String)? in
+            let fixed = WordReplacements.apply(wordReplacements, to: entry.text)
+            return fixed == entry.text ? nil : (entry.id, fixed)
+        }
+        guard !changes.isEmpty else { return 0 }
+        performEdit(String(localized: "Apply Custom Words"), entries: changes.map(\.0)) {
+            for (id, text) in changes { session.updateText(of: id, to: text) }
+        }
+        return changes.count
+    }
+
     func deleteEntry(_ id: TranscriptEntry.ID) {
         performEdit(String(localized: "Delete Paragraph"), entries: [id]) { session.deleteEntry(id) }
     }
@@ -669,7 +688,7 @@ final class TranscriptStore {
     func handle(_ event: SourcePipeline.Event, from source: AudioSource) {
         switch event {
         case .preview(let text):
-            previews[source] = text
+            previews[source] = WordReplacements.apply(wordReplacements, to: text)
         case .languageDetected(let detected):
             detectedLanguage = detected
         case .committed(let pieces) where source == .microphone && isFilteringEcho:
@@ -805,7 +824,9 @@ final class TranscriptStore {
         }
     }
 
-    private func add(_ piece: SourcePipeline.Piece, from source: AudioSource) {
+    private func add(_ raw: SourcePipeline.Piece, from source: AudioSource) {
+        let piece = SourcePipeline.Piece(speaker: raw.speaker, text: WordReplacements.apply(wordReplacements, to: raw.text),
+                                         start: raw.start, language: raw.language)
         let language = piece.language
         guard !piece.text.isEmpty else { return }
         let key = SpeakerKey(run: run, source: source, slot: piece.speaker)

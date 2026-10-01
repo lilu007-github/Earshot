@@ -294,3 +294,14 @@
 "Change Speaker" = "更改说话人";
 "Merge Speakers" = "合并说话人";
 "Rename Speaker" = "给说话人改名";
+
+/* Custom words */
+"Custom Words" = "自定义词汇";
+"Heard as" = "听成";
+"Replace with" = "改成";
+"Add" = "添加";
+"Remove" = "移除";
+"Apply to Open Transcript" = "应用到当前转写";
+"Changed %lld paragraphs." = "改了 %lld 段。";
+"Each finished sentence is corrected as it is transcribed, for example a name the recognizer keeps writing wrong. Capitals don't matter; English words only match whole." = "每句话定稿时自动改正，比如总被识别错的人名。不分大小写；英文只匹配完整的单词。";
+"Apply Custom Words" = "应用自定义词汇";

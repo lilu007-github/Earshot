@@ -15,6 +15,8 @@ struct SettingsView: View {
                 .tabItem { Label("Speak to Meeting", systemImage: "person.wave.2") }
             SubtitleSettings()
                 .tabItem { Label("Subtitles", systemImage: "captions.bubble") }
+            VocabularySettings(store: store)
+                .tabItem { Label("Custom Words", systemImage: "character.book.closed") }
             StorageSettings(store: store)
                 .tabItem { Label("Models & Storage", systemImage: "internaldrive") }
         }
@@ -118,6 +120,48 @@ private struct SubtitleSettings: View {
             }
             Toggle("Show original", isOn: $showsOriginal)
             Toggle("Show Speaker Colour", isOn: $showsSpeakerDot)
+        }
+        .formStyle(.grouped)
+    }
+}
+
+/// Corrections for names and terms the recognizer keeps getting wrong.
+private struct VocabularySettings: View {
+    @Bindable var store: TranscriptStore
+    @State private var selection: WordReplacement.ID?
+    @State private var appliedCount: Int?
+
+    var body: some View {
+        Form {
+            Section {
+                Table($store.wordReplacements, selection: $selection) {
+                    TableColumn("Heard as") { $item in TextField("Heard as", text: $item.find).labelsHidden() }
+                    TableColumn("Replace with") { $item in TextField("Replace with", text: $item.replace).labelsHidden() }
+                }
+                .frame(minHeight: 160)
+                HStack {
+                    Button("Add", systemImage: "plus") {
+                        let item = WordReplacement(find: "", replace: "")
+                        store.wordReplacements.append(item)
+                        selection = item.id
+                    }
+                    Button("Remove", systemImage: "minus") {
+                        store.wordReplacements.removeAll { $0.id == selection }
+                        selection = nil
+                    }
+                    .disabled(selection == nil)
+                    Spacer()
+                    Button("Apply to Open Transcript") { appliedCount = store.applyWordReplacementsToTranscript() }
+                        .disabled(store.wordReplacements.isEmpty || store.session.entries.isEmpty)
+                }
+                .labelStyle(.iconOnly)
+                if let appliedCount {
+                    Text("Changed \(appliedCount) paragraphs.").foregroundStyle(.secondary)
+                }
+            } footer: {
+                Text("Each finished sentence is corrected as it is transcribed, for example a name the recognizer keeps writing wrong. Capitals don't matter; English words only match whole.")
+                    .foregroundStyle(.secondary)
+            }
         }
         .formStyle(.grouped)
     }

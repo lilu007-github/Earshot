@@ -9,6 +9,7 @@
 - 边说边出灰色预览，每句话说完约 1 秒定稿：预览用苹果的语音识别，定稿用 NVIDIA Parakeet（英语、日语）或 SenseVoice（中文）重新识别，更准。
 - **英语、日语、中文**，或 **Automatic**：每句话自动判断语言，一次录音里混着说也行。
 - **区分说话人**：按声音特征标出 Speaker 1、2……，可以改名、合并；登记自己的声音后，你说的话每次都标成"我"。转写上方显示每个人说话时间的占比。
+- **自定义词汇**：总被识别错的人名、术语（"lou lee" → "Lu Li"），定稿时自动改正，也能一键改正已有的转写。
 - **精简模式**：隐藏 um、uh、えーと、嗯 和 "you you you" 这类重复，原文照样保留。
 
 **翻译和字幕**
@@ -96,7 +97,7 @@ open build/Earshot.app
 
 | 操作 | 说明 |
 |---|---|
-| 设置（⌘,） | 通用（界面语言、翻译、快捷键、登录时打开、程序坞图标、会议提醒）、音频、说给会议听、字幕、模型与存储（模型、录音保留时间） |
+| 设置（⌘,） | 通用（界面语言、翻译、快捷键、登录时打开、程序坞图标、会议提醒）、音频、说给会议听、字幕、自定义词汇、模型与存储（模型、录音保留时间） |
 | 菜单栏 Earshot 图标 | 开始/停止、语言、翻译、字幕、界面语言、设置；录音时图标变成实心 |
 | 帮助菜单 | 欢迎页、导出诊断信息（版本、设置、设备、日志，不含转写内容） |
 
@@ -130,6 +131,7 @@ Sources/Earshot/
   SpeechRecognizers.swift                  定稿识别：Parakeet、SenseVoice、自动识别语言
   SentenceAligner.swift                    切句和对齐（纯函数）
   TextCleaner.swift, EchoFilter.swift      精简模式、去回声
+  WordReplacements.swift                   自定义词汇
   Translator.swift                         翻译（苹果 Translation 框架）
   SubtitlePanel.swift                      悬浮字幕
   SpeechOutput.swift                       说给会议听
