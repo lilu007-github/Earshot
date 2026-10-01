@@ -132,3 +132,32 @@ struct WordExportTests {
         }
     }
 }
+
+@MainActor
+struct PDFExportTests {
+    @Test func writesPagedPDFWithTheText() throws {
+        var session = TranscriptSession()
+        session.name = "Long lecture"
+        session.startedAt = Date(timeIntervalSince1970: 0)
+        let key = SpeakerKey(run: 1, source: .system, slot: 0)
+        session.speakers[key] = Speaker(number: 1, name: "Professor")
+        session.entries = (0..<120).map { index in
+            TranscriptEntry(speaker: key, startedAt: Date(timeIntervalSince1970: Double(index * 30)),
+                            text: "Paragraph \(index) about thermodynamics and entropy.", lastUpdate: Date(timeIntervalSince1970: Double(index * 30)))
+        }
+        let data = TranscriptExporter.pdf(session, clean: false)
+        let document = try #require(CGPDFDocument(CGDataProvider(data: data as CFData)!))
+        #expect(document.numberOfPages > 3)
+        if let folder = ProcessInfo.processInfo.environment["EARSHOT_SNAPSHOTS"] {
+            try data.write(to: URL(fileURLWithPath: folder).appending(path: "export.pdf"))
+        }
+        let text = try #require(PDFText.string(from: data))
+        #expect(text.contains("Long lecture") && text.contains("Paragraph 119"))
+    }
+}
+
+import PDFKit
+
+enum PDFText {
+    static func string(from data: Data) -> String? { PDFDocument(data: data)?.string }
+}

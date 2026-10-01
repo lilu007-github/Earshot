@@ -284,6 +284,7 @@ struct ContentView: View {
                 Divider()
                 Button("Markdown Notes…") { export(.markdown) }
                 Button("Word Document…") { export(.word) }
+                Button("PDF…") { export(.pdf) }
                 Menu("Subtitles (SRT)") {
                     ForEach(TranscriptExporter.SubtitleText.allCases) { kind in
                         Button(kind.title + "…") { export(.srt(kind)) }
@@ -312,6 +313,7 @@ struct ContentView: View {
     private enum ExportFormat {
         case markdown
         case word
+        case pdf
         case srt(TranscriptExporter.SubtitleText)
         case vtt(TranscriptExporter.SubtitleText)
         case text
@@ -322,6 +324,7 @@ struct ContentView: View {
         let fileExtension = switch format {
         case .markdown: "md"
         case .word: "docx"
+        case .pdf: "pdf"
         case .srt: "srt"
         case .vtt: "vtt"
         case .text: "txt"
@@ -334,6 +337,7 @@ struct ContentView: View {
             let contents: Data = switch format {
             case .markdown: Data(TranscriptExporter.markdown(session, clean: clean).utf8)
             case .word: try TranscriptExporter.wordDocument(session, clean: clean)
+            case .pdf: TranscriptExporter.pdf(session, clean: clean)
             case .srt(let kind): Data(TranscriptExporter.srt(session, text: kind, clean: clean).utf8)
             case .vtt(let kind): Data(TranscriptExporter.vtt(session, text: kind, clean: clean).utf8)
             case .text: Data(TranscriptExporter.plainText(session, clean: clean, target: store.translationTarget).utf8)

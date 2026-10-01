@@ -93,6 +93,48 @@ enum TranscriptExporter {
 
     /// The same notes as `markdown`, formatted as a Word document (.docx) that Pages and Google Docs also open.
     static func wordDocument(_ session: TranscriptSession, clean: Bool) throws -> Data {
+        let document = formattedNotes(session, clean: clean)
+        return try document.data(from: NSRange(location: 0, length: document.length),
+                                 documentAttributes: [.documentType: NSAttributedString.DocumentType.officeOpenXML])
+    }
+
+    /// The same notes as a PDF on A4 pages.
+    @MainActor
+    static func pdf(_ session: TranscriptSession, clean: Bool) -> Data {
+        let page = CGSize(width: 595, height: 842)
+        let margin: CGFloat = 50
+        let storage = NSTextStorage(attributedString: formattedNotes(session, clean: clean))
+        let layout = NSLayoutManager()
+        storage.addLayoutManager(layout)
+        let data = NSMutableData()
+        var box = CGRect(origin: .zero, size: page)
+        guard let consumer = CGDataConsumer(data: data as CFMutableData),
+              let context = CGContext(consumer: consumer, mediaBox: &box, nil) else { return Data() }
+        var pageIndex = 0
+        while true {
+            let container = NSTextContainer(size: CGSize(width: page.width - 2 * margin, height: page.height - 2 * margin))
+            layout.addTextContainer(container)
+            let glyphs = layout.glyphRange(for: container)
+            if glyphs.length == 0 && pageIndex > 0 { break }
+            context.beginPDFPage(nil)
+            // AppKit draws top-down; flip the PDF page to match.
+            context.translateBy(x: 0, y: page.height)
+            context.scaleBy(x: 1, y: -1)
+            NSGraphicsContext.saveGraphicsState()
+            NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: true)
+            layout.drawBackground(forGlyphRange: glyphs, at: CGPoint(x: margin, y: margin))
+            layout.drawGlyphs(forGlyphRange: glyphs, at: CGPoint(x: margin, y: margin))
+            NSGraphicsContext.restoreGraphicsState()
+            context.endPDFPage()
+            pageIndex += 1
+            if NSMaxRange(glyphs) >= layout.numberOfGlyphs { break }
+        }
+        context.closePDF()
+        return data as Data
+    }
+
+    /// Title, summary, notes, and transcript as styled text, shared by the Word and PDF exports.
+    static func formattedNotes(_ session: TranscriptSession, clean: Bool) -> NSAttributedString {
         let document = NSMutableAttributedString()
         func add(_ text: String, size: CGFloat = 13, bold: Bool = false, italic: Bool = false,
                  color: NSColor = .black, spacingAfter: CGFloat = 6) {
@@ -144,8 +186,7 @@ enum TranscriptExporter {
                 add(translation, italic: true, color: grey, spacingAfter: 10)
             }
         }
-        return try document.data(from: NSRange(location: 0, length: document.length),
-                                 documentAttributes: [.documentType: NSAttributedString.DocumentType.officeOpenXML])
+        return document
     }
 
     // MARK: - SRT
