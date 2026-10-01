@@ -35,6 +35,25 @@ final class TranscriptStore {
             polishPending()
         }
     }
+    /// Write summaries and answer questions with Claude instead of the on-device model.
+    var useClaudeForAI: Bool {
+        didSet { defaults.set(useClaudeForAI, forKey: "useClaudeForAI") }
+    }
+    /// The Claude client when the user has a key; nil otherwise.
+    private var claudeClient: ClaudeClient? {
+        guard let key = claudeAPIKey, !key.isEmpty else { return nil }
+        return ClaudeClient(apiKey: key, model: claudeModel, session: claudeSession)
+    }
+    private var activeSummarizer: any Summarizing {
+        guard useClaudeForAI, let client = claudeClient else { return summarizer }
+        return ClaudeSummarizer(client: client)
+    }
+    private var activeAnswerer: any TranscriptAnswering {
+        guard useClaudeForAI, let client = claudeClient else { return answerer }
+        return ClaudeAnswerer(client: client)
+    }
+    /// How Claude is reached; tests answer from a stub.
+    @ObservationIgnored var claudeSession: URLSession = .shared
     var claudeModel: ClaudeClient.Model {
         didSet { defaults.set(claudeModel.rawValue, forKey: "claudeModel") }
     }
@@ -304,6 +323,7 @@ final class TranscriptStore {
         self.defaults = defaults
         self.recognizeVoices = defaults.object(forKey: "recognizeVoices") as? Bool ?? true
         self.polishWithClaude = defaults.bool(forKey: "polishWithClaude")
+        self.useClaudeForAI = defaults.bool(forKey: "useClaudeForAI")
         self.claudeModel = ClaudeClient.Model(rawValue: defaults.string(forKey: "claudeModel") ?? "") ?? .sonnet
         self.autoStopMinutes = defaults.object(forKey: "autoStopMinutes") as? Int ?? 15
         self.summaryStyle = SummaryStyle(rawValue: defaults.string(forKey: "summaryStyle") ?? "") ?? .general
@@ -334,8 +354,8 @@ final class TranscriptStore {
         self.voiceStore = voiceStore
         voiceProfile = voiceStore.load()
         makePolisher = { [weak self] in
-            guard let self, let key = self.claudeAPIKey, !key.isEmpty else { return nil }
-            return ClaudePolisher(client: ClaudeClient(apiKey: key, model: self.claudeModel))
+            guard let self, let client = self.claudeClient else { return nil }
+            return ClaudePolisher(client: client)
         }
     }
 
@@ -468,7 +488,7 @@ final class TranscriptStore {
         defer { isAnswering = false }
         let answer: String
         do {
-            answer = try await answerer.answer(question, lines: lines ?? TranscriptContext.lines(for: session))
+            answer = try await activeAnswerer.answer(question, lines: lines ?? TranscriptContext.lines(for: session))
         } catch {
             answer = "⚠️ " + error.localizedDescription
         }
@@ -1083,7 +1103,7 @@ final class TranscriptStore {
         summaryProgress = "…"
         defer { summaryProgress = nil }
         do {
-            let draft = try await summarizer.summarize(lines: lines, in: translationTarget, style: summaryStyle) { done, total in
+            let draft = try await activeSummarizer.summarize(lines: lines, in: translationTarget, style: summaryStyle) { done, total in
                 Task { @MainActor [weak self] in
                     if self?.isSummarizing == true { self?.summaryProgress = "\(done + 1)/\(total)" }
                 }

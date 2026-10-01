@@ -3,6 +3,7 @@
 ## 未发布
 
 - **用 Claude 润色翻译**（可选，默认关闭）：填上自己的 Anthropic API key，每段话说完后连同前文发给 Claude，换成更好的译文。
+- **用 Claude 写摘要和回答问题**（可选）：不需要 Apple Intelligence，长转写一次读完。
 
 ## 0.3（2026-10-01）
 

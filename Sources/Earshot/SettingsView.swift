@@ -140,6 +140,8 @@ struct ClaudeSettings: View {
             Section {
                 Toggle("Polish Translations with Claude", isOn: $store.polishWithClaude)
                     .disabled((store.claudeAPIKey ?? "").isEmpty)
+                Toggle("Summaries and Questions with Claude", isOn: $store.useClaudeForAI)
+                    .disabled((store.claudeAPIKey ?? "").isEmpty)
                 Picker("Model", selection: $store.claudeModel) {
                     ForEach(ClaudeClient.Model.allCases) { Text(verbatim: $0.title).tag($0) }
                 }
@@ -155,11 +157,12 @@ struct ClaudeSettings: View {
                             ClaudeKeychain.save("")
                             store.claudeAPIKey = nil
                             store.polishWithClaude = false
+                            store.useClaudeForAI = false
                         }
                     }
                 }
             } footer: {
-                Text("Optional and off by default. Apple's on-device translation still appears first; once a paragraph is finished, it and the paragraphs before it are sent to Anthropic, and Claude's better translation replaces Apple's. Uses your own API key from console.anthropic.com, which Anthropic bills.")
+                Text("Optional and off by default. Polishing: Apple's on-device translation still appears first; once a paragraph is finished, it and the paragraphs before it are sent to Anthropic, and Claude's better translation replaces Apple's. Summaries and questions: the transcript is sent to Claude instead of Apple's on-device model. Uses your own API key from console.anthropic.com, which Anthropic bills.")
                     .foregroundStyle(.secondary)
             }
         }

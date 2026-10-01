@@ -142,3 +142,60 @@ struct ClaudePolisher: TranslationPolishing {
         return Self.parse(reply)
     }
 }
+
+/// Summaries from Claude: the whole transcript in one request, since Claude's context is large.
+struct ClaudeSummarizer: Summarizing {
+    let client: ClaudeClient
+
+    static func system(in language: TranscriptionLanguage, style: SummaryStyle) -> String {
+        var text = """
+            You summarize a transcript of a spoken conversation for the user, writing in \(language.englishName). \
+            Use only what the transcript says. Each line starts with the speaker's name; text in brackets is a \
+            machine translation; lines marked [我的笔记] are the user's own notes. \
+            Answer with only a JSON object: {"overview": two or three sentences on what it was about and what was \
+            concluded, "keyPoints": [complete sentences], "actionItems": [who will do what, by when; empty if none], \
+            "vocabulary": [{"term": a word worth learning exactly as it appears in the original, "meaning": its \
+            meaning in \(language.englishName)}], at most 8 terms, none in \(language.englishName), no speaker names}.
+            """
+        if let focus = style.focus(in: language) { text += "\n" + focus }
+        return text
+    }
+
+    static func parse(_ reply: String) -> SummaryDraft? {
+        guard let start = reply.firstIndex(of: "{"), let end = reply.lastIndex(of: "}"), start < end,
+              let object = try? JSONSerialization.jsonObject(with: Data(reply[start...end].utf8)) as? [String: Any],
+              let overview = object["overview"] as? String else { return nil }
+        let terms = (object["vocabulary"] as? [[String: Any]] ?? []).compactMap { term -> TranscriptSummary.Term? in
+            guard let word = term["term"] as? String, let meaning = term["meaning"] as? String else { return nil }
+            return TranscriptSummary.Term(term: word, meaning: meaning)
+        }
+        return SummaryDraft(overview: overview, keyPoints: object["keyPoints"] as? [String] ?? [],
+                            actionItems: object["actionItems"] as? [String] ?? [], vocabulary: terms)
+    }
+
+    func summarize(lines: [String], in language: TranscriptionLanguage, style: SummaryStyle,
+                   progress: @escaping @Sendable (Int, Int) -> Void) async throws -> SummaryDraft {
+        progress(0, 1)
+        let reply = try await client.complete(system: Self.system(in: language, style: style),
+                                              prompt: "Transcript:\n" + lines.joined(separator: "\n"))
+        guard let draft = Self.parse(reply) else { throw ClaudeClient.APIError(status: 200, message: String(localized: "unreadable answer")) }
+        return draft
+    }
+}
+
+/// Answers questions about a transcript with Claude, which can read all of it.
+struct ClaudeAnswerer: TranscriptAnswering {
+    let client: ClaudeClient
+
+    static let system = """
+        You answer the user's question about a transcript of a spoken conversation. Use only the transcript; \
+        if it doesn't say, say you don't know. Each line starts with [minutes:seconds] and the speaker's name; \
+        text in brackets is a machine translation; lines marked [我的笔记] are the user's own notes. \
+        Answer briefly in the language of the question, citing times like (3:15) where helpful.
+        """
+
+    func answer(_ question: String, lines: [String]) async throws -> String {
+        try await client.complete(system: Self.system, prompt: "Transcript:\n\(lines.joined(separator: "\n"))\n\nQuestion: \(question)",
+                                  maxTokens: 1_500).trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+}

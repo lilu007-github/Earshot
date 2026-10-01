@@ -60,6 +60,35 @@ struct ClaudeClientTests {
         #expect((body["messages"] as? [[String: String]])?.first == ["role": "user", "content": "Hello"])
     }
 
+    @MainActor
+    @Test func summariesAndAnswersCanComeFromClaude() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
+        let store = TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: directory),
+                                    translator: FakeTranslator(), summarizer: FakeSummarizer())
+        store.showTranslation = false
+        store.claudeSession = StubProtocol.session
+        store.handle(.committed([.init(speaker: 0, text: "Let's ship on Friday.", start: 0)]), from: .system)
+        StubProtocol.handler = { _ in
+            let summary = #"{"overview":"决定周五发布。","keyPoints":["周五发布"],"actionItems":[],"vocabulary":[{"term":"ship","meaning":"发布"}]}"#
+            let reply = ["content": [["type": "text", "text": summary]]]
+            return (200, try! JSONSerialization.data(withJSONObject: reply))
+        }
+
+        await store.summarize()   // no key yet: the on-device (fake) summarizer
+        #expect(store.session.summary?.overview.hasPrefix("共") == true)
+        store.claudeAPIKey = "sk-test"
+        store.useClaudeForAI = true
+        await store.summarize()
+        #expect(store.session.summary?.overview == "决定周五发布。")
+        #expect(store.session.summary?.vocabulary.map(\.term) == ["ship"])
+
+        StubProtocol.handler = { _ in (200, Data(#"{"content":[{"type":"text","text":" Friday (0:00). "}]}"#.utf8)) }
+        await store.ask("When do we ship?")
+        #expect(store.session.chat?.last?.answer == "Friday (0:00).")
+        let body = try #require(StubProtocol.lastBody.flatMap { String(data: $0, encoding: .utf8) })
+        #expect(body.contains("When do we ship?") && body.contains("ship on Friday"))
+    }
+
     @Test func reportsAPIErrors() async {
         StubProtocol.handler = { _ in
             (401, Data(#"{"type":"error","error":{"type":"authentication_error","message":"invalid x-api-key"}}"#.utf8))
@@ -69,6 +98,20 @@ struct ClaudeClientTests {
         do { _ = try await client.complete(system: "", prompt: "x") } catch {
             #expect(error.localizedDescription.contains("invalid x-api-key"))
         }
+    }
+}
+
+struct ClaudeSummaryTests {
+    @Test func parsesASummaryAndAddsTheStyle() {
+        let draft = ClaudeSummarizer.parse("""
+            ```json
+            {"overview": "A sync.", "keyPoints": ["One"], "actionItems": ["Kim ships"], "vocabulary": [{"term": "会議", "meaning": "meeting"}, {"term": 3}]}
+            ```
+            """)
+        #expect(draft == SummaryDraft(overview: "A sync.", keyPoints: ["One"], actionItems: ["Kim ships"],
+                                      vocabulary: [.init(term: "会議", meaning: "meeting")]))
+        #expect(ClaudeSummarizer.parse("no json") == nil)
+        #expect(ClaudeSummarizer.system(in: .english, style: .lecture).hasSuffix(SummaryStyle.lecture.focus(in: .english)!))
     }
 }
 
