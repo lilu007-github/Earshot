@@ -444,3 +444,22 @@
 "Choose a folder for the Markdown files" = "选择存放 Markdown 文件的文件夹";
 "Export Failed" = "导出失败";
 "OK" = "好";
+
+/* AI backends */
+"AI" = "AI";
+"Use" = "使用";
+"Anthropic API Key" = "Anthropic API 密钥";
+"Claude Code (Claude subscription)" = "Claude Code（Claude 订阅）";
+"Codex (ChatGPT subscription)" = "Codex（ChatGPT 订阅）";
+"Test" = "测试";
+"Found" = "已找到";
+"“%@” isn't installed. Install it and sign in once in Terminal, then come back." = "没有安装“%@”。请先安装，并在终端里登录一次，再回来。";
+"Polish Translations" = "润色翻译";
+"Summaries and Questions" = "写摘要和回答问题";
+"Optional and off by default. Polishing: Apple's on-device translation still appears first; once a paragraph is finished, it and the paragraphs before it are sent to the AI, and its better translation replaces Apple's. Summaries and questions: the transcript is sent to the AI instead of Apple's on-device model." = "可选，默认关闭。润色：苹果本机翻译照常先出来；一段话说完后，这段和前面几段会发给 AI，用更好的译文替换苹果的。摘要和提问：把转写发给 AI，代替苹果本机模型。";
+"Uses your own API key from console.anthropic.com, which Anthropic bills per use." = "使用你自己在 console.anthropic.com 申请的 API 密钥，Anthropic 按用量收费。";
+"Runs the Claude Code tool on this Mac, signed in with your Claude subscription: no API key and no extra cost, but each request takes a few seconds and counts against your plan's usage limits." = "在本机运行已用你的 Claude 订阅登录的 Claude Code：不需要 API 密钥，也不额外收费，但每次请求要几秒钟，并且占用订阅的使用额度。";
+"Runs the Codex tool on this Mac, signed in with your ChatGPT subscription: no API key and no extra cost, but each request takes several seconds and counts against your plan's usage limits." = "在本机运行已用你的 ChatGPT 订阅登录的 Codex：不需要 API 密钥，也不额外收费，但每次请求要好几秒，并且占用订阅的使用额度。";
+"Works (%@, %@ s)" = "可以用（%1$@，%2$@ 秒）";
+"%@ failed: %@" = "%1$@ 出错：%2$@";
+"no details" = "没有详细信息";

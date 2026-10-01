@@ -1,0 +1,146 @@
+import Foundation
+
+/// Something that answers a prompt with text: Claude through the API, or the Claude Code / Codex
+/// command-line tools signed in with the user's subscription.
+protocol TextCompleting: Sendable {
+    func complete(system: String, prompt: String, maxTokens: Int) async throws -> String
+}
+
+extension ClaudeClient: TextCompleting {}
+
+/// Where the optional AI features get their answers.
+enum AIBackend: String, CaseIterable, Identifiable {
+    /// Anthropic API with the user's own key (billed per use).
+    case apiKey
+    /// The Claude Code command-line tool, using the user's Claude subscription.
+    case claudeCode
+    /// The Codex command-line tool, using the user's ChatGPT subscription.
+    case codex
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .apiKey: String(localized: "Anthropic API Key")
+        case .claudeCode: String(localized: "Claude Code (Claude subscription)")
+        case .codex: String(localized: "Codex (ChatGPT subscription)")
+        }
+    }
+}
+
+/// Runs the Claude Code or Codex command-line tool once per request. Each call starts the tool, which
+/// takes a few seconds, and counts against the subscription's usage limits.
+struct CommandLineCompleter: TextCompleting {
+    enum Tool: Sendable {
+        case claudeCode(model: String)
+        case codex
+
+        var executableName: String {
+            switch self {
+            case .claudeCode: "claude"
+            case .codex: "codex"
+            }
+        }
+    }
+
+    struct Failure: LocalizedError {
+        let message: String
+        var errorDescription: String? { message }
+    }
+
+    let tool: Tool
+    let executable: URL
+    var timeout: Duration = .seconds(240)
+
+    /// Apps opened from the Finder get a minimal PATH, so look where installers put these tools.
+    static let searchDirectories: [URL] = {
+        let home = FileManager.default.homeDirectoryForCurrentUser
+        return [home.appending(path: ".local/bin"), home.appending(path: ".claude/local"),
+                URL(fileURLWithPath: "/opt/homebrew/bin"), URL(fileURLWithPath: "/usr/local/bin"),
+                home.appending(path: ".npm-global/bin"), home.appending(path: ".bun/bin")]
+    }()
+
+    static func find(_ name: String, in directories: [URL] = searchDirectories) -> URL? {
+        directories.map { $0.appending(path: name) }.first { FileManager.default.isExecutableFile(atPath: $0.path(percentEncoded: false)) }
+    }
+
+    /// The command-line arguments, and whether the answer comes back in a file instead of standard output.
+    func arguments(system: String, workingDirectory: URL, outputFile: URL) -> [String] {
+        switch tool {
+        case .claudeCode(let model):
+            // No tools, no MCP servers, no settings or CLAUDE.md: just the model answering the prompt.
+            ["-p", "--system-prompt", system, "--model", model, "--tools", "", "--no-session-persistence",
+             "--strict-mcp-config", "--setting-sources", ""]
+        case .codex:
+            ["exec", "--skip-git-repo-check", "--sandbox", "read-only", "--ephemeral", "--color", "never",
+             "--cd", workingDirectory.path(percentEncoded: false), "--output-last-message", outputFile.path(percentEncoded: false), "-"]
+        }
+    }
+
+    /// Codex has no system prompt option, so the instructions go first in the prompt.
+    func input(system: String, prompt: String) -> String {
+        switch tool {
+        case .claudeCode: prompt
+        case .codex: "Instructions:\n\(system)\n\n\(prompt)"
+        }
+    }
+
+    func complete(system: String, prompt: String, maxTokens: Int) async throws -> String {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "Earshot AI \(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let outputFile = directory.appending(path: "answer.txt")
+
+        let process = Process()
+        process.executableURL = executable
+        process.arguments = arguments(system: system, workingDirectory: directory, outputFile: outputFile)
+        process.currentDirectoryURL = directory   // an empty folder: nothing for the tool to read
+        var environment = ProcessInfo.processInfo.environment
+        let path = Self.searchDirectories.map { $0.path(percentEncoded: false) } + [environment["PATH"] ?? "/usr/bin:/bin"]
+        environment["PATH"] = path.joined(separator: ":")   // codex is a Node script and needs node
+        process.environment = environment
+        let stdin = Pipe(), stdout = Pipe(), stderr = Pipe()
+        process.standardInput = stdin
+        process.standardOutput = stdout
+        process.standardError = stderr
+        try process.run()
+
+        let text = input(system: system, prompt: prompt)
+        let writer = Task.detached {
+            stdin.fileHandleForWriting.write(Data(text.utf8))
+            try? stdin.fileHandleForWriting.close()
+        }
+        let reader = Task.detached { stdout.fileHandleForReading.readDataToEndOfFile() }
+        let errorReader = Task.detached { stderr.fileHandleForReading.readDataToEndOfFile() }
+        let watchdog = Task {
+            try await Task.sleep(for: timeout)
+            process.terminate()
+        }
+        defer { watchdog.cancel() }
+        _ = await writer.value
+        let output = await reader.value
+        let errors = await errorReader.value
+        process.waitUntilExit()
+
+        guard process.terminationReason == .exit, process.terminationStatus == 0 else {
+            let detail = String(decoding: errors.suffix(400), as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+            throw Failure(message: String(localized: "\(tool.executableName) failed: \(detail.isEmpty ? String(localized: "no details") : detail)"))
+        }
+        let answer = switch tool {
+        case .claudeCode: String(decoding: output, as: UTF8.self)
+        case .codex: (try? String(contentsOf: outputFile, encoding: .utf8)) ?? ""
+        }
+        return answer.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+}
+
+extension ClaudeClient.Model {
+    /// The alias Claude Code accepts for `--model`.
+    var claudeCodeAlias: String {
+        switch self {
+        case .sonnet: "sonnet"
+        case .haiku: "haiku"
+        case .opus: "opus"
+        }
+    }
+}

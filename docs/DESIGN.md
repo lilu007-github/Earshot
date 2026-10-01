@@ -239,6 +239,7 @@ NVIDIA 的端到端流式模型，直接输出每 80 ms 里 4 个"说话人槽�
 - 回来时段落文字已经变了（编辑过、或者还在变长）就丢掉结果；改过文字的段落苹果会重新翻译，并清掉"已润色"标记，于是会再润色一次。Claude 没返回的段落也标成已处理，不反复发送。
 - 请求失败（key 错误、没网、额度用完）时状态栏显示错误，并暂停一分钟，避免每来一段就失败一次。
 - 模型可选 Sonnet 5.5（默认）、Haiku 4.5（便宜、快）、Opus 5.5。
+- **用订阅代替 API key**：Claude Pro/Max、ChatGPT Plus/Pro 订阅不能给第三方 App 当 API 用，但用户本机装好并登录的 Claude Code（`claude`）和 Codex（`codex`）命令行工具用的就是订阅。所有 AI 请求都走一个 `TextCompleting` 接口，后端可以是 API（`ClaudeClient`）或 `CommandLineCompleter`：每次请求在一个空的临时文件夹里运行一次工具。Claude Code 用 `claude -p --system-prompt … --model … --tools "" --strict-mcp-config --setting-sources ""`（没有工具、MCP、设置和 CLAUDE.md，只让模型回答），提示从标准输入给；Codex 用 `codex exec --sandbox read-only --ephemeral --output-last-message <文件> -`，它没有系统提示参数，就把指令放在提示开头，答案从文件读（标准输出里有别的信息）。从访达打开的 App 的 PATH 很短，所以到常见安装位置（`~/.local/bin`、`/opt/homebrew/bin` 等）找工具，并把这些目录加进 PATH（Codex 是 Node 脚本，需要找到 node）。每次启动工具要 5–7 秒，Codex 每次还会额外用掉约 1.5 万 token 的额度，所以润色一次只发一批，发完再发下一批。不能用 `--bare`：它不读钥匙串，订阅登录就失效了。
 - **摘要和问 AI 也可以改用 Claude**（另一个开关）。本机模型上下文只有约 4k token，长转写要分块摘要再合并；Claude 一次就能读完整份转写，所以一个请求、直接返回 JSON（概述、要点、待办、生词），摘要类型的侧重点同样加在系统提示里。没填 key 或关掉开关时自动退回本机模型。
 
 ### 中文摘要

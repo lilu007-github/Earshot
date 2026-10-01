@@ -97,7 +97,7 @@ protocol TranslationPolishing: Sendable {
 }
 
 struct ClaudePolisher: TranslationPolishing {
-    let client: ClaudeClient
+    let client: any TextCompleting
 
     static func system(for target: TranscriptionLanguage) -> String {
         """
@@ -141,14 +141,14 @@ struct ClaudePolisher: TranslationPolishing {
     }
 
     func polish(_ items: [PolishItem], context: [PolishItem], into target: TranscriptionLanguage) async throws -> [Int: String] {
-        let reply = try await client.complete(system: Self.system(for: target), prompt: Self.prompt(items, context: context))
+        let reply = try await client.complete(system: Self.system(for: target), prompt: Self.prompt(items, context: context), maxTokens: 4_096)
         return Self.parse(reply)
     }
 }
 
 /// Summaries from Claude: the whole transcript in one request, since Claude's context is large.
 struct ClaudeSummarizer: Summarizing {
-    let client: ClaudeClient
+    let client: any TextCompleting
 
     static func system(in language: TranscriptionLanguage, style: SummaryStyle) -> String {
         var text = """
@@ -180,7 +180,7 @@ struct ClaudeSummarizer: Summarizing {
                    progress: @escaping @Sendable (Int, Int) -> Void) async throws -> SummaryDraft {
         progress(0, 1)
         let reply = try await client.complete(system: Self.system(in: language, style: style),
-                                              prompt: "Transcript:\n" + lines.joined(separator: "\n"))
+                                              prompt: "Transcript:\n" + lines.joined(separator: "\n"), maxTokens: 4_096)
         guard let draft = Self.parse(reply) else { throw ClaudeClient.APIError(status: 200, message: String(localized: "unreadable answer")) }
         return draft
     }
@@ -188,7 +188,7 @@ struct ClaudeSummarizer: Summarizing {
 
 /// Answers questions about a transcript with Claude, which can read all of it.
 struct ClaudeAnswerer: TranscriptAnswering {
-    let client: ClaudeClient
+    let client: any TextCompleting
 
     static let system = """
         You answer the user's question about a transcript of a spoken conversation. Use only the transcript; \

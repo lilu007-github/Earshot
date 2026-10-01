@@ -1,5 +1,9 @@
 # 更新日志
 
+## 未发布
+
+- **用 Claude 或 ChatGPT 订阅**：设置 → AI 里可以选"Claude Code（Claude 订阅）"或"Codex（ChatGPT 订阅）"代替 API key，润色翻译、摘要和问 AI 都走你已登录的命令行工具，不额外花钱；有"测试"按钮检查是否能用。
+
 ## 0.4（2026-10-01）
 
 ### Claude（可选，默认关闭）

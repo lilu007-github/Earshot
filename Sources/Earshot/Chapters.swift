@@ -89,7 +89,7 @@ struct OnDeviceChapterTitler: ChapterTitling {
 
 /// Titles from Claude, all stretches in one request.
 struct ClaudeChapterTitler: ChapterTitling {
-    let client: ClaudeClient
+    let client: any TextCompleting
 
     func titles(for sections: [String], in language: TranscriptionLanguage) async throws -> [String] {
         let system = """

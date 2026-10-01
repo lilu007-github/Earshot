@@ -44,20 +44,41 @@ final class TranscriptStore {
     var useClaudeForAI: Bool {
         didSet { defaults.set(useClaudeForAI, forKey: "useClaudeForAI") }
     }
-    /// The Claude client when the user has a key; nil otherwise.
-    private var claudeClient: ClaudeClient? {
-        guard let key = claudeAPIKey, !key.isEmpty else { return nil }
-        return ClaudeClient(apiKey: key, model: claudeModel, session: claudeSession)
+    /// Where the AI features get their answers: an API key or a subscription's command-line tool.
+    var aiBackend: AIBackend {
+        didSet { defaults.set(aiBackend.rawValue, forKey: "aiBackend") }
+    }
+    /// The installed command-line tool for `backend`, if any; replaced in tests.
+    @ObservationIgnored var findTool: (AIBackend) -> URL? = { backend in
+        switch backend {
+        case .apiKey: nil
+        case .claudeCode: CommandLineCompleter.find("claude")
+        case .codex: CommandLineCompleter.find("codex")
+        }
+    }
+    /// What answers AI requests with the chosen backend; nil when it isn't set up (no key, tool missing).
+    var aiClient: (any TextCompleting)? {
+        switch aiBackend {
+        case .apiKey:
+            guard let key = claudeAPIKey, !key.isEmpty else { return nil }
+            return ClaudeClient(apiKey: key, model: claudeModel, session: claudeSession)
+        case .claudeCode:
+            return findTool(.claudeCode).map {
+                CommandLineCompleter(tool: .claudeCode(model: claudeModel.claudeCodeAlias), executable: $0)
+            }
+        case .codex:
+            return findTool(.codex).map { CommandLineCompleter(tool: .codex, executable: $0) }
+        }
     }
     private var activeSummarizer: any Summarizing {
-        guard useClaudeForAI, let client = claudeClient else { return summarizer }
+        guard useClaudeForAI, let client = aiClient else { return summarizer }
         return ClaudeSummarizer(client: client)
     }
     /// Replaced in tests.
     @ObservationIgnored var chapterTitler: (any ChapterTitling)?
     private var activeChapterTitler: any ChapterTitling {
         if let chapterTitler { return chapterTitler }
-        guard useClaudeForAI, let client = claudeClient else { return OnDeviceChapterTitler() }
+        guard useClaudeForAI, let client = aiClient else { return OnDeviceChapterTitler() }
         return ClaudeChapterTitler(client: client)
     }
 
@@ -76,7 +97,7 @@ final class TranscriptStore {
     }
 
     private var activeAnswerer: any TranscriptAnswering {
-        guard useClaudeForAI, let client = claudeClient else { return answerer }
+        guard useClaudeForAI, let client = aiClient else { return answerer }
         return ClaudeAnswerer(client: client)
     }
     /// How Claude is reached; tests answer from a stub.
@@ -370,6 +391,7 @@ final class TranscriptStore {
         self.recognizeVoices = defaults.object(forKey: "recognizeVoices") as? Bool ?? true
         self.polishWithClaude = defaults.bool(forKey: "polishWithClaude")
         self.useClaudeForAI = defaults.bool(forKey: "useClaudeForAI")
+        self.aiBackend = AIBackend(rawValue: defaults.string(forKey: "aiBackend") ?? "") ?? .apiKey
         self.claudeModel = ClaudeClient.Model(rawValue: defaults.string(forKey: "claudeModel") ?? "") ?? .sonnet
         self.autoStopMinutes = defaults.object(forKey: "autoStopMinutes") as? Int ?? 15
         self.summaryStyle = SummaryStyle(rawValue: defaults.string(forKey: "summaryStyle") ?? "") ?? .general
@@ -400,7 +422,7 @@ final class TranscriptStore {
         self.voiceStore = voiceStore
         voiceProfile = voiceStore.load()
         makePolisher = { [weak self] in
-            guard let self, let client = self.claudeClient else { return nil }
+            guard let self, let client = self.aiClient else { return nil }
             return ClaudePolisher(client: client)
         }
     }
@@ -1269,7 +1291,10 @@ final class TranscriptStore {
     /// the paragraphs before them as context. A paragraph is finished once another follows it, or when
     /// not recording. Results are dropped if the paragraph changed meanwhile.
     func polishPending() {
-        guard polishWithClaude, showTranslation, Date.now >= polishPausedUntil, let polisher = makePolisher() else { return }
+        // One request at a time: the command-line backends take seconds each, and the next batch is sent
+        // as soon as this one finishes.
+        guard polishWithClaude, showTranslation, polishing.isEmpty, Date.now >= polishPausedUntil,
+              let polisher = makePolisher() else { return }
         let target = translationTarget
         let lastIndex = session.entries.indices.last
         let ready = session.entries.indices.filter { index in
@@ -1312,6 +1337,7 @@ final class TranscriptStore {
                     }
                 }
                 scheduleSave()
+                polishing.subtract(sent.keys)   // before asking for the next batch, which waits for this one
                 polishPending()
             } catch {
                 Log.translation.error("Polishing failed: \(error.localizedDescription, privacy: .public)")

@@ -16,7 +16,7 @@ struct SettingsView: View {
             SubtitleSettings()
                 .tabItem { Label("Subtitles", systemImage: "captions.bubble") }
             ClaudeSettings(store: store)
-                .tabItem { Label("Claude", systemImage: "sparkle") }
+                .tabItem { Label("AI", systemImage: "sparkle") }
             VocabularySettings(store: store)
                 .tabItem { Label("Custom Words", systemImage: "character.book.closed") }
             StorageSettings(store: store)
@@ -130,50 +130,117 @@ struct AudioSettings: View {
     }
 }
 
-/// Optional: better translations from Claude with the user's own API key.
+/// Optional AI features: Claude through an API key, or the user's Claude or ChatGPT subscription
+/// through the Claude Code or Codex command-line tool.
 struct ClaudeSettings: View {
     @Bindable var store: TranscriptStore
     @State private var key = ""
     @State private var keychainFailed = false
+    @State private var testResult: String?
+    @State private var isTesting = false
+
+    private var isReady: Bool { store.aiClient != nil }
 
     var body: some View {
         Form {
             Section {
-                Toggle("Polish Translations with Claude", isOn: $store.polishWithClaude)
-                    .disabled((store.claudeAPIKey ?? "").isEmpty)
-                Toggle("Summaries and Questions with Claude", isOn: $store.useClaudeForAI)
-                    .disabled((store.claudeAPIKey ?? "").isEmpty)
-                Picker("Model", selection: $store.claudeModel) {
-                    ForEach(ClaudeClient.Model.allCases) { Text(verbatim: $0.title).tag($0) }
+                Picker("Use", selection: $store.aiBackend) {
+                    ForEach(AIBackend.allCases) { Text(verbatim: $0.title).tag($0) }
                 }
-                SecureField("API Key", text: $key, prompt: Text(verbatim: "sk-ant-…"))
-                    .onSubmit(saveKey)
-                HStack {
-                    Button("Save Key", action: saveKey)
-                        .disabled(key.trimmingCharacters(in: .whitespaces).isEmpty)
-                    if !(store.claudeAPIKey ?? "").isEmpty {
-                        if !keychainFailed {
-                            Label("Key saved in the keychain", systemImage: "checkmark.seal").foregroundStyle(.secondary)
-                        }
-                        Spacer()
-                        Button("Remove Key", role: .destructive) {
-                            ClaudeKeychain.save("")
-                            store.claudeAPIKey = nil
-                            store.polishWithClaude = false
-                            store.useClaudeForAI = false
-                        }
+                if store.aiBackend != .codex {
+                    Picker("Model", selection: $store.claudeModel) {
+                        ForEach(ClaudeClient.Model.allCases) { Text(verbatim: $0.title).tag($0) }
                     }
                 }
-                if keychainFailed {
-                    Text("The keychain didn't accept the key, so it is only kept until Earshot quits.")
-                        .font(.caption).foregroundStyle(.orange)
+                switch store.aiBackend {
+                case .apiKey: apiKeyRows
+                case .claudeCode, .codex: toolStatus
+                }
+                HStack {
+                    Button("Test") { test() }
+                        .disabled(!isReady || isTesting)
+                    if isTesting { ProgressView().controlSize(.small) }
+                    if let testResult { Text(testResult).font(.caption).foregroundStyle(.secondary).lineLimit(2) }
                 }
             } footer: {
-                Text("Optional and off by default. Polishing: Apple's on-device translation still appears first; once a paragraph is finished, it and the paragraphs before it are sent to Anthropic, and Claude's better translation replaces Apple's. Summaries and questions: the transcript is sent to Claude instead of Apple's on-device model. Uses your own API key from console.anthropic.com, which Anthropic bills.")
+                Text(footer).foregroundStyle(.secondary)
+            }
+            Section {
+                Toggle("Polish Translations", isOn: $store.polishWithClaude)
+                Toggle("Summaries and Questions", isOn: $store.useClaudeForAI)
+            } footer: {
+                Text("Optional and off by default. Polishing: Apple's on-device translation still appears first; once a paragraph is finished, it and the paragraphs before it are sent to the AI, and its better translation replaces Apple's. Summaries and questions: the transcript is sent to the AI instead of Apple's on-device model.")
                     .foregroundStyle(.secondary)
             }
+            .disabled(!isReady)
         }
         .formStyle(.grouped)
+        .onChange(of: store.aiBackend) { testResult = nil }
+    }
+
+    @ViewBuilder private var apiKeyRows: some View {
+        SecureField("API Key", text: $key, prompt: Text(verbatim: "sk-ant-…"))
+            .onSubmit(saveKey)
+        HStack {
+            Button("Save Key", action: saveKey)
+                .disabled(key.trimmingCharacters(in: .whitespaces).isEmpty)
+            if !(store.claudeAPIKey ?? "").isEmpty {
+                if !keychainFailed {
+                    Label("Key saved in the keychain", systemImage: "checkmark.seal").foregroundStyle(.secondary)
+                }
+                Spacer()
+                Button("Remove Key", role: .destructive) {
+                    ClaudeKeychain.save("")
+                    store.claudeAPIKey = nil
+                }
+            }
+        }
+        if keychainFailed {
+            Text("The keychain didn't accept the key, so it is only kept until Earshot quits.")
+                .font(.caption).foregroundStyle(.orange)
+        }
+    }
+
+    @ViewBuilder private var toolStatus: some View {
+        let name = store.aiBackend == .codex ? "codex" : "claude"
+        if let url = store.findTool(store.aiBackend) {
+            LabeledContent("Found") {
+                Text(verbatim: url.path(percentEncoded: false).replacingOccurrences(of: NSHomeDirectory(), with: "~"))
+                    .font(.caption.monospaced()).foregroundStyle(.secondary)
+            }
+        } else {
+            Label("“\(name)” isn't installed. Install it and sign in once in Terminal, then come back.",
+                  systemImage: "exclamationmark.triangle")
+                .foregroundStyle(.orange)
+        }
+    }
+
+    private var footer: String {
+        switch store.aiBackend {
+        case .apiKey:
+            String(localized: "Uses your own API key from console.anthropic.com, which Anthropic bills per use.")
+        case .claudeCode:
+            String(localized: "Runs the Claude Code tool on this Mac, signed in with your Claude subscription: no API key and no extra cost, but each request takes a few seconds and counts against your plan's usage limits.")
+        case .codex:
+            String(localized: "Runs the Codex tool on this Mac, signed in with your ChatGPT subscription: no API key and no extra cost, but each request takes several seconds and counts against your plan's usage limits.")
+        }
+    }
+
+    private func test() {
+        guard let client = store.aiClient else { return }
+        isTesting = true
+        testResult = nil
+        let start = Date.now
+        Task {
+            do {
+                let reply = try await client.complete(system: "Reply with exactly one word.", prompt: "Say OK.", maxTokens: 20)
+                let seconds = Date.now.timeIntervalSince(start)
+                testResult = String(localized: "Works (\(reply.prefix(20)), \(seconds.formatted(.number.precision(.fractionLength(1)))) s)")
+            } catch {
+                testResult = error.localizedDescription
+            }
+            isTesting = false
+        }
     }
 
     private func saveKey() {

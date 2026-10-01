@@ -1,6 +1,6 @@
 # Earshot
 
-在 Mac 上实时把英语、日语、中文对话转成文字，分清是谁在说话，并翻译成你需要的语言。思路参考 [Otter.ai](https://otter.ai)，但全部在本机运行：音频、文字都不上传，也不需要任何账号或 API key（唯一的例外是可选的 Claude 功能：润色翻译、写摘要和回答问题，默认关闭）。
+在 Mac 上实时把英语、日语、中文对话转成文字，分清是谁在说话，并翻译成你需要的语言。思路参考 [Otter.ai](https://otter.ai)，但全部在本机运行：音频、文字都不上传，也不需要任何账号或 API key（唯一的例外是可选的 AI 功能：润色翻译、写摘要和回答问题，默认关闭）。
 
 ## 功能一览
 
@@ -17,7 +17,7 @@
 
 **翻译和字幕**
 - 每段下面显示**翻译**（默认中文，也可以选英语、日语），灰字预览也会实时翻译。用苹果本机翻译，不联网。
-- **用 Claude 润色翻译**（可选，默认关闭）：填上自己的 Anthropic API key 后，每段话说完连同前文发给 Claude，换成更通顺、人名术语前后一致的译文。摘要和问 AI 也可以改用 Claude（不需要 Apple Intelligence，长转写一次读完）。
+- **用 Claude 或 ChatGPT 润色翻译**（可选，默认关闭）：每段话说完连同前文发给 AI，换成更通顺、人名术语前后一致的译文；摘要和问 AI 也可以改用它（不需要 Apple Intelligence，长转写一次读完）。可以用 Anthropic API key，也可以直接用你的 **Claude 订阅或 ChatGPT 订阅**：Earshot 调用本机已登录的 Claude Code 或 Codex 命令行工具，不需要 API key、不额外花钱（每次请求慢几秒，占订阅额度）。
 - **悬浮字幕**：像视频自带字幕一样浮在最上层，不抢焦点，看网页视频时视频不会暂停；认出的说话人会显示名字。
 - **说给会议听**：把你说的话翻译后用系统语音说进虚拟麦克风（BlackHole），Zoom 里的对方听到译文。
 
@@ -109,7 +109,7 @@ open build/Earshot.app
 
 | 操作 | 说明 |
 |---|---|
-| 设置（⌘,） | 通用（界面语言、翻译、自动摘要、快捷键、登录时打开、程序坞图标、会议提醒、日历命名）、音频（含自动停止）、说给会议听、字幕、Claude（润色翻译）、自定义词汇、模型与存储（模型、录音保留时间、全部导出为 Markdown） |
+| 设置（⌘,） | 通用（界面语言、翻译、自动摘要、快捷键、登录时打开、程序坞图标、会议提醒、日历命名）、音频（含自动停止）、说给会议听、字幕、AI（Claude / ChatGPT）、自定义词汇、模型与存储（模型、录音保留时间、全部导出为 Markdown） |
 | 菜单栏 Earshot 图标 | 开始/停止、语言、翻译、字幕、界面语言、设置；录音时图标变成实心 |
 | 窗口 → 生词本（⌥⌘V） | 所有转写的生词、意思和原句；点转写名打开那份转写；导出为单词卡（CSV） |
 | 帮助菜单 | 欢迎页、键盘快捷键一览、导出诊断信息（版本、设置、设备、日志，不含转写内容） |
@@ -149,7 +149,7 @@ Sources/Earshot/
   SpeakerStats.swift                       说话统计
   WordReplacements.swift                   自定义词汇
   Translator.swift                         翻译（苹果 Translation 框架）
-  ClaudePolish.swift                       可选：用 Claude 润色翻译、写摘要、回答问题
+  ClaudePolish.swift, AIBackends.swift    可选 AI：润色翻译、摘要、问答；API key 或 Claude Code / Codex 订阅
   SubtitlePanel.swift                      悬浮字幕
   SpeechOutput.swift, ReadAloud.swift      说给会议听、朗读段落
   Summarizer.swift, TranscriptQA.swift, ChatView.swift   摘要、问 AI（苹果本机大模型）

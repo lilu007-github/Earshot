@@ -1,0 +1,135 @@
+import Foundation
+import Testing
+@testable import Earshot
+
+/// Fake command-line tools: small shell scripts that behave like claude and codex.
+struct CommandLineCompleterTests {
+    private func script(_ body: String) throws -> URL {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let url = folder.appending(path: "tool")
+        try ("#!/bin/sh\n" + body).write(to: url, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path())
+        return url
+    }
+
+    @Test func claudeCodeGetsTheSystemPromptAsAnOptionAndThePromptOnStandardInput() async throws {
+        // Prints its arguments, then what it read.
+        let tool = try script(#"for a in "$@"; do printf '[%s]' "$a"; done; echo; cat"#)
+        let completer = CommandLineCompleter(tool: .claudeCode(model: "haiku"), executable: tool)
+        let reply = try await completer.complete(system: "Be brief.", prompt: "Hello there", maxTokens: 10)
+        #expect(reply.contains("[-p][--system-prompt][Be brief.][--model][haiku][--tools][]"))
+        #expect(reply.contains("[--setting-sources][]"))
+        #expect(reply.hasSuffix("Hello there"))
+    }
+
+    @Test func codexAnswersInAFileAndGetsTheInstructionsInThePrompt() async throws {
+        // Finds the --output-last-message path and writes what it read there; prints noise on stdout.
+        let tool = try script(#"""
+            out=""; prev=""
+            for a in "$@"; do [ "$prev" = "--output-last-message" ] && out="$a"; prev="$a"; done
+            cat > "$out"; echo "tokens used 15,000"
+            """#)
+        let completer = CommandLineCompleter(tool: .codex, executable: tool)
+        let reply = try await completer.complete(system: "Translate.", prompt: "Hi", maxTokens: 10)
+        #expect(reply == "Instructions:\nTranslate.\n\nHi")
+    }
+
+    @Test func reportsFailuresWithTheToolsMessage() async throws {
+        let tool = try script("echo 'Not logged in. Run claude login.' >&2; exit 1")
+        let completer = CommandLineCompleter(tool: .claudeCode(model: "sonnet"), executable: tool)
+        do {
+            _ = try await completer.complete(system: "", prompt: "x", maxTokens: 10)
+            Issue.record("expected a failure")
+        } catch {
+            #expect(error.localizedDescription.contains("Not logged in"))
+            #expect(error.localizedDescription.hasPrefix("claude"))
+        }
+    }
+
+    @Test func stopsAToolThatHangs() async throws {
+        let tool = try script("sleep 30")
+        let completer = CommandLineCompleter(tool: .claudeCode(model: "sonnet"), executable: tool, timeout: .milliseconds(300))
+        let start = Date.now
+        await #expect(throws: CommandLineCompleter.Failure.self) {
+            _ = try await completer.complete(system: "", prompt: "x", maxTokens: 10)
+        }
+        #expect(Date.now.timeIntervalSince(start) < 10)
+    }
+
+    @Test func findsToolsInTheUsualPlaces() throws {
+        let tool = try script("exit 0")
+        let folder = tool.deletingLastPathComponent()
+        #expect(CommandLineCompleter.find("tool", in: [URL(fileURLWithPath: "/nonexistent"), folder]) == tool)
+        #expect(CommandLineCompleter.find("nope", in: [folder]) == nil)
+    }
+}
+
+@MainActor
+struct AIBackendChoiceTests {
+    @Test func theChosenBackendDecidesWhoAnswers() {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
+        let store = TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: directory),
+                                    translator: FakeTranslator(), summarizer: FakeSummarizer())
+        store.findTool = { $0 == .claudeCode ? URL(fileURLWithPath: "/tmp/claude") : nil }
+        #expect(store.aiBackend == .apiKey)
+        #expect(store.aiClient == nil)                       // no key yet
+        store.claudeAPIKey = "sk-test"
+        #expect(store.aiClient is ClaudeClient)
+        store.aiBackend = .claudeCode
+        store.claudeModel = .haiku
+        let completer = store.aiClient as? CommandLineCompleter
+        #expect(completer?.executable.path() == "/tmp/claude")
+        if case .claudeCode(let model)? = completer?.tool { #expect(model == "haiku") } else { Issue.record("not Claude Code") }
+        store.aiBackend = .codex
+        #expect(store.aiClient == nil)                       // codex isn't installed in this test
+    }
+}
+
+/// The real tools on this Mac, signed in with the user's subscriptions.
+@Suite(.enabled(if: ProcessInfo.processInfo.environment["EARSHOT_INTEGRATION"] == "1"))
+struct SubscriptionToolIntegrationTests {
+    @Test(.timeLimit(.minutes(3)))
+    func claudeCodeAnswers() async throws {
+        guard let tool = CommandLineCompleter.find("claude") else { return }
+        let reply = try await CommandLineCompleter(tool: .claudeCode(model: "haiku"), executable: tool)
+            .complete(system: "Translate into Simplified Chinese. Output only the translation.",
+                      prompt: "Let's move the review to Wednesday.", maxTokens: 100)
+        #expect(reply.contains("周三") || reply.contains("星期三"), "reply: \(reply)")
+    }
+
+    @MainActor
+    @Test(.timeLimit(.minutes(3)))
+    func summariesAndPolishingWorkThroughClaudeCode() async throws {
+        guard CommandLineCompleter.find("claude") != nil else { return }
+        let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
+        let store = TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: directory),
+                                    translator: FakeTranslator(), summarizer: FakeSummarizer())
+        store.showTranslation = false
+        store.aiBackend = .claudeCode
+        store.claudeModel = .haiku
+        store.useClaudeForAI = true
+        store.handle(.committed([.init(speaker: 0, text: "Can we move the design review to Wednesday afternoon?", start: 0)]), from: .system)
+        store.handle(.committed([.init(speaker: 1, text: "Sure, three o'clock works. I'll book the big room.", start: 5)]), from: .system)
+        await store.summarize()
+        #expect(store.summaryError == nil, "\(store.summaryError ?? "")")
+        let summary = try #require(store.session.summary)
+        #expect(!summary.overview.isEmpty)
+        print("Claude Code summary:", summary.overview, summary.actionItems ?? [])
+
+        let polisher = ClaudePolisher(client: try #require(store.aiClient))
+        let polished = try await polisher.polish([PolishItem(id: 7, speaker: "Kim", original: "I'll book the big room.",
+                                                             draft: "我会预订大房间。")], context: [], into: .chinese)
+        #expect(polished[7]?.isEmpty == false)
+        print("Claude Code polish:", polished)
+    }
+
+    @Test(.timeLimit(.minutes(3)))
+    func codexAnswers() async throws {
+        guard let tool = CommandLineCompleter.find("codex") else { return }
+        let reply = try await CommandLineCompleter(tool: .codex, executable: tool)
+            .complete(system: "Translate into Simplified Chinese. Output only the translation.",
+                      prompt: "Let's move the review to Wednesday.", maxTokens: 100)
+        #expect(reply.contains("周三") || reply.contains("星期三"), "reply: \(reply)")
+    }
+}
