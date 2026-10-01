@@ -181,7 +181,7 @@ struct ContentView: View {
             Menu {
                 Toggle("Transcribe Microphone", isOn: $store.captureMicrophone)
                 Divider()
-                MicrophonePicker(store: store)
+                MicrophonePicker(store: store).pickerStyle(.inline)
                 Divider()
                 VoiceProfileButton(store: store)
                 Divider()
@@ -197,7 +197,7 @@ struct ContentView: View {
             Menu {
                 Toggle("Transcribe System Audio", isOn: $store.captureSystemAudio)
                 Divider()
-                SystemAudioAppPicker(store: store)
+                SystemAudioAppPicker(store: store).pickerStyle(.inline)
             } label: {
                 Label("System Audio", systemImage: store.captureSystemAudio ? "speaker.wave.2.fill" : "speaker.slash")
             } primaryAction: {
@@ -973,7 +973,7 @@ private struct TalkTimeBar: View {
 }
 
 /// A table of how each person spoke.
-private struct SpeakerStatsView: View {
+struct SpeakerStatsView: View {
     let stats: [SpeakerStats]
 
     var body: some View {

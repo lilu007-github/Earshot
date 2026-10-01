@@ -25,7 +25,7 @@ struct MenuBarMenu: View {
         Menu("Microphone") {
             Toggle("Transcribe Microphone", isOn: $store.captureMicrophone)
             Divider()
-            MicrophonePicker(store: store)
+            MicrophonePicker(store: store).pickerStyle(.inline)
             Divider()
             VoiceProfileButton(store: store) {
                 openWindow(id: EarshotApp.mainWindowID)
@@ -98,7 +98,6 @@ struct MicrophonePicker: View {
                 .tag(String?.some(device.uid))
             }
         }
-        .pickerStyle(.inline)
     }
 }
 
@@ -256,6 +255,5 @@ struct SystemAudioAppPicker: View {
                 Text(verbatim: app.name).tag(String?.some(app.bundleID))
             }
         }
-        .pickerStyle(.inline)
     }
 }

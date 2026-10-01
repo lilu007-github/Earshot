@@ -85,7 +85,7 @@ private struct GeneralSettings: View {
     }
 }
 
-private struct AudioSettings: View {
+struct AudioSettings: View {
     @Bindable var store: TranscriptStore
 
     var body: some View {
@@ -165,7 +165,7 @@ private struct SubtitleSettings: View {
 }
 
 /// Corrections for names and terms the recognizer keeps getting wrong.
-private struct VocabularySettings: View {
+struct VocabularySettings: View {
     @Bindable var store: TranscriptStore
     @State private var selection: WordReplacement.ID?
     @State private var appliedCount: Int?
