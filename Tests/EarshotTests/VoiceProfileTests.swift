@@ -43,7 +43,7 @@ struct RecognizeMeTests {
     private func makeStore(withProfile: Bool) throws -> TranscriptStore {
         let voices = VoiceProfileStore(directory: directory.appending(path: "voice"))
         if withProfile { try voices.save(VoiceProfile(name: "我", samples: [0.1, 0.2])) }
-        let store = TranscriptStore(library: SessionLibrary(directory: directory.appending(path: "library")),
+        let store = TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: directory.appending(path: "library")),
                                     translator: FakeTranslator(), summarizer: FakeSummarizer(), voiceStore: voices)
         store.showTranslation = false
         store.removeSpeakerEcho = false

@@ -41,7 +41,7 @@ struct StarTests {
         saved.entries = [TranscriptEntry(speaker: SpeakerKey(run: 1, source: .system, slot: 0), startedAt: .now,
                                          text: "Old.", lastUpdate: .now)]
         library.save(saved)
-        let store = TranscriptStore(library: library, translator: FakeTranslator(), summarizer: FakeSummarizer())
+        let store = TranscriptStore(defaults: MemoryDefaults(), library: library, translator: FakeTranslator(), summarizer: FakeSummarizer())
         store.toggleStar(saved.id)
         #expect(store.library.sessions.first { $0.id == saved.id }?.isStarred == true)
         store.toggleStar(saved.id)

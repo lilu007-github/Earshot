@@ -109,9 +109,8 @@ struct TranscriptStoreSummaryTests {
             TranscriptEntry(speaker: key, startedAt: .now, text: "はい。", lastUpdate: .now, spokenLanguage: .japanese),
         ]
         library.save(session)
-        let store = TranscriptStore(library: library, translator: FakeTranslator(), summarizer: summarizer)
+        let store = TranscriptStore(defaults: MemoryDefaults(), library: library, translator: FakeTranslator(), summarizer: summarizer)
         store.showTranslation = false
-        store.summaryStyle = .general  // explicit: tests run in parallel and share UserDefaults
         store.open(session.id)
         return store
     }
@@ -202,10 +201,9 @@ struct AutomaticSummaryTests {
     private func makeStore(_ summarizer: FakeSummarizer = FakeSummarizer(),
                            pieces: [SourcePipeline.Piece] = []) -> TranscriptStore {
         let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
-        let store = TranscriptStore(library: SessionLibrary(directory: directory), translator: FakeTranslator(),
+        let store = TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: directory), translator: FakeTranslator(),
                                     summarizer: summarizer, fileTranscriber: FakeFileTranscriber(pieces: pieces))
         store.showTranslation = false
-        store.summarizeWhenDone = true  // explicit: tests run in parallel and share UserDefaults
         store.removeSpeakerEcho = false
         return store
     }
@@ -271,7 +269,7 @@ struct SummaryStyleTests {
 
     @Test func theStoreUsesTheChosenStyle() async {
         let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
-        let store = TranscriptStore(library: SessionLibrary(directory: directory), translator: FakeTranslator(),
+        let store = TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: directory), translator: FakeTranslator(),
                                     summarizer: FakeSummarizer())
         store.showTranslation = false
         store.handle(.committed([.init(speaker: 0, text: "Let's decide.", start: 0)]), from: .system)

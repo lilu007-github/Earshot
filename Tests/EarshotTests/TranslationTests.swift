@@ -92,7 +92,7 @@ struct TranscriptStoreTranslationTests {
         let library = SessionLibrary(directory: directory)
         let saved = savedSession(in: library)
         let translator = FakeTranslator()
-        let store = TranscriptStore(library: library, translator: translator)
+        let store = TranscriptStore(defaults: MemoryDefaults(), library: library, translator: translator)
         store.showTranslation = false
         store.open(saved.id)
 
@@ -108,7 +108,7 @@ struct TranscriptStoreTranslationTests {
         let library = SessionLibrary(directory: directory)
         let saved = savedSession(in: library)
         let translator = FakeTranslator()
-        let store = TranscriptStore(library: library, translator: translator)
+        let store = TranscriptStore(defaults: MemoryDefaults(), library: library, translator: translator)
         store.showTranslation = false
         store.open(saved.id)
         try await Task.sleep(for: .milliseconds(50))
@@ -123,7 +123,7 @@ struct TranscriptStoreTranslationTests {
         let saved = savedSession(in: library)
         let translator = FakeTranslator()
         await translator.setFailure(TranslatorError.languagePackMissing(.japanese, .chinese))
-        let store = TranscriptStore(library: library, translator: translator)
+        let store = TranscriptStore(defaults: MemoryDefaults(), library: library, translator: translator)
         store.showTranslation = false
         store.open(saved.id)
 
@@ -173,7 +173,7 @@ struct PreviewTranslationTests {
     }
 
     private func makeStore(_ translator: any Translating) -> TranscriptStore {
-        let store = TranscriptStore(library: SessionLibrary(directory: directory), translator: translator)
+        let store = TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: directory), translator: translator)
         store.languageChoice = .japanese
         store.showTranslation = true
         return store
@@ -226,7 +226,7 @@ struct GrowingParagraphTranslationTests {
         let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: directory) }
         let translator = GatedTranslator()
-        let store = TranscriptStore(library: SessionLibrary(directory: directory), translator: translator,
+        let store = TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: directory), translator: translator,
                                     summarizer: FakeSummarizer())
         store.showTranslation = true
         store.removeSpeakerEcho = false
@@ -270,7 +270,7 @@ struct StoreTranslationTargetTests {
     @Test func retranslatesIntoTheNewTarget() async throws {
         let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: directory) }
-        let store = TranscriptStore(library: SessionLibrary(directory: directory), translator: FakeTranslator(),
+        let store = TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: directory), translator: FakeTranslator(),
                                     summarizer: FakeSummarizer())
         store.removeSpeakerEcho = false
         store.translationTarget = .chinese

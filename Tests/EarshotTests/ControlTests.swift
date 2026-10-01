@@ -44,7 +44,7 @@ struct ToggleRecordingTests {
     @Test func doesNothingWithoutAnAudioSource() async {
         let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: directory) }
-        let store = TranscriptStore(library: SessionLibrary(directory: directory), translator: FakeTranslator())
+        let store = TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: directory), translator: FakeTranslator())
         store.captureMicrophone = false
         store.captureSystemAudio = false
         await store.toggleRecording()
@@ -108,11 +108,10 @@ struct ShortcutSettingsTests {
 struct SilenceStopTests {
     private func makeStore() -> TranscriptStore {
         let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
-        let store = TranscriptStore(library: SessionLibrary(directory: directory), translator: FakeTranslator(),
+        let store = TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: directory), translator: FakeTranslator(),
                                     summarizer: FakeSummarizer())
         store.showTranslation = false
         store.removeSpeakerEcho = false
-        store.autoStopMinutes = 15  // explicit: tests run in parallel and share UserDefaults
         return store
     }
 
@@ -139,5 +138,28 @@ struct SilenceStopTests {
 
     @Test func notRecordingHasNoStartTime() {
         #expect(makeStore().recordingStartedAt == nil)
+    }
+}
+
+@MainActor
+struct SettingsStorageTests {
+    @Test func settingsLiveInTheGivenDefaults() {
+        let defaults = MemoryDefaults()
+        let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
+        let store = TranscriptStore(defaults: defaults, library: SessionLibrary(directory: directory),
+                                    translator: FakeTranslator(), summarizer: FakeSummarizer())
+        #expect(store.translationTarget == .chinese)
+        #expect(store.summarizeWhenDone)
+        store.translationTarget = .japanese
+        store.autoStopMinutes = 30
+        store.wordReplacements = [WordReplacement(find: "a", replace: "b")]
+
+        let reopened = TranscriptStore(defaults: defaults, library: SessionLibrary(directory: directory),
+                                       translator: FakeTranslator(), summarizer: FakeSummarizer())
+        #expect(reopened.translationTarget == .japanese)
+        #expect(reopened.autoStopMinutes == 30)
+        #expect(reopened.wordReplacements.map(\.replace) == ["b"])
+        #expect(TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: directory),
+                                translator: FakeTranslator(), summarizer: FakeSummarizer()).translationTarget == .chinese)
     }
 }

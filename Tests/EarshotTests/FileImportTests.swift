@@ -79,7 +79,7 @@ struct ImportStoreTests {
             .init(speaker: 0, text: "もしもし。", start: 0.5, language: .japanese),
             .init(speaker: 1, text: "はい。", start: 3, language: .japanese),
         ])
-        let store = TranscriptStore(library: SessionLibrary(directory: directory), translator: FakeTranslator(),
+        let store = TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: directory), translator: FakeTranslator(),
                                     summarizer: FakeSummarizer(), fileTranscriber: fake)
         store.showTranslation = true
         await store.importFile(URL(fileURLWithPath: "/tmp/Interview Tokyo.m4a"))

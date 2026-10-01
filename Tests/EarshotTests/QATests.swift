@@ -45,7 +45,7 @@ struct AskStoreTests {
     @Test func savesQuestionsAndAnswers() async throws {
         let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: directory) }
-        let store = TranscriptStore(library: SessionLibrary(directory: directory), translator: FakeTranslator(),
+        let store = TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: directory), translator: FakeTranslator(),
                                     summarizer: FakeSummarizer(), answerer: FakeAnswerer())
         store.showTranslation = false
         store.removeSpeakerEcho = false

@@ -119,7 +119,7 @@ struct MixedLanguageStoreTests {
     @Test func paragraphsDoNotMixLanguages() {
         let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: directory) }
-        let store = TranscriptStore(library: SessionLibrary(directory: directory), translator: FakeTranslator(),
+        let store = TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: directory), translator: FakeTranslator(),
                                     summarizer: FakeSummarizer())
         store.showTranslation = false
         store.handle(.committed([.init(speaker: 0, text: "Hello there.", start: 0, language: .english)]), from: .system)
@@ -132,7 +132,7 @@ struct MixedLanguageStoreTests {
     @Test func automaticFollowsTheDetectedLanguage() {
         let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: directory) }
-        let store = TranscriptStore(library: SessionLibrary(directory: directory), translator: FakeTranslator(),
+        let store = TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: directory), translator: FakeTranslator(),
                                     summarizer: FakeSummarizer())
         store.languageChoice = nil
         store.handle(.languageDetected(.chinese), from: .system)

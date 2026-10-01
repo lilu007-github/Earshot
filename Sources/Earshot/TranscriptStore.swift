@@ -28,11 +28,9 @@ final class TranscriptStore {
         didSet { translatePreviews() }
     }
 
-    /// Drop microphone text that is only the speakers being picked up (see `EchoFilter`). Off for
-    /// shadowing practice, when you deliberately repeat what a video says.
     /// Stop recording after this many minutes without speech; 0 means never.
-    var autoStopMinutes = UserDefaults.standard.object(forKey: "autoStopMinutes") as? Int ?? 15 {
-        didSet { UserDefaults.standard.set(autoStopMinutes, forKey: "autoStopMinutes") }
+    var autoStopMinutes: Int {
+        didSet { defaults.set(autoStopMinutes, forKey: "autoStopMinutes") }
     }
     /// When something was last heard while recording.
     private(set) var lastActivity = Date.now
@@ -65,27 +63,29 @@ final class TranscriptStore {
     }
 
     /// What summaries emphasize.
-    var summaryStyle = SummaryStyle(rawValue: UserDefaults.standard.string(forKey: "summaryStyle") ?? "") ?? .general {
-        didSet { UserDefaults.standard.set(summaryStyle.rawValue, forKey: "summaryStyle") }
+    var summaryStyle: SummaryStyle {
+        didSet { defaults.set(summaryStyle.rawValue, forKey: "summaryStyle") }
     }
 
     /// Write a summary when recording stops or a file finishes importing.
-    var summarizeWhenDone = UserDefaults.standard.object(forKey: "summarizeWhenDone") as? Bool ?? true {
-        didSet { UserDefaults.standard.set(summarizeWhenDone, forKey: "summarizeWhenDone") }
+    var summarizeWhenDone: Bool {
+        didSet { defaults.set(summarizeWhenDone, forKey: "summarizeWhenDone") }
     }
 
     /// Name new transcripts after the calendar meeting going on when recording starts.
-    var nameFromCalendar = UserDefaults.standard.bool(forKey: "nameFromCalendar") {
-        didSet { UserDefaults.standard.set(nameFromCalendar, forKey: "nameFromCalendar") }
+    var nameFromCalendar: Bool {
+        didSet { defaults.set(nameFromCalendar, forKey: "nameFromCalendar") }
     }
 
     /// Corrections applied to each finished sentence (Settings → Custom Words).
-    var wordReplacements = WordReplacements.load() {
-        didSet { WordReplacements.save(wordReplacements) }
+    var wordReplacements: [WordReplacement] {
+        didSet { WordReplacements.save(wordReplacements, to: defaults) }
     }
 
-    var removeSpeakerEcho = UserDefaults.standard.object(forKey: "removeSpeakerEcho") as? Bool ?? true {
-        didSet { UserDefaults.standard.set(removeSpeakerEcho, forKey: "removeSpeakerEcho") }
+    /// Drop microphone text that is only the speakers being picked up (see `EchoFilter`). Off for
+    /// shadowing practice, when you deliberately repeat what a video says.
+    var removeSpeakerEcho: Bool {
+        didSet { defaults.set(removeSpeakerEcho, forKey: "removeSpeakerEcho") }
     }
     /// Whether system audio is being transcribed right now; echo can only be detected against it.
     var systemAudioActive = false
@@ -110,21 +110,21 @@ final class TranscriptStore {
     private var previewsTranslating: Set<AudioSource> = []
     var captureMicrophone = true
     /// The microphone the user picked, by device UID; nil picks automatically (see `AudioInputDevices.choose`).
-    var microphoneUID = UserDefaults.standard.string(forKey: "microphoneUID") {
-        didSet { UserDefaults.standard.set(microphoneUID, forKey: "microphoneUID") }
+    var microphoneUID: String? {
+        didSet { defaults.set(microphoneUID, forKey: "microphoneUID") }
     }
     var captureSystemAudio = true
     /// Capture system audio from one app only (bundle ID); nil takes every app.
-    var systemAudioApp = UserDefaults.standard.string(forKey: "systemAudioApp") {
-        didSet { UserDefaults.standard.set(systemAudioApp, forKey: "systemAudioApp") }
+    var systemAudioApp: String? {
+        didSet { defaults.set(systemAudioApp, forKey: "systemAudioApp") }
     }
     /// The language picked in the menu; nil detects it automatically, sentence by sentence.
-    var languageChoice = TranscriptionLanguage(rawValue: UserDefaults.standard.string(forKey: "language") ?? "") {
-        didSet { UserDefaults.standard.set(languageChoice?.rawValue ?? "automatic", forKey: "language") }
+    var languageChoice: TranscriptionLanguage? {
+        didSet { defaults.set(languageChoice?.rawValue ?? "automatic", forKey: "language") }
     }
     /// What automatic detection last heard; the next automatic recording's preview starts in it.
-    private(set) var detectedLanguage = TranscriptionLanguage(rawValue: UserDefaults.standard.string(forKey: "detectedLanguage") ?? "") {
-        didSet { UserDefaults.standard.set(detectedLanguage?.rawValue, forKey: "detectedLanguage") }
+    private(set) var detectedLanguage: TranscriptionLanguage? {
+        didSet { defaults.set(detectedLanguage?.rawValue, forKey: "detectedLanguage") }
     }
     /// The language being spoken now, as far as Earshot knows.
     var language: TranscriptionLanguage { languageChoice ?? detectedLanguage ?? .english }
@@ -137,13 +137,13 @@ final class TranscriptStore {
     /// The microphone diarizer's slot for the user's voice in the current run.
     var microphoneMeSlot: Int?
     /// Keep each recording's audio so transcripts can be played back.
-    var saveAudio = UserDefaults.standard.object(forKey: "saveAudio") as? Bool ?? true {
-        didSet { UserDefaults.standard.set(saveAudio, forKey: "saveAudio") }
+    var saveAudio: Bool {
+        didSet { defaults.set(saveAudio, forKey: "saveAudio") }
     }
     /// Days to keep recordings; 0 keeps them forever.
-    var keepRecordingsDays = UserDefaults.standard.integer(forKey: "keepRecordingsDays") {
+    var keepRecordingsDays: Int {
         didSet {
-            UserDefaults.standard.set(keepRecordingsDays, forKey: "keepRecordingsDays")
+            defaults.set(keepRecordingsDays, forKey: "keepRecordingsDays")
             deleteOldRecordings()
         }
     }
@@ -157,9 +157,9 @@ final class TranscriptStore {
     /// Shows the voice setup sheet in the main window (it can be requested from the menu bar).
     var showVoiceSetup = false
     /// Offer to start transcribing when a meeting app starts using the microphone.
-    var detectMeetings = UserDefaults.standard.object(forKey: "detectMeetings") as? Bool ?? true {
+    var detectMeetings: Bool {
         didSet {
-            UserDefaults.standard.set(detectMeetings, forKey: "detectMeetings")
+            defaults.set(detectMeetings, forKey: "detectMeetings")
             if detectMeetings { watchForMeetings() } else { meetingWatch?.cancel(); meetingWatch = nil }
         }
     }
@@ -172,28 +172,28 @@ final class TranscriptStore {
     // MARK: Spoken translation settings
 
     /// Speak the user's own words, translated, into a meeting app's microphone (see `SpeechOutput`).
-    var speakTranslation = UserDefaults.standard.bool(forKey: "speakTranslation") {
-        didSet { UserDefaults.standard.set(speakTranslation, forKey: "speakTranslation") }
+    var speakTranslation: Bool {
+        didSet { defaults.set(speakTranslation, forKey: "speakTranslation") }
     }
     /// The language the other side hears.
-    var spokenLanguage = TranscriptionLanguage(rawValue: UserDefaults.standard.string(forKey: "spokenLanguage") ?? "") ?? .english {
+    var spokenLanguage: TranscriptionLanguage {
         didSet {
-            UserDefaults.standard.set(spokenLanguage.rawValue, forKey: "spokenLanguage")
+            defaults.set(spokenLanguage.rawValue, forKey: "spokenLanguage")
             if oldValue != spokenLanguage { speechVoiceID = nil }   // voices are per language
         }
     }
     /// Output device by UID; nil picks a virtual device such as BlackHole.
-    var speechOutputUID = UserDefaults.standard.string(forKey: "speechOutputUID") {
-        didSet { UserDefaults.standard.set(speechOutputUID, forKey: "speechOutputUID") }
+    var speechOutputUID: String? {
+        didSet { defaults.set(speechOutputUID, forKey: "speechOutputUID") }
     }
     /// Voice by identifier, for `spokenLanguage`; nil uses the best installed voice.
-    var speechVoiceID = UserDefaults.standard.string(forKey: "speechVoiceID") {
-        didSet { UserDefaults.standard.set(speechVoiceID, forKey: "speechVoiceID") }
+    var speechVoiceID: String? {
+        didSet { defaults.set(speechVoiceID, forKey: "speechVoiceID") }
     }
     /// Also send the user's own voice, so words already in `spokenLanguage` get through too.
-    var sendOriginalVoice = UserDefaults.standard.bool(forKey: "sendOriginalVoice") {
+    var sendOriginalVoice: Bool {
         didSet {
-            UserDefaults.standard.set(sendOriginalVoice, forKey: "sendOriginalVoice")
+            defaults.set(sendOriginalVoice, forKey: "sendOriginalVoice")
             speechOutput?.originalVolume = sendOriginalVoice ? Self.originalVoiceVolume : 0
         }
     }
@@ -211,9 +211,9 @@ final class TranscriptStore {
     private var pendingSave: Task<Void, Never>?
 
     /// Show a Chinese translation under each paragraph.
-    var showTranslation = UserDefaults.standard.bool(forKey: "translateToChinese") {
+    var showTranslation: Bool {
         didSet {
-            UserDefaults.standard.set(showTranslation, forKey: "translateToChinese")
+            defaults.set(showTranslation, forKey: "translateToChinese")
             translationError = nil
             translatePending()
             translatePreviews()
@@ -221,9 +221,9 @@ final class TranscriptStore {
     }
     private(set) var translationError: String?
     /// The language translations are written in.
-    var translationTarget = TranscriptionLanguage(rawValue: UserDefaults.standard.string(forKey: "translationTarget") ?? "") ?? .chinese {
+    var translationTarget: TranscriptionLanguage {
         didSet {
-            UserDefaults.standard.set(translationTarget.rawValue, forKey: "translationTarget")
+            defaults.set(translationTarget.rawValue, forKey: "translationTarget")
             previewTranslations.removeAll()
             translatePending()
             translatePreviews()
@@ -231,9 +231,9 @@ final class TranscriptStore {
     }
 
     /// The floating subtitle window.
-    var showSubtitles = UserDefaults.standard.bool(forKey: "showSubtitles") {
+    var showSubtitles: Bool {
         didSet {
-            UserDefaults.standard.set(showSubtitles, forKey: "showSubtitles")
+            defaults.set(showSubtitles, forKey: "showSubtitles")
             applySubtitleVisibility()
         }
     }
@@ -262,11 +262,36 @@ final class TranscriptStore {
     var isSummarizing: Bool { summaryProgress != nil }
     private var translating: Set<TranscriptEntry.ID> = []
 
-    init(library: SessionLibrary, translator: any Translating = AppleTranslator(),
+    /// Where settings are kept; tests pass their own so they don't share settings.
+    @ObservationIgnored let defaults: UserDefaults
+
+    init(defaults: UserDefaults = .standard, library: SessionLibrary, translator: any Translating = AppleTranslator(),
          summarizer: any Summarizing = OnDeviceSummarizer(), voiceStore: VoiceProfileStore = VoiceProfileStore(),
          fileTranscriber: any FileTranscribing = FileTranscriber(), answerer: any TranscriptAnswering = OnDeviceAnswerer(),
          calendar: any MeetingCalendar = EventKitCalendar()) {
         self.calendar = calendar
+        self.defaults = defaults
+        self.autoStopMinutes = defaults.object(forKey: "autoStopMinutes") as? Int ?? 15
+        self.summaryStyle = SummaryStyle(rawValue: defaults.string(forKey: "summaryStyle") ?? "") ?? .general
+        self.summarizeWhenDone = defaults.object(forKey: "summarizeWhenDone") as? Bool ?? true
+        self.nameFromCalendar = defaults.bool(forKey: "nameFromCalendar")
+        self.wordReplacements = WordReplacements.load(from: defaults)
+        self.removeSpeakerEcho = defaults.object(forKey: "removeSpeakerEcho") as? Bool ?? true
+        self.microphoneUID = defaults.string(forKey: "microphoneUID")
+        self.systemAudioApp = defaults.string(forKey: "systemAudioApp")
+        self.languageChoice = TranscriptionLanguage(rawValue: defaults.string(forKey: "language") ?? "")
+        self.detectedLanguage = TranscriptionLanguage(rawValue: defaults.string(forKey: "detectedLanguage") ?? "")
+        self.saveAudio = defaults.object(forKey: "saveAudio") as? Bool ?? true
+        self.keepRecordingsDays = defaults.integer(forKey: "keepRecordingsDays")
+        self.detectMeetings = defaults.object(forKey: "detectMeetings") as? Bool ?? true
+        self.speakTranslation = defaults.bool(forKey: "speakTranslation")
+        self.spokenLanguage = TranscriptionLanguage(rawValue: defaults.string(forKey: "spokenLanguage") ?? "") ?? .english
+        self.speechOutputUID = defaults.string(forKey: "speechOutputUID")
+        self.speechVoiceID = defaults.string(forKey: "speechVoiceID")
+        self.sendOriginalVoice = defaults.bool(forKey: "sendOriginalVoice")
+        self.showTranslation = defaults.bool(forKey: "translateToChinese")
+        self.translationTarget = TranscriptionLanguage(rawValue: defaults.string(forKey: "translationTarget") ?? "") ?? .chinese
+        self.showSubtitles = defaults.bool(forKey: "showSubtitles")
         self.library = library
         self.translator = translator
         self.summarizer = summarizer

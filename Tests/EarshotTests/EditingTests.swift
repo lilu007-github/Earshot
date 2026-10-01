@@ -75,7 +75,7 @@ struct StoreEditingTests {
         saved.entries = [TranscriptEntry(speaker: key, startedAt: .now, text: "会議。", lastUpdate: .now, spokenLanguage: .japanese)]
         library.save(saved)
 
-        let store = TranscriptStore(library: library, translator: FakeTranslator(), summarizer: FakeSummarizer())
+        let store = TranscriptStore(defaults: MemoryDefaults(), library: library, translator: FakeTranslator(), summarizer: FakeSummarizer())
         store.showTranslation = true
         store.open(saved.id)
         store.updateText(of: saved.entries[0].id, to: "会議室。")
@@ -96,7 +96,7 @@ struct StoreEditingTests {
 struct ParagraphLengthTests {
     private func store() -> TranscriptStore {
         let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
-        let store = TranscriptStore(library: SessionLibrary(directory: directory), translator: FakeTranslator(),
+        let store = TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: directory), translator: FakeTranslator(),
                                     summarizer: FakeSummarizer())
         store.showTranslation = false
         store.removeSpeakerEcho = false
@@ -170,7 +170,7 @@ struct UndoTests {
 
     private func makeStore() -> (TranscriptStore, UndoManager) {
         let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
-        let store = TranscriptStore(library: SessionLibrary(directory: directory), translator: FakeTranslator(),
+        let store = TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: directory), translator: FakeTranslator(),
                                     summarizer: FakeSummarizer())
         store.showTranslation = false
         store.removeSpeakerEcho = false
@@ -272,7 +272,7 @@ struct WordReplacementTests {
 struct WordReplacementStoreTests {
     private func makeStore() -> TranscriptStore {
         let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
-        let store = TranscriptStore(library: SessionLibrary(directory: directory), translator: FakeTranslator(),
+        let store = TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: directory), translator: FakeTranslator(),
                                     summarizer: FakeSummarizer())
         store.showTranslation = false
         store.removeSpeakerEcho = false
@@ -340,7 +340,7 @@ struct NotesTests {
 
     @Test func notesAreSavedEvenBeforeAnythingIsTranscribed() throws {
         let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
-        let store = TranscriptStore(library: SessionLibrary(directory: directory), translator: FakeTranslator(),
+        let store = TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: directory), translator: FakeTranslator(),
                                     summarizer: FakeSummarizer())
         store.updateNotes("Agenda: hiring")
         store.flush()
@@ -350,3 +350,4 @@ struct NotesTests {
         #expect(store.session.notes == nil)
     }
 }
+

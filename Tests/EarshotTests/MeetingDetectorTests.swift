@@ -51,7 +51,7 @@ struct MeetingPromptStoreTests {
     @Test func promptsOnceAndCanBeTurnedOff() {
         let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: directory) }
-        let store = TranscriptStore(library: SessionLibrary(directory: directory), translator: FakeTranslator(),
+        let store = TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: directory), translator: FakeTranslator(),
                                     summarizer: FakeSummarizer())
         var prompts: [MeetingDetector.Suggestion] = []
         store.presentMeetingPrompt = { prompts.append($0) }
