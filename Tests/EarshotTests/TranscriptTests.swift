@@ -122,3 +122,30 @@ struct SessionLibraryTests {
         #expect(SessionLibrary(directory: directory).sessions.isEmpty)
     }
 }
+
+struct TalkTimeTests {
+    private let a = SpeakerKey(run: 1, source: .system, slot: 0)
+    private let b = SpeakerKey(run: 1, source: .system, slot: 1)
+
+    private func entry(_ speaker: SpeakerKey, _ text: String, _ language: TranscriptionLanguage) -> TranscriptEntry {
+        TranscriptEntry(speaker: speaker, startedAt: .now, text: text, lastUpdate: .now, spokenLanguage: language)
+    }
+
+    @Test func sharesFollowEstimatedSpeakingTime() throws {
+        var session = TranscriptSession()
+        session.speakers = [a: Speaker(number: 1), b: Speaker(number: 2)]
+        // 42 English letters ≈ 3 s; 7 Japanese characters ≈ 1 s.
+        session.entries = [entry(a, String(repeating: "a", count: 42), .english), entry(b, "あいうえおかき", .japanese)]
+        let shares = session.talkShares()
+        #expect(shares.map(\.key) == [a, b])
+        #expect(abs(shares[0].share - 0.75) < 1e-9)
+        #expect(abs(shares.map(\.share).reduce(0, +) - 1) < 1e-9)
+    }
+
+    @Test func noSharesWithASingleSpeaker() {
+        var session = TranscriptSession()
+        session.entries = [entry(a, "Hello.", .english)]
+        #expect(session.talkShares().isEmpty)
+        #expect(TranscriptSession().talkShares().isEmpty)
+    }
+}

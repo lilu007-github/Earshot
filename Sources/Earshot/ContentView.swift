@@ -244,6 +244,10 @@ struct ContentView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 14) {
+                    let shares = store.session.talkShares()
+                    if !shares.isEmpty {
+                        TalkTimeBar(shares: shares)
+                    }
                     if let summary = store.session.summary {
                         SummaryCard(summary: summary, isOutdated: store.session.summaryIsOutdated,
                                     isSummarizing: store.isSummarizing) {
@@ -731,4 +735,35 @@ struct EntryActions {
     var assignToNewSpeaker: () -> Void
     var mergeSpeaker: (SpeakerKey) -> Void
     var delete: () -> Void
+}
+
+/// Who talked how much: a bar split by speaker, with percentages.
+private struct TalkTimeBar: View {
+    let shares: [(key: SpeakerKey, speaker: Speaker, share: Double)]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            GeometryReader { geometry in
+                HStack(spacing: 2) {
+                    ForEach(shares, id: \.key) { share in
+                        share.speaker.color
+                            .frame(width: max(2, (geometry.size.width - CGFloat(shares.count - 1) * 2) * share.share))
+                    }
+                }
+            }
+            .frame(height: 6)
+            .clipShape(Capsule())
+            HStack(spacing: 12) {
+                ForEach(shares, id: \.key) { share in
+                    HStack(spacing: 4) {
+                        Circle().fill(share.speaker.color).frame(width: 7, height: 7)
+                        Text(verbatim: "\(share.speaker.displayName) \(Int((share.share * 100).rounded()))%")
+                    }
+                }
+            }
+            .font(.caption)
+            .foregroundStyle(.secondary)
+        }
+        .help("Estimated share of talking time")
+    }
 }

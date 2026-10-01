@@ -98,6 +98,16 @@ enum TranscriptionLanguage: String, CaseIterable, Codable, Identifiable {
         }
     }
 
+    /// Typical speaking rate, to estimate how long a text took to say. Japanese and Chinese pack more
+    /// meaning into each character than English letters do.
+    var charactersPerSecond: Double {
+        switch self {
+        case .english: 14
+        case .japanese: 7
+        case .chinese: 5
+        }
+    }
+
     /// Characters that end a sentence.
     var sentenceEndings: Set<Character> {
         switch self {

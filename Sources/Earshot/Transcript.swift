@@ -132,6 +132,22 @@ struct TranscriptSession: Identifiable, Codable {
             .joined(separator: "\n\n")
     }
 
+    // MARK: Talk time
+
+    /// Each speaker's share of the talking, estimated from how long their text takes to say in its language,
+    /// largest first. Empty with fewer than two speakers.
+    func talkShares() -> [(key: SpeakerKey, speaker: Speaker, share: Double)] {
+        var seconds: [SpeakerKey: Double] = [:]
+        for entry in entries {
+            seconds[entry.speaker, default: 0] += Double(entry.text.count) / entry.language.charactersPerSecond
+        }
+        let total = seconds.values.reduce(0, +)
+        guard seconds.count >= 2, total > 0 else { return [] }
+        return seconds
+            .map { (key: $0.key, speaker: speaker(for: $0.key), share: $0.value / total) }
+            .sorted { $0.share > $1.share }
+    }
+
     // MARK: Editing
 
     /// Speakers in order of their numbers, for menus.
