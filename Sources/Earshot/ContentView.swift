@@ -113,23 +113,14 @@ struct ContentView: View {
 
     private var sidebar: some View {
         List(selection: Binding(get: { store.session.id }, set: { if let id = $0 { store.open(id) } })) {
-            ForEach(visibleSessions, id: \.session.id) { session, match in
-                SessionRow(session: session, isRecording: session.id == store.session.id && store.isRunning,
-                           match: match, query: searchQuery)
-                    .tag(session.id)
-                    .contextMenu {
-                        if store.library.sessions.contains(where: { $0.id == session.id }) {
-                            Button("Rename…") {
-                                renameDraft = session.name ?? ""
-                                renaming = session
-                            }
-                            Button("Show in Finder") {
-                                NSWorkspace.shared.activateFileViewerSelecting([store.library.fileURL(for: session.id)])
-                            }
-                            Button("Delete…", role: .destructive) { pendingDelete = session }
-                                .disabled(!store.isIdle)
-                        }
+            let visible = visibleSessions
+            let byID = Dictionary(visible.map { ($0.session.id, $0) }, uniquingKeysWith: { first, _ in first })
+            ForEach(SidebarGroups.group(visible.map(\.session)), id: \.title) { group in
+                Section(group.title) {
+                    ForEach(group.sessionIDs, id: \.self) { id in
+                        if let (session, match) = byID[id] { sessionRow(session, match: match) }
                     }
+                }
             }
         }
         .disabled(!store.isIdle)
@@ -145,6 +136,30 @@ struct ContentView: View {
                 .disabled(!store.isIdle || store.session.entries.isEmpty)
                 .help("Start a new transcript")
         }
+    }
+
+    private func sessionRow(_ session: TranscriptSession, match: TranscriptSearch.Result?) -> some View {
+        SessionRow(session: session, isRecording: session.id == store.session.id && store.isRunning,
+                   match: match, query: searchQuery)
+            .tag(session.id)
+            .contextMenu {
+                if store.library.sessions.contains(where: { $0.id == session.id }) {
+                    if session.isStarred == true {
+                        Button("Remove Star") { store.toggleStar(session.id) }
+                    } else {
+                        Button("Star") { store.toggleStar(session.id) }
+                    }
+                    Button("Rename…") {
+                        renameDraft = session.name ?? ""
+                        renaming = session
+                    }
+                    Button("Show in Finder") {
+                        NSWorkspace.shared.activateFileViewerSelecting([store.library.fileURL(for: session.id)])
+                    }
+                    Button("Delete…", role: .destructive) { pendingDelete = session }
+                        .disabled(!store.isIdle)
+                }
+            }
     }
 
     // MARK: - Detail
@@ -518,6 +533,9 @@ private struct SessionRow: View {
                 Text(session.entries.isEmpty ? String(localized: "New Transcript") : session.title)
                     .fontWeight(.medium)
                     .lineLimit(1)
+                if session.isStarred == true {
+                    Image(systemName: "star.fill").foregroundStyle(.yellow).font(.caption2)
+                }
                 Spacer()
                 if let match, match.matchCount > 0 {
                     Text("\(match.matchCount)")

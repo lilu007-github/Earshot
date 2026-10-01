@@ -109,6 +109,8 @@ struct TranscriptSession: Identifiable, Codable {
     var sourceFile: URL?
     /// Saved audio of each run and source (optional so older transcripts still load).
     var recordings: [Recording]?
+    /// Kept at the top of the transcript list.
+    var isStarred: Bool?
     /// People invited to the calendar meeting this was recorded in, offered as speaker names.
     var attendees: [String]?
     /// What the user typed during the conversation; summaries and answers take it into account.

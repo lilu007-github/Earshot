@@ -556,6 +556,17 @@ final class TranscriptStore {
         }
     }
 
+    /// Stars or unstars a transcript, keeping it at the top of the list.
+    func toggleStar(_ id: UUID) {
+        if id == session.id {
+            session.isStarred = session.isStarred == true ? nil : true
+            saveNow()
+        } else if var saved = library.sessions.first(where: { $0.id == id }) {
+            saved.isStarred = saved.isStarred == true ? nil : true
+            library.save(saved)
+        }
+    }
+
     func rename(_ key: SpeakerKey, to name: String) {
         let trimmed = name.trimmingCharacters(in: .whitespaces)
         performEdit(String(localized: "Rename Speaker"), entries: [], speakers: [key]) {

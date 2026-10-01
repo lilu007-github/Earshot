@@ -335,3 +335,12 @@
 "Interview" = "面试或访谈";
 "Summary Style" = "摘要类型";
 "Write a summary, key points, action items, and vocabulary in the translation language with Apple's on-device model; open the menu to choose the kind of conversation" = "用苹果本机模型以翻译语言生成摘要、要点、待办事项和生词；打开菜单选择对话类型";
+
+/* Sidebar groups */
+"Starred" = "星标";
+"Today" = "今天";
+"Yesterday" = "昨天";
+"Previous 7 Days" = "过去 7 天";
+"Previous 30 Days" = "过去 30 天";
+"Star" = "加星标";
+"Remove Star" = "移除星标";

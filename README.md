@@ -94,7 +94,7 @@ open build/Earshot.app
 | 提问 | 右侧面板就当前转写提问，回答保存在转写里 |
 | 导入按钮 / ⌘O / 拖文件进窗口 | 转写音频或视频文件；状态栏显示进度，可以取消 |
 | 导出菜单 | 复制文字（⇧⌘C）、Markdown 笔记、SRT / WebVTT 字幕、纯文本、分享。字幕时间从开始录音算起 |
-| 左侧列表和搜索框 | 历史转写；新建、重命名、在访达中显示、删除；搜索原文、译文、笔记、摘要、说话人，状态栏显示"第几个，共几个"，⌘G / ⇧⌘G 跳到下一个 / 上一个 |
+| 左侧列表和搜索框 | 历史转写，按今天、昨天、过去 7 天……分组；右键加星标（排在最上面）、重命名、在访达中显示、删除；新建；搜索原文、译文、笔记、摘要、说话人，状态栏显示"第几个，共几个"，⌘G / ⇧⌘G 跳到下一个 / 上一个 |
 
 **其他**
 
@@ -146,6 +146,7 @@ Sources/Earshot/
   VoiceProfile.swift, VoiceSetupView.swift 认出"我"
   MeetingDetector.swift, CalendarEvents.swift   会议提醒、日历命名
   MenuBarMenu.swift, GlobalHotKey.swift, AppPresence.swift   菜单栏、快捷键、登录和程序坞
+  SidebarGroups.swift                      转写列表分组
   SettingsView.swift, Storage.swift, WelcomeView.swift   设置、存储、欢迎页
   Diagnostics.swift, PCMConverter.swift    日志和诊断、音频格式转换
 Resources/                                 Info.plist、图标、中文界面（zh-Hans.lproj）
