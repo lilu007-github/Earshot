@@ -1,5 +1,6 @@
 import Carbon.HIToolbox
 import Foundation
+import SwiftUI
 import Testing
 @testable import Earshot
 
@@ -161,5 +162,23 @@ struct SettingsStorageTests {
         #expect(reopened.wordReplacements.map(\.replace) == ["b"])
         #expect(TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: directory),
                                 translator: FakeTranslator(), summarizer: FakeSummarizer()).translationTarget == .chinese)
+    }
+}
+
+@MainActor
+struct ShortcutHelpTests {
+    @Test func listsTheUsersGlobalShortcuts() {
+        let defaults = MemoryDefaults()
+        GlobalHotKey.Action.highlight.save(GlobalHotKey.Shortcut(keyCode: 4, modifiers: UInt32(cmdKey | shiftKey), keyName: "J"),
+                                           in: defaults)
+        let global = ShortcutsView.rows(defaults: defaults)[0].rows
+        #expect(global.map(\.keys) == ["⌃⌥E", "⌃⌥S", "⇧⌘J"])
+    }
+
+    @Test func menuShortcutsFollowTheGlobalOnes() {
+        let shortcut = GlobalHotKey.Shortcut(keyCode: 4, modifiers: UInt32(controlKey | optionKey), keyName: "H").keyboardShortcut
+        #expect(shortcut?.key == KeyEquivalent("h"))
+        #expect(shortcut?.modifiers == [.control, .option])
+        #expect(GlobalHotKey.Shortcut(keyCode: 96, modifiers: UInt32(controlKey), keyName: "F5").keyboardShortcut == nil)
     }
 }

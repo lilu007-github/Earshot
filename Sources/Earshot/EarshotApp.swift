@@ -4,8 +4,10 @@ import SwiftUI
 struct EarshotApp: App {
     static let mainWindowID = "main"
     static let vocabularyWindowID = "vocabulary"
+    static let shortcutsWindowID = "shortcuts"
 
     @State private var store: TranscriptStore
+    @Environment(\.openWindow) private var openWindow
 
     init() {
         let store = TranscriptStore(library: SessionLibrary())
@@ -37,6 +39,7 @@ struct EarshotApp: App {
             }
             CommandGroup(replacing: .help) {
                 Button("Welcome to Earshot") { store.showWelcome = true }
+                Button("Keyboard Shortcuts") { openWindow(id: Self.shortcutsWindowID) }
                 Button("Export Diagnostics…") { exportDiagnostics() }
                 Button("Earshot on GitHub") {
                     NSWorkspace.shared.open(URL(string: "https://github.com/lilu007-github/Earshot")!)
@@ -53,6 +56,11 @@ struct EarshotApp: App {
         }
         .defaultSize(width: 720, height: 480)
         .keyboardShortcut("v", modifiers: [.command, .option])
+
+        Window("Keyboard Shortcuts", id: Self.shortcutsWindowID) {
+            ShortcutsView()
+        }
+        .windowResizability(.contentSize)
 
         MenuBarExtra("Earshot", systemImage: store.isRunning ? "waveform.circle.fill" : "waveform") {
             MenuBarMenu(store: store)

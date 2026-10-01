@@ -1,6 +1,7 @@
 import AppKit
 import Carbon.HIToolbox
 import Foundation
+import SwiftUI
 
 /// A keyboard shortcut that works while other apps are active, so recording can be controlled without
 /// switching away from a video (some sites pause when the browser loses focus). Uses Carbon's
@@ -36,6 +37,18 @@ final class GlobalHotKey {
             if flags.contains(.shift) { modifiers |= shiftKey }
             if flags.contains(.command) { modifiers |= cmdKey }
             return UInt32(modifiers)
+        }
+
+        /// The same keys for a SwiftUI menu item, so menus show the user's shortcut; nil for keys such as
+        /// F5 that menus can't show.
+        var keyboardShortcut: KeyboardShortcut? {
+            guard keyName.count == 1, let character = keyName.lowercased().first else { return nil }
+            var flags: SwiftUI.EventModifiers = []
+            if modifiers & UInt32(controlKey) != 0 { flags.insert(.control) }
+            if modifiers & UInt32(optionKey) != 0 { flags.insert(.option) }
+            if modifiers & UInt32(shiftKey) != 0 { flags.insert(.shift) }
+            if modifiers & UInt32(cmdKey) != 0 { flags.insert(.command) }
+            return KeyboardShortcut(KeyEquivalent(character), modifiers: flags)
         }
 
         /// A global shortcut needs Control, Option, or Command, or it would swallow normal typing.

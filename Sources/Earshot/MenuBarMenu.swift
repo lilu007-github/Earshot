@@ -13,7 +13,7 @@ struct MenuBarMenu: View {
         Button(store.isRunning ? LocalizedStringKey("Stop") : LocalizedStringKey("Start")) {
             Task { await store.toggleRecording() }
         }
-        .keyboardShortcut("e", modifiers: [.control, .option])
+        .keyboardShortcut(GlobalHotKey.Action.toggleRecording.shortcut().keyboardShortcut)
         .disabled(store.isBusy)
 
         Divider()
@@ -45,7 +45,7 @@ struct MenuBarMenu: View {
             }
         }
         Toggle("Subtitles", isOn: $store.showSubtitles)
-            .keyboardShortcut("s", modifiers: [.control, .option])
+            .keyboardShortcut(GlobalHotKey.Action.toggleSubtitles.shortcut().keyboardShortcut)
         Toggle("Save Audio for Playback", isOn: $store.saveAudio)
 
         Divider()

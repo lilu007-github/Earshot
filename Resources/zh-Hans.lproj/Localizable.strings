@@ -409,3 +409,11 @@
 "unreadable answer" = "看不懂的回答";
 "Optional and off by default. Polishing: Apple's on-device translation still appears first; once a paragraph is finished, it and the paragraphs before it are sent to Anthropic, and Claude's better translation replaces Apple's. Summaries and questions: the transcript is sent to Claude instead of Apple's on-device model. Uses your own API key from console.anthropic.com, which Anthropic bills." = "可选，默认关闭。润色：苹果本机翻译照常先出来；一段话说完后，这段和前面几段会发给 Anthropic，用 Claude 更好的译文替换苹果的。摘要和提问：把转写发给 Claude，代替苹果本机模型。需要你自己在 console.anthropic.com 申请的 API 密钥，费用由 Anthropic 收取。";
 "PDF…" = "PDF…";
+
+/* Keyboard shortcuts */
+"Keyboard Shortcuts" = "键盘快捷键";
+"From Any App" = "在任何程序里";
+"In the Window" = "在 Earshot 窗口里";
+"Undo / Redo an Edit" = "撤销 / 重做编辑";
+"Next / Previous Match" = "下一个 / 上一个搜索结果";
+"Settings" = "设置";
