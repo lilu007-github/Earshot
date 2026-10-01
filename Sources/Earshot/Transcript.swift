@@ -101,6 +101,8 @@ struct TranscriptSession: Identifiable, Codable {
     var speakers: [SpeakerKey: Speaker] = [:]
     var runs = 0
     var summary: TranscriptSummary?
+    /// Questions asked about this transcript (optional so older transcripts still load).
+    var chat: [ChatMessage]?
     /// A custom title, such as the name of an imported file.
     var name: String?
     /// The imported audio or video file this transcript came from.

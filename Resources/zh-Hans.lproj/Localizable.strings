@@ -243,3 +243,13 @@
 "The language translations are written in" = "翻译使用的语言";
 "Hide the translation" = "隐藏翻译";
 "Show a translation under each paragraph" = "在每段下面显示翻译";
+
+/* Questions */
+"Ask" = "提问";
+"Ask questions about this transcript" = "就这份转写提问";
+"Ask about this transcript" = "就这份转写提问";
+"Ask anything about this transcript. Answers come from Apple's on-device model and only use what was said." = "可以就这份转写问任何问题。回答由苹果本机模型生成，只依据转写里说过的内容。";
+"What was this conversation about?" = "这段对话讲了什么？";
+"What are the action items?" = "有哪些待办事项？";
+"What did each person want?" = "每个人想要什么？";
+"Clear Questions" = "清除提问";

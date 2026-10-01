@@ -179,6 +179,9 @@ final class TranscriptStore {
     private let translator: any Translating
     private let summarizer: any Summarizing
     private let fileTranscriber: any FileTranscribing
+    private let answerer: any TranscriptAnswering
+    /// True while a question about the transcript is being answered.
+    private(set) var isAnswering = false
     private var importTask: Task<Void, Never>?
     /// True while an audio or video file is being transcribed.
     var isImporting: Bool { importTask != nil }
@@ -190,13 +193,41 @@ final class TranscriptStore {
 
     init(library: SessionLibrary, translator: any Translating = AppleTranslator(),
          summarizer: any Summarizing = OnDeviceSummarizer(), voiceStore: VoiceProfileStore = VoiceProfileStore(),
-         fileTranscriber: any FileTranscribing = FileTranscriber()) {
+         fileTranscriber: any FileTranscribing = FileTranscriber(), answerer: any TranscriptAnswering = OnDeviceAnswerer()) {
         self.library = library
         self.translator = translator
         self.summarizer = summarizer
         self.fileTranscriber = fileTranscriber
+        self.answerer = answerer
         self.voiceStore = voiceStore
         voiceProfile = voiceStore.load()
+    }
+
+    // MARK: - Questions
+
+    /// Asks a question about the open transcript; the answer is saved with it.
+    func ask(_ question: String) async {
+        let question = question.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !question.isEmpty, !isAnswering, !session.entries.isEmpty else { return }
+        let sessionID = session.id
+        let message = ChatMessage(question: question, answer: "")
+        session.chat = (session.chat ?? []) + [message]
+        isAnswering = true
+        defer { isAnswering = false }
+        let answer: String
+        do {
+            answer = try await answerer.answer(question, lines: TranscriptContext.lines(for: session))
+        } catch {
+            answer = "⚠️ " + error.localizedDescription
+        }
+        guard session.id == sessionID, let index = session.chat?.firstIndex(where: { $0.id == message.id }) else { return }
+        session.chat?[index].answer = answer
+        saveNow()
+    }
+
+    func clearChat() {
+        session.chat = nil
+        scheduleSave()
     }
 
     // MARK: - Meetings

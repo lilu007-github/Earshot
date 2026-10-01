@@ -1,0 +1,83 @@
+import Foundation
+import FoundationModels
+
+/// A question about a transcript and its answer, saved with the transcript.
+struct ChatMessage: Identifiable, Codable, Equatable {
+    var id = UUID()
+    let question: String
+    var answer: String
+    var askedAt = Date.now
+}
+
+/// Answers questions about a transcript.
+protocol TranscriptAnswering: Sendable {
+    /// `lines` are "[m:ss] Speaker: text（translation）", in order.
+    func answer(_ question: String, lines: [String]) async throws -> String
+}
+
+enum TranscriptContext {
+    /// The transcript as numbered-by-time lines, with translations when there are any.
+    static func lines(for session: TranscriptSession) -> [String] {
+        session.entries.compactMap { entry in
+            let text = entry.displayText(clean: true)
+            guard !text.isEmpty else { return nil }
+            let time = formatDuration(entry.startedAt.timeIntervalSince(session.startedAt ?? entry.startedAt))
+            var line = "[\(time)] \(session.speaker(for: entry.speaker).displayName): \(text)"
+            if let translation = entry.translation, !translation.isEmpty { line += "（\(translation)）" }
+            return line
+        }
+    }
+
+    /// The lines most relevant to `question` that fit in `budget` characters, kept in their original order.
+    /// Relevance is how many of the question's character pairs a line contains, which works for Chinese,
+    /// Japanese, and English alike. Short transcripts are returned whole.
+    static func relevant(_ lines: [String], to question: String, budget: Int) -> [String] {
+        let total = lines.reduce(0) { $0 + $1.count + 1 }
+        guard total > budget else { return lines }
+
+        let wanted = Set(pairs(question))
+        let scored = lines.enumerated().map { index, line in
+            (index: index, score: Set(pairs(line)).intersection(wanted).count)
+        }
+        var chosen: [Int] = []
+        var used = 0
+        // Highest score first; ties go to later lines, which tend to hold conclusions.
+        for item in scored.sorted(by: { $0.score != $1.score ? $0.score > $1.score : $0.index > $1.index }) {
+            let length = lines[item.index].count + 1
+            guard used + length <= budget else { continue }
+            chosen.append(item.index)
+            used += length
+        }
+        return chosen.sorted().map { lines[$0] }
+    }
+
+    private static func pairs(_ text: String) -> [String] {
+        let characters = text.lowercased().filter { $0.isLetter || $0.isNumber }.map { $0 }
+        guard characters.count >= 2 else { return characters.map(String.init) }
+        return (0..<(characters.count - 1)).map { String(characters[$0]) + String(characters[$0 + 1]) }
+    }
+}
+
+/// Answers with Apple's on-device model from the relevant part of the transcript.
+struct OnDeviceAnswerer: TranscriptAnswering {
+    /// Characters of transcript per question, leaving room for instructions and the answer in a ~4k-token context.
+    static let contextCharacters = 2_400
+
+    private static let instructions = """
+        你根据一段对话记录回答用户的问题。只依据记录内容，记录里没有的就直接说不知道，不要编造。\
+        每行开头的 [分:秒] 是时间，接着是说话人的名字。括号里是翻译。\
+        用和问题相同的语言回答，简洁，必要时注明时间，例如“（3:15）”。
+        """
+
+    func answer(_ question: String, lines: [String]) async throws -> String {
+        switch SystemLanguageModel.default.availability {
+        case .available: break
+        case .unavailable(let reason): throw SummarizerError.modelUnavailable(String(describing: reason))
+        }
+        let context = TranscriptContext.relevant(lines, to: question, budget: Self.contextCharacters)
+        let session = LanguageModelSession(instructions: Self.instructions)
+        let prompt = "对话记录：\n\(context.joined(separator: "\n"))\n\n问题：\(question)"
+        let response = try await session.respond(to: prompt, options: GenerationOptions(temperature: 0.2))
+        return response.content.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+}

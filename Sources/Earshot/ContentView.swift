@@ -8,6 +8,7 @@ struct ContentView: View {
     @State private var playback = PlaybackController()
     @State private var renaming: TranscriptSession?
     @State private var showHighlightsOnly = false
+    @State private var showChat = false
     @State private var renameDraft = ""
 
     private var isSearching: Bool { !searchQuery.trimmingCharacters(in: .whitespaces).isEmpty }
@@ -26,6 +27,10 @@ struct ContentView: View {
                 statusBar
             }
             .navigationTitle(store.session.entries.isEmpty ? "Earshot" : store.session.title)
+            .inspector(isPresented: $showChat) {
+                ChatView(store: store)
+                    .inspectorColumnWidth(min: 260, ideal: 320, max: 480)
+            }
             .toolbar { detailToolbar }
         }
         .frame(minWidth: 640, minHeight: 400)
@@ -188,6 +193,10 @@ struct ContentView: View {
             }
             .help("Transcribe an audio or video file (you can also drop one on the window)")
             .disabled(!store.isIdle)
+            Toggle(isOn: $showChat) {
+                Label("Ask", systemImage: "bubble.left.and.text.bubble.right")
+            }
+            .help("Ask questions about this transcript")
             Button("Summarize", systemImage: "sparkles") {
                 Task { await store.summarize() }
             }

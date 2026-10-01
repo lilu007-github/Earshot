@@ -20,6 +20,7 @@
 - **标记重点**：录音时在任何程序里按 ⌃⌥H，把刚说的那段标为重点（⭐）；可以只看重点，导出时也会标出。
 - **编辑**：改正文字、把段落改给另一个说话人、合并说话人、删除段落、重命名转写。
 - **中文界面**：界面跟随系统语言；菜单栏菜单的 "Interface Language" 可以只给 Earshot 选中文或英文。
+- **问 AI**：在右侧面板就转写提问（"会议改到星期几？"），本机大模型只依据说过的内容回答，并注明时间。
 - **自动保存**：每份转写自动存盘，左侧列出历史记录，可以继续录、在 Finder 中显示、删除。
 - **精简模式**：一键隐藏 um、uh、"you you you" 这类重复（日语是 えーと、あのー 等），原文照样保留。
 
@@ -65,6 +66,7 @@ open build/Earshot.app
 | Speak to Meeting 菜单 | 打开 "Speak My Words Translated"，选对方听到的语言、语音、输出设备（默认 BlackHole），可选同时送出自己的原声。需要先安装 BlackHole（`brew install blackhole-2ch`）并重启 Mac，再在 Zoom 里把麦克风选成 BlackHole |
 | 段落时间戳 ▶ | 从这里播放原声；底部播放条可暂停、快退快进 5 秒、拖动、调 1×–2× 速度 |
 | 导入按钮 / ⌘O / 拖文件进窗口 | 转写音频或视频文件；状态栏显示进度，可以取消 |
+| 提问面板 | 就当前转写提问，回答会保存在转写里 |
 | ✨ Summarize | 生成中文摘要，显示在转写最上面；有新内容后可以重新生成 |
 | Copy | 复制当前看到的版本（打开翻译时连同中文一起复制） |
 | 点说话人名字 | 改名，比如改成"ChatGPT"；右键可以合并到另一个说话人 |
@@ -109,6 +111,7 @@ Sources/Earshot/
   Translator.swift                      翻译成中文（苹果 Translation 框架）
   SubtitlePanel.swift                   悬浮字幕窗
   Summarizer.swift                      中文摘要（苹果本机大模型）
+  TranscriptQA.swift, ChatView.swift    问 AI
   SettingsView.swift, Storage.swift     设置窗口、模型与存储管理
   MeetingDetector.swift                 检测会议开始和结束
   TranscriptExporter.swift              导出 Markdown 和 SRT
