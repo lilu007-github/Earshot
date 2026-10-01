@@ -303,6 +303,10 @@ By default it reviews "me" (the speaker with an enrolled voice); otherwise, the 
 
 Answers questions about the transcript with the on-device large model (`OnDeviceAnswerer`). Each line is "[min:sec] Speaker: original (translation)". The instructions require answering only from the record, citing times, and saying "I don't know" when the answer isn't there. The context is only about 4000 tokens: short transcripts are given whole. For long ones, each line is scored by "number of two-character combinations shared with the question", the highest-scoring lines are picked up to 2400 characters, and then put back in original order (`TranscriptContext.relevant`). Questions and answers are saved in the transcript's `chat` field.
 
+### Sync to a notes folder
+
+Many people keep notes in Obsidian or an iCloud Drive folder, so a folder can be chosen to hold a Markdown copy of every transcript (the same content as Export → Markdown). Writing happens in `saveNow()`: the copy is written when the transcript is saved, except while recording (every sentence triggers a save, and rewriting the file constantly is pointless and keeps sync tools busy). The save when recording stops writes it, and summaries, edits, and renames write it again. Files are named "date time title"; renaming removes the file with the old name, the transcript remembers its file name (`notesFileName`), and deleting the transcript deletes the file. When a folder is first chosen, every existing transcript is written. Earshot overwrites these files, so changes made in the notes app are lost; Settings says so.
+
 ### Export
 
 `TranscriptExporter` is all pure functions. Exported content follows the current Clean mode.

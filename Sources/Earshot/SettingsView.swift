@@ -347,6 +347,17 @@ private struct StorageSettings: View {
 
     @State private var exportError: String?
 
+    private func chooseNotesFolder() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.canCreateDirectories = true
+        panel.prompt = String(localized: "Choose")
+        panel.message = String(localized: "Choose a folder for a Markdown copy of every transcript")
+        guard panel.runModal() == .OK, let folder = panel.url else { return }
+        store.notesFolder = folder.path(percentEncoded: false)
+    }
+
     private func exportAll() {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
@@ -404,6 +415,28 @@ private struct StorageSettings: View {
                 Button("Export All as Markdown…") { exportAll() }
                     .disabled(store.library.sessions.isEmpty)
                     .help("Save every transcript as a Markdown file in a folder, for backup or a notes app")
+            }
+            Section {
+                if let folder = store.notesFolder {
+                    LabeledContent("Notes Folder") {
+                        Text(verbatim: folder.replacingOccurrences(of: NSHomeDirectory(), with: "~"))
+                            .font(.caption.monospaced()).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                    }
+                    HStack {
+                        Button("Show in Finder") { NSWorkspace.shared.open(URL(fileURLWithPath: folder)) }
+                        Button("Change…") { chooseNotesFolder() }
+                        Spacer()
+                        Button("Stop Saving") { store.notesFolder = nil }
+                    }
+                } else {
+                    Button("Keep Notes in a Folder…") { chooseNotesFolder() }
+                }
+                if let error = store.notesSyncError {
+                    Text(error).font(.caption).foregroundStyle(.orange)
+                }
+            } footer: {
+                Text("Every transcript is saved as a Markdown file in this folder (for example an Obsidian vault or a folder in iCloud Drive) and kept up to date when recording stops, after summaries and edits, and when renamed or deleted. Earshot rewrites these files, so edit transcripts in Earshot.")
+                    .foregroundStyle(.secondary)
             }
         }
         .formStyle(.grouped)

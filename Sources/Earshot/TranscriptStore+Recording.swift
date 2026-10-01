@@ -25,6 +25,8 @@ extension TranscriptStore {
 
     func delete(_ id: UUID) {
         guard isIdle else { return }
+        let fileName = (id == session.id ? session : library.sessions.first { $0.id == id })?.notesFileName
+        if let fileName, let notesFolder { NotesFolderSync.remove(fileName, from: URL(fileURLWithPath: notesFolder)) }
         if id == session.id {
             pendingSave?.cancel()
             session = TranscriptSession()
@@ -49,7 +51,35 @@ extension TranscriptStore {
     func saveNow() {
         pendingSave?.cancel()
         pendingSave = nil
+        // The notes copy is written when the transcript is at rest, not on every sentence while recording.
+        if !isRunning { syncNotes(&session) }
         library.save(session)
+    }
+
+    // MARK: - Notes folder
+
+    /// Writes `session`'s Markdown copy into the notes folder, if one is chosen, remembering its file name.
+    func syncNotes(_ session: inout TranscriptSession) {
+        guard let notesFolder, !session.entries.isEmpty else { return }
+        do {
+            session.notesFileName = try NotesFolderSync.write(session, to: URL(fileURLWithPath: notesFolder),
+                                                              clean: defaults.bool(forKey: "cleanTranscript"),
+                                                              previous: session.notesFileName)
+            notesSyncError = nil
+        } catch {
+            Log.storage.error("Notes folder: \(error.localizedDescription, privacy: .public)")
+            notesSyncError = error.localizedDescription
+        }
+    }
+
+    /// Writes every transcript into a newly chosen notes folder.
+    func syncAllNotes() {
+        for var saved in library.sessions where saved.id != session.id {
+            let before = saved.notesFileName
+            syncNotes(&saved)
+            if saved.notesFileName != before { library.save(saved) }
+        }
+        if !session.entries.isEmpty, !isRunning { saveNow() }
     }
 
     func start() async {

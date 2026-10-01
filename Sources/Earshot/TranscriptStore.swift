@@ -115,6 +115,15 @@ final class TranscriptStore {
     /// After a failed request, polishing pauses for a minute instead of failing on every new paragraph.
     @ObservationIgnored var polishPausedUntil = Date.distantPast
 
+    /// A folder that gets a Markdown copy of every transcript, kept up to date; nil when off.
+    var notesFolder: String? {
+        didSet {
+            defaults.set(notesFolder, forKey: "notesFolder")
+            if notesFolder != nil, notesFolder != oldValue { syncAllNotes() }
+        }
+    }
+    var notesSyncError: String?
+
     /// Learn the voices of people you name, and name them in new transcripts.
     var recognizeVoices: Bool {
         didSet { defaults.set(recognizeVoices, forKey: "recognizeVoices") }
@@ -351,6 +360,7 @@ final class TranscriptStore {
         self.speakerAudio = speakerAudio
         self.defaults = defaults
         self.recognizeVoices = defaults.object(forKey: "recognizeVoices") as? Bool ?? true
+        self.notesFolder = defaults.string(forKey: "notesFolder")
         self.polishWithClaude = defaults.bool(forKey: "polishWithClaude")
         self.useClaudeForAI = defaults.bool(forKey: "useClaudeForAI")
         self.aiBackend = AIBackend(rawValue: defaults.string(forKey: "aiBackend") ?? "") ?? .apiKey

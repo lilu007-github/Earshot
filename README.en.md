@@ -44,6 +44,7 @@ Earshot turns English, Japanese, Chinese, Korean, and Cantonese conversations in
 - **Import files**: drag audio or video into the window (or press ⌘O) to transcribe offline. You can drag several at once and they are transcribed one after another.
 - **Transcribe from a link**: paste a YouTube or other video link (⇧⌘O, or drag the link into the window). Only the audio is downloaded, then transcribed and translated on your Mac. You can play it back and export bilingual subtitles. Requires yt-dlp (`brew install yt-dlp`).
 - **Export and share**: Markdown notes, Word documents, PDF, SRT / WebVTT subtitles (original, translation, or bilingual), and plain text. You can also share via AirDrop, Mail, or Notes.
+- **Sync to a notes folder**: pick a folder (an Obsidian vault, an iCloud Drive folder…) and every transcript is saved there as a Markdown file, updated when recording stops, after summaries and edits, and when renamed or deleted.
 
 **Interface**: Chinese and English interface (follows the system, or you can choose Chinese for Earshot only), a Settings window (⌘,), and a welcome page on first launch.
 
@@ -117,7 +118,7 @@ The first time you start recording, macOS asks for two permissions: **Microphone
 
 | Action | Description |
 |---|---|
-| Settings (⌘,) | General (interface language, translation, automatic summary, shortcuts, open at login, menu bar timer, Dock icon, meeting alerts, calendar naming), Audio (microphone, computer audio, recognize people by voice and known people, auto stop), Speak to Meeting, Subtitles (including earlier sentences), AI (API key, Claude Code or Codex subscription), Custom Words, Models & Storage (models, how long to keep recordings, export all as Markdown) |
+| Settings (⌘,) | General (interface language, translation, automatic summary, shortcuts, open at login, menu bar timer, Dock icon, meeting alerts, calendar naming), Audio (microphone, computer audio, recognize people by voice and known people, auto stop), Speak to Meeting, Subtitles (including earlier sentences), AI (API key, Claude Code or Codex subscription), Custom Words, Models & Storage (models, how long to keep recordings, export all as Markdown, notes folder) |
 | Earshot icon in the menu bar | Start/stop, pause, language, translation, subtitles, interface language, Settings. While recording, the icon turns solid and shows the elapsed time |
 | Window → Ask All Transcripts (⌥⌘A) | Ask about all transcripts; also reachable from the Ask panel. Click a source under an answer to open that transcript |
 | Window → Vocabulary Notebook (⌥⌘V) | Vocabulary, meanings, and source sentences from all transcripts. Click a transcript name to open it. Export as flashcards (CSV) |
@@ -178,6 +179,7 @@ Sources/Earshot/
   FileTranscriber.swift, LinkDownloader.swift   File import, downloading from links
   AudioRecorder.swift, PlaybackController.swift   Saving recordings, playback
   TranscriptExporter.swift, TranscriptSearch.swift   Export, search
+  NotesFolderSync.swift                    Sync to a notes folder
   VoiceProfile.swift, VoiceSetupView.swift Recognizing "Me"
   VoiceLibrary.swift                       Recognizing people by voice (voiceprint library)
   MeetingDetector.swift, CalendarEvents.swift   Meeting alerts, calendar naming

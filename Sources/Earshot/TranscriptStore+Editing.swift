@@ -135,6 +135,7 @@ extension TranscriptStore {
             saveNow()
         } else if var saved = library.sessions.first(where: { $0.id == id }) {
             saved.name = trimmed.isEmpty ? nil : trimmed
+            syncNotes(&saved)
             library.save(saved)
         }
     }

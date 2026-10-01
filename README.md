@@ -44,6 +44,7 @@
 - **导入文件**：把音频或视频拖进窗口（或 ⌘O）离线转写，一次可以拖多个，依次转写。
 - **从链接转写**：贴 YouTube 等视频链接（⇧⌘O，或把链接拖进窗口），只下载音频在本机转写、翻译，可以回放，也能导出双语字幕。需要 yt-dlp（`brew install yt-dlp`）。
 - **导出和分享**：Markdown 笔记、Word 文档、PDF、SRT / WebVTT 字幕（原文、译文或双语）、纯文本；也可以通过隔空投送、邮件、备忘录分享。
+- **自动同步到笔记文件夹**：选一个文件夹（比如 Obsidian 库、iCloud 云盘），每份转写自动存成一个 Markdown 文件，录音停止、写好摘要、编辑、改名、删除时都会跟着更新。
 
 **界面**：中文和英文界面（跟随系统，也可以只给 Earshot 选中文），设置窗口（⌘,），首次启动欢迎页。
 
@@ -117,7 +118,7 @@ open build/Earshot.app
 
 | 操作 | 说明 |
 |---|---|
-| 设置（⌘,） | 通用（界面语言、翻译、自动摘要、快捷键、登录时打开、菜单栏时长、程序坞图标、会议提醒、日历命名）、音频（麦克风、电脑声音、按声音认人和认识的人、自动停止）、说给会议听、字幕（含保留前几句）、AI（API key、Claude Code 或 Codex 订阅）、自定义词汇、模型与存储（模型、录音保留时间、全部导出为 Markdown） |
+| 设置（⌘,） | 通用（界面语言、翻译、自动摘要、快捷键、登录时打开、菜单栏时长、程序坞图标、会议提醒、日历命名）、音频（麦克风、电脑声音、按声音认人和认识的人、自动停止）、说给会议听、字幕（含保留前几句）、AI（API key、Claude Code 或 Codex 订阅）、自定义词汇、模型与存储（模型、录音保留时间、全部导出为 Markdown、笔记文件夹） |
 | 菜单栏 Earshot 图标 | 开始/停止、暂停、语言、翻译、字幕、界面语言、设置；录音时图标变成实心并显示时长 |
 | 窗口 → 问所有转写（⌥⌘A） | 就所有转写提问；提问面板里也有入口；回答下面的来源点一下打开那份转写 |
 | 窗口 → 生词本（⌥⌘V） | 所有转写的生词、意思和原句；点转写名打开那份转写；导出为单词卡（CSV） |
@@ -178,6 +179,7 @@ Sources/Earshot/
   FileTranscriber.swift, LinkDownloader.swift   导入文件、从链接下载
   AudioRecorder.swift, PlaybackController.swift   保存录音、回放
   TranscriptExporter.swift, TranscriptSearch.swift   导出、搜索
+  NotesFolderSync.swift                    同步到笔记文件夹
   VoiceProfile.swift, VoiceSetupView.swift 认出"我"
   VoiceLibrary.swift                       按声音认人（声纹库）
   MeetingDetector.swift, CalendarEvents.swift   会议提醒、日历命名
