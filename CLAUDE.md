@@ -26,6 +26,10 @@ accurate model, labels who spoke, and translates. Everything runs on-device exce
    - This file's Architecture section when a component is added or changes role.
    - Text inside the app that describes features: the welcome sheet (`WelcomeView`), the keyboard shortcuts
      window (`ShortcutsView`), Settings footers and help tags.
+   The docs are bilingual: each Chinese file has an English twin next to it (`README.md` / `README.en.md`,
+   `CHANGELOG.md` / `CHANGELOG.en.md`, `docs/DESIGN.md` / `docs/DESIGN.en.md`, `docs/LESSONS.md` /
+   `docs/LESSONS.en.md`, `docs/BACKLOG.md` / `docs/BACKLOG.en.md`). Update both languages in the same commit,
+   with the same sections in the same order; links in English files point to the English files.
    Write the docs before running the tests, and run the tests last: if a docs pass touches code or interface
    text, the tests must run again before the commit (see LESSONS #28).
 
@@ -46,8 +50,8 @@ transcript text or translations; mark device names, languages, and error message
 - Build the app: `./scripts/build.sh` → `build/Earshot.app` (open with `open build/Earshot.app`). It signs with
   the stable local identity from `./scripts/setup-signing.sh` (run once) so macOS keeps permissions.
 - Unit tests: `./scripts/test.sh`
-- Docs: `README.md`, `docs/DESIGN.md` (architecture and decisions), `docs/LESSONS.md` (dead ends),
-  `docs/BACKLOG.md`, `CHANGELOG.md`. Kept in sync with the code by rule 4.
+- Docs (Chinese, each with an `.en.md` English twin): `README.md`, `docs/DESIGN.md` (architecture and
+  decisions), `docs/LESSONS.md` (dead ends), `docs/BACKLOG.md`, `CHANGELOG.md`. Kept in sync with the code by rule 4.
 - Screenshots without a screen: `EARSHOT_SNAPSHOTS=<folder> ./scripts/test.sh --filter SnapshotRender`.
 - Unit + integration tests: `./scripts/test.sh --integration` (real models over
   `Tests/EarshotTests/Fixtures/conversation.wav`; downloads models on first run, about a minute)

@@ -1,0 +1,196 @@
+# Earshot
+
+[中文](README.md) | **English**
+
+Earshot turns English, Japanese, Chinese, Korean, and Cantonese conversations into text on your Mac in real time. It tells speakers apart and translates into the language you need. The idea comes from [Otter.ai](https://otter.ai), but everything runs on your Mac: no audio or text is uploaded, and you need no account or API key. (The one exception is the optional AI features for polishing translations, writing summaries, and answering questions. They are off by default.)
+
+## Features
+
+**Live transcription**
+- Transcribes the **microphone** (in-person conversations) and **computer audio** (Zoom, YouTube, phone on speaker, and so on) at the same time. Computer audio can also be limited to a single app.
+- A gray preview appears as people speak, and each sentence is finalized about 1 second after it ends. The preview uses Apple's speech recognition. The final text is recognized again with NVIDIA Parakeet (English, Japanese) or SenseVoice (Chinese, Korean, Cantonese), which is more accurate.
+- **English, Japanese, Chinese, Korean, Cantonese**, or **Automatic**: the language of each sentence is detected on its own (it can tell Cantonese from Mandarin), so one recording can mix languages. Translation can go into Chinese, English, or Japanese.
+- **Speaker separation**: speakers are labeled Speaker 1, 2, … by their voice. You can rename and merge them. After you register your own voice, everything you say is always labeled "Me".
+- **Recognize people by voice**: rename a speaker once, and Earshot will recognize that person in later recordings (it stores only a voiceprint, not audio).
+- **Who talked how much**: above the transcript you see each person's share of speaking time and a timeline (who spoke when; click to jump there). Click the share bar to see **Speaking Stats**: number of turns, word count, longest turn, number of questions, and how often filler words (um, えーと, 嗯) were used. Useful for speaking practice.
+- **Speaking coach**: the **Coach** tab in the right panel reviews how one person (you, by default) spoke: how to fix grammar mistakes, more natural ways to say things, and which words may have been misheard because of pronunciation (for example sink → think) and how to pronounce them. Click the speaker icon to hear the standard pronunciation. It uses the AI chosen in Settings (Claude Code, Codex, or the API), or the on-device model if none is set.
+- **Pause / Resume**: nothing is transcribed or recorded while paused, and speaker numbers stay the same after you resume.
+- **Custom Words**: names and terms that are always misrecognized ("lou lee" → "Lu Li") are fixed automatically when text is finalized. You can also fix existing transcripts in one click.
+- **Clean mode**: hides um, uh, えーと, 嗯, and repeats like "you you you". The original text is kept.
+
+**Translation and subtitles**
+- A **translation** appears under each paragraph (Chinese by default, or English or Japanese). The gray preview is translated live too. It uses Apple's on-device translation, with no network.
+- **Polish translations with Claude or ChatGPT** (optional, off by default): when each paragraph ends, it is sent to the AI with the text before it, and replaced with a smoother translation that keeps names and terms consistent. Summaries and Ask can use it too (no Apple Intelligence needed, and long transcripts are read in one go). You can use an Anthropic API key, or your **Claude or ChatGPT subscription** directly: Earshot calls the Claude Code or Codex command-line tool already signed in on your Mac. No API key and no extra cost (each request takes a few seconds longer and uses your subscription quota).
+- **Floating subtitles**: they float on top like built-in video subtitles and never take focus, so web videos don't pause. Recognized speakers are shown by name. You can keep the previous one or two sentences (dimmed) so you can catch what you missed.
+- **Speak to Meeting**: translates what you say and speaks it with the system voice into a virtual microphone (BlackHole), so people on Zoom hear the translation.
+
+**Meetings**
+- **Meeting alerts**: when a call starts in Zoom, Teams, FaceTime, Tencent Meeting, WeChat, and so on, a small notice appears without taking focus. One click starts transcribing. When the meeting ends, it reminds you to stop.
+- **Calendar** (optional): transcripts are named after the meeting in progress in your calendar, and invitees are offered as speaker names.
+- **Auto stop**: the status bar shows the recording time and level meters for the microphone and computer audio (so you can see whether sound is coming in). After 15 minutes with no speech, recording stops and is saved automatically (you can change this to 5–60 minutes or never), so it's fine if you forget to stop after a meeting.
+- **Global shortcuts** (all can be changed): ⌃⌥E start/stop, ⌃⌥S subtitles, ⌃⌥H highlight the paragraph just spoken.
+- **Menu bar**: start, stop, change language, and turn translation and subtitles on or off without switching back to Earshot. You can hide the Dock icon and open at login.
+- **Link control**: `earshot://start`, `stop`, `toggle`, `pause`, `highlight`, `subtitles`, `note?text=…`, for use in Shortcuts, Raycast, Alfred, Stream Deck, or Terminal (`open earshot://start`).
+
+**Organize and review**
+- **Playback and read aloud**: click the timestamp of any paragraph to play the original audio from there. Right-click to have the system voice read the original or the translation aloud (a bit slower, good for shadowing).
+- **Editing**: fix text, split or merge paragraphs, change speakers, delete paragraphs, highlight, and rename transcripts. All of it can be undone with ⌘Z and redone with ⇧⌘Z.
+- **Notes**: write your own notes in the right panel while recording. They are saved, exported, and searched with the transcript, and Summary and Ask take them into account.
+- **Summary**: overview, key points, action items, and vocabulary, plus **chapters** for recordings over 10 minutes (click a heading to jump there). It is generated by the on-device large language model built into macOS, and you can pick a type such as meeting, class, or interview. It is generated automatically when you stop recording or an import finishes (this can be turned off).
+- **Vocabulary Notebook** (⌥⌘V): vocabulary from all summaries in one place, with the sentence where each word was heard. Searchable, and exportable as CSV for Anki flashcards.
+- **Ask**: ask questions about the transcript ("Which day was the meeting moved to?"). Answers are based only on what was said and include timestamps. If your mind wandered in a meeting, click "What did I miss?" to summarize the last 5 minutes.
+- **Search**: search the original text, translations, notes, summaries, and speakers across all transcripts. ⌘G / ⇧⌘G steps through results in the current transcript.
+- **Import files**: drag audio or video into the window (or press ⌘O) to transcribe offline. You can drag several at once and they are transcribed one after another.
+- **Transcribe from a link**: paste a YouTube or other video link (⇧⌘O, or drag the link into the window). Only the audio is downloaded, then transcribed and translated on your Mac. You can play it back and export bilingual subtitles. Requires yt-dlp (`brew install yt-dlp`).
+- **Export and share**: Markdown notes, Word documents, PDF, SRT / WebVTT subtitles (original, translation, or bilingual), and plain text. You can also share via AirDrop, Mail, or Notes.
+
+**Interface**: Chinese and English interface (follows the system, or you can choose Chinese for Earshot only), a Settings window (⌘,), and a welcome page on first launch.
+
+## Requirements
+
+- macOS 26 (Tahoe) or later, Apple Silicon. Summary and Ask need Apple Intelligence turned on, or you can switch to Claude / ChatGPT in Settings → AI.
+- Building needs the Swift 6 toolchain (Xcode or Command Line Tools both work).
+- Models are downloaded the first time they are needed and stored in `~/Library/Application Support/FluidAudio`. You can view and delete them in Settings → Models & Storage:
+
+  | Model | Size | When it downloads |
+  |---|---|---|
+  | Sortformer (speaker separation, shared by all languages) | about 250 MB | First time you start recording |
+  | WeSpeaker (recognize people by voice) | about 13 MB | First time you rename a speaker |
+  | Parakeet English | about 450 MB | First time you use English |
+  | Parakeet Japanese | about 610 MB | First time you use Japanese |
+  | SenseVoice (Chinese, Korean, Cantonese, and automatic language detection) | about 460 MB | First time you use one of these languages or "Automatic" |
+
+- Apple's speech recognition and translation language packs are managed by the system. For translation, download the languages in "System Settings → General → Language & Region → Translation Languages".
+- "Transcribe from a link" needs yt-dlp (`brew install yt-dlp`, which uses ffmpeg).
+- "Speak to Meeting" needs BlackHole installed (`brew install blackhole-2ch`) and a **restart of your Mac**. Then choose BlackHole as the microphone in your meeting app.
+
+## Build and run
+
+```sh
+./scripts/setup-signing.sh  # run once: creates a local signing certificate
+./scripts/build.sh          # builds build/Earshot.app
+open build/Earshot.app
+```
+
+The first time you start recording, macOS asks for two permissions: **Microphone** and **System Audio Recording**. `setup-signing.sh` creates a self-signed certificate just for Earshot (kept in a separate keychain, `~/Library/Keychains/earshot-signing.keychain-db`). Every build is signed with it, so macOS keeps remembering the permissions. If you haven't run this script, `build.sh` falls back to ad-hoc signing, and you may need to grant permissions again after each rebuild.
+
+## Usage
+
+**Recording**
+
+| Action | Description |
+|---|---|
+| Start / Stop (Space; ⌃⌥E from any app) | Start or stop transcribing |
+| Pause / Resume | Appears while recording. Nothing is transcribed or recorded while paused, and speaker numbers stay the same after you resume |
+| 🌐 Language | Automatic (detects each sentence; the status bar shows the detected language), English, 日本語 (Japanese), 中文 (Chinese), 한국어 (Korean), 粵語 (Cantonese) |
+| 🎤 Microphone button | Click to turn on or off. The small arrow menu lets you choose a microphone, Set Up My Voice, and Remove Speaker Echo |
+| 🔊 Computer audio button | Click to turn on or off. The small arrow menu lets you choose "All Apps" or record a single app only (for example only Zoom, to avoid music and notification sounds) |
+| Speak to Meeting menu | Translate and speak what you say: choose the language the other side hears, the voice, and the output device (BlackHole by default), and optionally send your original voice too |
+
+**Reading**
+
+| Action | Description |
+|---|---|
+| Magic wand (Clean) | Switch between original and clean text |
+| Translate button | Click to show or hide translations. The small arrow menu lets you translate into Chinese, English, or Japanese |
+| Subtitles button (⌃⌥S from any app) | Floating subtitles. Drag the subtitles to move them. Hover to adjust width and font size, or show only the translation. Change the look in Settings → Subtitles |
+| ⭐ Highlights Only | Show only highlighted paragraphs |
+| Paragraph timestamp ▶ | Play the original audio from here. The playback bar at the bottom can pause, skip back or forward 5 seconds, scrub, and set speed from 1× to 2× |
+| Click a speaker name | Rename (with calendar naming on, you can pick an invitee directly). Right-click to merge into another speaker |
+| Right-click a paragraph | Read the original or translation aloud (a bit slower, good for shadowing), highlight, edit text (the translation is regenerated; a blank line splits it into two paragraphs), merge with the previous paragraph, change speaker or create a new speaker, copy, delete. Press ⌘Z to undo a mistake |
+
+**Organizing**
+
+| Action | Description |
+|---|---|
+| ✨ Summarize | Generate an overview, key points, action items, and vocabulary, written in the translation language and shown at the top of the transcript. The small arrow menu lets you choose the conversation type (General, Meeting, Lecture or Class, Interview) |
+| Notes | Write your own notes in the right panel (you can also write an agenda before recording) |
+| Coach | Third tab in the right panel: choose a speaker and click "Review Speaking" |
+| Ask | Ask questions about the current transcript in the right panel; answers are saved in the transcript. "What did I miss?" summarizes the last 5 minutes |
+| Import button / ⌘O / drag files into the window | Transcribe audio or video files (select several to queue them up). The status bar shows progress, and you can cancel |
+| ⇧⌘O / drag a web link into the window | Download audio from YouTube or other links and transcribe it. Right-click the transcript to open the original video |
+| Export menu | Copy Text (⇧⌘C), Markdown notes, Word document, PDF, SRT / WebVTT subtitles, plain text, Share. Subtitle times count from the start of recording |
+| Sidebar list and search field | Past transcripts, grouped by Today, Yesterday, Previous 7 Days, and so on. Right-click to star (pins to the top), rename, Show in Finder, or delete. Create new ones. Search the original text, translations, notes, summaries, and speakers; the status bar shows "N of M", and ⌘G / ⇧⌘G jumps to the next / previous result |
+
+**Other**
+
+| Action | Description |
+|---|---|
+| Settings (⌘,) | General (interface language, translation, automatic summary, shortcuts, open at login, menu bar timer, Dock icon, meeting alerts, calendar naming), Audio (microphone, computer audio, recognize people by voice and known people, auto stop), Speak to Meeting, Subtitles (including earlier sentences), AI (API key, Claude Code or Codex subscription), Custom Words, Models & Storage (models, how long to keep recordings, export all as Markdown) |
+| Earshot icon in the menu bar | Start/stop, pause, language, translation, subtitles, interface language, Settings. While recording, the icon turns solid and shows the elapsed time |
+| Window → Vocabulary Notebook (⌥⌘V) | Vocabulary, meanings, and source sentences from all transcripts. Click a transcript name to open it. Export as flashcards (CSV) |
+| Help menu | Welcome page, keyboard shortcut list, Export Diagnostics (version, settings, devices, logs; no transcript content) |
+
+You don't need headphones: when audio plays through the speakers, the microphone records it again, and "Remove Speaker Echo" (on by default) detects these duplicates. **Turn it off for shadowing practice**, or the sentences you repeat will be removed as echo.
+
+AirPods work fine too: computer audio is captured before it is sent to the headphones, and if you put on or take off your headphones while recording, it reconnects automatically. The Mac's built-in microphone is used by default, because as soon as a Bluetooth headset's microphone is turned on, the headset switches to call mode and the sound becomes muffled.
+
+Transcripts are saved in `~/Library/Application Support/Earshot/Transcripts/` (JSON), and recordings under `Audio/<transcript ID>/` in the same folder (about 14 MB per source per hour; you can turn off saving recordings, or set how long to keep them in Settings).
+
+## Testing
+
+```sh
+./scripts/test.sh                # unit tests, a few seconds
+./scripts/test.sh --integration  # plus integration tests with real models, about 1 minute
+```
+
+Interface screenshots (no screen needed, for example to check layout on an unattended machine): `EARSHOT_SNAPSHOTS=<folder> ./scripts/test.sh --filter SnapshotRender` saves the main window, Settings, Vocabulary Notebook, Speaking Stats, and more as PNG files.
+
+The integration tests run the real models on conversations in `Tests/EarshotTests/Fixtures/` synthesized with the system `say` command (English, Japanese, Chinese, Korean, and a mix of three languages, each with two people; Cantonese with one person, plus a video). They check that key sentences are recognized, the two speakers are told apart, and each sentence's language is detected correctly. There is also a performance test with a 3-hour, 3000-paragraph transcript.
+
+## Project structure
+
+```
+Sources/Earshot/
+  EarshotApp.swift, ContentView.swift      Main window
+  TranscriptStore.swift                    UI state: start/stop, finalizing, translation, summary, Ask, import
+  Transcript.swift, SessionLibrary.swift   Data model, saving and loading
+  TranscriptionLanguage.swift              Supported languages and their models
+  MicrophoneCapture.swift, SystemAudioCapture.swift, AudioDevices.swift   Audio capture, devices
+  SourcePipeline.swift                     Processing pipeline for each audio source
+  LiveTranscriber.swift                    Apple SpeechAnalyzer, live preview
+  SpeakerTracker.swift                     Sortformer speaker separation
+  SpeechRecognizers.swift                  Final recognition: Parakeet, SenseVoice, automatic language detection
+  SentenceAligner.swift                    Sentence splitting and alignment (pure functions)
+  TextCleaner.swift, EchoFilter.swift      Clean mode, echo removal
+  SpeakerStats.swift                       Speaking Stats
+  WordReplacements.swift                   Custom Words
+  Translator.swift                         Translation (Apple Translation framework)
+  ClaudePolish.swift, AIBackends.swift    Optional AI: translation polishing, summaries, Q&A; API key or Claude Code / Codex subscription
+  SubtitlePanel.swift                      Floating subtitles
+  SpeechOutput.swift, ReadAloud.swift      Speak to Meeting, reading paragraphs aloud
+  Summarizer.swift, TranscriptQA.swift, ChatView.swift   Summary, Ask (Apple on-device LLM)
+  Chapters.swift, SpeakerTimeline.swift    Chapters, speaker timeline
+  NotesView.swift                          Notes
+  SpeakingCoach.swift, CoachView.swift     Speaking coach
+  VocabularyNotebook.swift                 Vocabulary Notebook
+  FileTranscriber.swift, LinkDownloader.swift   File import, downloading from links
+  AudioRecorder.swift, PlaybackController.swift   Saving recordings, playback
+  TranscriptExporter.swift, TranscriptSearch.swift   Export, search
+  VoiceProfile.swift, VoiceSetupView.swift Recognizing "Me"
+  VoiceLibrary.swift                       Recognizing people by voice (voiceprint library)
+  MeetingDetector.swift, CalendarEvents.swift   Meeting alerts, calendar naming
+  MenuBarMenu.swift, GlobalHotKey.swift, AppPresence.swift   Menu bar, shortcuts, login and Dock
+  URLCommands.swift, ShortcutsView.swift   earshot:// links, keyboard shortcut list
+  SidebarGroups.swift                      Transcript list grouping
+  SettingsView.swift, Storage.swift, WelcomeView.swift   Settings, storage, welcome page
+  Diagnostics.swift, PCMConverter.swift    Logging and diagnostics, audio format conversion
+Resources/                                 Info.plist, icon, Chinese interface (zh-Hans.lproj)
+Tests/EarshotTests/                        Swift Testing tests and test audio
+scripts/                                   build.sh, test.sh, setup-signing.sh, make-icon.swift
+docs/                                      Design document, development notes, backlog
+```
+
+## Documentation
+
+- [Changelog](CHANGELOG.en.md): what each version added
+- [Design document](docs/DESIGN.en.md): overall architecture, the reasons behind each technical choice, and known limitations
+- [Development notes: wrong turns](docs/LESSONS.en.md): approaches tried and abandoned, and pitfalls we hit
+- [Backlog](docs/BACKLOG.en.md): things not done yet (cross-platform and iPhone versions, hotword boosting)
+- [CLAUDE.md](CLAUDE.md): project rules (every feature needs tests, one feature per commit, push after committing)
+
+## Acknowledgments
+
+- [FluidAudio](https://github.com/FluidInference/FluidAudio) (Apache 2.0): Core ML versions and Swift APIs for Parakeet, SenseVoice, and Sortformer
+- NVIDIA [Parakeet](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2) and [Sortformer](https://huggingface.co/nvidia/diar_streaming_sortformer_4spk-v2), Alibaba FunAudioLLM [SenseVoice](https://huggingface.co/FunAudioLLM/SenseVoiceSmall)
+- Apple SpeechAnalyzer, Translation, Foundation Models

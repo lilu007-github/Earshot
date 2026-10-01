@@ -1,0 +1,238 @@
+# Development Notes: Wrong Turns
+
+[中文](LESSONS.md) | **English**
+
+In chronological order: approaches we tried and dropped, pitfalls we hit, and why things ended up the way they are.
+
+## 1. The requirement changed from "translation" to "transcription"
+
+The first request was "translate conversations and audio in real time", and the project folder was named `RealTimeTranslate`. While discussing options, it became clear that what was really wanted was Otter-style **live transcription**: English speech becomes English text, with no translation. The project was then renamed Earshot ("within hearing range").
+
+**Lesson**: Before starting, restate the core requirement in one sentence and confirm it was understood correctly.
+
+## 2. The Whisper already on the Mac is not suited to real time
+
+The Mac already had OpenAI Whisper: `openai-whisper` installed with Homebrew, plus tiny, base, and large-v3-turbo in `~/.cache/whisper/`. It looked ready to use, but:
+
+- It works on whole recordings: processing starts only after the audio is finished. To get real time, you would have to cut a chunk every few seconds and feed it in. Captions would lag 2–5 seconds and arrive in bursts.
+- It is built on PyTorch, which on a Mac is basically CPU only. large-v3-turbo can't keep up with real time; tiny and base can, but aren't accurate enough.
+
+**Conclusion**: Live preview uses Apple's built-in SpeechAnalyzer (on-device, word by word, free). Accuracy comes from Parakeet, added later. Whisper was not used.
+
+## 3. The first "speaker separation" actually separated audio sources
+
+The first version labeled text by audio source: the microphone was "Me" and system audio was "Speaker". The idea was that this would tell you apart from the other person.
+
+In real testing, you talked to ChatGPT voice on a phone. **Your voice and ChatGPT from the phone's speaker both came in through the Mac's microphone.** Everything was labeled "Me", and the whole conversation was squeezed into one paragraph.
+
+**Conclusion**: Audio source is not the same as speaker. Speakers must be told apart by voice characteristics (diarization). That is why Sortformer was added.
+
+## 4. Apple's recognition is not accurate enough
+
+In the same test, ChatGPT's "Sure, small talk" was recognized by Apple as "Sure, small dog".
+
+**Conclusion**: Use an Otter-style two-stage approach. Apple only does the live preview; Parakeet produces the final text. In tests with synthesized audio, Parakeet got every word right and took only 0.1 seconds for 25 seconds of audio.
+
+## 5. Speaker separation: choosing a model
+
+A test conversation was synthesized with the system `say` command: the male voice Daniel and the female voice Samantha alternate for 6 sentences, 25 seconds total. The correct answer is two people taking turns. Results from the streaming models in FluidAudio:
+
+| Model | Result |
+|---|---|
+| Sortformer `default` | Some of the male voice's segments were split off as a third person (spk2) |
+| **Sortformer `balancedV2`** | **Fully correct**: spk0 / spk1 alternate, no extra people |
+| LS-EEND `callhome` | Almost everything labeled as one person |
+| LS-EEND `dihard3` | Broken into dozens of pieces, jumping back and forth between the two |
+| LS-EEND `ami` | Only one person for the whole thing |
+
+**Conclusion**: Use Sortformer `balancedV2`. Word-level labels still jump now and then, so a smoothing rule was added: a single word sandwiched between words from the same person is assigned to that person.
+
+## 6. Repeated and dropped words at sentence boundaries
+
+This part changed more than anything else. Three ways of cutting were tried.
+
+**Version 1: take an extra 0.25 seconds of audio before and after each sentence.** The idea was to avoid cutting off words at the edges. Instead, neighboring sentences' audio overlapped, and words were read twice:
+
+```
+COMMIT spk1: I'm here. Anything?          ← 把下一句的 "Anything" 读进来了
+COMMIT spk1: Anything on your mind tonight?
+COMMIT spk0: Not too much, just small.
+COMMIT spk0: Small talk.                   ← "small" 重复
+```
+
+(The annotations: the first line pulled in "Anything" from the next sentence; in the last line, "small" is repeated.)
+
+**Version 2: still take extra audio, but deduplicate by word timing.** Keep only words whose time falls inside this sentence and after the last committed word. This was worse, with even more repeats ("I'm" / "I'm", "anything" / "anything"). The cause: Parakeet's word timings drift between chunks, so the same word gets different times in two passes.
+
+**Version 3 (final): neighboring sentences' audio does not overlap, and the cut is made at the quietest 20 ms near the end of the sentence.** Each word appears in only one chunk. Cutting at silence also avoids splitting a word in half. All 13 sentences were correct, with no repeats or dropped words.
+
+**Lesson**: Don't rely on model output timings for precise alignment. Preventing overlap at the input is much more reliable than deduplicating at the output.
+
+## 7. A chain of pitfalls in small fixes
+
+- **Borrowing end punctuation**: Parakeet often drops the period on short chunks, so we borrowed the end punctuation from Apple's result. This produced "Not too much, just.": Apple had put "just" into the next sentence, but we added its period after "just". Changed to borrow only when the last word is the same on both sides.
+- **Capitals mid-sentence**: When a sentence was cut into two chunks, joining them gave "just Small talk.". Added `continuing()`: if the previous chunk has no end punctuation, the start of the next chunk is lowercased (except "I", "I'm", and all-caps words).
+- **Lowercase "i"**: Parakeet sometimes outputs "i it's". The first fix used the regex `\bi\b`, but it didn't match `i'm`: Swift Regex uses Unicode word boundaries by default, which treat the apostrophe as part of the word. Also, the Swift 5 language mode doesn't accept `/…/` regex literals; you have to write `#/…/#`. In the end we split on spaces and checked each word. Simple and reliable.
+
+## 8. Stopping and starting again mixes up speakers
+
+Sortformer starts from scratch on every Start, so slot 0 is not necessarily the same person as in the previous run. At first a speaker was identified only by `(source, slot)`, so a new person in the second run was merged into the first run's "Speaker 1". After adding a `run` field, each run numbers its speakers separately.
+
+## 9. Toolchain: no Xcode
+
+- **Packaging**: Only Command Line Tools are installed, so `xcodebuild` isn't available. We build with SwiftPM instead, and `scripts/build.sh` wraps the result into a `.app` by hand, with an Info.plist containing the permission descriptions. Without those descriptions, macOS doesn't show the microphone and system audio permission prompts.
+- **Signing**: There is no developer certificate in the keychain, so only ad-hoc signing is possible. The side effect is that each rebuild may require granting permissions again.
+- **Testing**: CLT has no XCTest, only Swift Testing, and `Testing.framework` isn't on the default search path, so `swift test` fails with "no such module 'Testing'". `scripts/test.sh` adds the `-F` flag and rpath by hand.
+- **A small SwiftUI pitfall**: `.disabled()` can't be applied to a `ToolbarItemGroup` as a whole; it has to go on each control inside it.
+
+## 10. A bug in the test script nearly misled us
+
+The first time Apple's recognition was tested on its own, the program crashed with `_GenericObjCError.nilError`. It looked like a problem with SpeechAnalyzer or the model download, and we even wrote a probe program to check the model status. In the end it was the test script: `AVAudioFile.read(into:)` throws at end of file, and the loop condition was "read until empty". After changing it to check `framePosition < length`, everything worked.
+
+**Lesson**: When results look wrong, suspect your own test tools first.
+
+## 11. Fix errors in the docs promptly
+
+At first we thought FluidAudio's models were stored in `~/.cache/fluidaudio` (its README says so), and wrote that into `CLAUDE.md`. While writing this document we actually checked and found them in `~/Library/Application Support/FluidAudio`. This has been corrected.
+
+## 12. Apple finalizes Japanese only every 10 seconds
+
+When Japanese was added, the integration test lost the male voice's whole sentence "水曜日の午後はどうでしょう", and the character "来" was assigned to the previous person.
+
+The cause: Apple's Japanese recognition **finalizes only after a long time**. English is finalized roughly once per sentence; Japanese collects about 10 seconds, containing several sentences from both people:
+
+```
+FINAL 0.00-10.68  もしもし、今ちょっと話せますか？はい、大丈夫ですよ。どうしましたか。来週の会議の…
+FINAL 10.68-19.37 わかりました。何曜日がいいですか水曜日の午後はどうでしょう。…
+```
+
+The original pipeline sent audio to Parakeet in units of Apple's final results. A 10-second chunk with two people loses sentences (sending one sentence at a time is fully correct), and finalizing has to wait 10 seconds.
+
+At first we thought the synthesized Grandpa voice used for the male part was too robotic for the model. Testing each sentence on its own showed every sentence was recognized correctly; the problem was how the chunks were cut.
+
+**Fix**: Cut points no longer depend on Apple. They come from Sortformer's results instead: cut whenever someone pauses or the speaker changes (`SentenceAligner.nextCut`). Apple only does the preview. This helps more than Japanese: English final text is also faster and steadier, and the integration test dropped from 37 seconds to 15.
+
+**Side finding**: Apple's Japanese results are actually very good, with more natural kanji than Parakeet (大丈夫, 何曜日, 空いています versus Parakeet's だいじょうぶ, なんようび, 開いています). If Apple's finalizing gets faster, or its timed results can be split by speaker, the Japanese final text could switch to Apple.
+
+## 13. Switching to Earshot pauses the web video
+
+The user was watching a video in Chrome. Switching to Earshot to read the translation paused the video. The first thought was that Earshot was doing something, but the code has no logic that runs on activation. We asked the user to click Finder as a test, and the video paused too. So it was the website's own "pause when you leave the page" behavior.
+
+**Conclusion**: We can't ask the user to switch windows. We built a floating subtitle window that doesn't take focus (see the design doc).
+
+**Testing pitfall**: We tried to verify automatically, with simulated mouse clicks (`CGEvent`), that "clicking the subtitle window doesn't take focus". Finder stayed in front, so it looked like a pass. But a control (clicking another app's window) also had no effect. The terminal lacked Accessibility permission, so all simulated clicks were dropped. So only unit tests lock down the window configuration, and real clicks need manual checking. **Lesson**: Automated tests need a control group to confirm the test itself actually works.
+
+## 14. The transparent subtitle window can't be dragged
+
+After the subtitle window was made transparent, with a backdrop only behind the text, the user found it could no longer be dragged. The `isMovableByWindowBackground` it relied on only works on the window "background". Now the only part of the window that receives the mouse is the text drawn by SwiftUI; transparent areas pass clicks through to the window behind, so the edges can't be dragged to resize either. We added a drag gesture on the subtitles that moves the window using the mouse's screen coordinates, and width is now adjusted with buttons.
+
+**Lesson**: After changing a window's appearance, recheck the interactions that used to work (dragging, resizing, clicking). This time the unit tests only covered the window configuration, not "can it be dragged", so this was missed.
+
+## 15. Two hidden problems when wearing AirPods
+
+The user asked whether Earshot works with AirPods. Capturing system audio itself is fine: the Core Audio tap gets the digital audio before it reaches the output device, so headphones don't matter. But reading the code turned up two hidden problems:
+
+1. **Switching headphones mid-recording breaks capture**: The aggregate device binds to the current output device at Start; after switching, the old device stops sending audio. Also, the code used `DefaultSystemOutputDevice` (where system alert sounds go) rather than `DefaultOutputDevice` (the device actually playing sound), and the two can differ. Changed to watch the default output device and rebuild when it changes.
+2. **Using the AirPods microphone lowers sound quality**: Once a Bluetooth headset's microphone is in use, it switches to call mode (HFP). What you hear becomes muffled, and the recording is only call quality. A check showed the user's system default input was indeed the AirPods. Changed the default to the Mac's built-in microphone, which can also be chosen manually.
+
+Neither can be tested automatically without real device switching. Unit tests only cover the notification-coalescing logic; real switching needs manual checking.
+
+## 16. Two small pitfalls with stable signing
+
+To stop re-granting permissions on every build, we made a local self-signed certificate.
+
+- **codesign can't find the certificate**: After importing the certificate into a separate keychain, `codesign --keychain <path> --sign <name or fingerprint>` always reported "no identity found". codesign only looks for identities in the user's keychain search list; the `--keychain` flag isn't enough. Adding this keychain to the search list fixed it (`security list-keychains -d user -s …`; be sure to include the existing keychains, or the login keychain gets pushed out). The certificate showing "CSSMERR_TP_NOT_TRUSTED" doesn't affect signing.
+- **The script exits for no clear reason, with exit code 141**: The random password was generated with `tr -dc … < /dev/urandom | head -c 32`. Once `head` has read enough, it closes the pipe and `tr` gets SIGPIPE. The script has `set -o pipefail` on, so the whole script fails. Switched to `openssl rand -hex 24`.
+
+## 17. Summaries with the on-device model
+
+- **`@Generable` doesn't compile**: It reports "plugin for module 'FoundationModelsMacros' not found". The macro plugin ships only with full Xcode. We used `DynamicGenerationSchema` to describe the output structure in code instead, with the same result.
+- **Reading Japanese directly leads to made-up facts**: The first version gave the model the original Japanese, and the summary included "Tuesday" (it was actually Wednesday) and "meeting location not decided" (never mentioned). Changed to attach Apple's Chinese translation to each line, with an instruction to "understand the content from the translation". Three trials were all accurate. Small models struggle with cross-language tasks; translating first and then summarizing is more reliable.
+- **Speaker names and words nobody said show up in the vocabulary**: The prompt now explains that each line starts with a name, and the program filters the list, keeping only words that appear in the original text. If a fixed code rule can solve something, don't rely on the prompt alone.
+
+## 18. Echo removal: the first rule was too loose
+
+The first echo check split the microphone text into "pairs of characters" and counted how many pairs could be found in the system audio text. All unit tests passed. But with simulated recordings that added reverb and noise, a completely unrelated sentence, "I really like learning Japanese with videos every evening.", was also judged an echo. The reason: once the system audio text gets long, almost every common pair can be found in it.
+
+After switching to **fuzzy substring matching** (find the most similar stretch of the long text and compute edit distance), unrelated sentences are no longer misjudged. Fragmented echo pieces with typos ("The light has" against "The light is changing") are also recognized. Very short fragments must match exactly.
+
+**Lesson**: The rule's unit tests used only a few handwritten examples and didn't cover "the comparison text is very long". Verify with near-real data (here, text actually recognized from audio with added reverb), and put those real outputs into the tests.
+
+## 19. Chinese and automatic language detection
+
+- Model choice: SenseVoice in FluidAudio recognizes Chinese, English, Japanese, Korean, and more with a single model. It also reports the detected language, and takes only a few hundredths of a second per sentence. But it has no per-word timings, so English and Japanese still go to Parakeet, while SenseVoice handles Chinese and "detecting the language".
+- **No punctuation**: SenseVoice's output was at first one long run of characters ("喂你好现在方便说话吗方便你说吧"). The tags included `woitn` (no text normalization). FunASR's definitions show that 14 is `withitn`; after switching to 14, "，？。" appeared.
+- **The preview supports only one language**: Apple's recognizer needs the language set in advance. In Automatic mode, a new recognizer is created when a language change is detected, and its times are attached to the original timeline. To avoid switching back and forth over a single "OK", it switches only after two sentences in a row are in the new language.
+- **Docs missed in a commit (second time)**: The script that edited the docs failed partway, but the commands weren't chained to "stop on the first failure". The code was committed, the docs were left out, and an extra commit was needed. Since then, editing docs, testing, and committing are one `&&` chain, and scripts exit explicitly on failure.
+
+## 20. Polishing translations with the on-device model: tried and dropped
+
+The idea was to use the on-device model to polish Apple's translations using earlier context. A test with 9 sentences (Japanese and English): most were copied unchanged from Apple's translation. 2 were made worse: one output the original Japanese unchanged, and one output "水曜 afternoons 3 o'clock is free.". The one place that really needed fixing ("Not too much" translated as "不多" ("not much in amount"), when it should be "没什么" ("nothing much")) was not fixed. The model is too small for cross-language polishing, so it didn't go into the app. It was added to [BACKLOG.en.md](BACKLOG.en.md), to consider later with Claude.
+
+**Lesson**: For features with uncertain results, run a small experiment first and let the data decide. Don't put them straight into the product.
+
+## 21. BlackHole installed but the device doesn't show up
+
+The user installed BlackHole (`/Library/Audio/Plug-Ins/HAL/BlackHole2ch.driver` exists), but it wasn't in the system's device list. New audio drivers load only after the Core Audio service restarts, which needs a Mac restart (or `sudo killall coreaudiod` with admin rights). So actual playback of spoken translation couldn't be verified on this Mac. Translation, speech synthesis, and playback order have automated tests; sending audio into BlackHole needs manual checking.
+
+## 22. Text edited during translation is never translated
+
+While building paragraph editing (Edit Text…), a test found this: if a paragraph is edited while it is being translated, the old translation is correctly discarded when it comes back, but the new text is never translated. The "translating" flag was cleared only when the translation task ended (`defer`), but "look again for paragraphs to translate" ran before the flag was cleared, so this paragraph was skipped as still in progress. The same problem happens during live recording, when a paragraph keeps growing while being translated. It went unnoticed because the next final result fills it in. Changed to clear the flag first and then look, and added a dedicated test (confirmed to fail when the fix is removed).
+
+## 23. Pitfalls in the Chinese interface
+
+- **The system language is English**: Only while building the Chinese interface did we notice the user's macOS is in English (`Locale.preferredLanguages` is en-US), so Chinese would never show by default. So we added an Interface Language option that applies to Earshot only.
+- **The `locale:` parameter doesn't choose the language**: The locale in `String(localized:bundle:locale:)` only affects number and date formats. Which language's translation is used depends on the process's preferred languages.
+- **No effect in a command-line program**: A resource bundle follows the main program's language, and a command-line program only has English, so experiments kept showing English. It worked only once built as a real .app bundle.
+- **Invisible missing translations**: `cond ? "Stop" : "Start"` and concatenated strings are not translated, and no error is reported. Only a test that scans the source code can catch them.
+
+## 24. The longer you record, the more it lags: re-cleaning the whole text after every sentence
+
+A stress test with 3 hours and 3000 transcript paragraphs showed that "which paragraphs need translation" took 0.48 seconds. This step runs on the main thread after every final result, because it compares each paragraph's clean version (filler words removed) with the text it last translated, and the clean version was recomputed every time. The longer the recording, the longer the interface froze after each sentence. Caching the clean results (keyed by "language + original text", so an edited text naturally gets a new key) brought it down to 4 milliseconds. Copy and export also got about 10 times faster.
+
+**Lesson**: Functional tests with a few paragraphs can't reveal problems that grow with scale. Have dedicated scale tests with time limits.
+
+## 25. A test failed, but the commit went through anyway
+
+When committing diagnostic logs, one integration test failed, but the code was committed anyway. The command chain was "run tests | grep results && git commit": `grep` succeeds whenever it finds output (including the failure line), so the chain continued. The failing test also had a problem of its own: it waited a fixed 200 milliseconds before checking the result, which isn't enough when the machine is busy (integration tests were running models at the same time).
+
+Fix: the test now "waits until the condition is met, up to 2 seconds". Before committing, the test log must contain the pass line (`grep -q "✔ Test run"`), or there is no commit. Other tests that made positive assertions after a fixed wait were also checked and changed to polling.
+
+**Lesson**: Automated workflows must check the real result, not just "was there output".
+
+## 26. A dictionary swallowed "doesn't exist" in undo snapshots
+
+Undo needs to remember "this paragraph didn't exist before" (for redoing New Speaker or a paragraph deletion), and the snapshot used `[ID: Value?]`. But in Swift, `dict[key] = nil` means **remove the key**, not store nil. So the "doesn't exist" record simply vanished, and redo did nothing. Tests caught it first. Only `updateValue(nil, forKey:)` actually stores nil.
+
+## 27. Parallel tests shared the same settings
+
+Settings (the automatic summary switch, Summary Style) were saved in `UserDefaults.standard` and read when `TranscriptStore` was created. Swift Testing runs tests in parallel by default. At the moment one test wrote Summarize When Recording Stops as off, another test happened to create a store and read it as off. So the "should write a summary automatically" test failed now and then.
+
+The first fix was for tests to **explicitly** set the switches a new store depends on. But the same problem soon came back twice more (Translate Into, Summary Style), which showed it was structural. Final fix: `TranscriptStore` reads and writes settings through an injected `UserDefaults` (`.standard` in the app), and tests pass an in-memory `MemoryDefaults`. Each test has its own copy, and they don't affect each other.
+
+**Lesson**: When the same kind of intermittent failure shows up a second time, look for the structural cause instead of patching each case.
+
+## 28. Changing code during the "update docs" step
+
+When committing voice recognition during recording, the docs-update script also changed an English description on the settings page. Tests had run before that, so nobody noticed that the Chinese translation key no longer matched (the interface would show English). It showed up only on the next test run, and another commit was needed.
+
+**Lesson**: After testing, change only docs. To change code, go back to "change code → run tests".
+
+## 29. A code review after adding over twenty features in one night
+
+Every feature had tests, but tests only cover the cases someone thought of. A subagent read through all changes since 0.2, looking only for real bugs. It found 8 kinds of problems, all now fixed:
+
+- **Crash**: When taking a speaker's clip from the recording, the offset was computed from the clock. If system audio reconnects mid-recording, the recording file ends up shorter than the clock. Once the offset went past the file length, a negative number converted to an unsigned integer crashed the app.
+- **Features silently stopped working**: Live voice recognition counted attempts per speaker, but speaker numbers restart in every transcript, so from the second transcript on, it never tried again. Renaming someone wrongly and then correctly stored two nearly identical voiceprints for the same person, so from then on it could never "tell who it is".
+- **Wrong state**: While recognizing voices after import (which also downloads the model the first time), the status already showed idle, so the next file in a batch import was skipped. A failed parse of Claude's reply still marked the paragraph as "polished". The auto-stop message ("Stopped after %lld minutes without speech · Saved") stayed after switching transcripts. After splitting a paragraph, the first part's duration became 0.
+- **Minor issues**: A shortcut could duplicate another action's. A failure to save to the keychain wasn't reported. Changing the summary style halfway through writing a summary was ignored.
+
+**Lesson**: As features pile up, regularly read through the changes with a "find bugs only, write no code" mindset. This catches cross-feature problems (such as "numbers repeat across transcripts") more easily than per-feature tests.
+
+## 30. `URL.path()` returns a percent-encoded path
+
+When calling Codex, we passed the path of a temporary folder (its name contains spaces: "Earshot AI …"), and Codex reported "file not found". The newer API `URL.path()` defaults to `percentEncoded: true`, so spaces became `%20`. Paths passed to other programs or the file system should use `path(percentEncoded: false)`. Only the integration test that really calls Codex caught this; the fake-script test didn't (the fake script never opens that folder).
+
+## Still unresolved
+
+- Echo removal looks only at text. When the echo is recognized too poorly, it gets missed; during shadowing, your own words get wrongly deleted (it can be turned off).

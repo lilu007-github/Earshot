@@ -1,0 +1,112 @@
+# Changelog
+
+[中文](CHANGELOG.md) | **English**
+
+## Unreleased
+
+- **English docs**: the README, changelog, design doc, lessons, and backlog now have English versions (`.en.md`) with a language switch at the top; a test checks that both languages have the same sections.
+
+## 0.5 (2026-10-01)
+
+- **Transcribe from a link**: paste a YouTube or other video link (⇧⌘O or drag it into the window). The audio is downloaded, then transcribed and translated on your Mac. You can play it back and export bilingual subtitles. Requires yt-dlp.
+- **Speaking coach**: the **Coach** tab in the right panel reviews your spoken English (or other language): grammar fixes, more natural ways to say things, words you may have mispronounced (such as sink → think), and pronunciation tips.
+- **Subtitles keep earlier sentences**: Settings → Subtitles → Earlier Sentences shows the previous one or two sentences, dimmed, above the current subtitle.
+- **Recording time in the menu bar**: while recording, a timer appears next to the icon, and the icon changes to a pause symbol when paused (can be turned off in Settings).
+- **Korean and Cantonese**: you can choose Korean or Cantonese, and Automatic can tell Cantonese from Mandarin. Both use the already downloaded SenseVoice, so they take no extra space. Cantonese is translated into Chinese via English.
+- **Use your Claude or ChatGPT subscription**: in Settings → AI you can choose "Claude Code (Claude subscription)" or "Codex (ChatGPT subscription)" instead of an API key. Translation polishing, summaries, and Ask all go through the command-line tool you are already signed in to, at no extra cost. A "Test" button checks whether it works.
+
+## 0.4 (2026-10-01)
+
+### Claude (optional, off by default)
+- **Polish translations with Claude**: enter your own Anthropic API key (stored in the Keychain). When each paragraph ends, it is sent to Claude with the text before it and replaced with a smoother translation that keeps names consistent.
+- **Summaries and answers from Claude**: no Apple Intelligence needed, and long transcripts are read in one go.
+
+### Recording
+- **Pause / Resume**: nothing is transcribed or recorded while paused, and speaker numbers stay the same after you resume.
+- **Level meters**: while recording, the status bar shows microphone and computer audio levels, so you can see at a glance whether sound is coming in.
+- **Link control**: `earshot://start`, `stop`, `toggle`, `pause`, `highlight`, `subtitles`, `note?text=…`, for Shortcuts, Raycast, and Stream Deck.
+- **Speaker names in subtitles**: once a speaker has a name (renamed or recognized by voice), the name appears after the dot in the subtitles.
+
+### Review
+- **Chapters**: recordings over 10 minutes are split into chapters in the summary, each with a short heading. Click it to jump there.
+- **Speaker timeline**: a colored timeline above the transcript shows who spoke when. Click to jump there.
+- **Read aloud**: right-click a paragraph to read the original or translation aloud, a bit slower, good for shadowing and pronunciation practice.
+- **PDF export**; Word, PDF, and Markdown all include chapters.
+- **Export all**: Settings → Models & Storage → Export All as Markdown, one file per transcript, handy for backups.
+- **Keyboard shortcut list** (Help menu); the menu bar menu shows the global shortcuts you have changed.
+
+### Fixes
+- Crash when taking speaker clips from a recording that was shorter than the transcript (computer audio had reconnected mid-recording).
+- From the second transcript on, people were no longer recognized live while recording.
+- Correcting a speaker's name saved two voiceprints for the same person, after which that person was no longer recognized.
+- Status showed idle while recognizing people after an import, and batch imports could skip files.
+- Paragraphs were wrongly marked as polished when Claude's reply couldn't be understood.
+- The "Auto stop" notice stayed after switching transcripts; after splitting a paragraph, the first part had a duration of 0; shortcuts could be duplicated; failed Keychain saves showed no message; changing the type while a summary was being written was ignored.
+
+## 0.3 (2026-10-01)
+
+### People and meetings
+- **Recognize people by voice**: rename a speaker once, and Earshot recognizes that person in later recordings (it stores only a voiceprint, not audio). You can view and forget people in Settings → Audio.
+- **Notes**: write your own notes in the right panel while recording. They are saved, exported, and searched with the transcript, and Summary and Ask take them into account.
+- **Calendar naming** (optional): name transcripts after the meeting in progress in your calendar, and pick invitees directly as speaker names.
+- **What did I miss?**: summarize the last 5 minutes in one click.
+- **Recording timer and auto stop**: the status bar and menu bar show the recording time; after 15 minutes with no speech, recording stops automatically (adjustable).
+- **Record a single app's audio**: computer audio can be limited to Zoom (or any running app) to avoid music and notification sounds.
+
+### Summaries and learning
+- **Automatic summary**: a summary is written automatically when you stop recording or an import finishes. You can turn this off in Settings.
+- **Summary types**: General, Meeting, Lecture or Class, Interview, each with a different focus.
+- **Summaries in the translation language**: when translating into English, the summary is in English too.
+- **Speaking Stats**: click the speaking time bar to see each person's number of turns, word count, longest turn, number of questions, and filler word frequency.
+- **Vocabulary Notebook** (⌥⌘V): vocabulary from all summaries in one window, with source sentences. Searchable, and exportable as CSV for flashcards.
+
+### Editing and organizing
+- **Undo / Redo**: editing text, changing speakers, merging, renaming, highlighting, and deleting can all be undone with ⌘Z.
+- **Split and merge paragraphs**: add a blank line while editing to split into two paragraphs; right-click "Merge with Previous Paragraph".
+- **Custom Words**: list names and terms that are always misrecognized. They are fixed automatically when text is finalized, and the fixes can also be applied to existing transcripts.
+- **Transcript list groups and stars**: grouped by Today, Yesterday, Previous 7 Days, Previous 30 Days, and by month; starred transcripts stay at the top.
+- **Step through search results**: the status bar shows the number of matches, and ⌘G / ⇧⌘G jumps to the next / previous one.
+- **Batch import**: drag in several audio or video files at once. They are transcribed one after another, each as its own transcript.
+- **Export WebVTT subtitles, plain text, and Word documents**; **Share** (AirDrop, Mail, Notes).
+
+### Interface and settings
+- **Open at Login**, **Hide Dock icon** (keeps only the menu bar icon).
+- **Custom global shortcuts**: record new key combinations in Settings → General.
+- **Subtitle appearance**: background darkness, maximum number of lines, and whether to show speaker color dots.
+- **Auto-delete old recordings**: set how many days to keep recordings; the transcript text is kept.
+- **More compact toolbar**: translation language and Copy Text moved into menus; microphone and app selection in Settings are now pop-up menus.
+
+## 0.2 (2026-10-01)
+
+### Meetings
+- **Speak to Meeting**: translates what you say into English (or Japanese, Chinese) and speaks it with the system voice into the virtual microphone BlackHole. Zoom and similar apps use it as a microphone, so the other side hears the translation. What was spoken is noted under the paragraph. Requires BlackHole and a restart of your Mac.
+- **Meeting alerts**: when Zoom, Teams, FaceTime, Tencent Meeting, WeChat, and so on start using the microphone, a notice appears at the top right without taking focus. One click starts transcribing. When the meeting ends, it reminds you to stop.
+- **Recognize "Me"**: register a sample of your own voice, and what you say into the microphone is always labeled with your name.
+- **Highlights**: while recording, press ⌃⌥H in any app to highlight the paragraph just spoken. You can show highlights only.
+- **Speaking time share**: above the transcript, each person's share of speaking time is shown.
+
+### Transcription
+- **Import files**: drag audio or video files into the window (or press ⌘O) to transcribe offline, with the same speaker separation and automatic language detection.
+- **Recording playback**: audio is saved while recording. Click a paragraph's timestamp to play from there. The playback bar supports skipping forward and back, scrubbing, and 1–2× speed, and the paragraph being played is highlighted.
+- **Editing**: fix text (the translation is redone automatically), move a paragraph to another speaker or a new speaker, merge speakers, delete paragraphs, rename transcripts.
+- **Smoother long recordings**: paragraphs are split automatically after about 600 characters or 90 seconds. Clean results are cached, so processing after each sentence in a 3-hour transcript dropped from about 0.5 seconds to 4 milliseconds.
+
+### Translation and AI
+- **Choice of translation target**: Chinese (default), English, Japanese.
+- **Action items in summaries**: who will do what, and when.
+- **Ask**: ask questions about the transcript in the right panel. The on-device LLM answers based only on what was said and includes timestamps.
+
+### Interface
+- **App icon**.
+- **Chinese interface**: the interface follows the system language, or you can choose Chinese for Earshot only from the menu bar menu (useful when your system is in English).
+- **Settings window (⌘,)**: General, Audio, Speak to Meeting, Subtitles, Models & Storage (view and delete downloaded models).
+- **Welcome page**: introduces the main features on first launch.
+- **Model download progress**: shows the download percentage the first time you use a language.
+- **Diagnostics report**: Help → Export Diagnostics, to help track down problems (no transcript content).
+
+### Fixes
+- When a paragraph was changed or grew while being translated, the new text is no longer left untranslated.
+
+## 0.1 (2026-09-30)
+
+First version: live transcription (microphone and computer audio), speaker separation, Parakeet final recognition, English / Japanese / Chinese and automatic language detection, translation into Chinese, floating subtitles, Clean mode, Chinese summaries, search, Markdown and SRT export, menu bar and global shortcuts, AirPods support, echo removal for speaker playback, stable code signing.
