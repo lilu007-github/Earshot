@@ -12,8 +12,12 @@ final class TranscriptStore {
         case failed(String)
     }
 
-    /// The same speaker continues one paragraph unless they pause longer than this.
+    /// The same speaker continues one paragraph unless they pause longer than this…
     private static let paragraphGap: TimeInterval = 10
+    /// …or the paragraph gets this long. Long paragraphs are hard to read, and every new sentence makes the
+    /// whole paragraph be translated again.
+    static let maxParagraphCharacters = 600
+    static let maxParagraphDuration: TimeInterval = 90
 
     private static let saveDelay: Duration = .seconds(1)
 
@@ -627,7 +631,9 @@ final class TranscriptStore {
         let time = pipelineStart.addingTimeInterval(piece.start)
         if let last = session.entries.indices.last, session.entries[last].speaker == key,
            session.entries[last].language == language,
-           time.timeIntervalSince(session.entries[last].lastUpdate) < Self.paragraphGap {
+           time.timeIntervalSince(session.entries[last].lastUpdate) < Self.paragraphGap,
+           session.entries[last].text.count < Self.maxParagraphCharacters,
+           time.timeIntervalSince(session.entries[last].startedAt) < Self.maxParagraphDuration {
             let separator = language.usesWordSpacing ? " " : ""
             session.entries[last].text += separator + SentenceAligner.continuing(session.entries[last].text, with: piece.text)
             session.entries[last].lastUpdate = max(time, session.entries[last].lastUpdate)

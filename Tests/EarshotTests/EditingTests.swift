@@ -91,3 +91,33 @@ struct StoreEditingTests {
         #expect(store.session.name == nil)
     }
 }
+
+@MainActor
+struct ParagraphLengthTests {
+    private func store() -> TranscriptStore {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
+        let store = TranscriptStore(library: SessionLibrary(directory: directory), translator: FakeTranslator(),
+                                    summarizer: FakeSummarizer())
+        store.translateToChinese = false
+        store.removeSpeakerEcho = false
+        return store
+    }
+
+    @Test func aLongMonologueIsSplitIntoParagraphs() {
+        let store = store()
+        let sentence = String(repeating: "word ", count: 30) + "end."   // about 150 characters
+        for index in 0..<10 {
+            store.handle(.committed([.init(speaker: 0, text: sentence, start: Double(index) * 2)]), from: .system)
+        }
+        #expect(store.session.entries.count > 1)
+        #expect(store.session.entries.allSatisfy { $0.text.count < TranscriptStore.maxParagraphCharacters + 200 })
+    }
+
+    @Test func aParagraphEndsAfterNinetySeconds() {
+        let store = store()
+        for index in 0..<12 {
+            store.handle(.committed([.init(speaker: 0, text: "Short.", start: Double(index) * 9)]), from: .system)
+        }
+        #expect(store.session.entries.count == 2)   // 0–90 s, then the rest
+    }
+}
