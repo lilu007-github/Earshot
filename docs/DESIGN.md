@@ -177,6 +177,8 @@ NVIDIA 的端到端流式模型，直接输出每 80 ms 里 4 个"说话人槽�
 
 用户说中文，Zoom 里的对方听到英文。macOS 不允许普通程序冒充麦克风，所以借助虚拟声卡 BlackHole：Earshot 把语音送进 BlackHole 的输出，Zoom 把 BlackHole 当麦克风。
 
+集成测试（`BlackHoleIntegrationTests`，装了 BlackHole 才跑）验证了整条路：`SpeechOutput` 把一句英文说进 BlackHole，测试从 BlackHole 的输入端录音，再用 Parakeet 识别，得到的正是那句话——也就是会议另一边会听到的内容。会议软件里选 BlackHole 当麦克风这一步，还需要在真实通话里试。
+
 - 麦克风这一路每段定稿后（有声音档案时只限用户本人），翻译成选定语言（默认英语），由 `SpeechOutput` 用系统语音（`AVSpeechSynthesizer.write`，选已安装的最高音质）合成，送进输出设备（默认找名字含 BlackHole 的设备，其次任何虚拟设备，绝不默认用扬声器）。
 - 翻译是并发的，但朗读按顺序：每次朗读等前一次结束（`speakingChain`）。
 - 已经是目标语言的话不合成；可以打开"同时送出原声"，把麦克风以较低音量混进去，这样说英文的部分也能传过去。

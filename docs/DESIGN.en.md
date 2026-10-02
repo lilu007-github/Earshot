@@ -177,6 +177,8 @@ Names and terms the speech models don't know (especially pinyin of Chinese names
 
 The user speaks Chinese, and the other side in Zoom hears English. macOS does not let ordinary programs pose as a microphone, so it relies on the virtual audio device BlackHole: Earshot sends speech to BlackHole's output, and Zoom uses BlackHole as its microphone.
 
+An integration test (`BlackHoleIntegrationTests`, run only when BlackHole is installed) checks the whole path: `SpeechOutput` speaks an English sentence into BlackHole, the test records from BlackHole's input and transcribes it with Parakeet, and gets back exactly that sentence — what the other side of a meeting would hear. Choosing BlackHole as the microphone in a meeting app still has to be tried in a real call.
+
 - After each paragraph on the microphone is finalized (limited to the user when a voice profile exists), it is translated into the selected language (English by default). `SpeechOutput` synthesizes it with a system voice (`AVSpeechSynthesizer.write`, picking the highest-quality installed voice) and sends it to the output device (by default a device whose name contains BlackHole, then any virtual device, never the speakers by default).
 - Translations run concurrently, but speech is in order: each utterance waits for the previous one to finish (`speakingChain`).
 - Speech already in the target language is not synthesized. "Also Send My Own Voice" can be turned on to mix in the microphone at a lower volume, so English parts get through too.
