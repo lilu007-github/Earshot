@@ -13,11 +13,34 @@ protocol SpeechRecognizing: Sendable {
     func recognize(_ audio: [Float], offset: Double) async -> Recognition?
 }
 
+/// Runs async jobs one at a time, in the order they were submitted.
+final class SerialQueue: @unchecked Sendable {
+    private let lock = NSLock()
+    private var last: Task<Void, Never>?
+
+    func run<T: Sendable>(_ job: @escaping @Sendable () async -> T) async -> T {
+        let task: Task<T, Never> = lock.withLock {
+            let previous = last
+            let task = Task { () async -> T in
+                await previous?.value
+                return await job()
+            }
+            last = Task { _ = await task.value }
+            return task
+        }
+        return await task.value
+    }
+}
+
 /// Parakeet: accurate English or Japanese with a time for every word, so a window that two people share
 /// can be split between them.
 struct ParakeetRecognizer: SpeechRecognizing {
     let language: TranscriptionLanguage
     let asr: AsrManager
+    /// The microphone and system audio share one `AsrManager` per language. It is an actor, but it awaits
+    /// between model calls, so two transcriptions interleave and Core ML writes into the same reused buffers —
+    /// that corrupted memory and crashed the app a few seconds into recording (LESSONS #33). One at a time.
+    static let queue = SerialQueue()
 
     func recognize(_ audio: [Float], offset: Double) async -> Recognition? {
         guard audio.count >= Int(0.3 * SpeakerTracker.sampleRate) else { return nil }
@@ -26,9 +49,12 @@ struct ParakeetRecognizer: SpeechRecognizing {
         let minimum = Int(SpeakerTracker.sampleRate)
         if padded.count < minimum { padded += [Float](repeating: 0, count: minimum - padded.count) }
 
-        var state = TdtDecoderState.make()
-        guard let result = try? await asr.transcribe(padded, decoderState: &state),
-              let tokens = result.tokenTimings else { return nil }
+        let asr = self.asr, input = padded
+        let result = await Self.queue.run { () async -> ASRResult? in
+            var state = TdtDecoderState.make()
+            return try? await asr.transcribe(input, decoderState: &state)
+        }
+        guard let tokens = result?.tokenTimings else { return nil }
         let words = SentenceAligner.words(
             from: tokens.map { SentenceAligner.Token(text: $0.token, start: $0.startTime, end: $0.endTime) },
             offset: offset, language: language)

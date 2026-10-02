@@ -4,28 +4,46 @@ import FluidAudio
 /// Loads the FluidAudio models once per app run. Files are cached in ~/Library/Application Support/FluidAudio after the first download.
 actor ModelLibrary {
     static let shared = ModelLibrary()
-    private var asr: [TranscriptionLanguage: AsrManager] = [:]
-    private var senseVoice: SenseVoiceManager?
+    /// Loads in progress or done. The task is stored before the first `await`, so a second request that
+    /// arrives while a model is loading waits for that load instead of starting another: the actor is
+    /// reentrant, and two simultaneous loads of the same Core ML model corrupted memory (LESSONS #33).
+    private var asr: [TranscriptionLanguage: Task<AsrManager, Error>] = [:]
+    private var senseVoice: Task<SenseVoiceManager, Error>?
 
     /// The Parakeet model for English or Japanese, downloaded the first time that language is used.
     func asrManager(for language: TranscriptionLanguage, progress: ProgressHandler? = nil) async throws -> AsrManager {
-        if let manager = asr[language] { return manager }
+        if let loading = asr[language] { return try await loading.value }
         guard let version = language.parakeetModel else { preconditionFailure("\(language) has no Parakeet model") }
-        Log.models.info("Loading Parakeet for \(language.rawValue, privacy: .public)")
-        let models = try await AsrModels.downloadAndLoad(version: version, progressHandler: progress)
-        let manager = AsrManager()
-        try await manager.loadModels(models)
-        asr[language] = manager
-        return manager
+        let loading = Task { () async throws -> AsrManager in
+            Log.models.info("Loading Parakeet for \(language.rawValue, privacy: .public)")
+            let models = try await AsrModels.downloadAndLoad(version: version, progressHandler: progress)
+            let manager = AsrManager()
+            try await manager.loadModels(models)
+            return manager
+        }
+        asr[language] = loading
+        do {
+            return try await loading.value
+        } catch {
+            asr[language] = nil   // try again next time
+            throw error
+        }
     }
 
     /// SenseVoice, for Chinese and for detecting the language in "Automatic".
     func senseVoiceManager(progress: ProgressHandler? = nil) async throws -> SenseVoiceManager {
-        if let senseVoice { return senseVoice }
-        let manager = SenseVoiceManager(models: try await SenseVoiceModels.downloadAndLoad(progressHandler: progress),
-                                        textNorm: SenseVoiceRecognizer.punctuatedTextNorm)
-        senseVoice = manager
-        return manager
+        if let senseVoice { return try await senseVoice.value }
+        let loading = Task { () async throws -> SenseVoiceManager in
+            SenseVoiceManager(models: try await SenseVoiceModels.downloadAndLoad(progressHandler: progress),
+                              textNorm: SenseVoiceRecognizer.punctuatedTextNorm)
+        }
+        senseVoice = loading
+        do {
+            return try await loading.value
+        } catch {
+            senseVoice = nil
+            throw error
+        }
     }
 
     /// The recognizer for a fixed language.

@@ -287,6 +287,17 @@ In an optimized (release) build, the returned `text` wasn't retained an extra ti
 - Don't mix a return value with `defer { self = ... }`; copy out first, then reset.
 - Test memory problems in an optimized build; debug builds hide them.
 
+## 34. Two recording pipelines sharing one set of models: duplicate loads, overlapping transcription
+
+Found while chasing #33. The microphone and system audio each have a pipeline, and they share the models in `ModelLibrary`. Two problems:
+
+- **Duplicate loads.** `ModelLibrary` is an actor, but another request can slip in while it awaits a model download or load. In Automatic mode, when both pipelines heard English for the first time together, Parakeet was loaded twice, the second copy wasting memory. Now the load task is stored first, and later requests wait for it.
+- **Overlapping transcription.** `AsrManager` is also an actor, but transcribing one sentence awaits several times (preprocessing, encoding, and decoding call the models separately), so two pipelines transcribing at once interleave and use the same reused internal buffers. Now every Parakeet transcription goes through a `SerialQueue`, one sentence at a time; each takes about a tenth of a second, so live text isn't held up.
+
+Neither was the cause of #33's crash: with only these fixed, it still crashed. But both could go wrong, so they're fixed on their own.
+
+**Lesson:** an actor only guarantees one piece of its code runs at a time; every `await` is a place where another call can slip in. "Check, load if missing, store" must store the in-progress task first; when a third-party actor's method awaits midway, callers that share it must queue themselves.
+
 ## Still unresolved
 
 - Echo removal looks only at text. When the echo is recognized too poorly, it gets missed; during shadowing, your own words get wrongly deleted (it can be turned off).

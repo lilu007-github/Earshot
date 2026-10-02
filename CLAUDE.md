@@ -78,7 +78,8 @@ Only the Command Line Tools are installed (no Xcode): use SwiftPM, not `xcodebui
     words to speakers. Do not segment by Apple's final results: in Japanese they can span 10+ seconds.
 - `TranscriptionLanguage`: per-language settings (Apple locale, final model, word spacing, punctuation).
   `TranscriptStore.languageChoice` nil means automatic detection.
-- `SpeechRecognizers`: `ParakeetRecognizer` (English, Japanese; word times), `SenseVoiceRecognizer` (Chinese,
+- `SpeechRecognizers`: `ParakeetRecognizer` (English, Japanese; word times; one transcription at a time through a
+  `SerialQueue`, since both pipelines share one `AsrManager`), `SenseVoiceRecognizer` (Chinese,
   Korean, Cantonese; text-norm 14 for punctuation; no word times), `AutomaticRecognizer` (SenseVoice detects each sentence's
   language, then Parakeet re-reads English/Japanese). Pieces carry their language; in automatic mode the
   pipeline restarts Apple's preview in a new language after two sentences in it.
