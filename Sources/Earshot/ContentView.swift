@@ -61,7 +61,8 @@ struct ContentView: View {
                 }
                 .inspectorColumnWidth(min: 260, ideal: 320, max: 480)
             }
-            .toolbar { detailToolbar }
+            .toolbar(id: "earshot-main") { detailToolbar }
+            .background(ToolbarLabelsByDefault())
         }
         .frame(minWidth: 640, minHeight: 400)
         .onAppear { store.undoManager = undoManager }
@@ -188,8 +189,22 @@ struct ContentView: View {
     // MARK: - Detail
 
     @ToolbarContentBuilder
-    private var detailToolbar: some ToolbarContent {
-        ToolbarItem {
+    private var detailToolbar: some CustomizableToolbarContent {
+        // Start/Stop sits at the leading edge so it is always visible; the rest can overflow into »
+        // and be rearranged (right-click the toolbar).
+        ToolbarItem(id: "record", placement: .navigation) {
+            HStack(spacing: 6) {
+                recordButton
+                if store.isRunning {
+                    Button(store.isPaused ? "Resume" : "Pause", systemImage: store.isPaused ? "play.circle" : "pause.circle") {
+                        store.togglePause()
+                    }
+                    .help("Pause without ending the recording; speakers keep their labels when you resume")
+                }
+            }
+        }
+
+        ToolbarItem(id: "language") {
             Picker(selection: $store.languageChoice) {
                 LanguageOptions(detected: store.isRunning && store.languageChoice == nil ? store.detectedLanguage : nil)
             } label: {
@@ -200,7 +215,7 @@ struct ContentView: View {
             .disabled(!store.isIdle)
         }
 
-        ToolbarItemGroup {
+        ToolbarItem(id: "microphone") {
             Menu {
                 Toggle("Transcribe Microphone", isOn: $store.captureMicrophone)
                 Divider()
@@ -217,6 +232,9 @@ struct ContentView: View {
             }
             .help("Click to turn the microphone on or off; open the menu to choose which microphone")
             .disabled(!store.isIdle)
+        }
+
+        ToolbarItem(id: "system-audio") {
             Menu {
                 Toggle("Transcribe System Audio", isOn: $store.captureSystemAudio)
                 Divider()
@@ -230,12 +248,15 @@ struct ContentView: View {
             .disabled(!store.isIdle)
         }
 
-        ToolbarItemGroup {
+        ToolbarItem(id: "clean") {
             Toggle(isOn: $clean) {
                 Label("Clean", systemImage: "wand.and.stars")
             }
             .help(clean ? LocalizedStringKey("Showing clean text without filler or repeated words. Click to show exactly what was said.")
                         : LocalizedStringKey("Hide filler words (um, uh) and repeated words"))
+        }
+
+        ToolbarItem(id: "speak-to-meeting") {
             Menu {
                 SpokenTranslationMenu(store: store)
             } label: {
@@ -243,10 +264,16 @@ struct ContentView: View {
             }
             .help("Say your words, translated, into a meeting app's microphone (Zoom hears the translation)")
             .disabled(!store.isIdle)
+        }
+
+        ToolbarItem(id: "subtitles") {
             Toggle(isOn: $store.showSubtitles) {
                 Label("Subtitles", systemImage: "captions.bubble")
             }
             .help("Floating subtitles that stay on top without taking focus from the video you are watching (\(GlobalHotKey.Action.toggleSubtitles.shortcut().display) from any app)")
+        }
+
+        ToolbarItem(id: "translate") {
             Menu {
                 Toggle("Translate", isOn: $store.showTranslation)
                 Divider()
@@ -262,6 +289,15 @@ struct ContentView: View {
                 store.showTranslation.toggle()
             }
             .help("Click to show or hide translations; open the menu to choose their language")
+        }
+
+        moreToolbarItems
+    }
+
+    /// The second half of the toolbar (a toolbar builder takes at most ten items at a time).
+    @ToolbarContentBuilder
+    private var moreToolbarItems: some CustomizableToolbarContent {
+        ToolbarItem(id: "import") {
             Menu {
                 Button("Audio or Video Files…") {
                     let urls = MediaPicker.chooseFiles()
@@ -276,14 +312,23 @@ struct ContentView: View {
             }
             .help("Transcribe audio or video files, or a video link (you can also drop either on the window)")
             .disabled(!store.isIdle)
+        }
+
+        ToolbarItem(id: "notes") {
             Toggle(isOn: panelBinding(.notes)) {
                 Label("Notes", systemImage: "note.text")
             }
             .help("Write your own notes next to the transcript")
+        }
+
+        ToolbarItem(id: "ask") {
             Toggle(isOn: panelBinding(.ask)) {
                 Label("Ask", systemImage: "bubble.left.and.text.bubble.right")
             }
             .help("Ask questions about this transcript")
+        }
+
+        ToolbarItem(id: "summarize") {
             Menu {
                 Picker("Summary Style", selection: Binding(get: { store.summaryStyle },
                                                            set: { style in Task { await store.chooseSummaryStyle(style) } })) {
@@ -299,11 +344,17 @@ struct ContentView: View {
             }
             .help("Write a summary, key points, action items, and vocabulary in the translation language with Apple's on-device model; open the menu to choose the kind of conversation")
             .disabled(store.session.entries.isEmpty || store.isSummarizing)
+        }
+
+        ToolbarItem(id: "highlights") {
             Toggle(isOn: $showHighlightsOnly) {
                 Label("Highlights Only", systemImage: showHighlightsOnly ? "star.fill" : "star")
             }
             .help("Show only highlighted paragraphs (highlight with Control-Option-H while recording, or right-click a paragraph)")
             .disabled(!store.session.entries.contains { $0.isHighlighted == true } && !showHighlightsOnly)
+        }
+
+        ToolbarItem(id: "export") {
             Menu {
                 Button("Copy Text") {
                     NSPasteboard.general.clearContents()
@@ -337,13 +388,6 @@ struct ContentView: View {
             }
             .help("Copy the transcript, or save it as notes, subtitles, or text")
             .disabled(store.session.entries.isEmpty)
-            if store.isRunning {
-                Button(store.isPaused ? "Resume" : "Pause", systemImage: store.isPaused ? "play.circle" : "pause.circle") {
-                    store.togglePause()
-                }
-                .help("Pause without ending the recording; speakers keep their labels when you resume")
-            }
-            recordButton
         }
     }
 
@@ -392,7 +436,9 @@ struct ContentView: View {
             Label(store.isRunning ? LocalizedStringKey("Stop") : LocalizedStringKey("Start"),
                   systemImage: store.isRunning ? "stop.circle.fill" : "record.circle")
         }
-        .tint(store.isRunning ? .red : nil)
+        .labelStyle(.titleAndIcon)
+        .buttonStyle(.borderedProminent)
+        .tint(store.isRunning ? .red : .accentColor)
         .help("Start or stop (space here, \(GlobalHotKey.Action.toggleRecording.shortcut().display) from any app)")
         .keyboardShortcut(.space, modifiers: [])
         .disabled(store.isBusy || !(store.captureMicrophone || store.captureSystemAudio))
@@ -1124,4 +1170,22 @@ struct SpeakerStatsView: View {
         .padding(16)
         .frame(width: 560)
     }
+}
+
+/// Shows toolbar labels under the icons the first time, so every button says what it does. Afterwards the
+/// toolbar remembers whatever the user picks (right-click the toolbar: Icon and Text, Icon Only, Text Only).
+private struct ToolbarLabelsByDefault: NSViewRepresentable {
+    static let appliedKey = "toolbarLabelsShownByDefault"
+
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView()
+        DispatchQueue.main.async {
+            guard let toolbar = view.window?.toolbar, !UserDefaults.standard.bool(forKey: Self.appliedKey) else { return }
+            toolbar.displayMode = .iconAndLabel
+            UserDefaults.standard.set(true, forKey: Self.appliedKey)
+        }
+        return view
+    }
+
+    func updateNSView(_ nsView: NSView, context: Context) {}
 }

@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- **A clearer toolbar**: buttons show their names; Start/Stop moved to the left as a prominent button; buttons that don't fit go into "»" instead of being cut off; right-click the toolbar to customize it.
 - **Earshot Subtitles (the simple app)**: a second app packaged from the same code that only does Japanese video with Chinese subtitles: click Start Subtitles and Chinese subtitles float over Japanese video playing in any app; it also makes Chinese and bilingual subtitle files (.srt) for Japanese video files, which players load automatically.
 - **Sync to a notes folder**: choose a folder in Settings → Models & Storage (Obsidian, iCloud Drive…) and every transcript is kept there as an up-to-date Markdown file.
 - **Ask All Transcripts** (⌥⌘A): ask about every transcript at once; answers name the transcript and time, and sources open with a click.
