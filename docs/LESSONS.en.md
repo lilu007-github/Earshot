@@ -253,16 +253,39 @@ Also, while fixing this, Claude Code's auto mode blocked the command that runs t
 
 **Lesson**: a feature whose output people hear or see isn't done until it has been heard or seen on the real device; "tests pass" doesn't mean "works well". The BlackHole integration test now transcribes what it records and checks that two sentences arrive whole and in order.
 
-## 33. Speak to Meeting crashed partway through a real recording
+## 33. Speak to Meeting crashed as soon as recording started: resetting `self` in `defer` freed the returned text
 
-The first real use of the reworked version crashed after about three minutes of recording. The crash report: while translating a sentence to be spoken, Apple's Translation framework hit a corrupted pointer while handling a string (a pointer authentication trap), meaning memory had been damaged; many Neural Engine threads were busy at the time (Kokoro synthesizing).
+The reworked version crashed in real use every time, a dozen seconds after recording started, with nothing saved. The crash site was different each time — Apple's Translation framework handling a string, SwiftUI drawing text, Core ML loading a model — all "memory corruption of free block". Those are only the places that noticed the damage, not the cause.
 
-It couldn't be reproduced reliably (40 simultaneous translations, five rounds, no crash), but two things that ran at the same time were found and both now queue:
+**The first guess was wrong.** The crash report pointed at translation, so translation and Kokoro synthesis were made to queue (the previous commit), reasoning that actors are reentrant. It still crashed. The queues are harmless and stay, but they weren't the cause.
 
-- **A race over translation sessions**: `AppleTranslator` is an actor, but actors are reentrant. When two sentences needed the same language pair for the first time together, each request created its own `TranslationSession`, and the second replaced the first while the first might still be translating. Now each pair gets one session (later requests wait for the first to be created), and it translates one text at a time.
-- **Two sentences synthesized at once**: the next sentence started synthesizing while the previous one was still being synthesized, so two Kokoro syntheses ran together. Kokoro's manager is an actor too, and another call can slip in while it awaits the Neural Engine. Now the next sentence is synthesized only after the previous one has played, adding a fraction of a second between sentences.
+**How it was found:**
 
-**Lesson**: an actor guarantees only one piece of its code runs at a time, not that an operation runs from start to finish uninterrupted — every `await` is a point where another call can cut in. Anything that checks, creates, and stores, or uses third-party objects that aren't safe for concurrent use, needs an explicit queue.
+1. **A silent, reliable repro first.** Playing audio through the speakers relies on the microphone hearing it, and fails as soon as the speakers are muted. Instead, Earshot's microphone was temporarily set to BlackHole, and the conversation was sent straight into BlackHole with `ffmpeg -f audiotoolbox`. A fresh launch and recording crashed within a minute.
+2. **Switch parts off one at a time, three to six runs each.** Conclusions from two runs are unreliable; random results were misleading twice. Result: with Speak to Meeting off, no crash; without Kokoro, translation, or playback it still crashed; skipping "collect the utterance" stopped it.
+3. **The address sanitizer (ASan) and thread sanitizer (TSan) reported nothing**, because the write into freed memory happened inside Apple frameworks that aren't built with the sanitizers, so they couldn't see it.
+4. **The decisive step: Developer Mode + lldb + `MallocStackLoggingNoCompact=1`.** With the process held at the crash, the damaged block was found from the registers, and `malloc_history <pid> -fullStacks <address>` listed the stack of every allocation and free of it. Its last owner was `UtteranceCollector`'s text: freed in `take()` as the old value was destroyed, then written to.
+
+**The cause:** `take()` was written like this:
+
+```swift
+defer { self = UtteranceCollector() }
+return (text, language, entryID)
+```
+
+In an optimized (release) build, the returned `text` wasn't retained an extra time, so resetting `self` in `defer` released it. The caller got a freed string and handed it to Apple's translation, crashing there or elsewhere once memory was damaged. Debug builds were fine, so the unit tests stayed green.
+
+**The fix:** copy the whole value out, reset, then return from the copy. The new test `takenTextOutlivesTheCollector` reproduces the problem in an optimized build with ASan and passes after the fix:
+
+```sh
+./scripts/test.sh -c release -Xswiftc -enable-testing --sanitize=address --scratch-path .build-asan-rel --filter UtteranceCollectorTests
+```
+
+**Lessons:**
+- The place in a crash report is only "who stepped on the damaged memory", not "who damaged it". Get a reliable repro, then use `malloc_history` on the damaged block — much faster than guessing from crash stacks.
+- Run each comparison several times; the randomness is large.
+- Don't mix a return value with `defer { self = ... }`; copy out first, then reset.
+- Test memory problems in an optimized build; debug builds hide them.
 
 ## Still unresolved
 

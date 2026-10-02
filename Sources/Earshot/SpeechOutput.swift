@@ -134,8 +134,8 @@ final class SpeechOutput: Speaking, @unchecked Sendable {
             // Detached: speech must not wait for the main thread, which may be busy drawing the transcript.
             chain = Task.detached { [weak self] in
                 // Strictly one sentence at a time, synthesis included: rendering the next sentence while the
-                // previous one is still being rendered ran two Kokoro syntheses at once, a likely cause of a
-                // crash in real use (LESSONS #33). Waiting costs a fraction of a second between sentences.
+                // previous one is still being rendered ran two Kokoro syntheses at once on one manager, an actor
+                // that awaits mid-synthesis. Waiting costs a fraction of a second between sentences.
                 await previous?.value
                 var rendered = try? await natural?.render(text, in: language)
                 if rendered == nil { rendered = try? await system.render(text, in: language) }

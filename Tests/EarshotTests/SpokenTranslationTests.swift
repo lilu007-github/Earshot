@@ -133,6 +133,21 @@ struct UtteranceCollectorTests {
         #expect(earlier?.text == "我想改时间。" && earlier?.language == .chinese)
         #expect(collector.text == "もしもし。" && collector.language == .japanese)
     }
+
+    /// What `take()` hands back must stay valid after the collector moves on. Written with `defer`, an optimized
+    /// build released the text while returning it, and the caller translated freed memory (LESSONS #33). Long
+    /// texts so the strings live on the heap; run optimized with the address sanitizer to see it.
+    @Test func takenTextOutlivesTheCollector() {
+        var collector = UtteranceCollector()
+        let first = String(repeating: "我想把会议改到星期三下午。", count: 4)
+        _ = collector.add(first, language: .chinese, entryID: entry, at: start)
+        let earlier = collector.add(String(repeating: "もしもし、聞こえますか。", count: 4), language: .japanese, entryID: UUID(), at: start)
+        for i in 0..<50 { _ = collector.add("追加の文\(i)、ここに少し長いテキスト。", language: .japanese, entryID: UUID(), at: start) }
+        let taken = collector.take()
+        _ = collector.add(String(repeating: "Something else entirely. ", count: 8), language: .english, entryID: UUID(), at: start)
+        #expect(earlier?.text == first)
+        #expect(taken?.text.hasPrefix("もしもし、聞こえますか。") == true)
+    }
 }
 
 struct SpeechAudioTests {

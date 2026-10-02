@@ -36,7 +36,7 @@ actor AppleTranslator: Translating {
 
     /// One session per language pair, created once even when several requests arrive together: the actor
     /// is reentrant, so without this two first requests each created a session and one replaced the other
-    /// while it was still translating — the likely cause of a crash in real use (LESSONS #33).
+    /// while it was still translating.
     private var sessions: [Pair: Task<TranslationSession, Error>] = [:]
     /// The last request queued per pair: a session translates one text at a time.
     private var queues: [Pair: Task<Void, Never>] = [:]

@@ -131,9 +131,13 @@ struct UtteranceCollector {
         return text.count >= Self.maxCharacters || (!stillSpeaking && now.timeIntervalSince(lastAdded) >= Self.pause)
     }
 
+    /// Hands over the utterance and starts a new one. Copies the value out first and resets after: written as
+    /// `defer { self = UtteranceCollector() }`, the optimized build released the text it was returning, and the
+    /// caller translated freed memory — the crash a few seconds into recording (LESSONS #33).
     mutating func take() -> (text: String, language: TranscriptionLanguage, entryID: TranscriptEntry.ID)? {
-        defer { self = UtteranceCollector() }
-        guard !text.isEmpty, let language, let entryID else { return nil }
-        return (text, language, entryID)
+        let taken = self
+        self = UtteranceCollector()
+        guard !taken.text.isEmpty, let language = taken.language, let entryID = taken.entryID else { return nil }
+        return (taken.text, language, entryID)
     }
 }
