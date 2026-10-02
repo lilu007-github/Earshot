@@ -247,9 +247,10 @@ final class SourcePipeline: @unchecked Sendable {
         let appleText = SentenceAligner.text(of: appleRuns, from: start, to: cut)
 
         var pieces: [Piece] = []
-        // Silence is skipped unless Apple heard something there that diarization missed.
-        if plan.hasSpeech || !appleText.isEmpty {
-            let audio = Array(searchAudio.prefix(max(0, Int((cut - start) * SpeakerTracker.sampleRate))))
+        // Silence is skipped unless Apple heard something there that diarization missed, and only if there is
+        // sound at all: a stray punctuation mark from Apple over silence made SenseVoice invent a word.
+        let audio = Array(searchAudio.prefix(max(0, Int((cut - start) * SpeakerTracker.sampleRate))))
+        if (plan.hasSpeech || !appleText.isEmpty) && !SentenceAligner.isSilent(audio) {
             pieces = await transcribe(audio, from: start, to: cut, turns: turns, appleText: appleText)
         }
 

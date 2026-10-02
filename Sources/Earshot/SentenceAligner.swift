@@ -257,6 +257,15 @@ enum SentenceAligner {
 
     // MARK: - Timing
 
+    /// Loudness (RMS) above which a 100 ms frame may hold speech: room noise sits well below it, soft speech above.
+    static let soundThreshold: Float = 0.005
+
+    /// True when a window holds less than 0.2 s that could be speech. SenseVoice invents a word for silence
+    /// ("그."), which was then spoken to the meeting; such windows are skipped (LESSONS #36).
+    static func isSilent(_ audio: [Float]) -> Bool {
+        VoiceProfile.speechSeconds(in: audio, threshold: soundThreshold) < 0.2
+    }
+
     /// The centre of the quietest 20 ms frame between two times, where cutting cannot split a word.
     static func quietestTime(in audio: [Float], offset: Double, from lower: Double, to upper: Double,
                              sampleRate: Double = SpeakerTracker.sampleRate) -> Double {

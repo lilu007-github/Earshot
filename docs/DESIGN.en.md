@@ -76,7 +76,7 @@ This is the most error-prone part and has been reworked twice. See [LESSONS](LES
    - the same person has spoken for 12 seconds straight (Parakeet handles at most about 15 seconds at a time).
 3. Near that position, take the lowest-energy 20 ms as the cut point.
 4. The sentence's audio is `[previous cut point, this cut point]`. **Audio of adjacent sentences does not overlap**, so no word is read twice.
-5. Silence with nobody speaking is skipped. But if Apple heard words in that stretch (quiet speech Sortformer missed), it is still recognized.
+5. Silence with nobody speaking is skipped. But if Apple heard words in that stretch (quiet speech Sortformer missed), it is still recognized — provided there is sound there at all (`SentenceAligner.isSilent`): a punctuation mark Apple left at the end of a sentence once sent complete silence to recognition, and SenseVoice made up a "그." (LESSONS #36).
 6. Parakeet recognizes the segment and returns timed subwords, which are joined into words. Japanese has no spaces, so each token is its own piece.
 6. Each word takes its midpoint time and is checked against the speaker intervals. If it falls in none, the nearest interval within 1 second is used. If there is still none, it inherits from the neighboring words. A single word sandwiched inside the same person's speech is treated as a misassignment and given to that person.
 7. Consecutive words from the same speaker are merged into one paragraph.

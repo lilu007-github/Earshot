@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import Earshot
 
@@ -227,5 +228,29 @@ struct KoreanTidyTests {
     ])
     func joinsSplitParticles(input: String, expected: String) {
         #expect(SentenceAligner.tidy(input, language: .korean) == expected)
+    }
+}
+
+/// Windows with no sound are not sent to the recognizer, which would invent a word for them (LESSONS #36).
+struct SilentWindowTests {
+    private func tone(amplitude: Float, seconds: Double) -> [Float] {
+        let step = 2 * Float.pi * 220 / 16_000
+        return (0..<Int(seconds * 16_000)).map { index in amplitude * Foundation.sin(Float(index) * step) }
+    }
+
+    @Test func digitalSilenceAndRoomNoiseAreSilent() {
+        #expect(SentenceAligner.isSilent([Float](repeating: 0, count: 16_000 * 2)))
+        let noise = (0..<32_000).map { _ in Float.random(in: -0.003...0.003) }
+        #expect(SentenceAligner.isSilent(noise))
+    }
+
+    @Test func softAndNormalSpeechAreNot() {
+        #expect(!SentenceAligner.isSilent(tone(amplitude: 0.02, seconds: 1)))   // soft: RMS about 0.014
+        #expect(!SentenceAligner.isSilent(tone(amplitude: 0.15, seconds: 1)))
+    }
+
+    @Test func aBriefSoundInSilenceIsStillSilence() {
+        let click = [Float](repeating: 0, count: 16_000) + tone(amplitude: 0.2, seconds: 0.1) + [Float](repeating: 0, count: 16_000)
+        #expect(SentenceAligner.isSilent(click))
     }
 }

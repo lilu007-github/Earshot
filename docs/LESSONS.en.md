@@ -313,6 +313,16 @@ Testing Speak to Meeting with FaceTime: Earshot recognized and translated every 
 
 **Lessons:** anything waiting on a hardware callback needs a timeout; one callback that never comes holds up the whole queue. A feature that works when tested on its own isn't necessarily fine connected to a real meeting app, which brings device changes like this.
 
+## 36. A "그." three seconds after every sentence
+
+In the FaceTime test, two or three seconds after each sentence the transcript gained a Korean "그." ("um, that"), which was translated as "That." and spoken to the other side. The switch from Chinese to Korean also broke up the utterances.
+
+**The cause:** at the end of a sentence Apple's preview leaves a punctuation mark behind. Seeing that "Apple heard something", the pipeline cut the second or so after the sentence and gave it to SenseVoice. That audio was complete silence (level 0 in the test), and SenseVoice invents a "그." for silence.
+
+**The fix:** before recognition, check there is sound at all: if less than 0.2 s of the window could be speech (100 ms frames with an RMS of 0.005 or more), skip it. The threshold is low: room noise sits below it, soft speech above.
+
+**Lesson:** a recognition model doesn't return nothing for silence; it makes up a common short word. Anywhere silence could reach a model needs a loudness check first.
+
 ## Still unresolved
 
 - Echo removal looks only at text. When the echo is recognized too poorly, it gets missed; during shadowing, your own words get wrongly deleted (it can be turned off).

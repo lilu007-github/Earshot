@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- **Fix: silence after a sentence recognized as "그."**: windows without sound are no longer sent to recognition, so no made-up word appears or gets spoken to the meeting.
 - **Fix: the other side stopped hearing translations once the meeting app connected**: when the audio hardware reconfigures (FaceTime starting to use BlackHole, AirPods switching to call mode), Speak to Meeting recovers instead of getting stuck.
 - **A male voice for Speak to Meeting**: under Voice, choose "Natural Voice, Female" or "Natural Voice, Male" (English, Mandarin, Japanese).
 - **Speak to Meeting reworked**: it waits until you finish a sentence and translates and speaks it whole instead of chopping it at every pause; it uses the on-device Kokoro natural voice (English, Mandarin, Japanese) instead of a robotic one; sentences are synthesized whole before playing, which removes clicks and stutters. Fixed a crash a dozen seconds into recording that lost everything recorded. The two recording pipelines no longer load the same model twice, and Parakeet transcribes one sentence at a time.
