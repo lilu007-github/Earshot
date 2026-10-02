@@ -34,32 +34,56 @@ actor AppleTranslator: Translating {
         let target: TranscriptionLanguage
     }
 
-    private var sessions: [Pair: TranslationSession] = [:]
+    /// One session per language pair, created once even when several requests arrive together: the actor
+    /// is reentrant, so without this two first requests each created a session and one replaced the other
+    /// while it was still translating — the likely cause of a crash in real use (LESSONS #33).
+    private var sessions: [Pair: Task<TranslationSession, Error>] = [:]
+    /// The last request queued per pair: a session translates one text at a time.
+    private var queues: [Pair: Task<Void, Never>] = [:]
 
     func translate(_ text: String, from source: TranscriptionLanguage, to target: TranscriptionLanguage) async throws -> String {
         guard source != target else { return text }
         do {
-            return try await session(for: Pair(source: source, target: target)).translate(text).targetText
+            return try await run(text, Pair(source: source, target: target))
         } catch TranslatorError.unsupported where source != .english && target != .english {
             // Apple can't translate every pair directly (Cantonese → Chinese); go through English.
-            let english = try await session(for: Pair(source: source, target: .english)).translate(text).targetText
-            return try await session(for: Pair(source: .english, target: target)).translate(english).targetText
+            let english = try await run(text, Pair(source: source, target: .english))
+            return try await run(english, Pair(source: .english, target: target))
         }
     }
 
+    /// Translates after every earlier request for the same pair has finished.
+    private func run(_ text: String, _ pair: Pair) async throws -> String {
+        let session = try await session(for: pair)
+        let previous = queues[pair]
+        let job = Task { () async throws -> String in
+            await previous?.value
+            return try await session.translate(text).targetText
+        }
+        queues[pair] = Task { _ = try? await job.value }
+        return try await job.value
+    }
+
     private func session(for pair: Pair) async throws -> TranslationSession {
-        if let session = sessions[pair] { return session }
-        let source = Locale.Language(identifier: pair.source.translationCode)
-        let target = Locale.Language(identifier: pair.target.translationCode)
-        switch await LanguageAvailability().status(from: source, to: target) {
-        case .installed:
-            let session = TranslationSession(installedSource: source, target: target)
-            sessions[pair] = session
-            return session
-        case .supported:
-            throw TranslatorError.languagePackMissing(pair.source, pair.target)
-        default:
-            throw TranslatorError.unsupported(pair.source, pair.target)
+        if let existing = sessions[pair] { return try await existing.value }
+        let creating = Task { () async throws -> TranslationSession in
+            let source = Locale.Language(identifier: pair.source.translationCode)
+            let target = Locale.Language(identifier: pair.target.translationCode)
+            switch await LanguageAvailability().status(from: source, to: target) {
+            case .installed:
+                return TranslationSession(installedSource: source, target: target)
+            case .supported:
+                throw TranslatorError.languagePackMissing(pair.source, pair.target)
+            default:
+                throw TranslatorError.unsupported(pair.source, pair.target)
+            }
+        }
+        sessions[pair] = creating
+        do {
+            return try await creating.value
+        } catch {
+            sessions[pair] = nil   // try again next time (a language pack may have been downloaded meanwhile)
+            throw error
         }
     }
 }

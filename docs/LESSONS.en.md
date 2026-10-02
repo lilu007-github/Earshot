@@ -253,6 +253,17 @@ Also, while fixing this, Claude Code's auto mode blocked the command that runs t
 
 **Lesson**: a feature whose output people hear or see isn't done until it has been heard or seen on the real device; "tests pass" doesn't mean "works well". The BlackHole integration test now transcribes what it records and checks that two sentences arrive whole and in order.
 
+## 33. Speak to Meeting crashed partway through a real recording
+
+The first real use of the reworked version crashed after about three minutes of recording. The crash report: while translating a sentence to be spoken, Apple's Translation framework hit a corrupted pointer while handling a string (a pointer authentication trap), meaning memory had been damaged; many Neural Engine threads were busy at the time (Kokoro synthesizing).
+
+It couldn't be reproduced reliably (40 simultaneous translations, five rounds, no crash), but two things that ran at the same time were found and both now queue:
+
+- **A race over translation sessions**: `AppleTranslator` is an actor, but actors are reentrant. When two sentences needed the same language pair for the first time together, each request created its own `TranslationSession`, and the second replaced the first while the first might still be translating. Now each pair gets one session (later requests wait for the first to be created), and it translates one text at a time.
+- **Two sentences synthesized at once**: the next sentence started synthesizing while the previous one was still being synthesized, so two Kokoro syntheses ran together. Kokoro's manager is an actor too, and another call can slip in while it awaits the Neural Engine. Now the next sentence is synthesized only after the previous one has played, adding a fraction of a second between sentences.
+
+**Lesson**: an actor guarantees only one piece of its code runs at a time, not that an operation runs from start to finish uninterrupted — every `await` is a point where another call can cut in. Anything that checks, creates, and stores, or uses third-party objects that aren't safe for concurrent use, needs an explicit queue.
+
 ## Still unresolved
 
 - Echo removal looks only at text. When the echo is recognized too poorly, it gets missed; during shadowing, your own words get wrongly deleted (it can be turned off).
