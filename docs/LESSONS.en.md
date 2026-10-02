@@ -239,6 +239,20 @@ After splitting `TranscriptStore`, a full test run had five operations in the th
 
 Fix: time each operation three times and keep the fastest. Code that is really slow is slow all three times; an occasional disturbance slows only one run.
 
+## 32. Speak to Meeting passed its tests but was poor in real use
+
+Speak to Meeting couldn't be tried on the real machine for a long time (BlackHole needs a restart to load). The first real use, after the restart, got this feedback: the translation was right, but it was choppy, slow, noisy, and robotic — all four problems at once. The tests missed them because they checked what was said, not how:
+
+- **Robotic**: it picked "the best installed voice", but macOS ships only compact voices (quality 1), so the best was still poor. Fix: the Kokoro neural voice.
+- **Choppy**: every finalized piece was translated and spoken as soon as it appeared. Pauses for breath also cut pieces, so one sentence became several half-sentences, each translated and spoken separately. Fix: wait until the user has finished (no live text, no new piece for 0.7 seconds), then translate and speak the whole utterance.
+- **Noise and stutter**: the system voice streamed small chunks to the player as it synthesized; format conversion didn't join the chunks cleanly, and chunks of neighbouring sentences could interleave. Fix: synthesize the whole sentence, resample once, fade the ends, play it as one buffer, and start the next only when it has played.
+- **Latency**: many fragments and slow synthesis piled up. Also, the speech task queued behind the main thread, and when it was busy the first sentence was delayed by over 7 seconds; it now runs as its own background task.
+- **The test itself was unreliable**: at first it recorded BlackHole with AVAudioEngine in its own process while the same process played into BlackHole, and the recording side often failed to start; it now records from another process (ffmpeg), as a real meeting app does. Full test runs also showed that the playback engine, on an audio configuration change, can quietly fall back to the default output device (in real use: put on AirPods and the translation plays on the speakers); it now sets BlackHole back automatically.
+
+Also, while fixing this, Claude Code's auto mode blocked the command that runs the tests (a separate safety check triggered by earlier conversation content), so the code and tests were written first and run after switching back to the default permission mode.
+
+**Lesson**: a feature whose output people hear or see isn't done until it has been heard or seen on the real device; "tests pass" doesn't mean "works well". The BlackHole integration test now transcribes what it records and checks that two sentences arrive whole and in order.
+
 ## Still unresolved
 
 - Echo removal looks only at text. When the echo is recognized too poorly, it gets missed; during shadowing, your own words get wrongly deleted (it can be turned off).

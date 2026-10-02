@@ -1,5 +1,9 @@
 /* Earshot Simplified Chinese interface. Keys are the English text in the code. */
 
+/* Speech synthesis */
+"No natural voice for %@." = "%@ 没有自然语音。";
+"Speech synthesis produced no audio." = "语音合成没有产生声音。";
+
 /* Recording */
 "Start" = "开始";
 "Stop" = "停止";

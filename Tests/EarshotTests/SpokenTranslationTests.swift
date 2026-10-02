@@ -35,19 +35,34 @@ struct SpokenTranslationTests {
     }
 
     private func settle(_ condition: () -> Bool) async throws {
-        for _ in 0..<100 where !condition() { try await Task.sleep(for: .milliseconds(10)) }
+        for _ in 0..<300 where !condition() { try await Task.sleep(for: .milliseconds(10)) }
     }
 
-    @Test func speaksTheMicrophoneTranslatedInOrder() async throws {
+    @Test func speaksAWholeUtteranceOnceTheUserPauses() async throws {
         defer { try? FileManager.default.removeItem(at: directory) }
         let (store, speaker) = try makeStore()
         store.handle(.committed([.init(speaker: 0, text: "我想改时间。", start: 0, language: .chinese),
                                  .init(speaker: 0, text: "星期三可以吗？", start: 1, language: .chinese)]), from: .microphone)
-        try await settle { speaker.said.count == 2 }
+        try await settle { !speaker.said.isEmpty }
 
-        #expect(speaker.said == ["[zh→en] 我想改时间。", "[zh→en] 星期三可以吗？"])
-        #expect(speaker.languages == [.english, .english])
-        #expect(store.session.entries.first?.spokenTranslation == "[zh→en] 我想改时间。 [zh→en] 星期三可以吗？")
+        // One sentence, translated together, rather than one fragment per breath.
+        #expect(speaker.said == ["[zh→en] 我想改时间。星期三可以吗？"])
+        #expect(speaker.languages == [.english])
+        #expect(store.session.entries.first?.spokenTranslation == "[zh→en] 我想改时间。星期三可以吗？")
+    }
+
+    @Test func waitsWhileTheUserIsStillTalking() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (store, speaker) = try makeStore()
+        store.handle(.committed([.init(speaker: 0, text: "我想改时间，", start: 0, language: .chinese)]), from: .microphone)
+        store.handle(.preview("星期三"), from: .microphone)   // still speaking
+        try await Task.sleep(for: .milliseconds(1_200))
+        #expect(speaker.said.isEmpty)
+
+        store.handle(.preview(""), from: .microphone)
+        store.handle(.committed([.init(speaker: 0, text: "星期三可以吗？", start: 2, language: .chinese)]), from: .microphone)
+        try await settle { !speaker.said.isEmpty }
+        #expect(speaker.said == ["[zh→en] 我想改时间，星期三可以吗？"])
     }
 
     @Test func doesNotSpeakSystemAudioOrWordsAlreadyInTheSpokenLanguage() async throws {
@@ -85,6 +100,53 @@ struct SpokenTranslationTests {
         store.speechVoiceID = "some.voice"
         store.spokenLanguage = .japanese
         #expect(store.speechVoiceID == nil)
+    }
+}
+
+struct UtteranceCollectorTests {
+    private let start = Date(timeIntervalSince1970: 0)
+    private let entry = UUID()
+
+    @Test func joinsPiecesAndWaitsForAPause() {
+        var collector = UtteranceCollector()
+        _ = collector.add("I want to", language: .english, entryID: entry, at: start)
+        _ = collector.add("move it.", language: .english, entryID: UUID(), at: start.addingTimeInterval(0.5))
+        #expect(collector.text == "I want to move it.")
+        #expect(!collector.isReady(at: start.addingTimeInterval(0.9), stillSpeaking: false))   // 0.4 s since the last piece
+        #expect(!collector.isReady(at: start.addingTimeInterval(5), stillSpeaking: true))     // live text: still talking
+        #expect(collector.isReady(at: start.addingTimeInterval(1.3), stillSpeaking: false))
+        let taken = collector.take()
+        #expect(taken?.text == "I want to move it." && taken?.entryID == entry)
+        #expect(collector.isEmpty)
+    }
+
+    @Test func aLongUtteranceGoesWithoutWaiting() {
+        var collector = UtteranceCollector()
+        _ = collector.add(String(repeating: "很长的一句话", count: 30), language: .chinese, entryID: entry, at: start)
+        #expect(collector.isReady(at: start, stillSpeaking: true))
+    }
+
+    @Test func aChangeOfLanguageSpeaksWhatCameBefore() {
+        var collector = UtteranceCollector()
+        _ = collector.add("我想改时间。", language: .chinese, entryID: entry, at: start)
+        let earlier = collector.add("もしもし。", language: .japanese, entryID: UUID(), at: start)
+        #expect(earlier?.text == "我想改时间。" && earlier?.language == .chinese)
+        #expect(collector.text == "もしもし。" && collector.language == .japanese)
+    }
+}
+
+struct SpeechAudioTests {
+    @Test func resamplesInOnePassAndFadesTheEnds() {
+        let tone = (0..<24_000).map { _ in Float(0.5) }   // one second at 24 kHz
+        let prepared = SpeechAudio.prepared(tone, from: 24_000, to: 48_000)
+        #expect(abs(prepared.count - 48_000) < 600)
+        #expect(prepared.first == 0 && abs(prepared.last ?? 1) < 0.01)   // no click at either end
+        #expect(abs(prepared[prepared.count / 2] - 0.5) < 0.01)
+    }
+
+    @Test func leavesTheRateAloneWhenItAlreadyMatches() {
+        let prepared = SpeechAudio.prepared([Float](repeating: 0.3, count: 4_800), from: 48_000, to: 48_000)
+        #expect(prepared.count == 4_800)
     }
 }
 

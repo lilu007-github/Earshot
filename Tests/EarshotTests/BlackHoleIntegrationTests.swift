@@ -5,43 +5,49 @@ import Testing
 @testable import Earshot
 
 /// Speak to Meeting through the real BlackHole virtual microphone: what Earshot says into it is what a
-/// meeting app would hear. Skipped when BlackHole isn't installed and loaded.
+/// meeting app would hear, recorded by a separate process (ffmpeg). Skipped without BlackHole or ffmpeg.
 @Suite(.enabled(if: ProcessInfo.processInfo.environment["EARSHOT_INTEGRATION"] == "1"), .serialized)
 struct BlackHoleIntegrationTests {
-    /// Records `seconds` of audio from an input device at 16 kHz mono.
-    private func record(from deviceID: AudioObjectID, seconds: Double, while work: () async -> Void) async throws -> [Float] {
-        let engine = AVAudioEngine()
-        let input = engine.inputNode
-        var id = deviceID
-        let unit = try #require(input.audioUnit)
-        let status = AudioUnitSetProperty(unit, kAudioOutputUnitProperty_CurrentDevice, kAudioUnitScope_Global, 0,
-                                          &id, UInt32(MemoryLayout<AudioObjectID>.size))
-        try #require(status == noErr, "could not use BlackHole as input (\(status))")
-        let converter = PCMConverter.float16kMono()
-        let collected = Collected()
-        input.installTap(onBus: 0, bufferSize: 4096, format: input.outputFormat(forBus: 0)) { buffer, _ in
-            if let samples = converter.samples(from: buffer) { collected.append(samples) }
+    /// Records `seconds` of BlackHole with ffmpeg, a separate process, the way a meeting app would hear it,
+    /// while `work` runs. Returns 16 kHz mono samples, or nil when ffmpeg isn't installed.
+    private func record(seconds: Double, while work: () async -> Void) async throws -> [Float]? {
+        guard let ffmpeg = CommandLineCompleter.find("ffmpeg") else { return nil }
+        let file = FileManager.default.temporaryDirectory.appending(path: "EarshotBlackHole-\(UUID().uuidString).wav")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let process = Process()
+        process.executableURL = ffmpeg
+        process.arguments = ["-hide_banner", "-loglevel", "error", "-f", "avfoundation", "-i", ":BlackHole 2ch",
+                             "-t", String(seconds + 10), "-ac", "1", "-ar", "16000", "-y", file.path(percentEncoded: false)]
+        process.standardError = FileHandle.nullDevice
+        try process.run()
+        defer { if process.isRunning { process.terminate() } }
+        // Speak only once ffmpeg is really recording (its file grows); a busy machine can take seconds.
+        func recordedBytes() -> Int {
+            (try? FileManager.default.attributesOfItem(atPath: file.path(percentEncoded: false))[.size] as? Int) ?? 0
         }
-        engine.prepare()
-        try engine.start()
+        for _ in 0..<300 where recordedBytes() < 16_000 { try await Task.sleep(for: .milliseconds(50)) }
+        try #require(recordedBytes() >= 16_000, "ffmpeg never started recording BlackHole")
         await work()
         try await Task.sleep(for: .seconds(seconds))
-        input.removeTap(onBus: 0)
-        engine.stop()
-        return collected.samples
+        process.interrupt()   // ends the recording cleanly, finishing the file
+        while process.isRunning { try await Task.sleep(for: .milliseconds(100)) }
+        let audio = try AVAudioFile(forReading: file)
+        let buffer = try #require(AVAudioPCMBuffer(pcmFormat: audio.processingFormat, frameCapacity: AVAudioFrameCount(audio.length)))
+        try audio.read(into: buffer)
+        return PCMConverter.float16kMono().samples(from: buffer) ?? []
     }
 
     @Test(.timeLimit(.minutes(3)))
     func whatEarshotSaysReachesTheVirtualMicrophone() async throws {
         let outputs = AudioOutputDevices.all()
-        guard let blackHole = outputs.first(where: { $0.name.localizedCaseInsensitiveContains("BlackHole") }),
-              let blackHoleInput = AudioInputDevices.all().first(where: { $0.uid == blackHole.uid }) else { return }
+        guard let blackHole = outputs.first(where: { $0.name.localizedCaseInsensitiveContains("BlackHole") }) else { return }
         #expect(AudioOutputDevices.choose(from: outputs, preferredUID: nil)?.uid == blackHole.uid)   // picked by default
 
         let output = try SpeechOutput(deviceID: blackHole.id)
-        let heard = try await record(from: blackHoleInput.id, seconds: 6) {
+        guard let heard = try await record(seconds: 6, while: {
             await MainActor.run { output.speak("I would like to move the design review to Wednesday afternoon.", in: .english) }
-        }
+        }) else { return }
+        #expect(output.currentDeviceID == blackHole.id, "speech drifted off BlackHole")
         output.stop()
         #expect(VoiceProfile.speechSeconds(in: heard) > 1.5, "only \(VoiceProfile.speechSeconds(in: heard)) s of sound came through")
 
@@ -51,11 +57,31 @@ struct BlackHoleIntegrationTests {
         #expect(text.contains("wednesday") && text.contains("review"), "the meeting would hear: \(text)")
         print("Through BlackHole:", text)
     }
+
+    /// The natural voice (Kokoro) instead of the system voice, two sentences back to back: both arrive whole,
+    /// in order, and clearly enough to transcribe.
+    @Test(.timeLimit(.minutes(5)))
+    func theNaturalVoiceReachesTheVirtualMicrophone() async throws {
+        let outputs = AudioOutputDevices.all()
+        guard let blackHole = outputs.first(where: { $0.name.localizedCaseInsensitiveContains("BlackHole") }) else { return }
+        let output = try SpeechOutput(deviceID: blackHole.id)
+        output.prepareNaturalVoice(for: .english)
+        for _ in 0..<1_200 where !output.naturalVoiceIsReady(for: .english) { try await Task.sleep(for: .milliseconds(100)) }
+        try #require(output.naturalVoiceIsReady(for: .english), "Kokoro didn't load")
+
+        guard let heard = try await record(seconds: 9, while: {
+            await MainActor.run {
+                output.speak("I would like to move the design review to Wednesday afternoon.", in: .english)
+                output.speak("Three o'clock works for everyone.", in: .english)
+            }
+        }) else { return }
+        output.stop()
+        let recognizer = try await ModelLibrary.shared.recognizer(for: .english)
+        let text = (await recognizer.recognize(heard, offset: 0))?.words.map(\.text).joined(separator: " ").lowercased() ?? ""
+        let first = text.range(of: "wednesday"), second = text.range(of: "three")
+        #expect(first != nil && second != nil, "the meeting would hear: \(text)")
+        if let first, let second { #expect(first.lowerBound < second.lowerBound, "out of order: \(text)") }
+        print("Natural voice through BlackHole:", text)
+    }
 }
 
-private final class Collected: @unchecked Sendable {
-    private let lock = NSLock()
-    private var buffer: [Float] = []
-    var samples: [Float] { lock.withLock { buffer } }
-    func append(_ more: [Float]) { lock.withLock { buffer += more } }
-}

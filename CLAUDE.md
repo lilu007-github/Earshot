@@ -104,7 +104,10 @@ Only the Command Line Tools are installed (no Xcode): use SwiftPM, not `xcodebui
 - `VoiceProfile` / `VoiceSetupView`: the user's voice sample (local only). Each run enrolls it in the microphone's
   `SpeakerTracker` (Sortformer `enrollSpeaker`); that slot's speaker is named after the user (`Speaker.isMe`).
 - `SpeechOutput` (behind `Speaking`): spoken translation of the user's microphone words into a virtual device
-  (BlackHole) that meeting apps use as a microphone. `TranscriptStore.speakTranslation(of:in:)` keeps order.
+  (BlackHole) that meeting apps use as a microphone. `UtteranceCollector` waits until the user stops talking
+  before translating a whole utterance; `SpeechSynthesis` renders it completely (Kokoro natural voice, system
+  voice as fallback) and `SpeechOutput` plays one buffer per sentence, in order. Listen to changes here on
+  the real device (`BlackHoleIntegrationTests` records and transcribes what reaches BlackHole).
   `SystemAudioCapture` excludes Earshot's own process so this speech is not transcribed.
 - `FileTranscriber` (behind `FileTranscribing`): imports audio/video files; diarizes the whole file, then cuts
   windows with the live `nextCut` rules. `TranscriptStore.importFile(_:)` makes a transcript named after the file.

@@ -1,0 +1,139 @@
+import AVFoundation
+import FluidAudio
+
+/// Turns text into one finished piece of audio (mono Float32), ready to play in one go.
+protocol SpeechSynthesizing: Sendable {
+    func render(_ text: String, in language: TranscriptionLanguage) async throws -> (samples: [Float], sampleRate: Double)
+    /// Loads whatever the voice needs ahead of time.
+    func prepare(_ language: TranscriptionLanguage) async throws
+}
+
+extension SpeechSynthesizing {
+    func prepare(_ language: TranscriptionLanguage) async throws {
+        _ = try await render("Okay.", in: language)
+    }
+}
+
+/// Kokoro, a small neural voice running on this Mac (FluidAudio): far more natural than the compact system
+/// voices macOS ships with. English, Mandarin, and Japanese; about 120 MB downloaded the first time.
+actor KokoroSynthesizer: SpeechSynthesizing {
+    static let shared = KokoroSynthesizer()
+    static let modelName = "Kokoro"
+    private var managers: [TranscriptionLanguage: KokoroAneManager] = [:]
+
+    static func variant(for language: TranscriptionLanguage) -> KokoroAneVariant? {
+        switch language {
+        case .english: .english
+        case .chinese: .mandarin
+        case .japanese: .japanese
+        case .korean, .cantonese: nil
+        }
+    }
+
+    static func supports(_ language: TranscriptionLanguage) -> Bool { variant(for: language) != nil }
+
+    func render(_ text: String, in language: TranscriptionLanguage) async throws -> (samples: [Float], sampleRate: Double) {
+        guard let variant = Self.variant(for: language) else { throw SpeechSynthesisError.unsupported(language) }
+        let manager: KokoroAneManager
+        if let existing = managers[language] {
+            manager = existing
+        } else {
+            manager = KokoroAneManager(variant: variant)
+            try await manager.initialize()
+            managers[language] = manager
+        }
+        let result = try await manager.synthesizeDetailed(text: text)
+        return (result.samples, Double(result.sampleRate))
+    }
+}
+
+/// The system voices (AVSpeechSynthesizer), rendered completely before playing.
+struct SystemVoiceSynthesizer: SpeechSynthesizing {
+    var voiceIdentifier: String?
+
+    func render(_ text: String, in language: TranscriptionLanguage) async throws -> (samples: [Float], sampleRate: Double) {
+        let buffers = await SpeechOutput.synthesize(text, in: language, voiceIdentifier: voiceIdentifier)
+        guard let format = buffers.first?.format else { throw SpeechSynthesisError.noAudio }
+        let converter = PCMConverter(outputFormat: AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: format.sampleRate,
+                                                                 channels: 1, interleaved: false)!)
+        let samples = buffers.flatMap { converter.samples(from: $0) ?? [] }
+        guard !samples.isEmpty else { throw SpeechSynthesisError.noAudio }
+        return (samples, format.sampleRate)
+    }
+}
+
+enum SpeechSynthesisError: LocalizedError {
+    case unsupported(TranscriptionLanguage)
+    case noAudio
+
+    var errorDescription: String? {
+        switch self {
+        case .unsupported(let language): String(localized: "No natural voice for \(language.displayName).")
+        case .noAudio: String(localized: "Speech synthesis produced no audio.")
+        }
+    }
+}
+
+enum SpeechAudio {
+    /// Resamples to `rate` in one pass (no chunk seams) and fades the first and last few milliseconds, so
+    /// back-to-back sentences don't click.
+    static func prepared(_ samples: [Float], from sourceRate: Double, to rate: Double, fadeMilliseconds: Double = 8) -> [Float] {
+        var output = samples
+        if sourceRate != rate, !samples.isEmpty,
+           let input = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: sourceRate, channels: 1, interleaved: false),
+           let target = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: rate, channels: 1, interleaved: false),
+           let buffer = AVAudioPCMBuffer(pcmFormat: input, frameCapacity: AVAudioFrameCount(samples.count)) {
+            buffer.frameLength = AVAudioFrameCount(samples.count)
+            samples.withUnsafeBufferPointer { buffer.floatChannelData![0].update(from: $0.baseAddress!, count: samples.count) }
+            output = PCMConverter(outputFormat: target).samples(from: buffer) ?? samples
+        }
+        let fade = min(Int(rate * fadeMilliseconds / 1000), output.count / 2)
+        for i in 0..<fade {
+            let gain = Float(i) / Float(fade)
+            output[i] *= gain
+            output[output.count - 1 - i] *= gain
+        }
+        return output
+    }
+}
+
+/// Gathers the user's finished sentences into whole utterances before they are translated and spoken.
+/// Speaking each piece the moment it is finalized chops a sentence wherever the speaker paused for breath;
+/// instead, wait until they have stopped talking (no live text) for `pause`, or the utterance is long.
+struct UtteranceCollector {
+    static let pause: TimeInterval = 0.7
+    static let maxCharacters = 160
+
+    private(set) var text = ""
+    private(set) var language: TranscriptionLanguage?
+    /// The paragraph the utterance's first piece went into, to note what was said aloud.
+    private(set) var entryID: TranscriptEntry.ID?
+    private(set) var lastAdded: Date?
+
+    var isEmpty: Bool { text.isEmpty }
+
+    /// Adds a finished piece. Returns what was pending when the language changed, to be spoken first.
+    mutating func add(_ piece: String, language: TranscriptionLanguage, entryID: TranscriptEntry.ID,
+                      at now: Date) -> (text: String, language: TranscriptionLanguage, entryID: TranscriptEntry.ID)? {
+        let earlier = self.language != nil && self.language != language ? take() : nil
+        let piece = piece.trimmingCharacters(in: .whitespaces)
+        guard !piece.isEmpty else { return earlier }
+        text += text.isEmpty ? piece : (language.usesWordSpacing ? " " : "") + piece
+        self.language = language
+        if self.entryID == nil { self.entryID = entryID }
+        lastAdded = now
+        return earlier
+    }
+
+    /// True once the speaker has paused long enough (nothing live on the microphone), or there is a lot.
+    func isReady(at now: Date, stillSpeaking: Bool) -> Bool {
+        guard !text.isEmpty, let lastAdded else { return false }
+        return text.count >= Self.maxCharacters || (!stillSpeaking && now.timeIntervalSince(lastAdded) >= Self.pause)
+    }
+
+    mutating func take() -> (text: String, language: TranscriptionLanguage, entryID: TranscriptEntry.ID)? {
+        defer { self = UtteranceCollector() }
+        guard !text.isEmpty, let language, let entryID else { return nil }
+        return (text, language, entryID)
+    }
+}

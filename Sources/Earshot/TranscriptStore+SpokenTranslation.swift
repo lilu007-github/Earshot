@@ -31,6 +31,9 @@ extension TranscriptStore {
             if let speechVoiceID { output.voiceIdentifiers[spokenLanguage] = speechVoiceID }
             speechOutput = output
             speaker = output
+            if speechVoiceID == nil, KokoroSynthesizer.supports(spokenLanguage) {
+                output.prepareNaturalVoice(for: spokenLanguage)
+            }
             Log.audio.info("Spoken translation into \(device.name, privacy: .public)")
         } catch {
             speechError = error.localizedDescription
@@ -38,17 +41,45 @@ extension TranscriptStore {
     }
 
     func stopSpeechOutput() {
+        utteranceWatch?.cancel()
+        utteranceWatch = nil
+        utterance = UtteranceCollector()
         speechOutput?.stop()
         speechOutput = nil
         speaker = nil
     }
 
-    /// Translates the user's own words into `spokenLanguage` and says them. With a voice profile, only the
-    /// recognized user is spoken; without one, everything the microphone hears.
+    /// Collects the user's own words into whole utterances, then translates each into `spokenLanguage` and
+    /// says it. With a voice profile, only the recognized user is spoken; without one, everything the
+    /// microphone hears.
     func speakTranslation(of piece: SourcePipeline.Piece, in entryID: TranscriptEntry.ID) {
-        guard speakTranslation, let speaker, piece.language != spokenLanguage else { return }
+        guard speakTranslation, speaker != nil, piece.language != spokenLanguage else { return }
         if voiceProfile != nil, piece.speaker != microphoneMeSlot { return }
-        let (text, source, target, previous) = (piece.text, piece.language, spokenLanguage, speakingChain)
+        if let earlier = utterance.add(piece.text, language: piece.language, entryID: entryID, at: .now) {
+            speak(earlier.text, from: earlier.language, noting: earlier.entryID)
+        }
+        watchUtterance()
+    }
+
+    /// Checks a few times a second whether the user has finished the utterance.
+    private func watchUtterance() {
+        guard utteranceWatch == nil else { return }
+        utteranceWatch = Task { [weak self] in
+            while let self, !Task.isCancelled, !self.utterance.isEmpty {
+                let stillSpeaking = !(self.previews[.microphone] ?? "").trimmingCharacters(in: .whitespaces).isEmpty
+                if self.utterance.isReady(at: .now, stillSpeaking: stillSpeaking), let ready = self.utterance.take() {
+                    self.speak(ready.text, from: ready.language, noting: ready.entryID)
+                }
+                try? await Task.sleep(for: .milliseconds(150))
+            }
+            self?.utteranceWatch = nil
+        }
+    }
+
+    /// Translates `text` and queues it to be spoken, in order, noting it under the paragraph.
+    private func speak(_ text: String, from source: TranscriptionLanguage, noting entryID: TranscriptEntry.ID) {
+        guard let speaker else { return }
+        let (target, previous) = (spokenLanguage, speakingChain)
         speakingChain = Task {
             let translation = try? await translator.translate(text, from: source, to: target)
             await previous?.value

@@ -22,7 +22,7 @@ Earshot turns English, Japanese, Chinese, Korean, and Cantonese conversations in
 - A **translation** appears under each paragraph (Chinese by default, or English or Japanese). The gray preview is translated live too. It uses Apple's on-device translation, with no network.
 - **Polish translations with Claude or ChatGPT** (optional, off by default): when each paragraph ends, it is sent to the AI with the text before it, and replaced with a smoother translation that keeps names and terms consistent. Summaries and Ask can use it too (no Apple Intelligence needed, and long transcripts are read in one go). You can use an Anthropic API key, or your **Claude or ChatGPT subscription** directly: Earshot calls the Claude Code or Codex command-line tool already signed in on your Mac. No API key and no extra cost (each request takes a few seconds longer and uses your subscription quota).
 - **Floating subtitles**: they float on top like built-in video subtitles and never take focus, so web videos don't pause. Recognized speakers are shown by name. You can keep the previous one or two sentences (dimmed) so you can catch what you missed.
-- **Speak to Meeting**: translates what you say and speaks it with the system voice into a virtual microphone (BlackHole), so people on Zoom hear the translation.
+- **Speak to Meeting**: translates what you say and speaks it into a virtual microphone (BlackHole), so people on Zoom, FaceTime, WeChat, and so on hear the translation. It waits until you finish a sentence, translates and speaks it whole with the on-device Kokoro natural voice (English, Mandarin, Japanese), and the other side hears it about 2–4 seconds after you stop.
 
 **Meetings**
 - **Meeting alerts**: when a call starts in Zoom, Teams, FaceTime, Tencent Meeting, WeChat, and so on, a small notice appears without taking focus. One click starts transcribing. When the meeting ends, it reminds you to stop.
@@ -67,6 +67,7 @@ Its settings and transcripts are kept apart from Earshot's; the models are share
   |---|---|---|
   | Sortformer (speaker separation, shared by all languages) | about 250 MB | First time you start recording |
   | WeSpeaker (recognize people by voice) | about 13 MB | First time you rename a speaker |
+  | Kokoro (natural voice for Speak to Meeting, stored in `~/.cache/fluidaudio`) | about 120 MB | First recording with Speak to Meeting on |
   | Parakeet English | about 450 MB | First time you use English |
   | Parakeet Japanese | about 610 MB | First time you use Japanese |
   | SenseVoice (Chinese, Korean, Cantonese, and automatic language detection) | about 460 MB | First time you use one of these languages or "Automatic" |
@@ -184,6 +185,7 @@ Sources/Earshot/
   ClaudePolish.swift, AIBackends.swift    Optional AI: translation polishing, summaries, Q&A; API key or Claude Code / Codex subscription
   SubtitlePanel.swift                      Floating subtitles
   SpeechOutput.swift, ReadAloud.swift      Speak to Meeting, reading paragraphs aloud
+  SpeechSynthesis.swift                    Kokoro natural voice, whole-sentence synthesis, collecting utterances
   Summarizer.swift, TranscriptQA.swift, ChatView.swift   Summary, Ask (Apple on-device LLM)
   Chapters.swift, SpeakerTimeline.swift    Chapters, speaker timeline
   NotesView.swift                          Notes

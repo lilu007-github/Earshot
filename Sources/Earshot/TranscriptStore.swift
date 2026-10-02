@@ -287,6 +287,9 @@ final class TranscriptStore {
     var speechError: String?
     /// Plays the spoken translation while recording; set in tests to observe what would be said.
     var speaker: (any Speaking)?
+    /// The user's words waiting to be spoken as one utterance, and the task that watches for its end.
+    @ObservationIgnored var utterance = UtteranceCollector()
+    @ObservationIgnored var utteranceWatch: Task<Void, Never>?
     var speechOutput: SpeechOutput?
     /// Keeps spoken translations in order even when translations finish out of order.
     var speakingChain: Task<Void, Never>?

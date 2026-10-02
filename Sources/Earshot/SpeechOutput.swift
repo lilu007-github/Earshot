@@ -26,11 +26,12 @@ final class SpeechOutput: Speaking, @unchecked Sendable {
     private let engine = AVAudioEngine()
     private let speechPlayer = AVAudioPlayerNode()
     private let originalPlayer = AVAudioPlayerNode()
-    private let synthesizer = AVSpeechSynthesizer()
+    /// Utterances play strictly one after another: each is rendered completely, then scheduled as one buffer.
+    private var chain: Task<Void, Never>?
+    private let chainLock = NSLock()
+    private let natural: any SpeechSynthesizing
     private let format = AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 1)!
-    /// Converters are not thread-safe: speech arrives on the synthesizer's queue, the original voice on the
-    /// capture thread, so each has its own.
-    private let speechConverter: PCMConverter
+    /// Converts the user's own voice on the capture thread (converters are not thread-safe).
     private let originalConverter: PCMConverter
     /// Voice per language, by identifier; missing languages use the best installed voice.
     var voiceIdentifiers: [TranscriptionLanguage: String] = [:]
@@ -41,13 +42,15 @@ final class SpeechOutput: Speaking, @unchecked Sendable {
         set { originalPlayer.volume = newValue }
     }
 
-    init(deviceID: AudioObjectID, originalVolume: Float = 0) throws {
-        speechConverter = PCMConverter(outputFormat: format)
+    /// The meeting device (BlackHole) speech must go to.
+    private let deviceID: AudioObjectID
+    private var configurationObserver: NSObjectProtocol?
+
+    init(deviceID: AudioObjectID, originalVolume: Float = 0, natural: any SpeechSynthesizing = KokoroSynthesizer.shared) throws {
+        self.natural = natural
+        self.deviceID = deviceID
         originalConverter = PCMConverter(outputFormat: format)
-        guard let unit = engine.outputNode.audioUnit else { throw SpeechOutputError.cannotUseDevice(-1) }
-        var id = deviceID
-        let status = AudioUnitSetProperty(unit, kAudioOutputUnitProperty_CurrentDevice, kAudioUnitScope_Global, 0,
-                                          &id, UInt32(MemoryLayout<AudioObjectID>.size))
+        let status = Self.setDevice(deviceID, of: engine)
         guard status == noErr else { throw SpeechOutputError.cannotUseDevice(status) }
 
         engine.attach(speechPlayer)
@@ -59,16 +62,96 @@ final class SpeechOutput: Speaking, @unchecked Sendable {
         try engine.start()
         speechPlayer.play()
         originalPlayer.play()
+        // When audio hardware changes (AirPods connect, another app reconfigures audio), the engine stops and
+        // can fall back to the default output — the Mac's speakers, not the meeting. Put it back on BlackHole.
+        configurationObserver = NotificationCenter.default.addObserver(
+            forName: .AVAudioEngineConfigurationChange, object: engine, queue: nil
+        ) { [weak self] _ in self?.restoreDevice(reason: "configuration change") }
     }
 
-    /// Queues `text`; utterances play one after another.
+    deinit {
+        if let configurationObserver { NotificationCenter.default.removeObserver(configurationObserver) }
+    }
+
+    private static func setDevice(_ device: AudioObjectID, of engine: AVAudioEngine) -> OSStatus {
+        guard let unit = engine.outputNode.audioUnit else { return -1 }
+        var id = device
+        return AudioUnitSetProperty(unit, kAudioOutputUnitProperty_CurrentDevice, kAudioUnitScope_Global, 0,
+                                    &id, UInt32(MemoryLayout<AudioObjectID>.size))
+    }
+
+    /// The device the engine is playing into right now.
+    var currentDeviceID: AudioObjectID? {
+        guard let unit = engine.outputNode.audioUnit else { return nil }
+        var id = AudioObjectID(0)
+        var size = UInt32(MemoryLayout<AudioObjectID>.size)
+        let status = AudioUnitGetProperty(unit, kAudioOutputUnitProperty_CurrentDevice, kAudioUnitScope_Global, 0, &id, &size)
+        return status == noErr ? id : nil
+    }
+
+    /// Points the engine back at the meeting device and restarts it if it drifted or stopped.
+    private func restoreDevice(reason: String) {
+        guard currentDeviceID != deviceID || !engine.isRunning else { return }
+        Log.audio.info("Spoken translation: back to the meeting device after \(reason, privacy: .public)")
+        engine.stop()
+        _ = Self.setDevice(deviceID, of: engine)
+        engine.prepare()
+        try? engine.start()
+        speechPlayer.play()
+        originalPlayer.play()
+    }
+
+    /// Languages whose natural voice has finished loading; until then the system voice speaks, so the
+    /// first sentence isn't held up by the one-time download.
+    private var naturalReady: Set<TranscriptionLanguage> = []
+
+    func naturalVoiceIsReady(for language: TranscriptionLanguage) -> Bool {
+        chainLock.withLock { naturalReady.contains(language) }
+    }
+
+    func prepareNaturalVoice(for language: TranscriptionLanguage) {
+        let natural = self.natural
+        Task { [weak self] in
+            do {
+                try await natural.prepare(language)
+                guard let self else { return }
+                self.chainLock.withLock { _ = self.naturalReady.insert(language) }
+            } catch {
+                Log.audio.error("Natural voice unavailable: \(error.localizedDescription, privacy: .public)")
+            }
+        }
+    }
+
+    /// Queues `text`. With no voice picked, the natural (Kokoro) voice speaks when it supports the language,
+    /// and the system voice otherwise or if it fails. Utterances play one after another, never overlapping.
     func speak(_ text: String, in language: TranscriptionLanguage) {
-        let utterance = AVSpeechUtterance(string: text)
-        utterance.voice = Self.voice(for: language, preferred: voiceIdentifiers[language])
-        synthesizer.write(utterance) { [weak self] buffer in
-            guard let self, let pcm = buffer as? AVAudioPCMBuffer, pcm.frameLength > 0,
-                  let converted = speechConverter.convert(pcm) else { return }
-            speechPlayer.scheduleBuffer(converted)
+        let picked = voiceIdentifiers[language]
+        let system = SystemVoiceSynthesizer(voiceIdentifier: picked)
+        let ready = chainLock.withLock { naturalReady.contains(language) }
+        let natural = (picked == nil && ready) ? self.natural : nil
+        chainLock.withLock {
+            let previous = chain
+            // Detached: speech must not wait for the main thread, which may be busy drawing the transcript.
+            chain = Task.detached { [weak self] in
+                // Render while the previous sentence is still playing, then wait our turn.
+                var rendered = try? await natural?.render(text, in: language)
+                if rendered == nil { rendered = try? await system.render(text, in: language) }
+                await previous?.value
+                guard let self, let rendered else { return }
+                await self.play(SpeechAudio.prepared(rendered.samples, from: rendered.sampleRate, to: self.format.sampleRate))
+            }
+        }
+    }
+
+    /// Plays samples in the output format and returns when they have been played.
+    private func play(_ samples: [Float]) async {
+        guard !samples.isEmpty, let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(samples.count))
+        else { return }
+        buffer.frameLength = AVAudioFrameCount(samples.count)
+        samples.withUnsafeBufferPointer { buffer.floatChannelData![0].update(from: $0.baseAddress!, count: samples.count) }
+        restoreDevice(reason: "a check before speaking")
+        await withCheckedContinuation { continuation in
+            speechPlayer.scheduleBuffer(buffer, completionCallbackType: .dataPlayedBack) { _ in continuation.resume() }
         }
     }
 
@@ -79,7 +162,9 @@ final class SpeechOutput: Speaking, @unchecked Sendable {
     }
 
     func stop() {
-        synthesizer.stopSpeaking(at: .immediate)
+        if let configurationObserver { NotificationCenter.default.removeObserver(configurationObserver) }
+        configurationObserver = nil
+        chainLock.withLock { chain?.cancel() }
         speechPlayer.stop()
         originalPlayer.stop()
         engine.stop()
@@ -107,10 +192,11 @@ final class SpeechOutput: Speaking, @unchecked Sendable {
     }
 
     /// Renders `text` to audio buffers without playing it; used to check speech synthesis works.
-    static func synthesize(_ text: String, in language: TranscriptionLanguage) async -> [AVAudioPCMBuffer] {
+    static func synthesize(_ text: String, in language: TranscriptionLanguage,
+                           voiceIdentifier: String? = nil) async -> [AVAudioPCMBuffer] {
         let synthesizer = AVSpeechSynthesizer()
         let utterance = AVSpeechUtterance(string: text)
-        utterance.voice = voice(for: language, preferred: nil)
+        utterance.voice = voice(for: language, preferred: voiceIdentifier)
         let collector = BufferCollector()
         return await withCheckedContinuation { continuation in
             synthesizer.write(utterance) { buffer in
