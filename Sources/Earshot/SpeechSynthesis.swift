@@ -1,16 +1,36 @@
 import AVFoundation
 import FluidAudio
 
+/// Whether the natural voice is a woman's or a man's, so the translation sounds like the person speaking.
+enum NaturalVoice: String, CaseIterable, Identifiable, Sendable {
+    case female, male
+
+    var id: Self { self }
+
+    /// The Kokoro voice pack for each language. Male voices were picked by pitch (about 100–130 Hz) and by
+    /// SenseVoice reading the Mandarin candidates back word for word.
+    func kokoroName(for variant: KokoroAneVariant) -> String {
+        switch (self, variant) {
+        case (.female, _): variant.defaultVoice
+        case (.male, .english): "am_michael"
+        case (.male, .mandarin): "zm_009"
+        case (.male, .japanese): "jm_kumo"
+        case (.male, _): variant.defaultVoice
+        }
+    }
+}
+
 /// Turns text into one finished piece of audio (mono Float32), ready to play in one go.
 protocol SpeechSynthesizing: Sendable {
-    func render(_ text: String, in language: TranscriptionLanguage) async throws -> (samples: [Float], sampleRate: Double)
+    /// `voice` picks the natural voice; synthesizers with voices of their own ignore it.
+    func render(_ text: String, in language: TranscriptionLanguage, voice: NaturalVoice) async throws -> (samples: [Float], sampleRate: Double)
     /// Loads whatever the voice needs ahead of time.
-    func prepare(_ language: TranscriptionLanguage) async throws
+    func prepare(_ language: TranscriptionLanguage, voice: NaturalVoice) async throws
 }
 
 extension SpeechSynthesizing {
-    func prepare(_ language: TranscriptionLanguage) async throws {
-        _ = try await render("Okay.", in: language)
+    func prepare(_ language: TranscriptionLanguage, voice: NaturalVoice) async throws {
+        _ = try await render("Okay.", in: language, voice: voice)
     }
 }
 
@@ -32,7 +52,7 @@ actor KokoroSynthesizer: SpeechSynthesizing {
 
     static func supports(_ language: TranscriptionLanguage) -> Bool { variant(for: language) != nil }
 
-    func render(_ text: String, in language: TranscriptionLanguage) async throws -> (samples: [Float], sampleRate: Double) {
+    func render(_ text: String, in language: TranscriptionLanguage, voice: NaturalVoice) async throws -> (samples: [Float], sampleRate: Double) {
         guard let variant = Self.variant(for: language) else { throw SpeechSynthesisError.unsupported(language) }
         let manager: KokoroAneManager
         if let existing = managers[language] {
@@ -42,7 +62,7 @@ actor KokoroSynthesizer: SpeechSynthesizing {
             try await manager.initialize()
             managers[language] = manager
         }
-        let result = try await manager.synthesizeDetailed(text: text)
+        let result = try await manager.synthesizeDetailed(text: text, voice: voice.kokoroName(for: variant))
         return (result.samples, Double(result.sampleRate))
     }
 }
@@ -51,7 +71,7 @@ actor KokoroSynthesizer: SpeechSynthesizing {
 struct SystemVoiceSynthesizer: SpeechSynthesizing {
     var voiceIdentifier: String?
 
-    func render(_ text: String, in language: TranscriptionLanguage) async throws -> (samples: [Float], sampleRate: Double) {
+    func render(_ text: String, in language: TranscriptionLanguage, voice: NaturalVoice = .female) async throws -> (samples: [Float], sampleRate: Double) {
         let buffers = await SpeechOutput.synthesize(text, in: language, voiceIdentifier: voiceIdentifier)
         guard let format = buffers.first?.format else { throw SpeechSynthesisError.noAudio }
         let converter = PCMConverter(outputFormat: AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: format.sampleRate,

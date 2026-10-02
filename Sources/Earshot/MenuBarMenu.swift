@@ -135,8 +135,10 @@ struct SpokenTranslationMenu: View {
                 Text(language.displayName).tag(language)
             }
         }
-        Picker("Voice", selection: $store.speechVoiceID) {
-            Text("Automatic").tag(String?.none)
+        Picker("Voice", selection: $store.spokenVoice) {
+            Text("Natural Voice, Female").tag(SpokenVoice.natural(.female))
+            Text("Natural Voice, Male").tag(SpokenVoice.natural(.male))
+            Divider()
             ForEach(SpeechOutput.voices(for: store.spokenLanguage), id: \.identifier) { voice in
                 Group {
                     switch voice.quality {
@@ -145,7 +147,7 @@ struct SpokenTranslationMenu: View {
                     default: Text(verbatim: voice.name)
                     }
                 }
-                .tag(String?.some(voice.identifier))
+                .tag(SpokenVoice.system(voice.identifier))
             }
         }
         Picker("Send To", selection: $store.speechOutputUID) {

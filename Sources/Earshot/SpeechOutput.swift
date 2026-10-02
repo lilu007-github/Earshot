@@ -101,33 +101,47 @@ final class SpeechOutput: Speaking, @unchecked Sendable {
         originalPlayer.play()
     }
 
-    /// Languages whose natural voice has finished loading; until then the system voice speaks, so the
-    /// first sentence isn't held up by the one-time download.
-    private var naturalReady: Set<TranscriptionLanguage> = []
+    private struct NaturalKey: Hashable {
+        let language: TranscriptionLanguage
+        let voice: NaturalVoice
+    }
+
+    /// Natural voices that have finished loading; until then the system voice speaks, so the first sentence
+    /// isn't held up by the one-time download (each voice pack is downloaded the first time it is used).
+    private var naturalReady: Set<NaturalKey> = []
+    private var _naturalVoice = NaturalVoice.female
+
+    /// A woman's or a man's natural voice. Set it, then call `prepareNaturalVoice(for:)`.
+    var naturalVoice: NaturalVoice {
+        get { chainLock.withLock { _naturalVoice } }
+        set { chainLock.withLock { _naturalVoice = newValue } }
+    }
 
     func naturalVoiceIsReady(for language: TranscriptionLanguage) -> Bool {
-        chainLock.withLock { naturalReady.contains(language) }
+        chainLock.withLock { naturalReady.contains(NaturalKey(language: language, voice: _naturalVoice)) }
     }
 
     func prepareNaturalVoice(for language: TranscriptionLanguage) {
         let natural = self.natural
+        let key = NaturalKey(language: language, voice: naturalVoice)
         Task { [weak self] in
             do {
-                try await natural.prepare(language)
+                try await natural.prepare(language, voice: key.voice)
                 guard let self else { return }
-                self.chainLock.withLock { _ = self.naturalReady.insert(language) }
+                self.chainLock.withLock { _ = self.naturalReady.insert(key) }
             } catch {
                 Log.audio.error("Natural voice unavailable: \(error.localizedDescription, privacy: .public)")
             }
         }
     }
 
-    /// Queues `text`. With no voice picked, the natural (Kokoro) voice speaks when it supports the language,
+    /// Queues `text`. With no voice picked, the natural (Kokoro) voice in `naturalVoice` speaks when it supports the language,
     /// and the system voice otherwise or if it fails. Utterances play one after another, never overlapping.
     func speak(_ text: String, in language: TranscriptionLanguage) {
         let picked = voiceIdentifiers[language]
         let system = SystemVoiceSynthesizer(voiceIdentifier: picked)
-        let ready = chainLock.withLock { naturalReady.contains(language) }
+        let voice = naturalVoice
+        let ready = chainLock.withLock { naturalReady.contains(NaturalKey(language: language, voice: voice)) }
         let natural = (picked == nil && ready) ? self.natural : nil
         chainLock.withLock {
             let previous = chain
@@ -137,7 +151,7 @@ final class SpeechOutput: Speaking, @unchecked Sendable {
                 // previous one is still being rendered ran two Kokoro syntheses at once on one manager, an actor
                 // that awaits mid-synthesis. Waiting costs a fraction of a second between sentences.
                 await previous?.value
-                var rendered = try? await natural?.render(text, in: language)
+                var rendered = try? await natural?.render(text, in: language, voice: voice)
                 if rendered == nil { rendered = try? await system.render(text, in: language) }
                 guard let self, let rendered else { return }
                 await self.play(SpeechAudio.prepared(rendered.samples, from: rendered.sampleRate, to: self.format.sampleRate))

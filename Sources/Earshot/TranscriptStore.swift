@@ -272,9 +272,18 @@ final class TranscriptStore {
     var speechOutputUID: String? {
         didSet { defaults.set(speechOutputUID, forKey: "speechOutputUID") }
     }
-    /// Voice by identifier, for `spokenLanguage`; nil uses the best installed voice.
+    /// A system voice by identifier, for `spokenLanguage`; nil uses the natural voice (`naturalVoice`).
     var speechVoiceID: String? {
         didSet { defaults.set(speechVoiceID, forKey: "speechVoiceID") }
+    }
+    /// A woman's or a man's natural voice, so the other side hears a voice like the speaker's.
+    var naturalVoice: NaturalVoice {
+        didSet {
+            defaults.set(naturalVoice.rawValue, forKey: "naturalVoice")
+            guard oldValue != naturalVoice, let speechOutput else { return }
+            speechOutput.naturalVoice = naturalVoice
+            if KokoroSynthesizer.supports(spokenLanguage) { speechOutput.prepareNaturalVoice(for: spokenLanguage) }
+        }
     }
     /// Also send the user's own voice, so words already in `spokenLanguage` get through too.
     var sendOriginalVoice: Bool {
@@ -385,6 +394,7 @@ final class TranscriptStore {
         self.spokenLanguage = TranscriptionLanguage(rawValue: defaults.string(forKey: "spokenLanguage") ?? "") ?? .english
         self.speechOutputUID = defaults.string(forKey: "speechOutputUID")
         self.speechVoiceID = defaults.string(forKey: "speechVoiceID")
+        self.naturalVoice = NaturalVoice(rawValue: defaults.string(forKey: "naturalVoice") ?? "") ?? .female
         self.sendOriginalVoice = defaults.bool(forKey: "sendOriginalVoice")
         self.showTranslation = defaults.bool(forKey: "translateToChinese")
         self.translationTarget = TranscriptionLanguage(rawValue: defaults.string(forKey: "translationTarget") ?? "") ?? .chinese

@@ -528,3 +528,5 @@
 "Subtitle Files" = "字幕文件";
 "Drop Japanese video files here (or choose them) to get subtitle files next to each video: Chinese (.zh.srt) and Japanese with Chinese (.ja-zh.srt). Players such as IINA and VLC load them automatically. Takes about a tenth of the video's length." = "把日语视频文件拖进来（或点按钮选择），每个视频旁边都会生成字幕文件：中文（.zh.srt）和日中双语（.ja-zh.srt）。IINA、VLC 等播放器会自动加载。用时大约是视频长度的十分之一。";
 "Translating… %lld/%lld" = "正在翻译… %1$lld/%2$lld";
+"Natural Voice, Female" = "自然语音，女声";
+"Natural Voice, Male" = "自然语音，男声";

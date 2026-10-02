@@ -1,5 +1,6 @@
 import AVFoundation
 import CoreAudio
+import FluidAudio
 import Foundation
 import Testing
 @testable import Earshot
@@ -217,5 +218,72 @@ struct ReadAloudTests {
                 #expect(voice.language.hasPrefix(String(language.appleLocaleID.prefix(2))))
             }
         }
+    }
+}
+
+/// Choosing a woman's or a man's natural voice.
+@MainActor
+struct NaturalVoiceTests {
+    @Test func eachVoiceIsAPackKokoroHas() {
+        for variant in [KokoroAneVariant.english, .mandarin, .japanese] {
+            for voice in NaturalVoice.allCases {
+                #expect(variant.knownVoices.contains(voice.kokoroName(for: variant)), "\(voice) \(variant)")
+            }
+            #expect(NaturalVoice.female.kokoroName(for: variant) == variant.defaultVoice)
+            #expect(NaturalVoice.male.kokoroName(for: variant) != variant.defaultVoice)
+        }
+    }
+
+    @Test func thePickerSwitchesBetweenNaturalAndSystemVoicesAndRemembers() {
+        let defaults = MemoryDefaults()
+        let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
+        let make = { TranscriptStore(defaults: defaults, library: SessionLibrary(directory: directory),
+                                     translator: FakeTranslator(), summarizer: FakeSummarizer()) }
+        let store = make()
+        #expect(store.spokenVoice == .natural(.female))
+
+        store.spokenVoice = .natural(.male)
+        #expect(store.naturalVoice == .male && store.speechVoiceID == nil)
+        #expect(make().spokenVoice == .natural(.male))
+
+        store.spokenVoice = .system("com.apple.voice.compact.en-US.Samantha")
+        #expect(store.spokenVoice == .system("com.apple.voice.compact.en-US.Samantha"))
+        store.spokenVoice = .natural(.male)
+        #expect(store.speechVoiceID == nil)
+    }
+}
+
+/// The male voices really sound like men: Kokoro renders them at a man's pitch.
+@Suite(.enabled(if: ProcessInfo.processInfo.environment["EARSHOT_INTEGRATION"] == "1"))
+struct NaturalVoiceIntegrationTests {
+    /// Median pitch of the voiced 40 ms frames, by autocorrelation between 70 and 400 Hz.
+    static func pitch(_ samples: [Float], rate: Double) -> Double {
+        let size = Int(rate * 0.04)
+        var pitches: [Double] = []
+        for start in stride(from: 0, to: samples.count - size, by: size) {
+            let frame = Array(samples[start..<start + size])
+            guard frame.reduce(0, { $0 + $1 * $1 }) / Float(size) > 1e-3 else { continue }
+            var best = 0, bestValue: Float = 0
+            for lag in Int(rate / 400)...Int(rate / 70) {
+                var value: Float = 0
+                for k in 0..<(size - lag) { value += frame[k] * frame[k + lag] }
+                if value > bestValue { (best, bestValue) = (lag, value) }
+            }
+            if best > 0 { pitches.append(rate / Double(best)) }
+        }
+        return pitches.sorted()[pitches.count / 2]
+    }
+
+    @Test(.timeLimit(.minutes(5)), arguments: [
+        (TranscriptionLanguage.english, "Let's move the meeting to Wednesday afternoon."),
+        (.chinese, "我们把会议改到星期三下午吧。"),
+        (.japanese, "会議を水曜日の午後に変更しましょう。"),
+    ])
+    func maleVoicesAreLowerThanFemaleOnes(language: TranscriptionLanguage, text: String) async throws {
+        let female = try await KokoroSynthesizer.shared.render(text, in: language, voice: .female)
+        let male = try await KokoroSynthesizer.shared.render(text, in: language, voice: .male)
+        let (high, low) = (Self.pitch(female.samples, rate: female.sampleRate), Self.pitch(male.samples, rate: male.sampleRate))
+        #expect(low < 160, "male \(low) Hz")
+        #expect(high > 180, "female \(high) Hz")
     }
 }

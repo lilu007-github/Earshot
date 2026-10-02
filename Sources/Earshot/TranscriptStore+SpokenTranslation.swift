@@ -29,6 +29,7 @@ extension TranscriptStore {
         do {
             let output = try SpeechOutput(deviceID: device.id, originalVolume: sendOriginalVoice ? Self.originalVoiceVolume : 0)
             if let speechVoiceID { output.voiceIdentifiers[spokenLanguage] = speechVoiceID }
+            output.naturalVoice = naturalVoice
             speechOutput = output
             speaker = output
             if speechVoiceID == nil, KokoroSynthesizer.supports(spokenLanguage) {
@@ -37,6 +38,20 @@ extension TranscriptStore {
             Log.audio.info("Spoken translation into \(device.name, privacy: .public)")
         } catch {
             speechError = error.localizedDescription
+        }
+    }
+
+    /// The voice picker's choice: a natural voice (woman's or man's) or one of the system voices.
+    var spokenVoice: SpokenVoice {
+        get { speechVoiceID.map(SpokenVoice.system) ?? .natural(naturalVoice) }
+        set {
+            switch newValue {
+            case .natural(let voice):
+                speechVoiceID = nil
+                naturalVoice = voice
+            case .system(let identifier):
+                speechVoiceID = identifier
+            }
         }
     }
 
@@ -93,4 +108,10 @@ extension TranscriptStore {
             }
         }
     }
+}
+
+/// What speaks the translation: the natural voice, or a system voice by identifier.
+enum SpokenVoice: Hashable {
+    case natural(NaturalVoice)
+    case system(String)
 }
