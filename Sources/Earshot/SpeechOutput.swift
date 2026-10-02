@@ -45,6 +45,8 @@ final class SpeechOutput: Speaking, @unchecked Sendable {
     /// The meeting device (BlackHole) speech must go to.
     private let deviceID: AudioObjectID
     private var configurationObserver: NSObjectProtocol?
+    /// Engine restarts happen one at a time here, never inside the notification callback itself.
+    private let engineQueue = DispatchQueue(label: "com.luli.Earshot.SpeechOutput.engine")
 
     init(deviceID: AudioObjectID, originalVolume: Float = 0, natural: any SpeechSynthesizing = KokoroSynthesizer.shared) throws {
         self.natural = natural
@@ -66,7 +68,10 @@ final class SpeechOutput: Speaking, @unchecked Sendable {
         // can fall back to the default output — the Mac's speakers, not the meeting. Put it back on BlackHole.
         configurationObserver = NotificationCenter.default.addObserver(
             forName: .AVAudioEngineConfigurationChange, object: engine, queue: nil
-        ) { [weak self] _ in self?.restoreDevice(reason: "configuration change") }
+        ) { [weak self] _ in
+            guard let self else { return }
+            self.engineQueue.async { self.restoreDevice(reason: "configuration change", rebuild: true) }
+        }
     }
 
     deinit {
@@ -89,12 +94,19 @@ final class SpeechOutput: Speaking, @unchecked Sendable {
         return status == noErr ? id : nil
     }
 
-    /// Points the engine back at the meeting device and restarts it if it drifted or stopped.
-    private func restoreDevice(reason: String) {
-        guard currentDeviceID != deviceID || !engine.isRunning else { return }
+    /// Points the engine back at the meeting device and restarts it if it drifted or stopped. After a
+    /// configuration change (`rebuild`) it always restarts and reconnects the output, whose format (sample rate)
+    /// may have changed; otherwise speech comes out garbled at the old rate.
+    private func restoreDevice(reason: String, rebuild: Bool = false) {
+        guard rebuild || currentDeviceID != deviceID || !engine.isRunning else { return }
         Log.audio.info("Spoken translation: back to the meeting device after \(reason, privacy: .public)")
+        // Drop what was scheduled before the engine stopped: it would never play, and stopping the players
+        // reports those sentences finished, so the queue moves on.
+        speechPlayer.stop()
+        originalPlayer.stop()
         engine.stop()
         _ = Self.setDevice(deviceID, of: engine)
+        engine.connect(engine.mainMixerNode, to: engine.outputNode, format: nil)
         engine.prepare()
         try? engine.start()
         speechPlayer.play()
@@ -165,11 +177,20 @@ final class SpeechOutput: Speaking, @unchecked Sendable {
         else { return }
         buffer.frameLength = AVAudioFrameCount(samples.count)
         samples.withUnsafeBufferPointer { buffer.floatChannelData![0].update(from: $0.baseAddress!, count: samples.count) }
-        restoreDevice(reason: "a check before speaking")
+        engineQueue.sync { restoreDevice(reason: "a check before speaking") }
+        // When the hardware reconfigures mid-sentence the engine stops and the sentence may never report that it
+        // was played; waiting for it alone held every later sentence forever. Give up after its length plus a
+        // margin (LESSONS #35).
+        let seconds = Double(samples.count) / format.sampleRate + Self.playbackMargin
         await withCheckedContinuation { continuation in
-            speechPlayer.scheduleBuffer(buffer, completionCallbackType: .dataPlayedBack) { _ in continuation.resume() }
+            let resume = ResumeOnce(continuation)
+            speechPlayer.scheduleBuffer(buffer, completionCallbackType: .dataPlayedBack) { _ in resume() }
+            DispatchQueue.global().asyncAfter(deadline: .now() + seconds) { resume() }
         }
     }
+
+    /// How long past a sentence's own length to wait for it to finish playing.
+    static let playbackMargin = 2.0
 
     /// Mixes microphone audio into the output when `originalVolume` is above zero. Called on the capture thread.
     func passThrough(_ buffer: AVAudioPCMBuffer) {
@@ -246,5 +267,23 @@ private final class BufferCollector: @unchecked Sendable {
             _ = synthesizer
             return buffers
         }
+    }
+}
+
+/// Resumes a continuation exactly once, whichever of several callbacks comes first.
+final class ResumeOnce: @unchecked Sendable {
+    private let lock = NSLock()
+    private var continuation: CheckedContinuation<Void, Never>?
+
+    init(_ continuation: CheckedContinuation<Void, Never>) {
+        self.continuation = continuation
+    }
+
+    func callAsFunction() {
+        let pending = lock.withLock { () -> CheckedContinuation<Void, Never>? in
+            defer { continuation = nil }
+            return continuation
+        }
+        pending?.resume()
     }
 }

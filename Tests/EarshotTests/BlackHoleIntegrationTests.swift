@@ -83,5 +83,52 @@ struct BlackHoleIntegrationTests {
         if let first, let second { #expect(first.lowerBound < second.lowerBound, "out of order: \(text)") }
         print("Natural voice through BlackHole:", text)
     }
-}
 
+    /// The audio hardware reconfiguring mid-sentence — a meeting app starting to use BlackHole, AirPods switching
+    /// to call mode — stops the engine. The sentence playing then never reports that it finished, and every later
+    /// sentence used to wait behind it forever: the meeting heard nothing more. Changing BlackHole's sample rate
+    /// mid-sentence causes the same reconfiguration; the next sentence must still come through.
+    @Test(.timeLimit(.minutes(3)))
+    func speechKeepsGoingAfterTheHardwareReconfigures() async throws {
+        let outputs = AudioOutputDevices.all()
+        guard let blackHole = outputs.first(where: { $0.name.localizedCaseInsensitiveContains("BlackHole") }),
+              let original = Self.sampleRate(of: blackHole.id) else { return }
+        defer { Self.setSampleRate(original, of: blackHole.id) }
+        let output = try SpeechOutput(deviceID: blackHole.id)
+
+        guard let heard = try await record(seconds: 14, while: {
+            await MainActor.run {
+                output.speak("I would like to move the design review to Wednesday afternoon, if that works for the whole team.", in: .english)
+            }
+            try? await Task.sleep(for: .seconds(1))
+            Self.setSampleRate(original == 48_000 ? 44_100 : 48_000, of: blackHole.id)
+            try? await Task.sleep(for: .seconds(1))
+            Self.setSampleRate(original, of: blackHole.id)
+            try? await Task.sleep(for: .seconds(2))
+            await MainActor.run { output.speak("Three o'clock works for everyone.", in: .english) }
+        }) else { return }
+        output.stop()
+        let recognizer = try await ModelLibrary.shared.recognizer(for: .english)
+        let text = (await recognizer.recognize(heard, offset: 0))?.words.map(\.text).joined(separator: " ").lowercased() ?? ""
+        #expect(text.contains("clock") && text.contains("everyone"), "after the reconfiguration the meeting heard: \(text)")
+        print("Through BlackHole after a reconfiguration:", text)
+    }
+
+    private static func sampleRateAddress() -> AudioObjectPropertyAddress {
+        AudioObjectPropertyAddress(mSelector: kAudioDevicePropertyNominalSampleRate, mScope: kAudioObjectPropertyScopeGlobal,
+                                   mElement: kAudioObjectPropertyElementMain)
+    }
+
+    private static func sampleRate(of device: AudioObjectID) -> Float64? {
+        var address = sampleRateAddress()
+        var rate = Float64(0)
+        var size = UInt32(MemoryLayout<Float64>.size)
+        return AudioObjectGetPropertyData(device, &address, 0, nil, &size, &rate) == noErr ? rate : nil
+    }
+
+    private static func setSampleRate(_ rate: Float64, of device: AudioObjectID) {
+        var address = sampleRateAddress()
+        var value = rate
+        AudioObjectSetPropertyData(device, &address, 0, nil, UInt32(MemoryLayout<Float64>.size), &value)
+    }
+}

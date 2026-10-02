@@ -298,6 +298,21 @@ Neither was the cause of #33's crash: with only these fixed, it still crashed. B
 
 **Lesson:** an actor only guarantees one piece of its code runs at a time; every `await` is a place where another call can slip in. "Check, load if missing, store" must store the in-progress task first; when a third-party actor's method awaits midway, callers that share it must queue themselves.
 
+## 35. Once FaceTime connected, the other side never heard another translation
+
+Testing Speak to Meeting with FaceTime: Earshot recognized and translated every sentence, but the other side heard nothing, and a recording of BlackHole was silent.
+
+**The cause:** when FaceTime started taking BlackHole as its microphone and AirPods switched to call mode, the Mac's audio hardware reconfigured, and `SpeechOutput`'s engine was stopped in the middle of a sentence. Each sentence waits for `.dataPlayedBack` ("this sentence has played") before the next one plays. With the engine stopped, that callback never came, so every later sentence queued behind it and waited forever.
+
+**Repro:** changing BlackHole's sample rate in a test, in the middle of a sentence, causes the same reconfiguration. Before the fix, the next sentence never came out at all; with only a timeout added, it came out garbled ("i was like three"), because the output was still playing at the old sample rate.
+
+**The fix:**
+- Each sentence is waited for at most its length plus 2 seconds.
+- On a configuration change, the players are always stopped first (dropping sentences that will never play, whose callbacks then fire right away), the output node is reconnected, and the engine restarted.
+- This happens on a dedicated serial queue, not inside the notification callback.
+
+**Lessons:** anything waiting on a hardware callback needs a timeout; one callback that never comes holds up the whole queue. A feature that works when tested on its own isn't necessarily fine connected to a real meeting app, which brings device changes like this.
+
 ## Still unresolved
 
 - Echo removal looks only at text. When the echo is recognized too poorly, it gets missed; during shadowing, your own words get wrongly deleted (it can be turned off).
