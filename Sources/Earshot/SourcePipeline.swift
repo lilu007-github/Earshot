@@ -140,6 +140,17 @@ final class SourcePipeline: @unchecked Sendable {
         commitTask = Task { [self] in await commitLoop() }
     }
 
+    /// True while someone is talking after the last committed sentence. Diarization, not Apple's live text:
+    /// Apple gives a whole phrase one time range ending about half a second late, so its last words linger in
+    /// the preview after the sentence is committed and held spoken translations back (LESSONS #37).
+    var isSpeaking: Bool {
+        tracker.hasSpeech(after: lock.withLock { committedUntil } + Self.speakingMargin)
+    }
+
+    /// How far past the committed cut a speaker turn must reach to count as new speech; the turn that was just
+    /// committed can end a little after the cut.
+    static let speakingMargin = 0.25
+
     private var latestLevel: Float = 0
     /// How loud the latest audio was, 0 (silent) to 1, for the level meter.
     var level: Float { lock.withLock { latestLevel } }

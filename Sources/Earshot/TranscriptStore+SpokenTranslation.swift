@@ -59,6 +59,7 @@ extension TranscriptStore {
         utteranceWatch?.cancel()
         utteranceWatch = nil
         utterance = UtteranceCollector()
+        earlyTranslation = nil
         speechOutput?.stop()
         speechOutput = nil
         speaker = nil
@@ -73,7 +74,20 @@ extension TranscriptStore {
         if let earlier = utterance.add(piece.text, language: piece.language, entryID: entryID, at: .now) {
             speak(earlier.text, from: earlier.language, noting: earlier.entryID)
         }
+        translateEarly()
         watchUtterance()
+    }
+
+    /// Starts translating the utterance as it stands, during the short wait to be sure the user has finished.
+    /// If they go on, the next piece starts a new translation and this one is not used.
+    private func translateEarly() {
+        guard let language = utterance.language, !utterance.isEmpty else { return }
+        let key = EarlyTranslation.Key(text: utterance.text, source: language, target: spokenLanguage)
+        guard earlyTranslation?.key != key else { return }
+        let translator = speechTranslator
+        earlyTranslation = EarlyTranslation(key: key, task: Task {
+            try? await translator.translate(key.text, from: key.source, to: key.target)
+        })
     }
 
     /// Checks a few times a second whether the user has finished the utterance.
@@ -81,7 +95,10 @@ extension TranscriptStore {
         guard utteranceWatch == nil else { return }
         utteranceWatch = Task { [weak self] in
             while let self, !Task.isCancelled, !self.utterance.isEmpty {
-                let stillSpeaking = !(self.previews[.microphone] ?? "").trimmingCharacters(in: .whitespaces).isEmpty
+                // Diarization says whether the user is still talking. Without a pipeline (tests), words in the
+                // live text do; a punctuation mark Apple left behind doesn't (LESSONS #37).
+                let stillSpeaking = self.pipelines[.microphone]?.isSpeaking
+                    ?? (self.previews[.microphone] ?? "").contains { $0.isLetter || $0.isNumber }
                 if self.utterance.isReady(at: .now, stillSpeaking: stillSpeaking), let ready = self.utterance.take() {
                     self.speak(ready.text, from: ready.language, noting: ready.entryID)
                 }
@@ -95,8 +112,10 @@ extension TranscriptStore {
     private func speak(_ text: String, from source: TranscriptionLanguage, noting entryID: TranscriptEntry.ID) {
         guard let speaker else { return }
         let (target, previous) = (spokenLanguage, speakingChain)
+        let early = earlyTranslation?.key == EarlyTranslation.Key(text: text, source: source, target: target) ? earlyTranslation : nil
+        earlyTranslation = nil
         speakingChain = Task {
-            let translation = try? await translator.translate(text, from: source, to: target)
+            let translation = if let early { await early.task.value } else { try? await speechTranslator.translate(text, from: source, to: target) }
             await previous?.value
             guard let translation, !translation.isEmpty else { return }
             speaker.speak(translation, in: target)
@@ -114,4 +133,16 @@ extension TranscriptStore {
 enum SpokenVoice: Hashable {
     case natural(NaturalVoice)
     case system(String)
+}
+
+/// A translation started before the utterance was known to be finished.
+struct EarlyTranslation {
+    struct Key: Equatable {
+        let text: String
+        let source: TranscriptionLanguage
+        let target: TranscriptionLanguage
+    }
+
+    let key: Key
+    let task: Task<String?, Never>
 }

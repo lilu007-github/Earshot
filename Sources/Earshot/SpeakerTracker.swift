@@ -88,6 +88,15 @@ final class SpeakerTracker: @unchecked Sendable {
         }
     }
 
+    /// True if diarization, tentative labels included, hears anyone speaking after `time`.
+    func hasSpeech(after time: Double) -> Bool {
+        queue.sync {
+            diarizer.timeline.speakers.values.contains { speaker in
+                (speaker.finalizedSegments + speaker.tentativeSegments).contains { Double($0.endTime) > time }
+            }
+        }
+    }
+
     /// The most recent audio (up to `maxSeconds`) in which `speaker` was talking, oldest first.
     func audio(of speaker: Int, maxSeconds: Double) -> [Float] {
         queue.sync {

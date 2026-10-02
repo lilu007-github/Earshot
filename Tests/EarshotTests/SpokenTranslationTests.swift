@@ -39,6 +39,10 @@ struct SpokenTranslationTests {
         for _ in 0..<300 where !condition() { try await Task.sleep(for: .milliseconds(10)) }
     }
 
+    private func settle(_ condition: () async -> Bool) async throws {
+        for _ in 0..<300 where !(await condition()) { try await Task.sleep(for: .milliseconds(10)) }
+    }
+
     @Test func speaksAWholeUtteranceOnceTheUserPauses() async throws {
         defer { try? FileManager.default.removeItem(at: directory) }
         let (store, speaker) = try makeStore()
@@ -50,6 +54,56 @@ struct SpokenTranslationTests {
         #expect(speaker.said == ["[zh→en] 我想改时间。星期三可以吗？"])
         #expect(speaker.languages == [.english])
         #expect(store.session.entries.first?.spokenTranslation == "[zh→en] 我想改时间。星期三可以吗？")
+    }
+
+    /// Speak to Meeting translates on its own sessions, so a busy transcript translation doesn't hold it up.
+    @Test func speechIsNotQueuedBehindTranscriptTranslation() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: directory.appending(path: "library")),
+                                    translator: SlowTranslator(), speechTranslator: FakeTranslator(), summarizer: FakeSummarizer(),
+                                    voiceStore: VoiceProfileStore(directory: directory.appending(path: "voice")))
+        store.showTranslation = true
+        store.removeSpeakerEcho = false
+        store.speakTranslation = true
+        store.spokenLanguage = .english
+        let speaker = FakeSpeaker()
+        store.speaker = speaker
+        store.handle(.committed([.init(speaker: 0, text: "我想改时间。", start: 0, language: .chinese)]), from: .microphone)
+        try await settle { !speaker.said.isEmpty }
+        #expect(speaker.said == ["[zh→en] 我想改时间。"])
+    }
+
+    /// Translation starts as soon as a sentence arrives, during the wait to be sure the user has finished, and that
+    /// translation is the one spoken; a sentence that follows in time starts a new one for the whole utterance.
+    @Test func translatesWhileWaitingForTheUserToFinish() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let translator = RecordingTranslator()
+        let store = TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: directory.appending(path: "library")),
+                                    translator: FakeTranslator(), speechTranslator: translator, summarizer: FakeSummarizer(),
+                                    voiceStore: VoiceProfileStore(directory: directory.appending(path: "voice")))
+        store.showTranslation = false
+        store.removeSpeakerEcho = false
+        store.speakTranslation = true
+        store.spokenLanguage = .english
+        let speaker = FakeSpeaker()
+        store.speaker = speaker
+
+        store.handle(.committed([.init(speaker: 0, text: "我想改时间，", start: 0, language: .chinese)]), from: .microphone)
+        store.handle(.preview("星期三"), from: .microphone)   // still talking
+        try await settle { !(await translator.requests).isEmpty }
+        #expect(speaker.said.isEmpty)                         // waiting, but already translating
+        store.handle(.preview(""), from: .microphone)
+        store.handle(.committed([.init(speaker: 0, text: "星期三可以吗？", start: 1, language: .chinese)]), from: .microphone)
+        try await settle { !speaker.said.isEmpty }
+        #expect(speaker.said == ["[zh→en] 我想改时间，星期三可以吗？"])
+        #expect(await translator.requests == ["我想改时间，", "我想改时间，星期三可以吗？"])   // not translated again
+    }
+
+    @Test func aRealTranslatorIsNotSharedWithSpeech() {
+        let store = TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: directory),
+                                    summarizer: FakeSummarizer())
+        let transcript = store.translator as? AppleTranslator, speech = store.speechTranslator as? AppleTranslator
+        #expect(transcript != nil && speech != nil && transcript !== speech)
     }
 
     @Test func waitsWhileTheUserIsStillTalking() async throws {
@@ -113,9 +167,9 @@ struct UtteranceCollectorTests {
         _ = collector.add("I want to", language: .english, entryID: entry, at: start)
         _ = collector.add("move it.", language: .english, entryID: UUID(), at: start.addingTimeInterval(0.5))
         #expect(collector.text == "I want to move it.")
-        #expect(!collector.isReady(at: start.addingTimeInterval(0.9), stillSpeaking: false))   // 0.4 s since the last piece
+        #expect(!collector.isReady(at: start.addingTimeInterval(0.5 + UtteranceCollector.pause - 0.1), stillSpeaking: false))
         #expect(!collector.isReady(at: start.addingTimeInterval(5), stillSpeaking: true))     // live text: still talking
-        #expect(collector.isReady(at: start.addingTimeInterval(1.3), stillSpeaking: false))
+        #expect(collector.isReady(at: start.addingTimeInterval(0.51 + UtteranceCollector.pause), stillSpeaking: false))
         let taken = collector.take()
         #expect(taken?.text == "I want to move it." && taken?.entryID == entry)
         #expect(collector.isEmpty)
@@ -285,5 +339,45 @@ struct NaturalVoiceIntegrationTests {
         let (high, low) = (Self.pitch(female.samples, rate: female.sampleRate), Self.pitch(male.samples, rate: male.sampleRate))
         #expect(low < 160, "male \(low) Hz")
         #expect(high > 180, "female \(high) Hz")
+    }
+}
+
+/// Takes a minute per request, like a translation queue that is backed up.
+actor SlowTranslator: Translating {
+    func translate(_ text: String, from source: TranscriptionLanguage, to target: TranscriptionLanguage) async throws -> String {
+        try await Task.sleep(for: .seconds(60))
+        return text
+    }
+}
+
+/// Translates like `FakeTranslator` and remembers what it was asked.
+actor RecordingTranslator: Translating {
+    private(set) var requests: [String] = []
+
+    func translate(_ text: String, from source: TranscriptionLanguage, to target: TranscriptionLanguage) async throws -> String {
+        requests.append(text)
+        return try await FakeTranslator().translate(text, from: source, to: target)
+    }
+}
+
+/// Diarization tells whether someone is still talking after the last committed sentence.
+@Suite(.enabled(if: ProcessInfo.processInfo.environment["EARSHOT_INTEGRATION"] == "1"))
+struct StillSpeakingIntegrationTests {
+    @Test(.timeLimit(.minutes(3)))
+    func speechThenSilence() async throws {
+        let url = try #require(Bundle.module.url(forResource: "conversation", withExtension: "wav", subdirectory: "Fixtures"))
+        let file = try AVAudioFile(forReading: url)
+        let buffer = try #require(AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(file.length)))
+        try file.read(into: buffer)
+        let speech = try #require(PCMConverter.float16kMono().samples(from: buffer))
+        let audio = speech + [Float](repeating: 0, count: 16_000 * 4)
+        let tracker = SpeakerTracker(models: try await ModelLibrary.shared.sortformerModels())
+        for start in stride(from: 0, to: audio.count, by: 1_600) {
+            tracker.append(Array(audio[start..<min(start + 1_600, audio.count)]))
+        }
+        tracker.finish()
+        let speechSeconds = Double(speech.count) / 16_000
+        #expect(tracker.hasSpeech(after: 1))
+        #expect(!tracker.hasSpeech(after: speechSeconds + 1))
     }
 }

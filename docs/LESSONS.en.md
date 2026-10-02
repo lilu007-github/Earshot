@@ -323,6 +323,21 @@ In the FaceTime test, two or three seconds after each sentence the transcript ga
 
 **Lesson:** a recognition model doesn't return nothing for silence; it makes up a common short word. Anywhere silence could reach a model needs a loudness check first.
 
+## 37. Speak to Meeting took 5 seconds: measuring it step by step
+
+In real use the latency felt like about 5 seconds. Timing logs came first: with BlackHole as the microphone, one Chinese sentence sent in with 7 s gaps, timing from the end of the sentence to playback gave 3.3 s on average, plus FaceTime's transport. Step by step:
+
+- **Translation queueing**: the transcript translates all the time too (live text on every change, and every paragraph), and Apple's translation does one text at a time per language pair, so the sentence to be spoken waited behind them — up to 16 seconds in a continuous conversation. When the user speaks Chinese, the transcript also translates Chinese into English. → Speak to Meeting has its own `AppleTranslator`.
+- **"Still talking" decided too late**: it used to be whether the microphone had live text. Apple gives a whole phrase one time range that ends about half a second after speech does, so after the sentence was finalized its last word or two stayed in the live text and the confirmation took 1.4–2 s. Now it comes from diarization: whether there is new speech (tentative labels included) after the last finalized sentence.
+- **The wait can overlap translation**: translation starts as soon as a sentence is finalized, so it is usually done by the time the user is known to have finished; if they go on, it is discarded and redone.
+- The wait to confirm the user has finished went from 0.7 s to 0.4 s: by the time a sentence is finalized, diarization has already confirmed a pause.
+
+Result: 2.66 s on average (2.45–2.79), about 0.6 s faster. The largest remaining part is finalizing the sentence itself (1.1–1.4 s, waiting for diarization to confirm the pause), left alone this time.
+
+**A trap while measuring:** with the microphone set to BlackHole and translations spoken into BlackHole too, Earshot heard itself, and the earlier it spoke the more it interfered — the numbers briefly got worse. Speak to Meeting's output has to go to another virtual device (Microsoft Teams Audio on this Mac). This also turned up #36's phantom "그.".
+
+**Lesson:** measure before changing. What feels slowest isn't necessarily what is; queueing and leftover state only show up when every step is timed. And check first that the measuring setup doesn't disturb the result.
+
 ## Still unresolved
 
 - Echo removal looks only at text. When the echo is recognized too poorly, it gets missed; during shadowing, your own words get wrongly deleted (it can be turned off).

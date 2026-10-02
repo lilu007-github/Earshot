@@ -299,6 +299,8 @@ final class TranscriptStore {
     /// The user's words waiting to be spoken as one utterance, and the task that watches for its end.
     @ObservationIgnored var utterance = UtteranceCollector()
     @ObservationIgnored var utteranceWatch: Task<Void, Never>?
+    /// The pending utterance, already being translated while Earshot waits to be sure the user has finished.
+    @ObservationIgnored var earlyTranslation: EarlyTranslation?
     var speechOutput: SpeechOutput?
     /// Keeps spoken translations in order even when translations finish out of order.
     var speakingChain: Task<Void, Never>?
@@ -336,6 +338,9 @@ final class TranscriptStore {
         }
     }
     let translator: any Translating
+    /// Translates what Speak to Meeting says, on its own sessions: behind the transcript's queue (live text is
+    /// retranslated as it changes) a sentence to be spoken waited seconds (LESSONS #37).
+    let speechTranslator: any Translating
     private let summarizer: any Summarizing
     let fileTranscriber: any FileTranscribing
     private let answerer: any TranscriptAnswering
@@ -359,6 +364,7 @@ final class TranscriptStore {
     @ObservationIgnored let defaults: UserDefaults
 
     init(defaults: UserDefaults = .standard, library: SessionLibrary, translator: any Translating = AppleTranslator(),
+         speechTranslator: (any Translating)? = nil,
          summarizer: any Summarizing = OnDeviceSummarizer(), voiceStore: VoiceProfileStore = VoiceProfileStore(),
          fileTranscriber: any FileTranscribing = FileTranscriber(), answerer: any TranscriptAnswering = OnDeviceAnswerer(),
          calendar: any MeetingCalendar = EventKitCalendar(), voiceLibrary: VoiceLibrary? = nil,
@@ -401,6 +407,7 @@ final class TranscriptStore {
         self.showSubtitles = defaults.bool(forKey: "showSubtitles")
         self.library = library
         self.translator = translator
+        self.speechTranslator = speechTranslator ?? (translator is AppleTranslator ? AppleTranslator() : translator)
         self.summarizer = summarizer
         self.fileTranscriber = fileTranscriber
         self.answerer = answerer

@@ -121,7 +121,9 @@ enum SpeechAudio {
 /// Speaking each piece the moment it is finalized chops a sentence wherever the speaker paused for breath;
 /// instead, wait until they have stopped talking (no live text) for `pause`, or the utterance is long.
 struct UtteranceCollector {
-    static let pause: TimeInterval = 0.7
+    /// A sentence only arrives once diarization has confirmed a pause (about a second after speech ends), and
+    /// live text on the microphone still counts as talking, so a short extra wait is enough.
+    static let pause: TimeInterval = 0.4
     static let maxCharacters = 160
 
     private(set) var text = ""
