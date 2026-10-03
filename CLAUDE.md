@@ -68,7 +68,7 @@ Only the Command Line Tools are installed (no Xcode): use SwiftPM, not `xcodebui
   .ja-zh.srt beside a video. Changes to shared code affect both apps.
 - `MicrophoneCapture` / `SystemAudioCapture` (Core Audio process tap) deliver `AVAudioPCMBuffer`s.
   `SystemAudioCapture` rebuilds itself when the default output device changes (`AudioDeviceObserver`).
-  `MicrophoneCapture` records from `AudioInputDevices.choose` (built-in mic instead of a Bluetooth default,
+  `MicrophoneCapture` records from `AudioInputDevices.choose` (built-in mic instead of a Bluetooth or virtual default,
   so AirPods do not drop to call quality) and restarts on `AVAudioEngineConfigurationChange`.
 - `SourcePipeline`, one per audio source:
   - `LiveTranscriber`: Apple `SpeechAnalyzer`, only the grey live preview (with per-word times).

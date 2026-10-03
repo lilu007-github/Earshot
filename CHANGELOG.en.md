@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- **Speak to Meeting works with WeChat**: on Automatic, the microphone is never a virtual device such as BlackHole, so BlackHole can be the system default input for WeChat while Earshot still hears you through the built-in microphone.
 - **Faster Speak to Meeting**: about 0.6 s less from the end of a sentence to the other side hearing it (playback starts after about 2.5–2.8 s): diarization tells when you've finished, its own translation sessions no longer queue, and translation starts during the wait.
 - **Fix: silence after a sentence recognized as "그."**: windows without sound are no longer sent to recognition, so no made-up word appears or gets spoken to the meeting.
 - **Fix: the other side stopped hearing translations once the meeting app connected**: when the audio hardware reconfigures (FaceTime starting to use BlackHole, AirPods switching to call mode), Speak to Meeting recovers instead of getting stuck.

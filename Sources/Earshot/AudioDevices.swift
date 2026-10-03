@@ -107,17 +107,23 @@ enum AudioInputDevices {
     }
 
     /// The microphone to record from. A device the user picked wins if it is connected. Otherwise the
-    /// system default is used, unless it is a Bluetooth headset: then the built-in microphone is used, so
-    /// the headset keeps playing in full quality.
+    /// system default is used, unless it is a Bluetooth headset — then the built-in microphone is used, so the
+    /// headset keeps playing in full quality — or a virtual device such as BlackHole: apps without a
+    /// microphone setting (WeChat) need BlackHole as the system default for Speak to Meeting, and recording
+    /// from it Earshot would hear only its own translations.
     static func choose(from devices: [AudioDevice], preferredUID: String?, defaultID: AudioObjectID?) -> AudioDevice? {
         if let preferredUID, let preferred = devices.first(where: { $0.uid == preferredUID }) {
             return preferred
         }
         let systemDefault = devices.first { $0.id == defaultID }
-        if let systemDefault, !systemDefault.isBluetooth {
+        if let systemDefault, !systemDefault.isBluetooth, !systemDefault.isVirtual {
             return systemDefault
         }
-        return devices.first(where: \.isBuiltIn) ?? systemDefault ?? devices.first
+        let real = devices.filter { !$0.isVirtual }
+        return real.first(where: \.isBuiltIn)
+            ?? systemDefault.flatMap { $0.isVirtual ? nil : $0 }
+            ?? real.first
+            ?? systemDefault ?? devices.first
     }
 
     /// `choose` applied to the devices connected right now.

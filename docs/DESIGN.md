@@ -225,7 +225,7 @@ NVIDIA 的端到端流式模型，直接输出每 80 ms 里 4 个"说话人槽�
 蓝牙耳机（AirPods 等）的麦克风一旦被打开，耳机就从高音质的 A2DP 切到通话用的 HFP，播放的声音也会变闷。用户戴着 AirPods 看视频时，系统默认输入往往就是 AirPods。所以 `AudioInputDevices.choose` 的规则是：
 
 1. 用户在菜单里指定过、且现在连着的麦克风优先。
-2. 否则用系统默认输入，**除非它是蓝牙设备**，这时改用 Mac 自带的麦克风。
+2. 否则用系统默认输入，**除非它是蓝牙设备或虚拟设备**（BlackHole 等），这时改用 Mac 自带的麦克风。虚拟设备的情况来自微信：Mac 版微信没有选麦克风的设置，要让对方听到"说给会议听"的译文，只能把系统默认输入设成 BlackHole；这时 Earshot 如果也从 BlackHole 录音，就只听得到自己念的译文。
 3. 没有自带麦克风时，才退回系统默认。
 
 `MicrophoneCapture` 把选中的设备设到 `AVAudioEngine` 输入节点的音频单元上（`kAudioOutputUnitProperty_CurrentDevice`）。音频硬件变化时（比如 AirPods 连上），引擎会停下并发出 `AVAudioEngineConfigurationChange`，这时重新选一次设备并重启。

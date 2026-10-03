@@ -48,6 +48,21 @@ struct MicrophoneChoiceTests {
                                            transportType: kAudioDeviceTransportTypeBluetooth)
     private let usb = AudioDevice(id: 3, uid: "USBMic", name: "USB Microphone",
                                        transportType: kAudioDeviceTransportTypeUSB)
+    private let blackHole = AudioDevice(id: 4, uid: "BlackHole2ch_UID", name: "BlackHole 2ch",
+                                        transportType: kAudioDeviceTransportTypeVirtual)
+
+    /// WeChat has no microphone setting, so Speak to Meeting needs BlackHole as the system default; Earshot
+    /// must still record the user, not its own translations.
+    @Test func neverRecordsAVirtualDefault() {
+        #expect(AudioInputDevices.choose(from: [blackHole, builtIn, airPods], preferredUID: nil, defaultID: blackHole.id) == builtIn)
+        #expect(AudioInputDevices.choose(from: [blackHole, usb], preferredUID: nil, defaultID: blackHole.id) == usb)
+        #expect(AudioInputDevices.choose(from: [blackHole, airPods], preferredUID: nil, defaultID: blackHole.id) == airPods)
+    }
+
+    @Test func aPickedVirtualDeviceStillWins() {
+        #expect(AudioInputDevices.choose(from: [blackHole, builtIn], preferredUID: "BlackHole2ch_UID", defaultID: builtIn.id) == blackHole)
+        #expect(AudioInputDevices.choose(from: [blackHole], preferredUID: nil, defaultID: blackHole.id) == blackHole)   // nothing else
+    }
 
     @Test func prefersTheBuiltInMicOverABluetoothDefault() {
         #expect(AudioInputDevices.choose(from: [builtIn, airPods], preferredUID: nil, defaultID: airPods.id) == builtIn)

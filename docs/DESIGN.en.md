@@ -225,7 +225,7 @@ Without headphones, sound from the speakers is recorded again by the microphone,
 Once a Bluetooth headset's (AirPods etc.) microphone is opened, the headset switches from high-quality A2DP to call-quality HFP, and playback sounds muffled. When a user watches video with AirPods on, the system default input is often the AirPods. So `AudioInputDevices.choose` works like this:
 
 1. A microphone the user picked in the menu, if currently connected, comes first.
-2. Otherwise use the system default input, **unless it is a Bluetooth device**, in which case use the Mac's built-in microphone.
+2. Otherwise use the system default input, **unless it is a Bluetooth or a virtual device** (BlackHole and the like), in which case use the Mac's built-in microphone. The virtual case comes from WeChat: WeChat for Mac has no microphone setting, so for the other side to hear Speak to Meeting, the system default input has to be BlackHole; recording from BlackHole too, Earshot would hear only its own translations.
 3. Only fall back to the system default when there is no built-in microphone.
 
 `MicrophoneCapture` sets the chosen device on the audio unit of `AVAudioEngine`'s input node (`kAudioOutputUnitProperty_CurrentDevice`). When audio hardware changes (such as AirPods connecting), the engine stops and posts `AVAudioEngineConfigurationChange`; the device is then chosen again and the engine restarted.

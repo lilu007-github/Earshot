@@ -74,7 +74,7 @@ Its settings and transcripts are kept apart from Earshot's; the models are share
 
 - Apple's speech recognition and translation language packs are managed by the system. For translation, download the languages in "System Settings → General → Language & Region → Translation Languages".
 - "Transcribe from a link" needs yt-dlp (`brew install yt-dlp`, which uses ffmpeg).
-- "Speak to Meeting" needs BlackHole installed (`brew install blackhole-2ch`) and a **restart of your Mac**. Then choose BlackHole as the microphone in your meeting app.
+- "Speak to Meeting" needs BlackHole installed (`brew install blackhole-2ch`) and a **restart of your Mac**. Then choose BlackHole as the microphone in your meeting app. For apps without a microphone setting, such as WeChat, make BlackHole the default in System Settings → Sound → Input (and change it back afterwards); with its microphone on Automatic, Earshot never picks a virtual device and still hears you through the Mac's built-in microphone.
 
 ## Build and run
 
@@ -138,7 +138,7 @@ The first time you start recording, macOS asks for two permissions: **Microphone
 
 You don't need headphones: when audio plays through the speakers, the microphone records it again, and "Remove Speaker Echo" (on by default) detects these duplicates. **Turn it off for shadowing practice**, or the sentences you repeat will be removed as echo.
 
-AirPods work fine too: computer audio is captured before it is sent to the headphones, and if you put on or take off your headphones while recording, it reconnects automatically. The Mac's built-in microphone is used by default, because as soon as a Bluetooth headset's microphone is turned on, the headset switches to call mode and the sound becomes muffled.
+AirPods work fine too: computer audio is captured before it is sent to the headphones, and if you put on or take off your headphones while recording, it reconnects automatically. The Mac's built-in microphone is used by default, because as soon as a Bluetooth headset's microphone is turned on, the headset switches to call mode and the sound becomes muffled; the same goes when the system default input is a virtual device such as BlackHole.
 
 Transcripts are saved in `~/Library/Application Support/Earshot/Transcripts/` (JSON), and recordings under `Audio/<transcript ID>/` in the same folder (about 14 MB per source per hour; you can turn off saving recordings, or set how long to keep them in Settings).
 
