@@ -346,6 +346,18 @@ return (text, language, entryID)
 
 **教训：** 等第三方异步流结束的地方，和等硬件回调一样要有超时（第 35 条）。`try?` 吞掉的错误往往意味着后面等着的东西永远不会来。
 
+## 39. 微信一接通，Earshot 就录不到我的声音了
+
+用户用"设为系统麦克风"打微信：接通前 Earshot 能转写他说的中文，接通后只剩对方的声音，对方也听不到英文。
+
+**定位：** 麦克风录音文件从接通那一刻起全是 0（-90 dB）。系统日志（`/usr/bin/log show`，按进程 Earshot 和 WeChat 过滤）显示：微信正确地用 BlackHole 当麦克风，开了回声消除（`AUVPAggregate`）；就在同一时刻，Earshot 进程里 `AVAudioEngine` 自己把麦克风从自带麦克风换成了 `CADefaultDeviceAggregate`（系统默认输入，也就是 BlackHole），把"说给会议听"的输出从 BlackHole 换成了默认输出 AirPods。Earshot 收到 `AVAudioEngineConfigurationChange` 后已经把麦克风重新设好，但引擎过一会又自己换回默认设备，这次没有任何通知。BlackHole 上没人说话，Earshot 就录到一片静音，也就没有可翻译的。
+
+**复现：** 集成测试里把系统默认输入设成 BlackHole，让 Earshot 从自带麦克风录音，再起一个单独的进程开回声消除（像微信那样）。不修时麦克风立刻被换走、一直不回来；在同一进程里开回声消除不会触发。
+
+**修法：** `MicrophoneCapture` 在输入单元上监听 `kAudioOutputUnitProperty_CurrentDevice`，设备一变就过 0.3 秒再看：还不是选中的麦克风就重启采集。"说给会议听"的输出本来就在每句话播放前检查设备（第 35 条），所以下一句会自己回到 BlackHole。
+
+**教训：** `AVAudioEngine` 换设备不一定发通知。要它一直用某个设备，就要盯住它实际连着的设备，不能只靠通知。测试要用真实的另一个进程去触发，同进程里的模拟碰不到这种情况。
+
 ## 仍未解决
 
 - 外放去重只看文字，回声识别得太乱时会漏掉，跟读时会误删（可以关掉）。

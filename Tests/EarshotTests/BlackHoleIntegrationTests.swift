@@ -131,4 +131,56 @@ struct BlackHoleIntegrationTests {
         var value = rate
         AudioObjectSetPropertyData(device, &address, 0, nil, UInt32(MemoryLayout<Float64>.size), &value)
     }
+
+    /// Starts voice processing in a separate process, as a call app does: Core Audio then moves other apps'
+    /// engines to the system default, here BlackHole, without telling them (LESSONS #39).
+    private func startCallApp() throws -> Process {
+        let script = FileManager.default.temporaryDirectory.appending(path: "EarshotCallApp-\(UUID().uuidString).swift")
+        try """
+        import AVFoundation
+        let engine = AVAudioEngine()
+        try? engine.inputNode.setVoiceProcessingEnabled(true)
+        engine.inputNode.installTap(onBus: 0, bufferSize: 4096, format: engine.inputNode.outputFormat(forBus: 0)) { _, _ in }
+        try? engine.start()
+        RunLoop.main.run(until: Date().addingTimeInterval(8))
+        """.write(to: script, atomically: true, encoding: .utf8)
+        let process = Process()
+        process.executableURL = URL(filePath: "/usr/bin/swift")
+        process.arguments = [script.path(percentEncoded: false)]
+        process.standardOutput = FileHandle.nullDevice
+        process.standardError = FileHandle.nullDevice
+        try process.run()
+        return process
+    }
+
+    /// With BlackHole as the system default input, the way "Make It the System Microphone" leaves it during a
+    /// WeChat call. In this serialized suite because the call app moves other engines too.
+    @Test(.timeLimit(.minutes(2))) @MainActor
+    func captureStaysOnTheChosenMicrophoneWhenACallStarts() async throws {
+        let devices = AudioInputDevices.all()
+        guard let blackHole = devices.first(where: { $0.uid == "BlackHole2ch_UID" }),
+              let builtIn = devices.first(where: \.isBuiltIn) else { return }
+        let system = CoreAudioSystemInput()
+        let original = system.defaultInputUID
+        defer {   // the original (AirPods) may have gone away meanwhile; never leave BlackHole as the default
+            if !(original.map { system.setDefaultInput(uid: $0) } ?? false) { _ = system.setDefaultInput(uid: builtIn.uid) }
+        }
+        #expect(system.setDefaultInput(uid: blackHole.uid))
+
+        let capture = MicrophoneCapture()
+        try capture.start(device: { builtIn.id }, onBuffer: { _ in })
+        defer { capture.stop() }
+        #expect(capture.connectedDeviceID == builtIn.id)
+
+        let call = try startCallApp()
+        defer { if call.isRunning { call.terminate() } }
+        // `swift` compiles the script first; watch through the call app's whole run.
+        var moved = 0
+        for _ in 0..<60 {
+            try await Task.sleep(for: .milliseconds(500))
+            if capture.connectedDeviceID != builtIn.id { moved += 1 }
+        }
+        #expect(capture.connectedDeviceID == builtIn.id, "capture ended up on \(capture.connectedDeviceID ?? 0)")
+        #expect(moved <= 2, "capture was off the built-in microphone for about \(Double(moved) / 2) s")
+    }
 }

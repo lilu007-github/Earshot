@@ -15,6 +15,9 @@ enum MicrophoneError: LocalizedError {
 /// Captures a microphone chosen by `AudioInputDevices.choose` (by default the built-in one when the
 /// system default is a Bluetooth headset). If the audio hardware changes mid-recording, for example AirPods
 /// connecting, the engine stops; capture then restarts on whichever microphone should be used now.
+/// The engine can also move itself to the system default some time after such a change, with no
+/// notification — when a call app (WeChat) starts voice processing — so the device it is really connected to
+/// is watched too, and put back.
 final class MicrophoneCapture {
     private let engine = AVAudioEngine()
     private var chooseDevice: (() -> AudioObjectID?)?
@@ -22,6 +25,13 @@ final class MicrophoneCapture {
     private var configurationObserver: NSObjectProtocol?
     /// The microphone currently recording.
     private(set) var deviceID: AudioObjectID?
+    /// The microphone chosen for the engine, when one was (not just the system default); kept there.
+    private var chosenDeviceID: AudioObjectID?
+    private var watchedUnit: AudioUnit?
+    private var driftCheckPending = false
+    /// How long a move off the chosen microphone must last before capture is restarted: the engine moves
+    /// around briefly while it reconfigures.
+    static let driftCheckDelay = 0.3
 
     static func requestPermission() async -> Bool {
         switch AVCaptureDevice.authorizationStatus(for: .audio) {
@@ -47,7 +57,18 @@ final class MicrophoneCapture {
         if let configurationObserver { NotificationCenter.default.removeObserver(configurationObserver) }
         configurationObserver = nil
         onBuffer = nil
+        stopWatchingDevice()
         stopEngine()
+    }
+
+    /// The device the engine's input is really connected to, read back from Core Audio.
+    var connectedDeviceID: AudioObjectID? {
+        guard let unit = engine.inputNode.audioUnit else { return nil }
+        var id = AudioObjectID(kAudioObjectUnknown)
+        var size = UInt32(MemoryLayout<AudioObjectID>.size)
+        guard AudioUnitGetProperty(unit, kAudioOutputUnitProperty_CurrentDevice, kAudioUnitScope_Global, 0, &id, &size) == noErr,
+              id != kAudioObjectUnknown else { return nil }
+        return id
     }
 
     private func restart() {
@@ -55,6 +76,40 @@ final class MicrophoneCapture {
         Log.audio.info("Microphone hardware changed; restarting capture")
         stopEngine()
         try? startEngine()
+    }
+
+    /// Called by Core Audio whenever the input unit's device changes, including Earshot's own changes.
+    private func watchDevice(of unit: AudioUnit) {
+        guard watchedUnit != unit else { return }
+        stopWatchingDevice()
+        watchedUnit = unit
+        AudioUnitAddPropertyListener(unit, kAudioOutputUnitProperty_CurrentDevice, Self.deviceListener,
+                                     Unmanaged.passUnretained(self).toOpaque())
+    }
+
+    /// One function for adding and removing the listener (removal matches it by address).
+    private static let deviceListener: AudioUnitPropertyListenerProc = { refCon, _, _, _, _ in
+        let capture = Unmanaged<MicrophoneCapture>.fromOpaque(refCon).takeUnretainedValue()
+        DispatchQueue.main.async { capture.deviceChanged() }
+    }
+
+    private func stopWatchingDevice() {
+        guard let watchedUnit else { return }
+        AudioUnitRemovePropertyListenerWithUserData(watchedUnit, kAudioOutputUnitProperty_CurrentDevice, Self.deviceListener,
+                                                    Unmanaged.passUnretained(self).toOpaque())
+        self.watchedUnit = nil
+    }
+
+    private func deviceChanged() {
+        guard onBuffer != nil, chosenDeviceID != nil, !driftCheckPending else { return }
+        driftCheckPending = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.driftCheckDelay) { [weak self] in
+            guard let self else { return }
+            driftCheckPending = false
+            guard onBuffer != nil, let chosenDeviceID, connectedDeviceID != chosenDeviceID else { return }
+            Log.audio.error("Microphone capture moved off the chosen device; putting it back")
+            restart()
+        }
     }
 
     private func startEngine() throws {
@@ -65,8 +120,11 @@ final class MicrophoneCapture {
             AudioUnitSetProperty(unit, kAudioOutputUnitProperty_CurrentDevice, kAudioUnitScope_Global, 0,
                                  &id, UInt32(MemoryLayout<AudioObjectID>.size))
             deviceID = device
+            chosenDeviceID = device
+            watchDevice(of: unit)
         } else {
             deviceID = AudioInputDevices.defaultInputID()
+            chosenDeviceID = nil
         }
 
         let format = input.outputFormat(forBus: 0)

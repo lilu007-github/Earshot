@@ -348,6 +348,18 @@ Found while testing "Make It the System Microphone": recording a few seconds wit
 
 **Lesson:** waiting for a third-party async stream to end needs a timeout, just like waiting for a hardware callback (#35). An error swallowed by `try?` often means what comes next will never arrive.
 
+## 39. Once a WeChat call connected, Earshot stopped hearing the user
+
+The user made a WeChat call with "Make It the System Microphone": before it connected Earshot transcribed their Chinese; afterwards only the other side was transcribed, and the other side heard no English.
+
+**Finding it:** the microphone recording was all zeros (-90 dB) from the moment the call connected. The system log (`/usr/bin/log show`, filtered to the Earshot and WeChat processes) showed WeChat correctly using BlackHole as its microphone, with voice processing (`AUVPAggregate`); at that same moment `AVAudioEngine` inside Earshot moved the microphone from the built-in one to `CADefaultDeviceAggregate` (the system default input, BlackHole) and Speak to Meeting's output from BlackHole to the default output, the AirPods. Earshot had already set the microphone back after `AVAudioEngineConfigurationChange`, but the engine moved to the default again a little later, this time with no notification. Nobody speaks on BlackHole, so Earshot recorded silence and had nothing to translate.
+
+**Reproducing it:** an integration test makes BlackHole the system default input, records from the built-in microphone, and starts voice processing in a separate process (as WeChat does). Without the fix the microphone is moved at once and never comes back; voice processing in the same process doesn't trigger it.
+
+**Fix:** `MicrophoneCapture` listens to `kAudioOutputUnitProperty_CurrentDevice` on the input unit; 0.3 s after any change it looks again and restarts capture if it isn't on the chosen microphone. Speak to Meeting's output already checks its device before every sentence (#35), so the next sentence goes back to BlackHole by itself.
+
+**Lesson:** `AVAudioEngine` doesn't always announce a device change. To keep it on a device, watch the device it is really connected to rather than relying on notifications. And trigger it from a real separate process in tests; a same-process imitation never hits this.
+
 ## Still unresolved
 
 - Echo removal looks only at text. When the echo is recognized too poorly, it gets missed; during shadowing, your own words get wrongly deleted (it can be turned off).

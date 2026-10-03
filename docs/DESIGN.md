@@ -230,7 +230,7 @@ NVIDIA 的端到端流式模型，直接输出每 80 ms 里 4 个"说话人槽�
 2. 否则用系统默认输入，**除非它是蓝牙设备或虚拟设备**（BlackHole 等），这时改用 Mac 自带的麦克风。虚拟设备的情况来自微信：Mac 版微信没有选麦克风的设置，要让对方听到"说给会议听"的译文，只能把系统默认输入设成 BlackHole；这时 Earshot 如果也从 BlackHole 录音，就只听得到自己念的译文。
 3. 没有自带麦克风时，才退回系统默认。
 
-`MicrophoneCapture` 把选中的设备设到 `AVAudioEngine` 输入节点的音频单元上（`kAudioOutputUnitProperty_CurrentDevice`）。音频硬件变化时（比如 AirPods 连上），引擎会停下并发出 `AVAudioEngineConfigurationChange`，这时重新选一次设备并重启。
+`MicrophoneCapture` 把选中的设备设到 `AVAudioEngine` 输入节点的音频单元上（`kAudioOutputUnitProperty_CurrentDevice`）。音频硬件变化时（比如 AirPods 连上），引擎会停下并发出 `AVAudioEngineConfigurationChange`，这时重新选一次设备并重启。引擎有时还会过一会自己换到系统默认设备、不发通知（另一个进程开回声消除时，比如微信接通），所以还在输入单元上监听 `kAudioOutputUnitProperty_CurrentDevice`：0.3 秒后实际设备仍不是选中的就重启（开发记录第 39 条）。
 
 没用 ScreenCaptureKit 的原因：它要"屏幕录制"权限，看起来像在录屏，用户会紧张；macOS 15 以后还会定期弹窗重新确认。process tap 只要"系统音频录制"权限，只录声音。
 

@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- **Fix: your own voice went unrecorded once a WeChat call connected**: when another app started a call, the system quietly moved Earshot's microphone to the default device (BlackHole with "Make It the System Microphone" on), so Earshot recorded silence and the other side heard no translation. A microphone moved away is now put back at once.
 - **README: apps that work with Speak to Meeting**: how to use each call and meeting app, and which have been tested.
 - **Speak to Meeting: Make It the System Microphone**: for apps without a microphone setting, such as WeChat. While speaking into a meeting the system microphone becomes BlackHole, taken back if AirPods connect meanwhile, and the original microphone returns afterwards (also on the next launch after a crash).
 - **Fix: stopping right after starting hung**: stopping a few seconds in, with nobody speaking, no longer leaves Earshot on "Finishing…"; the recording is saved as usual.
