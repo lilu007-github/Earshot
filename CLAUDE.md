@@ -47,7 +47,7 @@ transcript text or translations; mark device names, languages, and error message
 
 ## Commands
 
-- Build the apps: `./scripts/build.sh` → `build/Earshot.app` and `build/Earshot Subtitles.app` (one binary
+- Build the apps: `./scripts/build.sh` → `build/Earshot.app` and `build/Hibiki.app` (one binary
   packaged twice; open with `open build/Earshot.app`). It signs with
   the stable local identity from `./scripts/setup-signing.sh` (run once) so macOS keeps permissions.
 - Unit tests: `./scripts/test.sh`
@@ -63,7 +63,7 @@ Only the Command Line Tools are installed (no Xcode): use SwiftPM, not `xcodebui
 ## Architecture
 
 - `AppLauncher` (`@main`): the same binary runs as Earshot (`EarshotApp`) or as the simple Japanese-video app
-  Earshot Subtitles (`SubtitlesApp`, bundle id `com.luli.EarshotSubtitles`), which reuses `TranscriptStore` with
+  Hibiki / 同声字幕 (`SubtitlesApp`, bundle id `com.luli.EarshotSubtitles`, kept from its first name), which reuses `TranscriptStore` with
   settings fixed by `SubtitlesApp.configure`; `makeSubtitleFiles(for:)` + `SubtitleFiles` write .zh.srt and
   .ja-zh.srt beside a video. Changes to shared code affect both apps.
 - `MicrophoneCapture` / `SystemAudioCapture` (Core Audio process tap) deliver `AVAudioPCMBuffer`s.

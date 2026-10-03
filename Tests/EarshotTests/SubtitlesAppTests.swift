@@ -20,6 +20,7 @@ struct SubtitlesAppTests {
         #expect(store.defaults.bool(forKey: SubtitleStyle.speakerDotKey) == false)
     }
 
+    /// The folder keeps the first name, Earshot Subtitles, so transcripts survive the rename to Hibiki.
     @Test func keepsItsTranscriptsApartFromEarshots() {
         #expect(SubtitlesApp.libraryDirectory != SessionLibrary.defaultDirectory)
         #expect(SubtitlesApp.libraryDirectory.path(percentEncoded: false).contains("Earshot Subtitles"))

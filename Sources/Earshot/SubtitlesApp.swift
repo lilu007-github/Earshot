@@ -1,10 +1,11 @@
 import SwiftUI
 
-/// Earshot Subtitles: Japanese video in, Chinese subtitles out. Live floating subtitles for anything playing,
+/// Hibiki (同声字幕): Japanese video in, Chinese subtitles out. Live floating subtitles for anything playing,
 /// and subtitle files for video files. It is Earshot underneath, with the settings fixed for this one job.
 struct SubtitlesApp: App {
     static let mainWindowID = "subtitles-main"
-    /// Its own transcripts, apart from Earshot's; the models are shared.
+    /// Its own transcripts, apart from Earshot's; the models are shared. The folder keeps the app's first name,
+    /// Earshot Subtitles, so transcripts made before the rename are still there.
     nonisolated static let libraryDirectory = URL.applicationSupportDirectory
         .appending(path: "Earshot Subtitles", directoryHint: .isDirectory)
         .appending(path: "Transcripts", directoryHint: .isDirectory)
@@ -39,7 +40,7 @@ struct SubtitlesApp: App {
     }
 
     var body: some Scene {
-        WindowGroup("Earshot Subtitles", id: Self.mainWindowID) {
+        WindowGroup("Hibiki", id: Self.mainWindowID) {
             SubtitlesView(store: store)
         }
         .windowResizability(.contentSize)

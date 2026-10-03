@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Builds the program once and packages it twice, as signed app bundles:
 #   build/Earshot.app            the full app
-#   build/Earshot Subtitles.app  the simple app for Japanese video with Chinese subtitles
+#   build/Hibiki.app             the simple subtitles app (同声字幕 in Chinese)
 # The same binary decides which app it is from the bundle identifier (see AppLauncher.swift).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -15,9 +15,9 @@ if [[ -f "$KEYCHAIN" && -f "$PASSWORD_FILE" ]]; then
     security unlock-keychain -p "$(cat "$PASSWORD_FILE")" "$KEYCHAIN"
 fi
 
-# package <bundle path> <bundle identifier> <name>
+# package <bundle path> <bundle identifier> <name> [<Chinese name>]
 package() {
-    local APP="$1" BUNDLE_ID="$2" NAME="$3"
+    local APP="$1" BUNDLE_ID="$2" NAME="$3" CHINESE_NAME="${4:-}"
     rm -rf "$APP"
     mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
     cp .build/arm64-apple-macosx/release/Earshot "$APP/Contents/MacOS/Earshot"
@@ -34,6 +34,12 @@ package() {
         /usr/libexec/PlistBuddy -c "Delete :NSCalendarsFullAccessUsageDescription" "$PLIST"
         /usr/libexec/PlistBuddy -c "Set :NSAudioCaptureUsageDescription $NAME turns Japanese audio playing on this Mac into Chinese subtitles." "$PLIST"
     fi
+    if [[ -n "$CHINESE_NAME" ]]; then
+        # Finder, the Dock and the menu bar show this name on a Chinese system.
+        /usr/libexec/PlistBuddy -c "Add :LSHasLocalizedDisplayName bool true" "$APP/Contents/Info.plist"
+        printf '"CFBundleDisplayName" = "%s";\n"CFBundleName" = "%s";\n' "$CHINESE_NAME" "$CHINESE_NAME" \
+            > "$APP/Contents/Resources/zh-Hans.lproj/InfoPlist.strings"
+    fi
     # Sign with the stable local identity from scripts/setup-signing.sh, so macOS keeps the app's
     # permissions across rebuilds. Without it, fall back to an ad-hoc signature.
     if [[ -f "$KEYCHAIN" && -f "$PASSWORD_FILE" ]]; then
@@ -46,4 +52,6 @@ package() {
 }
 
 package build/Earshot.app com.luli.Earshot Earshot
-package "build/Earshot Subtitles.app" com.luli.EarshotSubtitles "Earshot Subtitles"
+# The identifier and data folder still say EarshotSubtitles (its first name), so permissions and transcripts carry over.
+rm -rf "build/Earshot Subtitles.app"
+package build/Hibiki.app com.luli.EarshotSubtitles Hibiki 同声字幕

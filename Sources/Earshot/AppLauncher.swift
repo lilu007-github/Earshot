@@ -1,6 +1,6 @@
 import Foundation
 
-/// One program, two apps: the same binary is packaged as Earshot and as Earshot Subtitles (a simple app for
+/// One program, two apps: the same binary is packaged as Earshot and as Hibiki (a simple app for
 /// watching Japanese video with Chinese subtitles). Which one runs depends on the bundle it was launched from.
 @main
 enum AppLauncher {

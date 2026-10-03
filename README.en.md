@@ -48,9 +48,9 @@ Earshot turns English, Japanese, Chinese, Korean, and Cantonese conversations in
 
 **Interface**: Chinese and English interface (follows the system, or you can choose Chinese for Earshot only), a Settings window (⌘,), and a welcome page on first launch.
 
-## Earshot Subtitles (the simple app)
+## Hibiki (the simple subtitles app)
 
-It does one thing: **Japanese video in, Chinese subtitles out**. It is another app packaged from the same code as Earshot (`build/Earshot Subtitles.app`), with a single window:
+It does one thing: **Japanese video in, Chinese subtitles out**. It is another app packaged from the same code as Earshot (`build/Hibiki.app`, shown as 同声字幕 on a Chinese system), with a single window:
 
 - **While You Watch**: click Start Subtitles and play a Japanese video in any app; Chinese subtitles (optionally with the Japanese above) float on top without taking focus. Capture can be limited to one app, such as the browser.
 - **Subtitle Files**: drop Japanese video files on the window (or click Choose Video Files; several are queued) to get `Movie.zh.srt` (Chinese) and `Movie.ja-zh.srt` (Japanese with Chinese) next to each video. Players such as IINA and VLC load them automatically; if the video's folder can't be written, they go to Downloads. Takes about a tenth of the video's length.
@@ -80,9 +80,9 @@ Its settings and transcripts are kept apart from Earshot's; the models are share
 
 ```sh
 ./scripts/setup-signing.sh  # run once: creates a local signing certificate
-./scripts/build.sh          # builds build/Earshot.app and build/Earshot Subtitles.app
+./scripts/build.sh          # builds build/Earshot.app and build/Hibiki.app
 open build/Earshot.app
-open "build/Earshot Subtitles.app"   # the simple app
+open build/Hibiki.app       # the simple app
 ```
 
 The first time you start recording, macOS asks for two permissions: **Microphone** and **System Audio Recording**. `setup-signing.sh` creates a self-signed certificate just for Earshot (kept in a separate keychain, `~/Library/Keychains/earshot-signing.keychain-db`). Every build is signed with it, so macOS keeps remembering the permissions. If you haven't run this script, `build.sh` falls back to ad-hoc signing, and you may need to grant permissions again after each rebuild.
@@ -173,7 +173,7 @@ The integration tests run the real models on conversations in `Tests/EarshotTest
 Sources/Earshot/
   AppLauncher.swift                        Decides at launch whether this is Earshot or the simple app
   EarshotApp.swift, ContentView.swift      Main window
-  SubtitlesApp.swift, SubtitlesView.swift  The simple app (Earshot Subtitles)
+  SubtitlesApp.swift, SubtitlesView.swift  The simple app (Hibiki)
   SubtitleFiles.swift                      Writing subtitle files next to a video
   TranscriptStore.swift                    UI state and settings (all mutable state lives here)
   TranscriptStore+Recording.swift          Start/stop, committed text, echo removal, transcript library
