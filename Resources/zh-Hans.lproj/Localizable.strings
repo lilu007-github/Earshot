@@ -530,3 +530,5 @@
 "Translating… %lld/%lld" = "正在翻译… %1$lld/%2$lld";
 "Natural Voice, Female" = "自然语音，女声";
 "Natural Voice, Male" = "自然语音，男声";
+"Make It the System Microphone" = "设为系统麦克风";
+"For apps with no microphone setting, such as WeChat: while speaking into a meeting, the system microphone is the virtual device, and yours comes back afterwards." = "给微信这类没有麦克风设置的程序用：说给会议听期间，系统麦克风换成虚拟设备，结束后换回你原来的麦克风。";

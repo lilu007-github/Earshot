@@ -110,7 +110,8 @@ Only the Command Line Tools are installed (no Xcode): use SwiftPM, not `xcodebui
   `speechTranslator`; `SpeechSynthesis` renders it completely (Kokoro natural voice, a woman's or a man's per
   `NaturalVoice`; system voice as fallback) and `SpeechOutput` plays one buffer per sentence, in order. Listen to changes here on
   the real device (`BlackHoleIntegrationTests` records and transcribes what reaches BlackHole).
-  `SystemAudioCapture` excludes Earshot's own process so this speech is not transcribed.
+  `SystemAudioCapture` excludes Earshot's own process so this speech is not transcribed. `SystemInputSwitcher`
+  (optional) makes BlackHole the system microphone meanwhile, for apps like WeChat, and restores the user's afterwards.
 - `FileTranscriber` (behind `FileTranscribing`): imports audio/video files; diarizes the whole file, then cuts
   windows with the live `nextCut` rules. `TranscriptStore.importFile(_:)` makes a transcript named after the file.
 - `AudioFileRecorder` saves each run/source as AAC (`TranscriptSession.recordings`); `PlaybackLocator` maps

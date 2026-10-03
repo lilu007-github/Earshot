@@ -1,3 +1,4 @@
+import AppKit
 import FluidAudio
 import Foundation
 import Observation
@@ -293,6 +294,17 @@ final class TranscriptStore {
         }
     }
     static let originalVoiceVolume: Float = 0.35
+    /// While speaking into a meeting, make the meeting device the system microphone, for apps such as WeChat
+    /// that have no microphone setting of their own.
+    var switchSystemMicrophone: Bool {
+        didSet {
+            defaults.set(switchSystemMicrophone, forKey: "switchSystemMicrophone")
+            guard speechOutput != nil else { return }
+            if switchSystemMicrophone { engageSystemMicrophone() } else { systemInput.release() }
+        }
+    }
+    let systemInput: SystemInputSwitcher
+    @ObservationIgnored var terminationObserver: NSObjectProtocol?
     var speechError: String?
     /// Plays the spoken translation while recording; set in tests to observe what would be said.
     var speaker: (any Speaking)?
@@ -370,7 +382,8 @@ final class TranscriptStore {
          calendar: any MeetingCalendar = EventKitCalendar(), voiceLibrary: VoiceLibrary? = nil,
          embedder: any VoiceEmbedding = WeSpeakerEmbedder.shared,
          speakerAudio: any SpeakerAudioReading = RecordedSpeakerAudio(),
-         downloader: any MediaDownloading = YTDLPDownloader()) {
+         downloader: any MediaDownloading = YTDLPDownloader(),
+         systemInputControl: any SystemInputControlling = CoreAudioSystemInput()) {
         self.downloader = downloader
         self.calendar = calendar
         self.voiceLibrary = voiceLibrary ?? VoiceLibrary()
@@ -402,6 +415,8 @@ final class TranscriptStore {
         self.speechVoiceID = defaults.string(forKey: "speechVoiceID")
         self.naturalVoice = NaturalVoice(rawValue: defaults.string(forKey: "naturalVoice") ?? "") ?? .female
         self.sendOriginalVoice = defaults.bool(forKey: "sendOriginalVoice")
+        self.switchSystemMicrophone = defaults.bool(forKey: "switchSystemMicrophone")
+        self.systemInput = SystemInputSwitcher(system: systemInputControl, defaults: defaults)
         self.showTranslation = defaults.bool(forKey: "translateToChinese")
         self.translationTarget = TranscriptionLanguage(rawValue: defaults.string(forKey: "translationTarget") ?? "") ?? .chinese
         self.showSubtitles = defaults.bool(forKey: "showSubtitles")
@@ -418,6 +433,11 @@ final class TranscriptStore {
             guard let self, let client = self.aiClient else { return nil }
             return ClaudePolisher(client: client)
         }
+        // A previous run that crashed or quit mid-meeting may have left BlackHole as the system microphone.
+        systemInput.restoreSaved()
+        terminationObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.willTerminateNotification, object: nil, queue: .main
+        ) { [weak self] _ in MainActor.assumeIsolated { self?.systemInput.release() } }
     }
     // MARK: - Voices
 

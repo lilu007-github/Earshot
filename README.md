@@ -74,7 +74,7 @@
 
 - 苹果的语音识别和翻译语言包由系统管理；翻译需要在"系统设置 → 通用 → 语言与地区 → 翻译语言"里下载相应语言。
 - "从链接转写"需要 yt-dlp（`brew install yt-dlp`，它会用到 ffmpeg）。
-- "说给会议听"需要安装 BlackHole（`brew install blackhole-2ch`）并**重启 Mac**，再在会议软件里把麦克风选成 BlackHole。微信这类没有麦克风设置的程序，在"系统设置 → 声音 → 输入"里把 BlackHole 设为默认（用完改回来）；Earshot 的麦克风设成"自动"时不会选虚拟设备，照样用 Mac 自带的麦克风听你说话。
+- "说给会议听"需要安装 BlackHole（`brew install blackhole-2ch`）并**重启 Mac**，再在会议软件里把麦克风选成 BlackHole。微信这类没有麦克风设置的程序，打开说给会议听菜单里的"设为系统麦克风"：说给会议听期间系统麦克风自动换成 BlackHole（AirPods 中途连上也会换回来），结束后换回你原来的麦克风；Earshot 的麦克风设成"自动"时不会选虚拟设备，照样用 Mac 自带的麦克风听你说话。
 
 ## 构建与运行
 
@@ -185,6 +185,7 @@ Sources/Earshot/
   ClaudePolish.swift, AIBackends.swift    可选 AI：润色翻译、摘要、问答；API key 或 Claude Code / Codex 订阅
   SubtitlePanel.swift                      悬浮字幕
   SpeechOutput.swift, ReadAloud.swift      说给会议听、朗读段落
+  SystemInputSwitcher.swift                说给会议听期间把系统麦克风换成虚拟设备（微信等）
   SpeechSynthesis.swift                    Kokoro 自然语音、整句合成、攒整句再说
   Summarizer.swift, TranscriptQA.swift, ChatView.swift   摘要、问 AI（苹果本机大模型）
   Chapters.swift, SpeakerTimeline.swift    章节、说话人时间轴

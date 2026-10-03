@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- **Speak to Meeting: Make It the System Microphone**: for apps without a microphone setting, such as WeChat. While speaking into a meeting the system microphone becomes BlackHole, taken back if AirPods connect meanwhile, and the original microphone returns afterwards (also on the next launch after a crash).
 - **Fix: stopping right after starting hung**: stopping a few seconds in, with nobody speaking, no longer leaves Earshot on "Finishing…"; the recording is saved as usual.
 - **Speak to Meeting works with WeChat**: on Automatic, the microphone is never a virtual device such as BlackHole, so BlackHole can be the system default input for WeChat while Earshot still hears you through the built-in microphone.
 - **Faster Speak to Meeting**: about 0.6 s less from the end of a sentence to the other side hearing it (playback starts after about 2.5–2.8 s): diarization tells when you've finished, its own translation sessions no longer queue, and translation starts during the wait.

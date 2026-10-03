@@ -74,7 +74,7 @@ Its settings and transcripts are kept apart from Earshot's; the models are share
 
 - Apple's speech recognition and translation language packs are managed by the system. For translation, download the languages in "System Settings → General → Language & Region → Translation Languages".
 - "Transcribe from a link" needs yt-dlp (`brew install yt-dlp`, which uses ffmpeg).
-- "Speak to Meeting" needs BlackHole installed (`brew install blackhole-2ch`) and a **restart of your Mac**. Then choose BlackHole as the microphone in your meeting app. For apps without a microphone setting, such as WeChat, make BlackHole the default in System Settings → Sound → Input (and change it back afterwards); with its microphone on Automatic, Earshot never picks a virtual device and still hears you through the Mac's built-in microphone.
+- "Speak to Meeting" needs BlackHole installed (`brew install blackhole-2ch`) and a **restart of your Mac**. Then choose BlackHole as the microphone in your meeting app. For apps without a microphone setting, such as WeChat, turn on "Make It the System Microphone" in the Speak to Meeting menu: while speaking into a meeting the system microphone becomes BlackHole (switched back if AirPods connect meanwhile), and yours comes back afterwards; with its microphone on Automatic, Earshot never picks a virtual device and still hears you through the Mac's built-in microphone.
 
 ## Build and run
 
@@ -185,6 +185,7 @@ Sources/Earshot/
   ClaudePolish.swift, AIBackends.swift    Optional AI: translation polishing, summaries, Q&A; API key or Claude Code / Codex subscription
   SubtitlePanel.swift                      Floating subtitles
   SpeechOutput.swift, ReadAloud.swift      Speak to Meeting, reading paragraphs aloud
+  SystemInputSwitcher.swift                Makes the virtual device the system microphone during Speak to Meeting (WeChat etc.)
   SpeechSynthesis.swift                    Kokoro natural voice, whole-sentence synthesis, collecting utterances
   Summarizer.swift, TranscriptQA.swift, ChatView.swift   Summary, Ask (Apple on-device LLM)
   Chapters.swift, SpeakerTimeline.swift    Chapters, speaker timeline

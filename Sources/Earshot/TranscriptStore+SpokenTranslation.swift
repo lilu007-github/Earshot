@@ -35,6 +35,7 @@ extension TranscriptStore {
             if speechVoiceID == nil, KokoroSynthesizer.supports(spokenLanguage) {
                 output.prepareNaturalVoice(for: spokenLanguage)
             }
+            if switchSystemMicrophone { engageSystemMicrophone() }
             Log.audio.info("Spoken translation into \(device.name, privacy: .public)")
         } catch {
             speechError = error.localizedDescription
@@ -55,7 +56,16 @@ extension TranscriptStore {
         }
     }
 
+    /// Makes the meeting device the system microphone (see `switchSystemMicrophone`).
+    func engageSystemMicrophone() {
+        guard let device = AudioOutputDevices.current(preferredUID: speechOutputUID) else { return }
+        if !systemInput.engage(meetingUID: device.uid) {
+            Log.audio.error("Spoken translation: \(device.name, privacy: .public) can't be the system microphone")
+        }
+    }
+
     func stopSpeechOutput() {
+        systemInput.release()
         utteranceWatch?.cancel()
         utteranceWatch = nil
         utterance = UtteranceCollector()

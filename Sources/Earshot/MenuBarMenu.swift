@@ -157,6 +157,8 @@ struct SpokenTranslationMenu: View {
             }
         }
         Toggle("Also Send My Own Voice", isOn: $store.sendOriginalVoice)
+        Toggle("Make It the System Microphone", isOn: $store.switchSystemMicrophone)
+            .help("For apps with no microphone setting, such as WeChat: while speaking into a meeting, the system microphone is the virtual device, and yours comes back afterwards.")
     }
 }
 
