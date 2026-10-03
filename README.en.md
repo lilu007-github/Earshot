@@ -142,6 +142,20 @@ AirPods work fine too: computer audio is captured before it is sent to the headp
 
 Transcripts are saved in `~/Library/Application Support/Earshot/Transcripts/` (JSON), and recordings under `Audio/<transcript ID>/` in the same folder (about 14 MB per source per hour; you can turn off saving recordings, or set how long to keep them in Settings).
 
+### Apps that work with Speak to Meeting
+
+Assuming Speak to Meeting is on and recording (the other side hears English by default). The easiest way is to turn on "Make It the System Microphone" in the Speak to Meeting menu: apps whose microphone follows the system default then need no setup of their own.
+
+| App | How | Tested |
+|---|---|---|
+| FaceTime (video, audio, link calls) | Follows the system, or choose BlackHole 2ch under Video → Microphone | ✅ |
+| iPhone calls taken on the Mac | Through the FaceTime app, as above (iPhone: Settings → Phone → Calls on Other Devices; Mac: FaceTime Settings → Calls from iPhone) | Not yet |
+| WeChat | No microphone setting; relies on "Make It the System Microphone" | Not yet |
+| WhatsApp desktop | Usually follows the system | Not yet |
+| Zoom, Tencent Meeting, Feishu/Lark, DingTalk, Teams, Google Meet, Webex, Slack, Discord, Telegram | The microphone usually defaults to "Same as System", so nothing to change; if a specific microphone is set, switch it to "Same as System" or BlackHole 2ch | Not yet |
+
+What doesn't work: calls answered on the iPhone itself (the Mac can't get their audio); apps locked to a specific real microphone (switch them to "Same as System" or BlackHole).
+
 ## Testing
 
 ```sh

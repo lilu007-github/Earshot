@@ -142,6 +142,20 @@ open "build/Earshot Subtitles.app"   # 简易版
 
 转写保存在 `~/Library/Application Support/Earshot/Transcripts/`（JSON），录音在同一目录的 `Audio/<转写 ID>/` 下（每路每小时约 14 MB；可以关闭保存录音，或在设置里设定保留时间）。
 
+### 说给会议听支持的程序
+
+前提：说给会议听已打开、正在录音（"对方听到"默认是英语）。最省事的是打开说给会议听菜单里的"设为系统麦克风"：麦克风跟随系统默认的程序就都不用另外设置。
+
+| 程序 | 怎么用 | 实测 |
+|---|---|---|
+| FaceTime（视频、语音、链接通话） | 跟随系统，或菜单"视频 → 麦克风"选 BlackHole 2ch | ✅ |
+| iPhone 电话转到 Mac 上接 | 走 FaceTime 程序，同上（iPhone：设置 → 电话 → 在其他设备上通话；Mac：FaceTime 设置 → 来自 iPhone 的通话） | 未测 |
+| 微信 | 没有麦克风设置，靠"设为系统麦克风" | 未测 |
+| WhatsApp 桌面版 | 一般跟随系统 | 未测 |
+| Zoom、腾讯会议、飞书、钉钉、Teams、Google Meet、Webex、Slack、Discord、Telegram | 麦克风默认一般是"与系统相同"，不用改；指定了某个麦克风的话，改成"与系统相同"或选 BlackHole 2ch | 未测 |
+
+用不了的情况：在 iPhone 上直接接的电话或通话（Mac 拿不到声音）；程序里锁定了某个真实麦克风（改成"与系统相同"或 BlackHole）。
+
 ## 测试
 
 ```sh

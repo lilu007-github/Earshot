@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- **README: apps that work with Speak to Meeting**: how to use each call and meeting app, and which have been tested.
 - **Speak to Meeting: Make It the System Microphone**: for apps without a microphone setting, such as WeChat. While speaking into a meeting the system microphone becomes BlackHole, taken back if AirPods connect meanwhile, and the original microphone returns afterwards (also on the next launch after a crash).
 - **Fix: stopping right after starting hung**: stopping a few seconds in, with nobody speaking, no longer leaves Earshot on "Finishing…"; the recording is saved as usual.
 - **Speak to Meeting works with WeChat**: on Automatic, the microphone is never a virtual device such as BlackHole, so BlackHole can be the system default input for WeChat while Earshot still hears you through the built-in microphone.
