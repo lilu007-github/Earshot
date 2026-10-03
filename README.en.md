@@ -150,7 +150,7 @@ Assuming Speak to Meeting is on and recording (the other side hears English by d
 |---|---|---|
 | FaceTime (video, audio, link calls) | Follows the system, or choose BlackHole 2ch under Video → Microphone | ✅ |
 | iPhone calls taken on the Mac | Through the FaceTime app, as above (iPhone: Settings → Phone → Calls on Other Devices; Mac: FaceTime Settings → Calls from iPhone) | Not yet |
-| WeChat | No microphone setting; relies on "Make It the System Microphone" | Not yet |
+| WeChat | No microphone setting; relies on "Make It the System Microphone"; start Earshot first, then place or answer the call | ✅ |
 | WhatsApp desktop | Usually follows the system | Not yet |
 | Zoom, Tencent Meeting, Feishu/Lark, DingTalk, Teams, Google Meet, Webex, Slack, Discord, Telegram | The microphone usually defaults to "Same as System", so nothing to change; if a specific microphone is set, switch it to "Same as System" or BlackHole 2ch | Not yet |
 

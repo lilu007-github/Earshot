@@ -150,7 +150,7 @@ open "build/Earshot Subtitles.app"   # 简易版
 |---|---|---|
 | FaceTime（视频、语音、链接通话） | 跟随系统，或菜单"视频 → 麦克风"选 BlackHole 2ch | ✅ |
 | iPhone 电话转到 Mac 上接 | 走 FaceTime 程序，同上（iPhone：设置 → 电话 → 在其他设备上通话；Mac：FaceTime 设置 → 来自 iPhone 的通话） | 未测 |
-| 微信 | 没有麦克风设置，靠"设为系统麦克风" | 未测 |
+| 微信 | 没有麦克风设置，靠"设为系统麦克风"；先在 Earshot 点开始，再拨或接通话 | ✅ |
 | WhatsApp 桌面版 | 一般跟随系统 | 未测 |
 | Zoom、腾讯会议、飞书、钉钉、Teams、Google Meet、Webex、Slack、Discord、Telegram | 麦克风默认一般是"与系统相同"，不用改；指定了某个麦克风的话，改成"与系统相同"或选 BlackHole 2ch | 未测 |
 
