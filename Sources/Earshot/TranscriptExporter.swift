@@ -229,7 +229,7 @@ enum TranscriptExporter {
             let end = max(start + 1, min(naturalEnd, nextStart))
 
             let original = sentences(entry.displayText(clean: clean), language: entry.language)
-            let chinese = sentences(entry.translation ?? "", language: nil)
+            let chinese = sentences(entry.translation ?? "", language: entry.translationLanguage)
             let lines: [String]
             switch kind {
             case .original:

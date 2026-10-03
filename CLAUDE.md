@@ -62,10 +62,10 @@ Only the Command Line Tools are installed (no Xcode): use SwiftPM, not `xcodebui
 
 ## Architecture
 
-- `AppLauncher` (`@main`): the same binary runs as Earshot (`EarshotApp`) or as the simple Japanese-video app
+- `AppLauncher` (`@main`): the same binary runs as Earshot (`EarshotApp`) or as the simple video-subtitles app
   Hibiki / 同声字幕 (`SubtitlesApp`, bundle id `com.luli.EarshotSubtitles`, kept from its first name), which reuses `TranscriptStore` with
-  settings fixed by `SubtitlesApp.configure`; `makeSubtitleFiles(for:)` + `SubtitleFiles` write .zh.srt and
-  .ja-zh.srt beside a video. Changes to shared code affect both apps.
+  settings fixed by `SubtitlesApp.configure` (only the video and subtitle languages are the user's);
+  `makeSubtitleFiles(for:)` + `SubtitleFiles` write language-named files such as .zh.srt and .ja-zh.srt beside a video. Changes to shared code affect both apps.
 - `MicrophoneCapture` / `SystemAudioCapture` (Core Audio process tap) deliver `AVAudioPCMBuffer`s.
   `SystemAudioCapture` rebuilds itself when the default output device changes (`AudioDeviceObserver`).
   `MicrophoneCapture` records from `AudioInputDevices.choose` (built-in mic instead of a Bluetooth or virtual default,

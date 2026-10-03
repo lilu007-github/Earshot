@@ -147,8 +147,8 @@ extension TranscriptStore {
         }
     }
 
-    /// Transcribes a Japanese video file, translates every line into Chinese, and writes Chinese and
-    /// bilingual subtitle files next to it (or into Downloads). Returns the files, or nil if it failed.
+    /// Transcribes a video file, translates every line into the translation target, and writes subtitle files
+    /// next to it (or into Downloads). Returns the files, or nil if it failed.
     func makeSubtitleFiles(for video: URL,
                            fallback: URL = URL.downloadsDirectory) async -> SubtitleFiles.Written? {
         guard await importFile(video), !session.entries.isEmpty else { return nil }
@@ -159,7 +159,7 @@ extension TranscriptStore {
             return nil
         }
         do {
-            return try SubtitleFiles.write(session, for: video, fallback: fallback)
+            return try SubtitleFiles.write(session, to: translationTarget, for: video, fallback: fallback)
         } catch {
             status = .failed(error.localizedDescription)
             return nil

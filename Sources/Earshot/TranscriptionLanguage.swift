@@ -103,6 +103,17 @@ enum TranscriptionLanguage: String, CaseIterable, Codable, Identifiable {
         }
     }
 
+    /// Code in subtitle file names ("Movie.zh.srt"), the ISO 639 code players recognize.
+    var fileCode: String {
+        switch self {
+        case .english: "en"
+        case .japanese: "ja"
+        case .chinese: "zh"
+        case .korean: "ko"
+        case .cantonese: "yue"
+        }
+    }
+
     /// Name of the translation language pack in System Settings.
     var translationName: String {
         switch self {

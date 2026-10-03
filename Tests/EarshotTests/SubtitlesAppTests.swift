@@ -8,12 +8,12 @@ struct SubtitlesAppTests {
         #expect(!AppLauncher.isSubtitlesApp)
     }
 
-    @Test func fixesTheSettingsForJapaneseVideoWithChineseSubtitles() {
+    @Test func fixesTheSettingsForWatchingVideo() {
         let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
         let store = TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: directory),
                                     translator: FakeTranslator(), summarizer: FakeSummarizer())
         SubtitlesApp.configure(store)
-        #expect(store.languageChoice == .japanese)
+        #expect(store.languageChoice == nil)   // automatic at first
         #expect(!store.captureMicrophone && store.captureSystemAudio)
         #expect(store.showTranslation && store.translationTarget == .chinese)
         #expect(!store.saveAudio && !store.summarizeWhenDone && !store.recognizeVoices && !store.detectMeetings)
@@ -21,6 +21,25 @@ struct SubtitlesAppTests {
     }
 
     /// The folder keeps the first name, Earshot Subtitles, so transcripts survive the rename to Hibiki.
+    @Test func languagesStartAutomaticIntoChineseOnceThenStayTheUsers() {
+        let defaults = MemoryDefaults()
+        defaults.set("japanese", forKey: "language")   // saved when Japanese was fixed
+        defaults.set("english", forKey: "translationTarget")
+        let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
+        func launch() -> TranscriptStore {
+            let store = TranscriptStore(defaults: defaults, library: SessionLibrary(directory: directory),
+                                        translator: FakeTranslator(), summarizer: FakeSummarizer())
+            SubtitlesApp.configure(store)
+            return store
+        }
+        let first = launch()
+        #expect(first.languageChoice == nil && first.translationTarget == .chinese)
+        first.languageChoice = .korean
+        first.translationTarget = .english
+        let next = launch()
+        #expect(next.languageChoice == .korean && next.translationTarget == .english)
+    }
+
     @Test func keepsItsTranscriptsApartFromEarshots() {
         #expect(SubtitlesApp.libraryDirectory != SessionLibrary.defaultDirectory)
         #expect(SubtitlesApp.libraryDirectory.path(percentEncoded: false).contains("Earshot Subtitles"))
@@ -28,10 +47,26 @@ struct SubtitlesAppTests {
 }
 
 struct SubtitleFileNamingTests {
-    @Test func namesFilesBesideTheVideo() {
-        let files = SubtitleFiles.urls(for: URL(fileURLWithPath: "/Movies/My Show 01.mp4"))
-        #expect(files.chinese.path(percentEncoded: false) == "/Movies/My Show 01.zh.srt")
-        #expect(files.bilingual.path(percentEncoded: false) == "/Movies/My Show 01.ja-zh.srt")
+    @Test func namesFilesBesideTheVideoByLanguage() {
+        let video = URL(fileURLWithPath: "/Movies/My Show 01.mp4")
+        let files = SubtitleFiles.urls(for: video, from: .japanese, to: .chinese)
+        #expect(files.translated.path(percentEncoded: false) == "/Movies/My Show 01.zh.srt")
+        #expect(files.bilingual?.path(percentEncoded: false) == "/Movies/My Show 01.ja-zh.srt")
+        let english = SubtitleFiles.urls(for: video, from: .korean, to: .english)
+        #expect(english.translated.lastPathComponent == "My Show 01.en.srt")
+        #expect(english.bilingual?.lastPathComponent == "My Show 01.ko-en.srt")
+        // Already in the subtitle language: one file, the original.
+        let same = SubtitleFiles.urls(for: video, from: .chinese, to: .chinese)
+        #expect(same.bilingual == nil && same.all == [same.translated])
+    }
+
+    @Test func theMainLanguageIsTheOneWithMostText() {
+        let key = SpeakerKey(run: 1, source: .system, slot: 0)
+        var session = TranscriptSession()
+        session.entries = [TranscriptEntry(speaker: key, startedAt: .now, text: "OK.", lastUpdate: .now, spokenLanguage: .english),
+                           TranscriptEntry(speaker: key, startedAt: .now, text: "안녕하세요, 반갑습니다.", lastUpdate: .now, spokenLanguage: .korean)]
+        #expect(SubtitleFiles.mainLanguage(of: session) == .korean)
+        #expect(SubtitleFiles.mainLanguage(of: TranscriptSession()) == nil)
     }
 }
 
@@ -55,9 +90,9 @@ struct SubtitleFileMakingTests {
         let video = folder.appending(path: "Episode 1.mp4")
         let store = makeStore(folder)
         let files = try #require(await store.makeSubtitleFiles(for: video, fallback: folder.appending(path: "fallback")))
-        #expect(files == SubtitleFiles.urls(for: video))
-        let chinese = try String(contentsOf: files.chinese, encoding: .utf8)
-        let bilingual = try String(contentsOf: files.bilingual, encoding: .utf8)
+        #expect(files == SubtitleFiles.urls(for: video, from: .japanese, to: .chinese))
+        let chinese = try String(contentsOf: files.translated, encoding: .utf8)
+        let bilingual = try String(contentsOf: try #require(files.bilingual), encoding: .utf8)
         #expect(chinese.contains("[ja→zh] もしもし。") && !chinese.contains("\nもしもし。"))
         #expect(bilingual.contains("もしもし。") && bilingual.contains("[ja→zh] もしもし。"))
         #expect(chinese.hasPrefix("1\n00:00:00,500 --> "))
@@ -75,8 +110,8 @@ struct SubtitleFileMakingTests {
         }
         let fallback = folder.appending(path: "Downloads")
         let files = try #require(await makeStore(folder).makeSubtitleFiles(for: readOnly.appending(path: "Clip.mov"), fallback: fallback))
-        #expect(files.chinese.deletingLastPathComponent().standardizedFileURL == fallback.standardizedFileURL)
-        #expect(FileManager.default.fileExists(atPath: files.chinese.path(percentEncoded: false)))
+        #expect(files.translated.deletingLastPathComponent().standardizedFileURL == fallback.standardizedFileURL)
+        #expect(FileManager.default.fileExists(atPath: files.translated.path(percentEncoded: false)))
     }
 
     @Test func reportsTranslationFailures() async throws {
@@ -104,7 +139,8 @@ struct SubtitleFileIntegrationTests {
         let store = TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: folder.appending(path: "lib")))
         SubtitlesApp.configure(store)
         let files = try #require(await store.makeSubtitleFiles(for: video))
-        let chinese = try String(contentsOf: files.chinese, encoding: .utf8)
+        #expect(files.bilingual?.lastPathComponent == "conversation-ja.ja-zh.srt")   // recognized as Japanese
+        let chinese = try String(contentsOf: files.translated, encoding: .utf8)
         #expect(chinese.contains("会议") || chinese.contains("星期三") || chinese.contains("周三"), "\(chinese)")
         print("Chinese subtitles:\n", chinese.prefix(400))
     }

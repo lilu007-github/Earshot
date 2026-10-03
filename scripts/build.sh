@@ -32,7 +32,7 @@ package() {
         /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName $NAME" "$PLIST"
         /usr/libexec/PlistBuddy -c "Delete :CFBundleURLTypes" "$PLIST"
         /usr/libexec/PlistBuddy -c "Delete :NSCalendarsFullAccessUsageDescription" "$PLIST"
-        /usr/libexec/PlistBuddy -c "Set :NSAudioCaptureUsageDescription $NAME turns Japanese audio playing on this Mac into Chinese subtitles." "$PLIST"
+        /usr/libexec/PlistBuddy -c "Set :NSAudioCaptureUsageDescription $NAME turns audio playing on this Mac into subtitles." "$PLIST"
     fi
     if [[ -n "$CHINESE_NAME" ]]; then
         # Finder, the Dock and the menu bar show this name on a Chinese system.

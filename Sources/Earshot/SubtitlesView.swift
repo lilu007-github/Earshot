@@ -11,6 +11,19 @@ struct SubtitlesView: View {
     var body: some View {
         Form {
             Section {
+                Picker("Video Language", selection: $store.languageChoice) {
+                    Text("Automatic").tag(TranscriptionLanguage?.none)
+                    Divider()
+                    ForEach(TranscriptionLanguage.allCases) { Text($0.displayName).tag(Optional($0)) }
+                }
+                Picker("Subtitles In", selection: $store.translationTarget) {
+                    ForEach(TranscriptionLanguage.translationTargets) { Text($0.displayName).tag($0) }
+                }
+            } footer: {
+                Text("Used both while you watch and for subtitle files.").foregroundStyle(.secondary)
+            }
+            .disabled(store.isRunning || isMaking)
+            Section {
                 HStack(spacing: 12) {
                     Button {
                         Task {
@@ -33,11 +46,11 @@ struct SubtitlesView: View {
                     statusText
                 }
                 SystemAudioAppPicker(store: store).pickerStyle(.menu)
-                Toggle("Show Japanese Above the Chinese", isOn: $showsOriginal)
+                Toggle("Show the Original Above the Subtitles", isOn: $showsOriginal)
             } header: {
                 Text("While You Watch")
             } footer: {
-                Text("Play a Japanese video in any app and Chinese subtitles float above it. Drag them anywhere; hover to change the size. Everything runs on this Mac.")
+                Text("Play a video in any app and subtitles float above it. Drag them anywhere; hover to change the size. Everything runs on this Mac.")
                     .foregroundStyle(.secondary)
             }
             Section {
@@ -53,7 +66,7 @@ struct SubtitlesView: View {
                 }
                 ForEach(Array(made.enumerated()), id: \.offset) { _, item in
                     LabeledContent {
-                        Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([item.files.chinese, item.files.bilingual]) }
+                        Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting(item.files.all) }
                     } label: {
                         Label(item.video, systemImage: "checkmark.circle.fill").foregroundStyle(.green)
                     }
@@ -61,7 +74,7 @@ struct SubtitlesView: View {
             } header: {
                 Text("Subtitle Files")
             } footer: {
-                Text("Drop Japanese video files here (or choose them) to get subtitle files next to each video: Chinese (.zh.srt) and Japanese with Chinese (.ja-zh.srt). Players such as IINA and VLC load them automatically. Takes about a tenth of the video's length.")
+                Text("Drop video files here (or choose them) to get subtitle files next to each video, named by language: the subtitles alone (such as .zh.srt) and the original with them (such as .ja-zh.srt). Players such as IINA and VLC load them automatically. Takes about a tenth of the video's length.")
                     .foregroundStyle(.secondary)
             }
         }
@@ -96,7 +109,7 @@ struct SubtitlesView: View {
         switch store.status {
         case .preparing(let message): Text(message).font(.callout).foregroundStyle(.secondary).lineLimit(2)
         case .failed(let message): Text(message).font(.callout).foregroundStyle(.orange).lineLimit(3)
-        case .running: Text("Listening for Japanese…").font(.callout).foregroundStyle(.secondary)
+        case .running: Text("Listening…").font(.callout).foregroundStyle(.secondary)
         case .idle: EmptyView()
         }
     }

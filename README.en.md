@@ -50,10 +50,10 @@ Earshot turns English, Japanese, Chinese, Korean, and Cantonese conversations in
 
 ## Hibiki (the simple subtitles app)
 
-It does one thing: **Japanese video in, Chinese subtitles out**. It is another app packaged from the same code as Earshot (`build/Hibiki.app`, shown as 同声字幕 on a Chinese system), with a single window:
+It does one thing: **foreign-language video in, subtitles out**. The video's language is detected automatically (English, Japanese, Mandarin, Korean, Cantonese) or can be set; subtitles are in Chinese by default, or English or Japanese. It is another app packaged from the same code as Earshot (`build/Hibiki.app`, shown as 同声字幕 on a Chinese system), with a single window:
 
-- **While You Watch**: click Start Subtitles and play a Japanese video in any app; Chinese subtitles (optionally with the Japanese above) float on top without taking focus. Capture can be limited to one app, such as the browser.
-- **Subtitle Files**: drop Japanese video files on the window (or click Choose Video Files; several are queued) to get `Movie.zh.srt` (Chinese) and `Movie.ja-zh.srt` (Japanese with Chinese) next to each video. Players such as IINA and VLC load them automatically; if the video's folder can't be written, they go to Downloads. Takes about a tenth of the video's length.
+- **While You Watch**: click Start Subtitles and play a video in any app; subtitles (optionally with the original above) float on top without taking focus. Capture can be limited to one app, such as the browser.
+- **Subtitle Files**: drop video files on the window (or click Choose Video Files; several are queued) to get subtitle files named by language next to each video: for Japanese video with Chinese subtitles, `Movie.zh.srt` (Chinese) and `Movie.ja-zh.srt` (Japanese with Chinese); for English video, `.zh.srt` and `.en-zh.srt`; only one file when the video is already in the subtitle language. Players such as IINA and VLC load them automatically; if the video's folder can't be written, they go to Downloads. Takes about a tenth of the video's length.
 
 Its settings and transcripts are kept apart from Earshot's; the models are shared, so nothing is downloaded twice. Meetings, notes, summaries, and voice recognition are not part of it.
 

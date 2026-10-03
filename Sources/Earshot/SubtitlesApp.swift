@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Hibiki (同声字幕): Japanese video in, Chinese subtitles out. Live floating subtitles for anything playing,
+/// Hibiki (同声字幕): video in any language Earshot knows in, subtitles out. Live floating subtitles for anything playing,
 /// and subtitle files for video files. It is Earshot underneath, with the settings fixed for this one job.
 struct SubtitlesApp: App {
     static let mainWindowID = "subtitles-main"
@@ -18,13 +18,20 @@ struct SubtitlesApp: App {
         _store = State(initialValue: store)
     }
 
-    /// Japanese from what the Mac plays, translated into Chinese; nothing Earshot does for meetings.
+    /// Set once languages became the user's choice: before that Japanese was fixed (and saved).
+    static let languagesChosenKey = "languagesChosen"
+
+    /// What the Mac plays, translated; nothing Earshot does for meetings. The video language (automatic at first)
+    /// and the subtitle language (Chinese at first) are the user's to choose.
     @MainActor
     static func configure(_ store: TranscriptStore) {
-        store.languageChoice = .japanese
+        if !store.defaults.bool(forKey: languagesChosenKey) {
+            store.languageChoice = nil
+            store.translationTarget = .chinese
+            store.defaults.set(true, forKey: languagesChosenKey)
+        }
         store.captureMicrophone = false
         store.captureSystemAudio = true
-        store.translationTarget = .chinese
         store.showTranslation = true
         store.saveAudio = false
         store.summarizeWhenDone = false
