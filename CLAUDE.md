@@ -108,7 +108,7 @@ Only the Command Line Tools are installed (no Xcode): use SwiftPM, not `xcodebui
 - `SpeechOutput` (behind `Speaking`): spoken translation of the user's microphone words into a virtual device
   (BlackHole) that meeting apps use as a microphone. `UtteranceCollector` waits until the user stops talking
   (`SourcePipeline.isSpeaking`, from diarization) before speaking a whole utterance, translated early on its own
-  `speechTranslator`; `SpeechSynthesis` renders it completely (Kokoro natural voice, a woman's or a man's per
+  `speechTranslator` (or, already in the other side's language with `polishSpeech`, rewritten by `SpeechPolisher`); `SpeechSynthesis` renders it completely (Kokoro natural voice, a woman's or a man's per
   `NaturalVoice`; system voice as fallback) and `SpeechOutput` plays one buffer per sentence, in order. Listen to changes here on
   the real device (`BlackHoleIntegrationTests` records and transcribes what reaches BlackHole).
   `SystemAudioCapture` excludes Earshot's own process so this speech is not transcribed. `SystemInputSwitcher`

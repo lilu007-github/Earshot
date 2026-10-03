@@ -286,6 +286,11 @@ final class TranscriptStore {
             if KokoroSynthesizer.supports(spokenLanguage) { speechOutput.prepareNaturalVoice(for: spokenLanguage) }
         }
     }
+    /// When the user already speaks `spokenLanguage`, say it corrected and more natural (`speechPolisher`) instead
+    /// of not at all.
+    var polishSpeech: Bool {
+        didSet { defaults.set(polishSpeech, forKey: "polishSpeech") }
+    }
     /// Also send the user's own voice, so words already in `spokenLanguage` get through too.
     var sendOriginalVoice: Bool {
         didSet {
@@ -353,6 +358,7 @@ final class TranscriptStore {
     /// Translates what Speak to Meeting says, on its own sessions: behind the transcript's queue (live text is
     /// retranslated as it changes) a sentence to be spoken waited seconds (LESSONS #37).
     let speechTranslator: any Translating
+    let speechPolisher: any SpeechPolishing
     private let summarizer: any Summarizing
     let fileTranscriber: any FileTranscribing
     private let answerer: any TranscriptAnswering
@@ -376,7 +382,7 @@ final class TranscriptStore {
     @ObservationIgnored let defaults: UserDefaults
 
     init(defaults: UserDefaults = .standard, library: SessionLibrary, translator: any Translating = AppleTranslator(),
-         speechTranslator: (any Translating)? = nil,
+         speechTranslator: (any Translating)? = nil, speechPolisher: any SpeechPolishing = OnDevicePolisher(),
          summarizer: any Summarizing = OnDeviceSummarizer(), voiceStore: VoiceProfileStore = VoiceProfileStore(),
          fileTranscriber: any FileTranscribing = FileTranscriber(), answerer: any TranscriptAnswering = OnDeviceAnswerer(),
          calendar: any MeetingCalendar = EventKitCalendar(), voiceLibrary: VoiceLibrary? = nil,
@@ -415,6 +421,7 @@ final class TranscriptStore {
         self.speechVoiceID = defaults.string(forKey: "speechVoiceID")
         self.naturalVoice = NaturalVoice(rawValue: defaults.string(forKey: "naturalVoice") ?? "") ?? .female
         self.sendOriginalVoice = defaults.bool(forKey: "sendOriginalVoice")
+        self.polishSpeech = defaults.bool(forKey: "polishSpeech")
         self.switchSystemMicrophone = defaults.bool(forKey: "switchSystemMicrophone")
         self.systemInput = SystemInputSwitcher(system: systemInputControl, defaults: defaults)
         self.showTranslation = defaults.bool(forKey: "translateToChinese")
@@ -423,6 +430,7 @@ final class TranscriptStore {
         self.library = library
         self.translator = translator
         self.speechTranslator = speechTranslator ?? (translator is AppleTranslator ? AppleTranslator() : translator)
+        self.speechPolisher = speechPolisher
         self.summarizer = summarizer
         self.fileTranscriber = fileTranscriber
         self.answerer = answerer

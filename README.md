@@ -22,7 +22,7 @@
 - 每段下面显示**翻译**（默认中文，也可以选英语、日语），灰字预览也会实时翻译。用苹果本机翻译，不联网。
 - **用 Claude 或 ChatGPT 润色翻译**（可选，默认关闭）：每段话说完连同前文发给 AI，换成更通顺、人名术语前后一致的译文；摘要和问 AI 也可以改用它（不需要 Apple Intelligence，长转写一次读完）。可以用 Anthropic API key，也可以直接用你的 **Claude 订阅或 ChatGPT 订阅**：Earshot 调用本机已登录的 Claude Code 或 Codex 命令行工具，不需要 API key、不额外花钱（每次请求慢几秒，占订阅额度）。
 - **悬浮字幕**：像视频自带字幕一样浮在最上层，不抢焦点，看网页视频时视频不会暂停；认出的说话人会显示名字，还可以保留前一两句（暗一点），漏听了也能补上。
-- **说给会议听**：把你说的话翻译后说进虚拟麦克风（BlackHole），Zoom、FaceTime、微信等里的对方听到译文。等你一句话说完再整句翻译、整句说，用本机的 Kokoro 自然语音（英语、普通话、日语，可选女声或男声），说完后约 3 秒对方听到。
+- **说给会议听**：把你说的话翻译后说进虚拟麦克风（BlackHole），Zoom、FaceTime、微信等里的对方听到译文。等你一句话说完再整句翻译、整句说，用本机的 Kokoro 自然语音（英语、普通话、日语，可选女声或男声），说完后约 3 秒对方听到。你说的已经是对方听的语言时（比如英语不够地道），可以打开"润色我说的英语"：Earshot 用本机 Apple 智能把它改成更正确、更地道的说法再念出去，速度和翻译差不多。
 
 **会议**
 - **会议提醒**：Zoom、Teams、FaceTime、腾讯会议、微信等开始通话时，弹出不抢焦点的小提示，一点就开始转写；会议结束时提示停止。
@@ -99,7 +99,7 @@ open build/Hibiki.app       # 简易版
 | 🌐 语言 | Automatic（逐句识别，状态栏显示检测到的语言）、English、日本語、中文、한국어（韩语）、粵語（粤语） |
 | 🎤 麦克风按钮 | 点按开关；小箭头菜单里选麦克风、设置我的声音、去除扬声器回声 |
 | 🔊 电脑声音按钮 | 点按开关；小箭头菜单里选"所有程序"或只录某一个程序（如只录 Zoom，避开音乐和通知音） |
-| Speak to Meeting 菜单 | 翻译并说出你的话：选对方听到的语言、语音、输出设备（默认 BlackHole），可选同时送出原声 |
+| Speak to Meeting 菜单 | 翻译并说出你的话：选对方听到的语言、语音、输出设备（默认 BlackHole），可选润色你本来就说的那种语言、同时送出原声 |
 
 **阅读**
 
@@ -199,6 +199,7 @@ Sources/Earshot/
   ClaudePolish.swift, AIBackends.swift    可选 AI：润色翻译、摘要、问答；API key 或 Claude Code / Codex 订阅
   SubtitlePanel.swift                      悬浮字幕
   SpeechOutput.swift, ReadAloud.swift      说给会议听、朗读段落
+  SpeechPolisher.swift                     说给会议听时润色你本来就说的语言（本机模型）
   SystemInputSwitcher.swift                说给会议听期间把系统麦克风换成虚拟设备（微信等）
   SpeechSynthesis.swift                    Kokoro 自然语音、整句合成、攒整句再说
   Summarizer.swift, TranscriptQA.swift, ChatView.swift   摘要、问 AI（苹果本机大模型）

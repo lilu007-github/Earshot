@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- **Speak to Meeting: Polish What I Say in English**: when you already speak the language the other side hears, turn this on in the menu and Apple Intelligence on this Mac rewrites it in correct, natural language before it is said, keeping questions as questions and the meaning unchanged; about as fast as translating.
 - **README: WeChat tested**: Speak to Meeting works in WeChat calls.
 - **Fix: your own voice went unrecorded once a WeChat call connected**: when another app started a call, the system quietly moved Earshot's microphone to the default device (BlackHole with "Make It the System Microphone" on), so Earshot recorded silence and the other side heard no translation. A microphone moved away is now put back at once.
 - **README: apps that work with Speak to Meeting**: how to use each call and meeting app, and which have been tested.

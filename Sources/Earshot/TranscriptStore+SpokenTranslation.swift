@@ -75,11 +75,11 @@ extension TranscriptStore {
         speaker = nil
     }
 
-    /// Collects the user's own words into whole utterances, then translates each into `spokenLanguage` and
-    /// says it. With a voice profile, only the recognized user is spoken; without one, everything the
-    /// microphone hears.
+    /// Collects the user's own words into whole utterances, then translates each into `spokenLanguage` (or
+    /// polishes it, if already in that language and `polishSpeech` is on) and says it. With a voice profile,
+    /// only the recognized user is spoken; without one, everything the microphone hears.
     func speakTranslation(of piece: SourcePipeline.Piece, in entryID: TranscriptEntry.ID) {
-        guard speakTranslation, speaker != nil, piece.language != spokenLanguage else { return }
+        guard speakTranslation, speaker != nil, piece.language != spokenLanguage || polishSpeech else { return }
         if voiceProfile != nil, piece.speaker != microphoneMeSlot { return }
         if let earlier = utterance.add(piece.text, language: piece.language, entryID: entryID, at: .now) {
             speak(earlier.text, from: earlier.language, noting: earlier.entryID)
@@ -94,10 +94,21 @@ extension TranscriptStore {
         guard let language = utterance.language, !utterance.isEmpty else { return }
         let key = EarlyTranslation.Key(text: utterance.text, source: language, target: spokenLanguage)
         guard earlyTranslation?.key != key else { return }
-        let translator = speechTranslator
-        earlyTranslation = EarlyTranslation(key: key, task: Task {
-            try? await translator.translate(key.text, from: key.source, to: key.target)
+        earlyTranslation = EarlyTranslation(key: key, task: Task { [weak self] in
+            await self?.spokenVersion(of: key.text, from: key.source, to: key.target)
         })
+    }
+
+    /// What the other side hears for `text`: its translation, or when it is already in their language, the same
+    /// thing corrected. If polishing fails (Apple Intelligence off), the words are said as recognized.
+    func spokenVersion(of text: String, from source: TranscriptionLanguage, to target: TranscriptionLanguage) async -> String? {
+        guard source == target else { return try? await speechTranslator.translate(text, from: source, to: target) }
+        do {
+            return try await speechPolisher.polish(text, in: target)
+        } catch {
+            Log.audio.error("Spoken translation: couldn't polish (\(error.localizedDescription, privacy: .public))")
+            return text
+        }
     }
 
     /// Checks a few times a second whether the user has finished the utterance.
@@ -125,7 +136,7 @@ extension TranscriptStore {
         let early = earlyTranslation?.key == EarlyTranslation.Key(text: text, source: source, target: target) ? earlyTranslation : nil
         earlyTranslation = nil
         speakingChain = Task {
-            let translation = if let early { await early.task.value } else { try? await speechTranslator.translate(text, from: source, to: target) }
+            let translation = if let early { await early.task.value } else { await spokenVersion(of: text, from: source, to: target) }
             await previous?.value
             guard let translation, !translation.isEmpty else { return }
             speaker.speak(translation, in: target)

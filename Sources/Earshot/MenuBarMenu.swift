@@ -156,6 +156,8 @@ struct SpokenTranslationMenu: View {
                 Text(verbatim: device.name).tag(String?.some(device.uid))
             }
         }
+        Toggle("Polish What I Say in \(store.spokenLanguage.displayName)", isOn: $store.polishSpeech)
+            .help("When you already speak the language the other side hears, they hear it corrected and more natural instead of nothing. Uses Apple Intelligence on this Mac.")
         Toggle("Also Send My Own Voice", isOn: $store.sendOriginalVoice)
         Toggle("Make It the System Microphone", isOn: $store.switchSystemMicrophone)
             .help("For apps with no microphone setting, such as WeChat: while speaking into a meeting, the system microphone is the virtual device, and yours comes back afterwards.")
