@@ -182,7 +182,7 @@ final class SpeechOutput: Speaking, @unchecked Sendable {
         // was played; waiting for it alone held every later sentence forever. Give up after its length plus a
         // margin (LESSONS #35).
         let seconds = Double(samples.count) / format.sampleRate + Self.playbackMargin
-        await withCheckedContinuation { continuation in
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
             let resume = ResumeOnce(continuation)
             speechPlayer.scheduleBuffer(buffer, completionCallbackType: .dataPlayedBack) { _ in resume() }
             DispatchQueue.global().asyncAfter(deadline: .now() + seconds) { resume() }
@@ -271,19 +271,32 @@ private final class BufferCollector: @unchecked Sendable {
 }
 
 /// Resumes a continuation exactly once, whichever of several callbacks comes first.
-final class ResumeOnce: @unchecked Sendable {
+final class ResumeOnce<Value: Sendable>: @unchecked Sendable {
     private let lock = NSLock()
-    private var continuation: CheckedContinuation<Void, Never>?
+    private var continuation: CheckedContinuation<Value, Never>?
 
-    init(_ continuation: CheckedContinuation<Void, Never>) {
+    init(_ continuation: CheckedContinuation<Value, Never>) {
         self.continuation = continuation
     }
 
-    func callAsFunction() {
-        let pending = lock.withLock { () -> CheckedContinuation<Void, Never>? in
+    func callAsFunction(_ value: Value) {
+        let pending = lock.withLock { () -> CheckedContinuation<Value, Never>? in
             defer { continuation = nil }
             return continuation
         }
-        pending?.resume()
+        pending?.resume(returning: value)
+    }
+}
+
+extension ResumeOnce where Value == Void {
+    func callAsFunction() { self(()) }
+}
+
+/// Waits for `task` to finish, but at most `seconds`. True if it finished in time.
+func wait(for task: Task<Void, Never>, atMost seconds: Double) async -> Bool {
+    await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
+        let resume = ResumeOnce(continuation)
+        Task { await task.value; resume(true) }
+        Task { try? await Task.sleep(for: .seconds(seconds)); resume(false) }
     }
 }

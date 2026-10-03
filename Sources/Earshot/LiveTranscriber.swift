@@ -24,6 +24,8 @@ final class LiveTranscriber: @unchecked Sendable {
     private var input: AsyncStream<AnalyzerInput>.Continuation?
     private var resultsTask: Task<Void, Never>?
     private var converter: PCMConverter?
+    /// How long `stop()` waits for the last results.
+    static let finishTimeout = 3.0
 
     /// Downloads the language model if needed.
     static func prepare(localeID: String) async throws -> Locale {
@@ -81,7 +83,14 @@ final class LiveTranscriber: @unchecked Sendable {
         input?.finish()
         input = nil
         try? await analyzer?.finalizeAndFinishThroughEndOfInput()
-        await resultsTask?.value
+        // The results normally end once the analyzer has finished. Sometimes (stopping a few seconds after
+        // starting, with nobody speaking) they never did, and Stop hung with the transcript unsaved; give up after
+        // a few seconds and cancel the analysis (LESSONS #38).
+        if let resultsTask, !(await wait(for: resultsTask, atMost: Self.finishTimeout)) {
+            Log.recording.error("Live transcription didn't finish; cancelling it")
+            await analyzer?.cancelAndFinishNow()
+            resultsTask.cancel()
+        }
         analyzer = nil
         resultsTask = nil
         converter = nil

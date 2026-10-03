@@ -110,6 +110,7 @@ Final recognizers (`SpeechRecognizing`):
 - Apple Translation cannot translate Cantonese directly into Simplified Chinese. When `AppleTranslator` hits an unsupported language pair, it automatically pivots through English (Cantonese → English → Chinese). Translation targets (also the summary language) are still only Chinese, English, and Japanese (`translationTargets`). The summary prompts are only written for these three.
 - Test audio: the only Korean voice usable on this Mac is the female voice Yuna (none of the male voices installed properly; they produce empty output). A second speaker was simulated with a lower-pitched Yuna, and Sortformer could separate them. Cantonese has only one voice (Sinji), so only recognition and language detection were tested.
 - Apple's gray preview can only use one language. In Automatic mode, when two sentences in a row are detected as another language, `SourcePipeline` swaps in a new `LiveTranscriber` and continues the preview on the same timeline (the new recognizer's times plus the length of audio received at the switch).
+- On stop, `LiveTranscriber.stop()` lets Apple's analyzer finish and then waits for the results stream to end, but for at most 3 seconds before cancelling: stopping a few seconds in with nobody speaking once left the stream open forever and Stop hung (LESSONS #38).
 - Chinese paragraphs are no longer translated into Chinese (`isTranslated == false`).
 
 Models download on demand: when a language or Automatic is selected, its models are downloaded on the first Start.

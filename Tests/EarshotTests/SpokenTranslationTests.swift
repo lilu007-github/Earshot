@@ -381,3 +381,34 @@ struct StillSpeakingIntegrationTests {
         #expect(!tracker.hasSpeech(after: speechSeconds + 1))
     }
 }
+
+/// Waiting for a task with a time limit, used where a callback or stream may never end.
+struct WaitTests {
+    @Test func reportsATaskThatFinishesInTime() async {
+        let task = Task<Void, Never> { try? await Task.sleep(for: .milliseconds(20)) }
+        #expect(await wait(for: task, atMost: 2))
+    }
+
+    @Test func givesUpOnATaskThatNeverEnds() async {
+        let task = Task<Void, Never> { try? await Task.sleep(for: .seconds(60)) }
+        let start = Date.now
+        #expect(!(await wait(for: task, atMost: 0.2)))
+        #expect(Date.now.timeIntervalSince(start) < 2)
+        task.cancel()
+    }
+}
+
+/// Stopping the live transcription never hangs, even with no audio at all (LESSONS #38).
+@Suite(.enabled(if: ProcessInfo.processInfo.environment["EARSHOT_INTEGRATION"] == "1"))
+struct LiveTranscriberStopTests {
+    @Test(.timeLimit(.minutes(1)))
+    func stopsPromptlyWithoutAnyAudio() async throws {
+        let locale = try await LiveTranscriber.prepare(localeID: "en-US")
+        let transcriber = LiveTranscriber()
+        try await transcriber.start(locale: locale) { _, _ in }
+        try await Task.sleep(for: .seconds(1))
+        let start = Date.now
+        await transcriber.stop()
+        #expect(Date.now.timeIntervalSince(start) < LiveTranscriber.finishTimeout + 2)
+    }
+}

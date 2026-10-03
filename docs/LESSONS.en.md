@@ -338,6 +338,16 @@ Result: 2.66 s on average (2.45–2.79), about 0.6 s faster. The largest remaini
 
 **Lesson:** measure before changing. What feels slowest isn't necessarily what is; queueing and leftover state only show up when every step is timed. And check first that the measuring setup doesn't disturb the result.
 
+## 38. Stopping right after starting hung Stop, and the recording wasn't saved
+
+Found while testing "Make It the System Microphone": recording a few seconds with nobody speaking and then stopping left Earshot on "Finishing…" for good, with the recording unsaved. It happened with the new feature off too, so it was older; earlier tests always had someone speaking.
+
+**Finding it:** logging before and after each step of stopping showed it waited forever in `LiveTranscriber.stop()` for Apple's results stream to end (`await resultsTask?.value`). When `finalizeAndFinishThroughEndOfInput()` failed, `try?` swallowed the error, and the results stream never ended.
+
+**The fix:** wait at most 3 seconds; if it hasn't ended, `cancelAndFinishNow()` and cancel the task reading the results. The live preview is only grey text; losing its last few words doesn't affect the final transcript.
+
+**Lesson:** waiting for a third-party async stream to end needs a timeout, just like waiting for a hardware callback (#35). An error swallowed by `try?` often means what comes next will never arrive.
+
 ## Still unresolved
 
 - Echo removal looks only at text. When the echo is recognized too poorly, it gets missed; during shadowing, your own words get wrongly deleted (it can be turned off).
