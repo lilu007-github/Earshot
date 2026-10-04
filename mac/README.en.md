@@ -2,6 +2,8 @@
 
 [中文](README.md) | **English**
 
+> This is the Mac version; its code lives in the repository's `mac/` folder. For the repository overview (including the Windows version), see the [top-level README](../README.en.md).
+
 Earshot turns English, Japanese, Chinese, Korean, and Cantonese conversations into text on your Mac in real time. It tells speakers apart and translates into the language you need. The idea comes from [Otter.ai](https://otter.ai), but everything runs on your Mac: no audio or text is uploaded, and you need no account or API key. (The one exception is the optional AI features for polishing translations, writing summaries, and answering questions. They are off by default.)
 
 ## Features
@@ -79,6 +81,7 @@ Its settings and transcripts are kept apart from Earshot's; the models are share
 ## Build and run
 
 ```sh
+cd mac                      # from the repository root; the commands below run in mac/
 ./scripts/setup-signing.sh  # run once: creates a local signing certificate
 ./scripts/build.sh          # builds build/Earshot.app and build/Hibiki.app
 open build/Earshot.app
@@ -168,6 +171,8 @@ Interface screenshots (no screen needed, for example to check layout on an unatt
 The integration tests run the real models on conversations in `Tests/EarshotTests/Fixtures/` synthesized with the system `say` command (English, Japanese, Chinese, Korean, and a mix of three languages, each with two people; Cantonese with one person, plus a video). They check that key sentences are recognized, the two speakers are told apart, and each sentence's language is detected correctly. There is also a performance test with a 3-hour, 3000-paragraph transcript.
 
 ## Project structure
+
+These paths are all under `mac/`.
 
 ```
 Sources/Earshot/

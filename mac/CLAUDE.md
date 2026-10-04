@@ -1,4 +1,7 @@
-# Earshot
+# Earshot for Mac
+
+This file covers the Mac app in `mac/`; every path and command below is relative to `mac/`. Rules for the
+whole repository (Mac and Windows) are in `../CLAUDE.md`.
 
 Live transcription for macOS (English, Japanese, Chinese, Korean, Cantonese), in the spirit of Otter.ai. It
 captures the microphone and system audio, shows a fast live preview, then finalizes each sentence with an

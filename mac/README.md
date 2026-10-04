@@ -2,6 +2,8 @@
 
 **中文** | [English](README.en.md)
 
+> 这是 Mac 版，代码都在仓库的 `mac/` 目录里。仓库总览（包括 Windows 版）见[上一级的 README](../README.md)。
+
 在 Mac 上实时把英语、日语、中文、韩语、粤语对话转成文字，分清是谁在说话，并翻译成你需要的语言。思路参考 [Otter.ai](https://otter.ai)，但全部在本机运行：音频、文字都不上传，也不需要任何账号或 API key（唯一的例外是可选的 AI 功能：润色翻译、写摘要和回答问题，默认关闭）。
 
 ## 功能一览
@@ -79,6 +81,7 @@
 ## 构建与运行
 
 ```sh
+cd mac                      # 在仓库根目录下；以下命令都在 mac/ 里运行
 ./scripts/setup-signing.sh  # 只需运行一次：创建本地签名证书
 ./scripts/build.sh          # 生成 build/Earshot.app 和 build/Hibiki.app
 open build/Earshot.app
@@ -168,6 +171,8 @@ open build/Hibiki.app       # 简易版
 集成测试用 `Tests/EarshotTests/Fixtures/` 里系统 `say` 合成的对话（英语、日语、中文、韩语和三种语言混合，都是两个人；粤语一个人，另有一段视频）跑真实模型，检查关键句子识别出来、两个人分对、每句的语言判断正确。还有一个 3 小时、3000 段转写的性能测试。
 
 ## 项目结构
+
+以下路径都在 `mac/` 下。
 
 ```
 Sources/Earshot/
