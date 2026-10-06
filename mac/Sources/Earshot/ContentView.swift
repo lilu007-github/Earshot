@@ -378,6 +378,8 @@ struct ContentView: View {
                     }
                 }
                 Button("Plain Text…") { export(.text) }
+                Button("Recording (Audio)…") { exportRecording() }
+                    .disabled(store.session.recordings?.isEmpty ?? true)
                 Divider()
                 ShareLink(item: SharedTranscript(session: store.session, clean: clean),
                           preview: SharePreview(store.session.title)) {
@@ -386,7 +388,7 @@ struct ContentView: View {
             } label: {
                 Label("Export", systemImage: "square.and.arrow.up")
             }
-            .help("Copy the transcript, or save it as notes, subtitles, or text")
+            .help("Copy the transcript, or save it as notes, subtitles, text, or audio")
             .disabled(store.session.entries.isEmpty)
         }
     }
@@ -426,6 +428,23 @@ struct ContentView: View {
             try contents.write(to: url, options: .atomic)
         } catch {
             NSAlert(error: error).runModal()
+        }
+    }
+
+    /// Saves the transcript's recordings mixed into one .m4a; mixing an hour takes a few seconds, off the main thread.
+    private func exportRecording() {
+        let session = store.session
+        let audioDirectory = store.library.audioDirectory(for: session.id)
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = TranscriptExporter.fileName(for: session) + ".m4a"
+        panel.canCreateDirectories = true
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        Task.detached {
+            do {
+                try RecordingExporter.export(session, audioDirectory: audioDirectory, to: url)
+            } catch {
+                await MainActor.run { _ = NSAlert(error: error).runModal() }
+            }
         }
     }
 

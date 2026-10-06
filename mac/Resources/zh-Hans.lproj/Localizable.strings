@@ -286,7 +286,7 @@
 "Older recordings are deleted; their transcripts stay." = "更早的录音会被删除，转写文字保留。";
 "Click to show or hide translations; open the menu to choose their language" = "点按显示或隐藏翻译；打开菜单选择翻译语言";
 "Copy Text" = "复制文字";
-"Copy the transcript, or save it as notes, subtitles, or text" = "复制转写，或存成笔记、字幕、纯文本";
+"Copy the transcript, or save it as notes, subtitles, text, or audio" = "复制转写，或存成笔记、字幕、纯文本或录音";
 
 /* Undo action names */
 "Edit Text" = "编辑文字";
@@ -538,3 +538,7 @@
 /* Speak to Meeting: polishing the user's own language */
 "Polish What I Say in %@" = "润色我说的%@";
 "When you already speak the language the other side hears, they hear it corrected and more natural instead of nothing. Uses Apple Intelligence on this Mac." = "你说的已经是对方听的语言时，不再什么都不念，而是把它改得更正确、更地道再念给对方。使用这台 Mac 上的 Apple 智能。";
+
+/* Exporting the recording */
+"Recording (Audio)…" = "录音（音频）…";
+"This transcript has no saved recordings." = "这份转写没有保存的录音。";

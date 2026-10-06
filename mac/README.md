@@ -35,7 +35,7 @@
 - **链接控制**：`earshot://start`、`stop`、`toggle`、`pause`、`highlight`、`subtitles`、`note?text=…`，可以在快捷指令、Raycast、Alfred、Stream Deck 或终端（`open earshot://start`）里用。
 
 **整理和回顾**
-- **回放和朗读**：点任意一段的时间戳，从那里播放当时的原声；右键可以用系统语音朗读原文或译文（稍慢，适合跟读）。
+- **回放和朗读**：点任意一段的时间戳，从那里播放当时的原声；右键可以用系统语音朗读原文或译文（稍慢，适合跟读）。导出菜单里的"录音"把麦克风和电脑声音（比如电话的两边）混成一个 .m4a 文件，方便留档或发给别人。
 - **编辑**：改正文字、拆分或合并段落、改说话人、删除段落、标记重点、重命名转写，都可以 ⌘Z 撤销、⇧⌘Z 重做。
 - **笔记**：录音时在右侧面板记自己的笔记，和转写一起保存、导出、搜索，摘要和问 AI 也会参考。
 - **摘要**：概述、要点、待办事项、生词，10 分钟以上的录音还有**章节**（点标题跳过去），用 macOS 自带的本机大模型生成，可以选会议、课堂、访谈等类型；停止录音或导入完成后自动生成（可以关掉）。
@@ -126,7 +126,7 @@ open build/Hibiki.app       # 简易版
 | 提问 | 右侧面板就当前转写提问，回答保存在转写里；"我错过了什么？"总结最近 5 分钟 |
 | 导入按钮 / ⌘O / 拖文件进窗口 | 转写音频或视频文件（可多选，排队依次转写）；状态栏显示进度，可以取消 |
 | ⇧⌘O / 拖网页链接进窗口 | 从 YouTube 等链接下载音频并转写；右键转写可以打开原视频 |
-| 导出菜单 | 复制文字（⇧⌘C）、Markdown 笔记、Word 文档、PDF、SRT / WebVTT 字幕、纯文本、分享。字幕时间从开始录音算起 |
+| 导出菜单 | 复制文字（⇧⌘C）、Markdown 笔记、Word 文档、PDF、SRT / WebVTT 字幕、纯文本、录音（你和对方混成一个 .m4a）、分享。字幕时间从开始录音算起 |
 | 左侧列表和搜索框 | 历史转写，按今天、昨天、过去 7 天……分组；右键加星标（排在最上面）、重命名、在访达中显示、删除；新建；搜索原文、译文、笔记、摘要、说话人，状态栏显示"第几个，共几个"，⌘G / ⇧⌘G 跳到下一个 / 上一个 |
 
 **其他**
@@ -215,6 +215,7 @@ Sources/Earshot/
   LibraryQA.swift, LibraryChatView.swift   问所有转写
   FileTranscriber.swift, LinkDownloader.swift   导入文件、从链接下载
   AudioRecorder.swift, PlaybackController.swift   保存录音、回放
+  RecordingExporter.swift                  把录音混成一个文件导出
   TranscriptExporter.swift, TranscriptSearch.swift   导出、搜索
   NotesFolderSync.swift                    同步到笔记文件夹
   VoiceProfile.swift, VoiceSetupView.swift 认出"我"

@@ -329,6 +329,7 @@ Many people keep notes in Obsidian or an iCloud Drive folder, so a folder can be
   - Bilingual subtitles: when the original and Chinese have the same number of sentences, they are paired sentence by sentence. Otherwise the whole paragraph is kept together to avoid misalignment.
   - Chinese subtitles: paragraphs without a translation use the original.
 - Times are measured from when recording started. When transcribing a video, for the subtitles to line up, the video must start playing from the beginning right when recording starts.
+- **Recording** (`RecordingExporter`): each run's recording of each source is its own file. On export, a run's microphone and computer audio are added together, lined up by when each started (clipped to ±1); runs follow one another with a 1-second pause instead of the real gap (which may be hours). It works 10 seconds at a time, so even an hour never sits in memory, on a background thread. Files deleted after the keep period are skipped; with none left, it says there is no recording.
 
 ### Search
 

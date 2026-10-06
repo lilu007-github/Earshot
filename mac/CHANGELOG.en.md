@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- **Export the recording**: "Recording (Audio)" in the Export menu saves a transcript's recordings as one .m4a: you (microphone) and the other side (computer audio, such as a phone call taken on the Mac) mixed together, with several Start/Stop runs one after another.
 - **Repository layout: the Mac version moved into `mac/`**: to make room for the Windows version, the Mac code, tests, scripts and docs moved into `mac/` (history kept); build and test commands run in `mac/`, and the repository root holds only the overview.
 - **Speak to Meeting: Polish What I Say in English**: when you already speak the language the other side hears, turn this on in the menu and Apple Intelligence on this Mac rewrites it in correct, natural language before it is said, keeping questions as questions and the meaning unchanged; about as fast as translating.
 - **README: WeChat tested**: Speak to Meeting works in WeChat calls.
