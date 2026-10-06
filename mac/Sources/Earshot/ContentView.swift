@@ -820,11 +820,19 @@ private struct EntryView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             if let spoken = entry.spokenTranslation {
-                Label(spoken, systemImage: "speaker.wave.2")
-                    .font(.callout)
-                    .foregroundStyle(.tint)
-                    .textSelection(.enabled)
-                    .help("Said aloud to the meeting")
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Button {
+                        ReadAloud.shared.speak(spoken, language: ReadAloud.language(of: spoken))
+                    } label: {
+                        Image(systemName: "speaker.wave.2")
+                    }
+                    .buttonStyle(.plain)
+                    .help("Said aloud to the meeting. Click to hear it on this Mac.")
+                    Text(spoken)
+                        .textSelection(.enabled)
+                }
+                .font(.callout)
+                .foregroundStyle(.tint)
             }
         }
         .padding(isPlaying ? 6 : 0)

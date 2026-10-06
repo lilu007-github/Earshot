@@ -412,3 +412,13 @@ struct LiveTranscriberStopTests {
         #expect(Date.now.timeIntervalSince(start) < LiveTranscriber.finishTimeout + 2)
     }
 }
+
+struct SpokenTextLanguageTests {
+    @Test func tellsTheLanguageOfWhatWasSaid() {
+        #expect(ReadAloud.language(of: "Oh, Li Le is back. Can you hear me?") == .english)
+        #expect(ReadAloud.language(of: "我想把会议改到星期三下午。") == .chinese)
+        #expect(ReadAloud.language(of: "会議を水曜日に変更したいです。") == .japanese)
+        #expect(ReadAloud.language(of: "회의를 수요일로 바꾸고 싶어요.") == .korean)
+        #expect(ReadAloud.language(of: "") == .english)
+    }
+}

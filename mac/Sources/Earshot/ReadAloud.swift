@@ -1,4 +1,5 @@
 import AVFoundation
+import NaturalLanguage
 
 /// Reads a paragraph aloud with the system voice for its language, a little slower than normal so you
 /// can repeat after it (shadowing) and hear how it is pronounced.
@@ -22,6 +23,19 @@ final class ReadAloud {
     func speak(_ text: String, language: TranscriptionLanguage) {
         synthesizer.stopSpeaking(at: .immediate)
         synthesizer.speak(Self.utterance(text, language: language))
+    }
+
+    /// The language of a text whose language wasn't saved, such as what was said to a meeting; English if unsure.
+    nonisolated static func language(of text: String) -> TranscriptionLanguage {
+        let recognizer = NLLanguageRecognizer()
+        recognizer.languageConstraints = [.english, .japanese, .simplifiedChinese, .traditionalChinese, .korean]
+        recognizer.processString(text)
+        return switch recognizer.dominantLanguage {
+        case .japanese: .japanese
+        case .simplifiedChinese, .traditionalChinese: .chinese
+        case .korean: .korean
+        default: .english
+        }
     }
 
     func stop() {
