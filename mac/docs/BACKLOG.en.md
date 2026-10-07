@@ -112,3 +112,19 @@ Subtitle files: players on Apple TV such as Infuse play videos from the Mac over
 3. Add a "cloud recognition" option only if the gap is clear; otherwise stay fully on-device.
 
 **Status**: waiting for step 1.
+
+### What the cloud means for cross-platform
+
+With recognition in the cloud, the hardest layer to port — the models — no longer depends on the platform, but the client still has parts each platform must write itself:
+
+| Feature | Can the cloud do it? | Notes |
+|---|---|---|
+| Recognition, speaker separation | Yes | Same results on Mac and Windows |
+| Translation, summaries, Q&A | Yes | Now Apple's on-device translation and Apple Intelligence; could be cloud translation and a large model |
+| Recording computer audio and the microphone | No | Core Audio on Mac, WASAPI loopback on Windows, a small program each (Otter is also a web shell plus a Swift recording helper) |
+| Floating subtitles | No | Floating above other apps needs each platform's window APIs |
+| Speak to Meeting | Partly | Speech synthesis can move to the cloud; sending it into a virtual microphone (BlackHole on Mac, VB-Cable and the like on Windows) stays per platform |
+
+Going fully to the cloud, the interface could be one web or Electron codebase for both platforms, with a few hundred lines of recording and playback helper per platform. The cost: no offline use, every meeting uploaded (losing today's main selling point), ongoing usage fees; and without users' own keys, our own servers, accounts and billing.
+
+**Middle way (leaning)**: the Mac version keeps on-device recognition and adds the optional cloud recognition; the Windows version can start on cloud recognition if on-device models are hard there; both agree on the same cloud services and data format so transcripts can be shared.
