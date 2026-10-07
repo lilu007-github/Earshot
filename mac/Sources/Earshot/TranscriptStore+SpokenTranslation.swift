@@ -100,6 +100,7 @@ extension TranscriptStore {
     func speakTranslation(of piece: SourcePipeline.Piece, in entryID: TranscriptEntry.ID) {
         guard speakTranslation, speaker != nil, piece.language != spokenLanguage || polishSpeech else { return }
         if voiceProfile != nil, piece.speaker != microphoneMeSlot { return }
+        if isReadAloudEcho(piece.text) { return }
         if let earlier = utterance.add(piece.text, language: piece.language, entryID: entryID, at: .now) {
             speak(earlier.text, from: earlier.language, noting: earlier.entryID)
         }

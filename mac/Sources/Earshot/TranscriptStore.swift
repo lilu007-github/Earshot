@@ -299,6 +299,15 @@ final class TranscriptStore {
         }
     }
     static let originalVoiceVolume: Float = 0.35
+    /// Read what the other side says (system audio), translated into `translationTarget`, aloud to the user, for
+    /// calls where they aren't looking at the screen. Off by default: reading the subtitles is about 3 s faster.
+    var readOtherSideAloud: Bool {
+        didSet {
+            defaults.set(readOtherSideAloud, forKey: "readOtherSideAloud")
+            guard status == .running else { return }
+            if readOtherSideAloud { startReadingAloud() } else { stopReadingAloud() }
+        }
+    }
     /// While speaking into a meeting, make the meeting device the system microphone, for apps such as WeChat
     /// that have no microphone setting of their own.
     var switchSystemMicrophone: Bool {
@@ -321,6 +330,13 @@ final class TranscriptStore {
     var speechOutput: SpeechOutput?
     /// Keeps spoken translations in order even when translations finish out of order.
     var speakingChain: Task<Void, Never>?
+    /// Reads the other side's translated words to the user while recording; set in tests to observe it.
+    var listener: (any Speaking)?
+    @ObservationIgnored var listenerOutput: SpeechOutput?
+    /// Keeps what is read to the user in order.
+    @ObservationIgnored var readingChain: Task<Void, Never>?
+    /// What was recently read to the user, so the microphone picking it up from the speakers isn't sent on.
+    @ObservationIgnored var readAloudRecently: [(text: String, time: Date)] = []
     var pipelineStart = Date.now
     var run = 0
     var microphone: MicrophoneCapture?
@@ -421,6 +437,7 @@ final class TranscriptStore {
         self.speechVoiceID = defaults.string(forKey: "speechVoiceID")
         self.naturalVoice = NaturalVoice(rawValue: defaults.string(forKey: "naturalVoice") ?? "") ?? .female
         self.sendOriginalVoice = defaults.bool(forKey: "sendOriginalVoice")
+        self.readOtherSideAloud = defaults.bool(forKey: "readOtherSideAloud")
         self.polishSpeech = defaults.bool(forKey: "polishSpeech")
         self.switchSystemMicrophone = defaults.bool(forKey: "switchSystemMicrophone")
         self.systemInput = SystemInputSwitcher(system: systemInputControl, defaults: defaults)

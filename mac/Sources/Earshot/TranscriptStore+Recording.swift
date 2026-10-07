@@ -147,6 +147,7 @@ extension TranscriptStore {
                 Recording(run: $0.run, source: $0.source, fileName: $0.fileName, startedAt: pipelineStart)
             }
             startSpeechOutput()
+            startReadingAloud()
             if let pipeline = pipelines[.microphone] {
                 let capture = MicrophoneCapture()
                 microphone = capture
@@ -212,7 +213,10 @@ extension TranscriptStore {
     }
 
     private func teardown() async {
-        defer { stopSpeechOutput() }
+        defer {
+            stopSpeechOutput()
+            stopReadingAloud()
+        }
         silenceWatch?.cancel()
         silenceWatch = nil
         isPaused = false
@@ -330,6 +334,7 @@ extension TranscriptStore {
                                                    spokenLanguage: language))
         }
         if source == .microphone, let entry = session.entries.last { speakTranslation(of: piece, in: entry.id) }
+        if source == .system { readAloud(piece) }
         recognizeWhileRecording(key)
     }
 }

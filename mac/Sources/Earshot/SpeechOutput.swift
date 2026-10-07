@@ -42,18 +42,21 @@ final class SpeechOutput: Speaking, @unchecked Sendable {
         set { originalPlayer.volume = newValue }
     }
 
-    /// The meeting device (BlackHole) speech must go to.
-    private let deviceID: AudioObjectID
+    /// The meeting device (BlackHole) speech must go to; nil follows the system's default output (the user's
+    /// headphones or speakers).
+    private let deviceID: AudioObjectID?
     private var configurationObserver: NSObjectProtocol?
     /// Engine restarts happen one at a time here, never inside the notification callback itself.
     private let engineQueue = DispatchQueue(label: "com.luli.Earshot.SpeechOutput.engine")
 
-    init(deviceID: AudioObjectID, originalVolume: Float = 0, natural: any SpeechSynthesizing = KokoroSynthesizer.shared) throws {
+    init(deviceID: AudioObjectID?, originalVolume: Float = 0, natural: any SpeechSynthesizing = KokoroSynthesizer.shared) throws {
         self.natural = natural
         self.deviceID = deviceID
         originalConverter = PCMConverter(outputFormat: format)
-        let status = Self.setDevice(deviceID, of: engine)
-        guard status == noErr else { throw SpeechOutputError.cannotUseDevice(status) }
+        if let deviceID {
+            let status = Self.setDevice(deviceID, of: engine)
+            guard status == noErr else { throw SpeechOutputError.cannotUseDevice(status) }
+        }
 
         engine.attach(speechPlayer)
         engine.attach(originalPlayer)
@@ -98,14 +101,14 @@ final class SpeechOutput: Speaking, @unchecked Sendable {
     /// configuration change (`rebuild`) it always restarts and reconnects the output, whose format (sample rate)
     /// may have changed; otherwise speech comes out garbled at the old rate.
     private func restoreDevice(reason: String, rebuild: Bool = false) {
-        guard rebuild || currentDeviceID != deviceID || !engine.isRunning else { return }
+        guard rebuild || (deviceID != nil && currentDeviceID != deviceID) || !engine.isRunning else { return }
         Log.audio.info("Spoken translation: back to the meeting device after \(reason, privacy: .public)")
         // Drop what was scheduled before the engine stopped: it would never play, and stopping the players
         // reports those sentences finished, so the queue moves on.
         speechPlayer.stop()
         originalPlayer.stop()
         engine.stop()
-        _ = Self.setDevice(deviceID, of: engine)
+        if let deviceID { _ = Self.setDevice(deviceID, of: engine) }
         engine.connect(engine.mainMixerNode, to: engine.outputNode, format: nil)
         engine.prepare()
         try? engine.start()

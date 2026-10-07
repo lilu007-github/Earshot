@@ -88,6 +88,20 @@ struct BlackHoleIntegrationTests {
     /// to call mode — stops the engine. The sentence playing then never reports that it finished, and every later
     /// sentence used to wait behind it forever: the meeting heard nothing more. Changing BlackHole's sample rate
     /// mid-sentence causes the same reconfiguration; the next sentence must still come through.
+    /// Reading the other side to the user names no device: it plays on the system's default output (headphones or
+    /// speakers), never the meeting device.
+    @Test(.timeLimit(.minutes(1)))
+    func readingAloudFollowsTheDefaultOutput() throws {
+        var address = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyDefaultOutputDevice,
+                                                 mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+        var defaultOutput = AudioObjectID(0)
+        var size = UInt32(MemoryLayout<AudioObjectID>.size)
+        try #require(AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &address, 0, nil, &size, &defaultOutput) == noErr)
+        let output = try SpeechOutput(deviceID: nil)
+        defer { output.stop() }
+        #expect(output.currentDeviceID == defaultOutput)
+    }
+
     @Test(.timeLimit(.minutes(3)))
     func speechKeepsGoingAfterTheHardwareReconfigures() async throws {
         let outputs = AudioOutputDevices.all()

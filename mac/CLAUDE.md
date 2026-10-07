@@ -114,7 +114,9 @@ Only the Command Line Tools are installed (no Xcode): use SwiftPM, not `xcodebui
   `speechTranslator` (or, already in the other side's language with `polishSpeech`, rewritten by `SpeechPolisher`); `SpeechSynthesis` renders it completely (Kokoro natural voice, a woman's or a man's per
   `NaturalVoice`; system voice as fallback) and `SpeechOutput` plays one buffer per sentence, in order. Listen to changes here on
   the real device (`BlackHoleIntegrationTests` records and transcribes what reaches BlackHole). `sayIntroduction`
-  speaks a fixed "I'm using a live translator" sentence straight to `speaker`.
+  speaks a fixed "I'm using a live translator" sentence straight to `speaker`. The other direction,
+  `readOtherSideAloud` (`TranscriptStore+ReadingAloud`), reads system-audio pieces translated through a second
+  `SpeechOutput` on the default output (`listener`), and keeps that text so the microphone's echo of it isn't sent.
   `SystemAudioCapture` excludes Earshot's own process so this speech is not transcribed. `SystemInputSwitcher`
   (optional) makes BlackHole the system microphone meanwhile, for apps like WeChat, and restores the user's afterwards.
 - `FileTranscriber` (behind `FileTranscribing`): imports audio/video files; diarizes the whole file, then cuts
@@ -139,7 +141,7 @@ Only the Command Line Tools are installed (no Xcode): use SwiftPM, not `xcodebui
   (Markdown copies in a notes folder, written from `saveNow()` when not recording).
 - `TranscriptStore` (UI state; settings through an injected `UserDefaults`, so tests pass `MemoryDefaults`). All
   stored state is declared in `TranscriptStore.swift`; behaviour lives in `TranscriptStore+<Area>.swift`
-  extensions (Recording, Translation, AI, Voices, Editing, Import, Meetings, SpokenTranslation). Members the
+  extensions (Recording, Translation, AI, Voices, Editing, Import, Meetings, SpokenTranslation, ReadingAloud). Members the
   extensions share are internal rather than private; keep helpers used by one file `private` there. →
   `TranscriptSession` (model) → `SessionLibrary` (JSON files in `~/Library/Application Support/Earshot/Transcripts`).
 

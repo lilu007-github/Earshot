@@ -162,6 +162,8 @@ struct SpokenTranslationMenu: View {
         Toggle("Polish What I Say in \(store.spokenLanguage.displayName)", isOn: $store.polishSpeech)
             .help("When you already speak the language the other side hears, they hear it corrected and more natural instead of nothing. Uses Apple Intelligence on this Mac.")
         Toggle("Also Send My Own Voice", isOn: $store.sendOriginalVoice)
+        Toggle("Read the Other Side to Me in \(store.translationTarget.displayName)", isOn: $store.readOtherSideAloud)
+            .help("Reads what the other side says, translated, in your headphones or speakers, for calls when you aren't looking at the screen. The subtitles come about 3 seconds sooner. Wear headphones if you can.")
         Toggle("Make It the System Microphone", isOn: $store.switchSystemMicrophone)
             .help("For apps with no microphone setting, such as WeChat: while speaking into a meeting, the system microphone is the virtual device, and yours comes back afterwards.")
     }
