@@ -76,6 +76,36 @@
 3. 有反响再选一个细分方向收费（如一次性 20–30 美元）：看日语、英语视频的中文用户；学语言的人（竞品最少）；注重隐私的专业人士。
 4. 试水前要准备：英文介绍页、截图、开源前清理（检查密钥和个人信息）。
 
+### 通话翻译的竞品和能不能赚钱（2026-10-07 补充）
+
+起因：用 Google Voice 网页版给真人客服（TurboTax）打电话，说给会议听全程可用。录下的 BlackHole 声音很清楚，对方也基本听懂了（"I'm getting it all perfectly fine"）。但每句等约 3 秒，用户说中文时对方只听到静音，所以对方一再问 "can you hear me?"，还问 "Is this a robot?"。因此加了"播放开场说明"，并建议打电话时打开"同时送出我的原声"。
+
+**通话翻译的竞品**：
+
+| 类别 | 产品 | 做法 | 价格 |
+|---|---|---|---|
+| 打电话翻译应用 | [AI Call](https://blog.1aicall.com/best-real-time-phone-call-translation-apps-2026)、[Telelingo](https://www.telelingo.io/)、BabelPhone、[LiveLingo](https://www.livelingo.io/guides/real-time-voice-translation-guide)、EzDubs | 多数在应用里拨普通电话，云端翻译，对方不用装东西；自称延迟 0.5–2 秒（多为自家博客的说法） | 订阅，如 EzDubs 9.99 美元/月 |
+| 系统自带 | 苹果 Phone 和 FaceTime 的实时翻译、Google Pixel、三星 Galaxy AI | 在默认电话里直接用，免费 | 免费 |
+| 会议软件自带 | [腾讯会议 AI 同传](https://toolin.ai/blog/tencent-meeting-ai-interpreter)（中英，语音播报，3 秒以内）、Zoom、Teams、Meet | 只在自家会议里 | 商业版内含 |
+| 会议同传平台 | Wordly、Kudo、Interprefy、[讯飞同传](https://tongchuan.iflyrec.com/) | 面向大会和企业 | 按场次或分钟 |
+
+**苹果的实时翻译最接近，也是最大的威胁**：
+- Phone 应用里，对方听到你的话的翻译语音，你也听到对方的翻译；FaceTime 只有字幕（[苹果说明](https://support.apple.com/en-al/123720)）。全在本机，要开 Apple 智能，只能一对一，只能用 Phone 应用（包括 Mac 上通过 iPhone 打的电话）。
+- 语言：刚推出时只有英语、法语、德语、葡萄牙语、西班牙语，苹果说 2026 年内加入简体和繁体中文、日语、韩语、意大利语。用法：通话中点"更多"→ 实时翻译。
+- 延迟：评测说从接近实时到"有时 5–10 秒"不等，也是一句说到后面甚至说完才翻（[Jaide Health](https://www.jaide-health.com/blog/putting-apples-live-translation-to-the-test)、[Macworld](https://www.macworld.com/article/3012435/airpods-live-translation-english-german-iphone-testing.html)）。对方同时听到原声和翻译，而且不知道是翻译电话时会很困惑；评测建议先用对方的语言提醒一句，评测时苹果还没有这个功能。
+- 还没在本机实测：要用 Phone 应用打开实时翻译，打同一个客服电话，和 Earshot 比延迟、对方的反应。
+
+**Earshot 的位置**：任何通话软件都能用（微信、Google Voice、Zoom、Phone、FaceTime），微信通话没看到别的方案；全在本机，不按分钟收费；双向（对方的话转写并翻成中文显示，你的话翻译后念给对方）；有开场说明；整通电话留下双语记录、摘要和录音。不足：延迟约 3 秒；要装 BlackHole 并重启，门槛高；只有 Mac；对方听到的语言只有中文、英文、日语。
+
+**能不能赚钱（判断）**：能赚一些，但更像副业收入。
+- 不利：巨头免费内置并在变好；BlackHole 是系统驱动，进不了 Mac App Store，安装门槛直接影响转化；各人设备和通话软件不同，客服成本高；目标人群很多人主要用手机打电话。
+- 有利：痛点真实（海外、英语不够好的华人给客服、医生、学校、政府办事打电话）；巨头不管跨软件通话加本机隐私这个组合；没有服务器成本。
+- 粗算：买断 30–50 美元卖 1000 份约 3–5 万美元，或订阅 5 美元/月留住 500 人约每年 3 万美元。再往上就要做 Windows、手机和云端，等于正面竞争。
+
+**建议的下一步**（未做）：
+1. 先做苹果实时翻译的对比实测（见上）。苹果在普通电话上已经差不多的话，卖点就是"苹果管不到的通话 + 记录"。
+2. 用 2–4 周低成本验证：在小红书和海外华人社群发真实通话视频，放内测预约链接，看留邮箱和预付的人数。比如一个月有 100 人愿意付钱，再投入做一键安装 BlackHole、配置向导、开发者签名和收费。
+
 ## 投屏到电视时的字幕（AirPlay）
 
 现状（2026-10-01 分析，**未实测**）：

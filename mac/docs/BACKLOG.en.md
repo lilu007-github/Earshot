@@ -76,6 +76,36 @@ Platforms also include free features: macOS 26 translates live in FaceTime, Phon
 3. If people respond, charge for one niche (e.g. a $20–30 one-time purchase): Chinese speakers watching Japanese and English video; language learners (the fewest competitors); privacy-minded professionals.
 4. Before testing: an English landing page, screenshots, and a pre-open-source cleanup (check for keys and personal information).
 
+### Call translation: competitors and whether it can make money (added 2026-10-07)
+
+Background: a call to a real customer-service agent (TurboTax) through the Google Voice web app worked with Speak to Meeting the whole way. The recording of what reached BlackHole was clear, and the agent mostly understood ("I'm getting it all perfectly fine"). But each sentence took about 3 seconds, and while the user spoke Chinese the agent heard only silence, so they kept asking "can you hear me?" and asked "Is this a robot?". That is why Say Introduction was added, and "Also Send My Own Voice" is recommended on calls.
+
+**Competitors for call translation**:
+
+| Kind | Products | Approach | Price |
+|---|---|---|---|
+| Call translation apps | [AI Call](https://blog.1aicall.com/best-real-time-phone-call-translation-apps-2026), [Telelingo](https://www.telelingo.io/), BabelPhone, [LiveLingo](https://www.livelingo.io/guides/real-time-voice-translation-guide), EzDubs | Mostly dial a normal number from the app, translated in the cloud, nothing to install on the other end; claimed latency 0.5–2 s (mostly from their own blogs) | Subscriptions, e.g. EzDubs $9.99/month |
+| Built into the system | Live Translation in Apple's Phone and FaceTime, Google Pixel, Samsung Galaxy AI | Works in the default phone app | Free |
+| Built into meeting apps | [Tencent Meeting AI interpreter](https://toolin.ai/blog/tencent-meeting-ai-interpreter) (Chinese–English, spoken, under 3 s), Zoom, Teams, Meet | Only in their own meetings | Included in business plans |
+| Conference interpretation | Wordly, Kudo, Interprefy, [iFlyrec](https://tongchuan.iflyrec.com/) | Events and enterprises | Per event or minute |
+
+**Apple's Live Translation is the closest and the biggest threat**:
+- In the Phone app the other side hears your words as translated speech and you hear theirs translated; FaceTime only shows captions ([Apple support](https://support.apple.com/en-al/123720)). On-device, needs Apple Intelligence, one-on-one only, Phone app only (including calls made on the Mac through the iPhone).
+- Languages: it launched with English, French, German, Portuguese, and Spanish; Apple said Chinese (simplified and traditional), Japanese, Korean, and Italian would follow during 2026. To use it: during a call, More → Live Translation.
+- Latency: reviews range from close to real time to "sometimes as much as 5–10 seconds", and it also waits until late in a sentence or its end ([Jaide Health](https://www.jaide-health.com/blog/putting-apples-live-translation-to-the-test), [Macworld](https://www.macworld.com/article/3012435/airpods-live-translation-english-german-iphone-testing.html)). The other side hears the original voice and the translation together, and is confused if not told it is a translated call; the review suggests a notice in their language first, which Apple did not have at the time.
+- Not yet tested here: call the same customer-service number from the Phone app with Live Translation on and compare latency and the other side's reaction with Earshot.
+
+**Where Earshot stands**: works with any call app (WeChat, Google Voice, Zoom, Phone, FaceTime), and nothing else was found for WeChat calls; on-device, no per-minute fees; both directions (the other side transcribed and translated into Chinese on screen, your words translated and spoken to them); an introduction; a bilingual record, summary, and recording of the whole call. Weaknesses: about 3 s of latency; BlackHole install and restart; Mac only; the other side can hear only Chinese, English, or Japanese.
+
+**Can it make money (judgment)**: some, but more like side income.
+- Against: the big platforms build it in free and keep improving; BlackHole is a system driver that can't go in the Mac App Store, and the setup hurts conversion; every user's devices and call apps differ, so support is costly; many in the target group call mostly from their phones.
+- For: a real pain point (Chinese speakers abroad whose English isn't strong, calling customer service, doctors, schools, government offices); the big platforms don't offer any-app calls plus on-device privacy; no server costs.
+- Rough numbers: 1,000 copies at $30–50 one-time is about $30–50k, or 500 subscribers at $5/month about $30k a year. Beyond that means Windows, mobile, and the cloud, which is head-on competition.
+
+**Suggested next steps** (not done):
+1. First, the comparison test with Apple's Live Translation (above). If Apple is already about as good on ordinary calls, the selling point is "calls Apple doesn't cover + the record".
+2. A cheap 2–4 week validation: post real call videos on Xiaohongshu and in overseas Chinese communities with a beta sign-up link, and count sign-ups and prepayments. With, say, 100 people willing to pay within a month, invest in one-click BlackHole setup, a setup assistant, Developer ID signing, and payments.
+
 ## Subtitles when casting to a TV (AirPlay)
 
 Current state (analysed 2026-10-01, **not tested**):
