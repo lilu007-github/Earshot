@@ -56,6 +56,26 @@ struct SpokenTranslationTests {
         #expect(store.session.entries.first?.spokenTranslation == "[zh→en] 我想改时间。星期三可以吗？")
     }
 
+    /// The introduction is said in the language the other side hears, straight away, and only while speaking.
+    @Test func saysTheIntroductionInTheOtherSidesLanguage() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (store, speaker) = try makeStore()
+        store.spokenLanguage = .japanese
+        store.sayIntroduction()
+        #expect(speaker.said == [TranscriptStore.introduction(in: .japanese)])
+        #expect(speaker.languages == [.japanese])
+
+        store.speaker = nil
+        store.sayIntroduction()
+        #expect(speaker.said.count == 1)
+    }
+
+    @Test func theIntroductionSaysAPersonIsUsingATranslator() {
+        #expect(TranscriptStore.introduction(in: .english).contains("real person using a live translator"))
+        #expect(TranscriptStore.introduction(in: .chinese).contains("实时翻译"))
+        #expect(TranscriptStore.introduction(in: .japanese).contains("翻訳"))
+    }
+
     /// Speak to Meeting translates on its own sessions, so a busy transcript translation doesn't hold it up.
     @Test func speechIsNotQueuedBehindTranscriptTranslation() async throws {
         defer { try? FileManager.default.removeItem(at: directory) }

@@ -75,6 +75,25 @@ extension TranscriptStore {
         speaker = nil
     }
 
+    /// Tells the other side, in their language, that a real person is speaking through a live translator, so the
+    /// silence while the user speaks and the wait after each sentence don't sound like a dropped line or a robot.
+    /// Does nothing unless Speak to Meeting is running.
+    func sayIntroduction() {
+        speaker?.speak(Self.introduction(in: spokenLanguage), in: spokenLanguage)
+    }
+
+    /// The introduction in the language the other side hears.
+    static func introduction(in language: TranscriptionLanguage) -> String {
+        switch language {
+        case .chinese, .cantonese:
+            "你好，我是真人，在用实时翻译和你说话，所以我每说一句，你要过几秒才能听到。谢谢你的耐心。"
+        case .japanese:
+            "こんにちは。リアルタイム翻訳を使って話しているので、私の言葉は数秒遅れて聞こえます。少々お待ちください。"
+        case .english, .korean:
+            "Hi, I'm a real person using a live translator, so you'll hear me a few seconds after I speak. Thanks for your patience."
+        }
+    }
+
     /// Collects the user's own words into whole utterances, then translates each into `spokenLanguage` (or
     /// polishes it, if already in that language and `polishSpeech` is on) and says it. With a voice profile,
     /// only the recognized user is spoken; without one, everything the microphone hears.

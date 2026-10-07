@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- **Speak to Meeting: introduction**: "Say Introduction" in the menu says, in the other side's language, "I'm a real person using a live translator, so you'll hear me a few seconds after I speak." On a call, the other side no longer takes the delay and silence for a robot or a dropped line.
 - **Backlog: optional cloud recognition**: notes on how the Otter desktop app is built, and the plan to compare accuracy with Otter and cloud services first and add optional cloud recognition only if the gap is clear; and what the cloud means for Mac / Windows.
 - **Docs: Kokoro's size**: the natural voice for Speak to Meeting takes about 700 MB with its voice packs, not 120 MB.
 - **Fix: Hibiki looked like it was downloading the models again**: when a model is already on disk (shared with Earshot), the loading message just says "Loading…" instead of "the first run downloads about 460 MB".

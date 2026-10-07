@@ -129,6 +129,9 @@ struct SpokenTranslationMenu: View {
         if device == nil {
             Text("Needs BlackHole: brew install blackhole-2ch, then restart the Mac")
         }
+        Button("Say Introduction") { store.sayIntroduction() }
+            .disabled(store.speaker == nil)
+            .help("Tells the other side, in their language, that you're a real person using a live translator and they'll hear you a few seconds late. Works while recording with Speak My Words Translated on.")
         Divider()
         Picker("Other Side Hears", selection: $store.spokenLanguage) {
             ForEach(TranscriptionLanguage.translationTargets) { language in
