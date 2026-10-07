@@ -69,7 +69,7 @@
   |---|---|---|
   | Sortformer（区分说话人，所有语言共用） | 约 250 MB | 第一次开始录音 |
   | WeSpeaker（按声音认人） | 约 13 MB | 第一次给说话人改名 |
-  | Kokoro（说给会议听的自然语音，存在 `~/.cache/fluidaudio`） | 约 120 MB | 第一次打开"说给会议听"开始录音 |
+  | Kokoro（说给会议听的自然语音，存在 `~/.cache/fluidaudio`） | 约 700 MB（含几种语言的语音包） | 第一次打开"说给会议听"开始录音 |
   | Parakeet 英语 | 约 450 MB | 第一次用英语 |
   | Parakeet 日语 | 约 610 MB | 第一次用日语 |
   | SenseVoice（中文、韩语、粤语，以及自动识别语言） | 约 460 MB | 第一次用这几种语言或"Automatic" |

@@ -69,7 +69,7 @@ Its settings and transcripts are kept apart from Earshot's; the models are share
   |---|---|---|
   | Sortformer (speaker separation, shared by all languages) | about 250 MB | First time you start recording |
   | WeSpeaker (recognize people by voice) | about 13 MB | First time you rename a speaker |
-  | Kokoro (natural voice for Speak to Meeting, stored in `~/.cache/fluidaudio`) | about 120 MB | First recording with Speak to Meeting on |
+  | Kokoro (natural voice for Speak to Meeting, stored in `~/.cache/fluidaudio`) | about 700 MB (with voice packs for several languages) | First recording with Speak to Meeting on |
   | Parakeet English | about 450 MB | First time you use English |
   | Parakeet Japanese | about 610 MB | First time you use Japanese |
   | SenseVoice (Chinese, Korean, Cantonese, and automatic language detection) | about 460 MB | First time you use one of these languages or "Automatic" |
