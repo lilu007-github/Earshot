@@ -91,3 +91,24 @@ To verify: whether the process tap still captures audio once it plays on the TV 
 Subtitle files: players on Apple TV such as Infuse play videos from the Mac over the network and load the `.srt` beside them; QuickTime's AirPlay doesn't send external subtitles.
 
 **A feature that could be added**: "video with subtitles" — burn the Chinese subtitles into the picture with ffmpeg and write a new video, so they show with any casting method and any player. Cost: re-encoding (a few to over ten minutes for an hour of video), and the subtitles can't be turned off.
+
+## Cloud recognition (optional; discussed 2026-10-07, test before deciding)
+
+**Why it came up**: the user installed the Otter desktop app to compare. Looking at the app: the shell is Electron (the window is the otter.ai web app), and a small Swift program records computer audio with a Core Audio process tap plus the microphone (the same APIs as Earshot) and hands it to the web page over a local WebSocket; **transcription happens in Otter's cloud** with its own, undisclosed model. The app ships no local models and names no third-party recognition service. It doesn't turn on call voice processing, so running it alongside Earshot doesn't silence Earshot's microphone.
+
+**Two ways to do it**
+
+| Approach | Upside | Downside |
+|---|---|---|
+| A. A third-party cloud recognizer (Deepgram, AssemblyAI, OpenAI, Soniox, Google, …) with the user's own API key, like the Claude API key (recommended) | Little work; usually more accurate in English; real-time streaming; some separate speakers too | Needs the network and uploads audio; charged by the hour (from tens of cents to about a dollar; check each provider's current prices) |
+| B. Our own GPU server running Whisper large-v3, Parakeet, etc. | Our choice of model | Servers, accounts and security to maintain; too much for one developer; not doing it |
+
+**How it would fit in Earshot**: recognition is already a replaceable module (`SpeechRecognizing`, with Parakeet and SenseVoice); a cloud implementation would be one more, chosen in Settings, **with on-device still the default**, uploading only when the user turns it on. Apple's live preview, translation, Speak to Meeting and summaries stay as they are; speakers come from the cloud service or from on-device Sortformer as now. The interface says plainly that audio goes to a third party.
+
+**Order (agreed with the user)**
+
+1. The user runs Otter and Earshot together on the same English audio (a video or podcast playing on the computer) to compare accuracy, how fast text appears, and speaker separation; Otter's transcript is exported and compared sentence by sentence.
+2. Then the test audio (one clip each in Chinese, English, Japanese, Korean, Cantonese) is compared between Earshot on-device and one or two cloud services, for accuracy and speed (the user signs up and provides an API key).
+3. Add a "cloud recognition" option only if the gap is clear; otherwise stay fully on-device.
+
+**Status**: waiting for step 1.

@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- **Backlog: optional cloud recognition**: notes on how the Otter desktop app is built, and the plan to compare accuracy with Otter and cloud services first and add optional cloud recognition only if the gap is clear.
 - **Docs: Kokoro's size**: the natural voice for Speak to Meeting takes about 700 MB with its voice packs, not 120 MB.
 - **Fix: Hibiki looked like it was downloading the models again**: when a model is already on disk (shared with Earshot), the loading message just says "Loading…" instead of "the first run downloads about 460 MB".
 - **Click the speaker to hear what was said to the meeting**: under a paragraph, the speaker in front of what the other side heard now plays it on this Mac (it used to be just a mark that did nothing).
