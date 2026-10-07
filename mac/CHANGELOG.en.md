@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- **Fix: Hibiki looked like it was downloading the models again**: when a model is already on disk (shared with Earshot), the loading message just says "Loading…" instead of "the first run downloads about 460 MB".
 - **Click the speaker to hear what was said to the meeting**: under a paragraph, the speaker in front of what the other side heard now plays it on this Mac (it used to be just a mark that did nothing).
 - **Export the recording**: "Recording (Audio)" in the Export menu saves a transcript's recordings as one .m4a: you (microphone) and the other side (computer audio, such as a phone call taken on the Mac) mixed together, with several Start/Stop runs one after another.
 - **Repository layout: the Mac version moved into `mac/`**: to make room for the Windows version, the Mac code, tests, scripts and docs moved into `mac/` (history kept); build and test commands run in `mac/`, and the repository root holds only the overview.

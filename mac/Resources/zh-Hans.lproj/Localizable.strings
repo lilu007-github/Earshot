@@ -21,6 +21,8 @@
 "Loading Apple speech model for %@…" = "正在加载 %@ 的苹果语音模型…";
 "Loading %@ models (the first run downloads about %@)…" = "正在加载 %@ 模型（第一次使用要下载约 %@）…";
 "Loading language detection (the first run downloads about %@)…" = "正在加载语言识别模型（第一次使用要下载约 %@）…";
+"Loading %@ models…" = "正在加载 %@ 模型…";
+"Loading language detection…" = "正在加载语言识别模型…";
 "Waiting for microphone access…" = "正在等待麦克风权限…";
 "Starting…" = "正在启动…";
 "Finishing…" = "正在收尾…";

@@ -46,6 +46,24 @@ struct StorageTests {
     }
 }
 
+struct DownloadedModelTests {
+    private let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
+
+    /// Hibiki finds the models Earshot downloaded, so its loading message doesn't promise a download.
+    @Test func knowsWhichLanguagesModelsAreOnDisk() throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        for name in ["sensevoice-small", "parakeet-tdt-0.6b-v2"] {
+            let folder = directory.appending(path: name)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try Data(count: 10).write(to: folder.appending(path: "model.bin"))
+        }
+        try FileManager.default.createDirectory(at: directory.appending(path: "parakeet-ja"), withIntermediateDirectories: true)   // empty: not there
+        #expect(Storage.hasModel(for: .chinese, in: directory) && Storage.hasModel(for: .korean, in: directory))
+        #expect(Storage.hasModel(for: .english, in: directory))
+        #expect(!Storage.hasModel(for: .japanese, in: directory))
+    }
+}
+
 struct ModelProgressTests {
     @Test func describesEachPhase() {
         #expect(ModelLibrary.status(of: "Sortformer", .init(fractionCompleted: 0, phase: .listing)) == "Checking Sortformer…")

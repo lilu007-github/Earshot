@@ -57,7 +57,7 @@ It does one thing: **foreign-language video in, subtitles out**. The video's lan
 - **While You Watch**: click Start Subtitles and play a video in any app; subtitles (optionally with the original above) float on top without taking focus. Capture can be limited to one app, such as the browser.
 - **Subtitle Files**: drop video files on the window (or click Choose Video Files; several are queued) to get subtitle files named by language next to each video: for Japanese video with Chinese subtitles, `Movie.zh.srt` (Chinese) and `Movie.ja-zh.srt` (Japanese with Chinese); for English video, `.zh.srt` and `.en-zh.srt`; only one file when the video is already in the subtitle language. Players such as IINA and VLC load them automatically; if the video's folder can't be written, they go to Downloads. Takes about a tenth of the video's length.
 
-Its settings and transcripts are kept apart from Earshot's; the models are shared, so nothing is downloaded twice. Meetings, notes, summaries, and voice recognition are not part of it.
+Its settings and transcripts are kept apart from Earshot's; the models are shared, so nothing is downloaded twice. Each app still has macOS compile a model for the Neural Engine the first time it uses it (kept per app, about 0.5 GB), so Hibiki's first start takes a little longer. Meetings, notes, summaries, and voice recognition are not part of it.
 
 ## Requirements
 

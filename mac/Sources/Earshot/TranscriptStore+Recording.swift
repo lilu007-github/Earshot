@@ -93,10 +93,15 @@ extension TranscriptStore {
 
             let recognizer: any SpeechRecognizing
             if let choice {
-                status = .preparing(String(localized: "Loading \(choice.displayName) models (the first run downloads about \(choice.modelSize))…"))
+                status = .preparing(Storage.hasModel(for: choice)
+                    ? String(localized: "Loading \(choice.displayName) models…")
+                    : String(localized: "Loading \(choice.displayName) models (the first run downloads about \(choice.modelSize))…"))
                 recognizer = try await ModelLibrary.shared.recognizer(for: choice, progress: modelProgress(choice.modelName))
             } else {
-                status = .preparing(String(localized: "Loading language detection (the first run downloads about \(SenseVoiceRecognizer.modelSize))…"))
+                // Language detection is SenseVoice, the Chinese model.
+                status = .preparing(Storage.hasModel(for: .chinese)
+                    ? String(localized: "Loading language detection…")
+                    : String(localized: "Loading language detection (the first run downloads about \(SenseVoiceRecognizer.modelSize))…"))
                 recognizer = AutomaticRecognizer(senseVoice: try await ModelLibrary.shared.senseVoiceManager(
                                                      progress: modelProgress(TranscriptionLanguage.chinese.modelName)),
                                                  initialLanguage: previewLanguage)

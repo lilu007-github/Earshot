@@ -32,6 +32,21 @@ enum Storage {
             .sorted { $0.bytes > $1.bytes }
     }
 
+    /// The folder name a language's recognition model is downloaded into starts with this.
+    static func modelFolderPrefix(for language: TranscriptionLanguage) -> String {
+        switch language {
+        case .english: "parakeet-tdt"
+        case .japanese: "parakeet-ja"
+        case .chinese, .korean, .cantonese: "sensevoice"
+        }
+    }
+
+    /// Whether a model is already on disk (Earshot and Hibiki share it), so loading doesn't announce a download.
+    static func hasModel(for language: TranscriptionLanguage, in directory: URL = modelsDirectory) -> Bool {
+        let prefix = modelFolderPrefix(for: language)
+        return models(in: directory).contains { $0.folder.lastPathComponent.lowercased().hasPrefix(prefix) && $0.bytes > 0 }
+    }
+
     /// Total size of the files under `url`.
     static func size(of url: URL) -> Int64 {
         guard let enumerator = FileManager.default.enumerator(at: url, includingPropertiesForKeys: [.fileSizeKey, .isRegularFileKey])
