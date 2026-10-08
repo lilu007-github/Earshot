@@ -373,6 +373,33 @@ struct NotesTests {
         #expect(reloaded.sessions.first?.notes == "Agenda: hiring")
         store.updateNotes("")
         #expect(store.session.notes == nil)
+        store.flush()
+        #expect(SessionLibrary(directory: directory).sessions.first?.notes == nil)
+    }
+
+    @Test func deletingTheLastParagraphIsSaved() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
+        let store = TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: directory), translator: FakeTranslator(),
+                                    summarizer: FakeSummarizer())
+        store.showTranslation = false
+        store.handle(.committed([.init(speaker: 0, text: "Only sentence.", start: 0)]), from: .system)
+        store.flush()
+        #expect(SessionLibrary(directory: directory).sessions.first?.entries.count == 1)
+
+        store.deleteEntry(try #require(store.session.entries.first?.id))
+        store.flush()
+        #expect(store.library.sessions.first?.entries.isEmpty == true)
+        let reloaded = SessionLibrary(directory: directory)
+        #expect(reloaded.sessions.count == 1)
+        #expect(reloaded.sessions.first?.entries.isEmpty == true)
+    }
+
+    @Test func aTranscriptThatNeverHadAnythingIsNotSaved() {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
+        let store = TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: directory), translator: FakeTranslator(),
+                                    summarizer: FakeSummarizer())
+        store.flush()
+        #expect(SessionLibrary(directory: directory).sessions.isEmpty)
     }
 }
 

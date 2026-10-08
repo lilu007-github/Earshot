@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- **Fix: a deleted last paragraph or cleared notes came back after switching transcripts or relaunching**: empty transcripts were never saved, so one that had been saved and was then emptied kept its old file. A transcript already on disk is now saved when emptied too.
+
 ## 0.6 (2026-10-08)
 
 - **Check for updates**: once a day Earshot looks for a new version and offers it at the bottom of the window; the Help menu checks right away, and Settings can turn it off. Packaging writes the update feed, and `publish-release.sh` publishes the installers to a public releases repository (works once that repository exists).

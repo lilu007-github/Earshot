@@ -253,7 +253,7 @@ Why not ScreenCaptureKit: it requires "Screen Recording" permission, which looks
 ### Saving
 
 - Each transcript, a `TranscriptSession`, is one JSON file stored at `~/Library/Application Support/Earshot/Transcripts/<id>.json`.
-- It is saved 1 second after each finalized sentence or rename, and immediately on stop, switch, or new. Empty transcripts are not saved.
+- It is saved 1 second after each finalized sentence or rename, and immediately on stop, switch, or new. A transcript that never had anything in it is not saved; one already on disk that is emptied (last paragraph deleted, notes cleared) is still written, or the old file's content would come back after a switch or relaunch.
 - Opening an old transcript and pressing Start continues recording into it (`runs` increments, speakers are renumbered).
 
 ### Translation

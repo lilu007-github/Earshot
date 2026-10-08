@@ -31,7 +31,10 @@ final class SessionLibrary {
     }
 
     func save(_ session: TranscriptSession) {
-        guard !session.entries.isEmpty || session.trimmedNotes != nil else { return }
+        // A transcript with nothing in it is not saved, unless it is already on disk: then the file must follow,
+        // or the paragraph the user just deleted (or the notes they cleared) would come back from the old copy.
+        guard !session.entries.isEmpty || session.trimmedNotes != nil || sessions.contains(where: { $0.id == session.id })
+        else { return }
         do {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             let encoder = JSONEncoder()
