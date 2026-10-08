@@ -87,11 +87,18 @@ final class SystemInputSwitcher {
     /// virtual device is still the default; if the user picked another microphone since, that choice stays.
     func restoreSaved() {
         guard let saved = defaults.string(forKey: Self.restoreKey) else { return }
-        defaults.removeObject(forKey: Self.restoreKey)
         let devices = system.inputDevices
-        guard let current = devices.first(where: { $0.uid == system.defaultInputUID }), current.isVirtual,
-              devices.contains(where: { $0.uid == saved }) else { return }
+        guard let current = devices.first(where: { $0.uid == system.defaultInputUID }), current.isVirtual else {
+            // The user has picked another microphone since: nothing to restore.
+            defaults.removeObject(forKey: Self.restoreKey)
+            return
+        }
+        // The saved microphone isn't connected right now (AirPods in their case): keep the note, so a later
+        // launch can still put it back while a virtual device holds the default. Forgetting it here left
+        // BlackHole as every app's microphone for good.
+        guard devices.contains(where: { $0.uid == saved }) else { return }
         if system.setDefaultInput(uid: saved) {
+            defaults.removeObject(forKey: Self.restoreKey)
             Log.audio.info("System microphone restored")
         }
     }

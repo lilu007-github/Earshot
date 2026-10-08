@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- **Fix: after a crash, BlackHole stayed the system microphone for good when the microphone to restore was away (AirPods in their case)**: the note is now kept until that microphone is back, and cleared only when the user has picked another one.
+
 - **Fix: with automatic language detection, a short sentence on the microphone took the language of what the computer had just played**: both pipelines shared one detector, so "short sentences keep the previous language" crossed sources. The microphone and the system audio now each have their own detector, still sharing the models.
 
 - **Fix: Chinese, Korean, and Cantonese paragraphs were stamped half a sentence late**: SenseVoice gives no word times, and the paragraph time was the window's middle, so a 12 s sentence started 6 s late in SRT subtitles and playback. It now starts where the window starts; English and Japanese paragraphs start at their first word's beginning too (it was the first word's middle).

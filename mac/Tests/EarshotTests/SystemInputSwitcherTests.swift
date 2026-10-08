@@ -92,6 +92,23 @@ struct SystemInputSwitcherTests {
         #expect(otherDefaults.string(forKey: SystemInputSwitcher.restoreKey) == nil)
     }
 
+    /// After a crash with AirPods as the microphone to restore, the next launch may find them in their case: the
+    /// note must survive until they are back, or BlackHole stays every app's microphone for good.
+    @Test func keepsTheNoteUntilTheSavedMicrophoneIsBack() {
+        let system = FakeSystemInput(devices: [Self.builtIn, Self.blackHole], default: Self.blackHole.uid)
+        let defaults = MemoryDefaults()
+        defaults.set(Self.airPods.uid, forKey: SystemInputSwitcher.restoreKey)
+        let switcher = SystemInputSwitcher(system: system, defaults: defaults)
+        switcher.restoreSaved()
+        #expect(system.defaultInputUID == Self.blackHole.uid)
+        #expect(defaults.string(forKey: SystemInputSwitcher.restoreKey) == Self.airPods.uid)
+
+        system.inputDevices.append(Self.airPods)
+        switcher.restoreSaved()
+        #expect(system.defaultInputUID == Self.airPods.uid)
+        #expect(defaults.string(forKey: SystemInputSwitcher.restoreKey) == nil)
+    }
+
     @Test func theStoreRestoresWhenItStarts() {
         let system = FakeSystemInput(devices: [Self.builtIn, Self.blackHole], default: Self.blackHole.uid)
         let defaults = MemoryDefaults()
