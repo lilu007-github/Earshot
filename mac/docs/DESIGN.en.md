@@ -85,7 +85,7 @@ After finalizing, a few text fixes are applied (all in `SentenceAligner`):
 
 - If the sentence lacks ending punctuation and its last word (last character for Japanese) matches Apple's, borrow Apple's ending punctuation.
 - English: a standalone lowercase `i` / `i'm` is capitalized. When a sentence is split into two segments ("just" + "Small talk."), the start of the second is lowercased when they are joined.
-- Japanese and Chinese: half-width `?` `!` become full-width, duplicated punctuation like `？。` is removed, and spaces are removed. English inside ("iPhone 16 Pro") keeps the spaces between its words and its half-width marks: removing every space used to run English together ("howarewegoing").
+- Japanese and Chinese: half-width `?` `!` become full-width, duplicated punctuation like `？。` is removed, and spaces are removed. English inside ("iPhone 16 Pro") keeps the spaces between its words and its half-width marks: removing every space used to run English together ("howarewegoing"). This holds on both paths: SenseVoice text arrives with its spaces, and Parakeet's Japanese tokens keep the marker that a token began a word through `words(from:)` (trimming it there once ran "iPhone 16 Pro" together).
 
 ### Preview
 

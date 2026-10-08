@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- **Fix: spaces inside English within Japanese ("iPhone 16 Pro") were dropped**: the Japanese recognition path trimmed the space before every token, running the English together; the spaces between English words are now kept, as on the Chinese path.
+
 - **Fix: Install BlackHole from the menu bar showed no progress or failure, and a second click downloaded twice**: the progress now lives in the store, so reopening the menu shows it, and a failure appears in the status bar with Try Again.
 
 - **Fix: a microphone or system-audio restart that failed mid-recording went silent**: after a USB microphone was unplugged, say, the run kept "recording" with a frozen preview until auto-stop. It now retries once and, failing that, the status bar says to stop and start again.

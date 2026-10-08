@@ -126,7 +126,14 @@ enum SentenceAligner {
         var words: [(text: String, start: Double, end: Double)] = []
         for token in tokens {
             var text = token.text.replacingOccurrences(of: "▁", with: " ")
-            if !language.usesWordSpacing { text = text.trimmingCharacters(in: .whitespaces) }
+            if !language.usesWordSpacing {
+                // Japanese has no spaces, but English inside it does ("iPhone 16 Pro"): keep the marker that a
+                // token began a word, and let `tidyUnspaced` keep a space only between two English words.
+                // Trimming every space here ran such English together ("iPhone16Pro").
+                let beganWord = text.hasPrefix(" ")
+                text = text.trimmingCharacters(in: .whitespaces)
+                if beganWord, !text.isEmpty { text = " " + text }
+            }
             let startsWord = language.usesWordSpacing ? text.hasPrefix(" ") : !text.allSatisfy(\.isPunctuation)
             if startsWord || words.isEmpty {
                 words.append((text, token.start, token.end))

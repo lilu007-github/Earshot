@@ -128,6 +128,14 @@ struct JapaneseAlignerTests {
         #expect(words.map(\.text) == ["も", "し、", "今。"])
     }
 
+    /// Parakeet's Japanese tokens mark where English words begin; those spaces survive into the sentence.
+    @Test func keepsSpacesInsideEnglishInJapanese() {
+        let words = SentenceAligner.words(from: tokens(["▁iPhone", "▁16", "▁Pro", "を", "買", "った", "。"]), offset: 0, language: .japanese)
+        #expect(SentenceAligner.group(words, defaultSpeaker: 0, language: .japanese).map(\.text) == ["iPhone 16 Proを買った。"])
+        let plain = SentenceAligner.words(from: tokens(["▁は", "い", "、", "▁どう", "ぞ", "。"]), offset: 0, language: .japanese)
+        #expect(SentenceAligner.group(plain, defaultSpeaker: 0, language: .japanese).map(\.text) == ["はい、どうぞ。"])
+    }
+
     @Test func groupsWithoutSpaces() {
         let words = [SentenceAligner.Word(text: "はい、", time: 0, speaker: 0),
                      SentenceAligner.Word(text: "どう", time: 1, speaker: 0),
