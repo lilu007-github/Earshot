@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- **Fix (Hibiki): after one video's translation failed, every later video failed at once with the same message**: the error belonged to the previous transcript and wasn't cleared on import. Each import now starts clean.
+
 - **Fix: after a crash, BlackHole stayed the system microphone for good when the microphone to restore was away (AirPods in their case)**: the note is now kept until that microphone is back, and cleared only when the user has picked another one.
 
 - **Fix: with automatic language detection, a short sentence on the microphone took the language of what the computer had just played**: both pipelines shared one detector, so "short sentences keep the previous language" crossed sources. The microphone and the system audio now each have their own detector, still sharing the models.

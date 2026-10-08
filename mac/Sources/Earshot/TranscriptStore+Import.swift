@@ -23,6 +23,10 @@ extension TranscriptStore {
         session = imported
         previews.removeAll()
         summaryError = nil
+        // A new transcript starts clean: a translation failure on the previous file (language pack missing,
+        // since downloaded) made every later subtitle job in Hibiki fail at once with the old message.
+        translationError = nil
+        translationNeedsLanguagePacks = false
         run = 1
         pipelineStart = imported.startedAt ?? .now
         microphoneMeSlot = nil

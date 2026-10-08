@@ -121,6 +121,13 @@ struct SubtitleFileMakingTests {
         let store = makeStore(folder, translator: translator)
         #expect(await store.makeSubtitleFiles(for: folder.appending(path: "x.mp4")) == nil)
         if case .failed = store.status {} else { Issue.record("expected a failure, got \(store.status)") }
+
+        // The language pack is downloaded and another video dropped: the old failure must not fail it too.
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        await translator.clearFailure()
+        #expect(await store.makeSubtitleFiles(for: folder.appending(path: "y.mp4")) != nil)
+        #expect(store.status == .idle)
     }
 }
 
