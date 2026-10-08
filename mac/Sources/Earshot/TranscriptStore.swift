@@ -388,6 +388,16 @@ final class TranscriptStore {
     var speechError: String?
     /// Why a source stopped delivering audio mid-recording, for the status bar; cleared on the next start.
     var captureError: String?
+    /// Installing BlackHole from the Speak to Meeting menu. Kept here rather than in the menu item's view, which is
+    /// thrown away when the menu closes: "Downloading…" and a failed download or checksum were never seen from the
+    /// menu bar, and a second click downloaded again and opened a second Installer.
+    enum BlackHoleInstallProgress: Equatable { case idle, downloading, opened, failed(String) }
+    var blackHoleInstall: BlackHoleInstallProgress = .idle
+    var blackHoleInstallError: String? {
+        if case .failed(let message) = blackHoleInstall { message } else { nil }
+    }
+    /// Replaced in tests.
+    @ObservationIgnored var blackHoleInstaller: @MainActor () async throws -> Void = { try await BlackHoleInstaller.install() }
     /// Plays the spoken translation while recording; set in tests to observe what would be said.
     var speaker: (any Speaking)?
     /// The user's words waiting to be spoken as one utterance, and the task that watches for its end.

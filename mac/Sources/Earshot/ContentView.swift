@@ -610,6 +610,10 @@ struct ContentView: View {
             case _ where store.captureError != nil:
                 Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow)
                 Text(store.captureError ?? "").lineLimit(2)
+            case _ where store.blackHoleInstallError != nil:
+                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow)
+                Text(store.blackHoleInstallError ?? "").lineLimit(2)
+                Button("Try Again") { Task { await store.installBlackHole() } }.controlSize(.small)
             case _ where store.speechError != nil:
                 Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow)
                 Text(store.speechError ?? "").lineLimit(2)

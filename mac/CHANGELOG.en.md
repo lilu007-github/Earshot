@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- **Fix: Install BlackHole from the menu bar showed no progress or failure, and a second click downloaded twice**: the progress now lives in the store, so reopening the menu shows it, and a failure appears in the status bar with Try Again.
+
 - **Fix: a microphone or system-audio restart that failed mid-recording went silent**: after a USB microphone was unplugged, say, the run kept "recording" with a frozen preview until auto-stop. It now retries once and, failing that, the status bar says to stop and start again.
 
 - **Fix: with several read-aloud sentences queued, the last ones' echo was sent back to the other side as your words**: the 15 s echo window counted from when a sentence was queued, so one that waited long had expired by the time it played. It now counts from when it finished playing.

@@ -57,6 +57,19 @@ extension TranscriptStore {
         }
     }
 
+    /// Downloads BlackHole's installer and opens it (`BlackHoleInstaller`); one download at a time.
+    func installBlackHole() async {
+        guard blackHoleInstall != .downloading else { return }
+        blackHoleInstall = .downloading
+        do {
+            try await blackHoleInstaller()
+            blackHoleInstall = .opened
+        } catch {
+            Log.audio.error("BlackHole install: \(error.localizedDescription, privacy: .public)")
+            blackHoleInstall = .failed(error.localizedDescription)
+        }
+    }
+
     /// Makes the meeting device the system microphone (see `switchSystemMicrophone`).
     func engageSystemMicrophone() {
         guard let device = AudioOutputDevices.current(preferredUID: speechOutputUID) else { return }

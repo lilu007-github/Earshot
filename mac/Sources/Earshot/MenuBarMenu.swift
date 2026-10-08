@@ -132,7 +132,7 @@ struct SpokenTranslationMenu: View {
         let device = AudioOutputDevices.choose(from: devices, preferredUID: store.speechOutputUID)
         Toggle("Speak My Words Translated", isOn: $store.speakTranslation)
         if device == nil {
-            InstallBlackHoleButton()
+            InstallBlackHoleButton(store: store)
         }
         Button("Say Introduction") { store.sayIntroduction() }
             .disabled(store.speaker == nil)
@@ -188,16 +188,15 @@ struct ReadTranslationsAloudToggle: View {
     }
 }
 
-/// For Speak to Meeting without a virtual device: downloads the official BlackHole installer and opens it.
+/// For Speak to Meeting without a virtual device: downloads the official BlackHole installer and opens it. The
+/// progress lives in the store (`blackHoleInstall`), so it survives the menu closing.
 struct InstallBlackHoleButton: View {
-    @State private var state = Progress.idle
-
-    enum Progress: Equatable { case idle, downloading, opened, failed(String) }
+    let store: TranscriptStore
 
     var body: some View {
-        switch state {
+        switch store.blackHoleInstall {
         case .idle:
-            Button("Install BlackHole (Needed to Speak to Meetings)…") { install() }
+            Button("Install BlackHole (Needed to Speak to Meetings)…") { Task { await store.installBlackHole() } }
                 .help("Downloads the free BlackHole virtual microphone from its developer and opens the installer. Meeting apps then use BlackHole as their microphone to hear your translated words.")
         case .downloading:
             Text("Downloading BlackHole…")
@@ -205,19 +204,7 @@ struct InstallBlackHoleButton: View {
             Text("Finish in the Installer window. If BlackHole doesn't appear afterwards, restart the Mac.")
         case .failed(let message):
             Text(verbatim: message)
-            Button("Try Again") { install() }
-        }
-    }
-
-    private func install() {
-        state = .downloading
-        Task {
-            do {
-                try await BlackHoleInstaller.install()
-                state = .opened
-            } catch {
-                state = .failed(error.localizedDescription)
-            }
+            Button("Try Again") { Task { await store.installBlackHole() } }
         }
     }
 }

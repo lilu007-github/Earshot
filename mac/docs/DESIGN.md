@@ -185,7 +185,7 @@ NVIDIA 的端到端流式模型，直接输出每 80 ms 里 4 个"说话人槽�
 
 用户说中文，Zoom 里的对方听到英文。macOS 不允许普通程序冒充麦克风，所以借助虚拟声卡 BlackHole：Earshot 把语音送进 BlackHole 的输出，Zoom 把 BlackHole 当麦克风。
 
-没装 BlackHole 时，说给会议听菜单里有"安装 BlackHole"（`BlackHoleInstaller`）：从开发者官网下载固定版本的安装包（0.7.1），用和 Homebrew 相同的 SHA-256 校验，对得上才用 Apple 的安装器打开，用户输入密码装完。以前要用户自己开终端敲 `brew install`，朋友说"前期配置复杂"，这是其中一步。不把 BlackHole 打包进 Earshot：它是 GPL-3.0，从开发者那里现下就不涉及再分发。新版 BlackHole 一般不用重启就出现，看不到时才提示重启。
+没装 BlackHole 时，说给会议听菜单里有"安装 BlackHole"（`BlackHoleInstaller`）：从开发者官网下载固定版本的安装包（0.7.1），用和 Homebrew 相同的 SHA-256 校验，对得上才用 Apple 的安装器打开，用户输入密码装完。进度（`TranscriptStore.blackHoleInstall`）放在 store 里，不在菜单项的视图里：菜单一关视图就没了，从菜单栏点的话"下载中"和下载、校验失败都看不到，再点一次会再下载一份、再开一个安装器。失败也显示在状态栏，带"重试"。以前要用户自己开终端敲 `brew install`，朋友说"前期配置复杂"，这是其中一步。不把 BlackHole 打包进 Earshot：它是 GPL-3.0，从开发者那里现下就不涉及再分发。新版 BlackHole 一般不用重启就出现，看不到时才提示重启。
 
 集成测试（`BlackHoleIntegrationTests`，装了 BlackHole 和 ffmpeg 才跑）验证了整条路：`SpeechOutput` 把英文说进 BlackHole，另一个进程（ffmpeg，相当于会议软件）从 BlackHole 录音，再用 Parakeet 识别，得到的正是说出去的话——系统语音一句，Kokoro 连说两句也完整、按顺序。最初测试在 Earshot 自己的进程里用 AVAudioEngine 录 BlackHole，同一个进程又在往 BlackHole 放声音，录音端经常启动不起来，测试时好时坏；改成独立进程录音后稳定，也更接近真实情况。
 
