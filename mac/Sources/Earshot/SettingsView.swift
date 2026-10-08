@@ -58,6 +58,11 @@ private struct GeneralSettings: View {
             }
             Toggle("Summarize When Recording Stops", isOn: $store.summarizeWhenDone)
                 .help("Write a summary with Apple's on-device model after recording or importing (needs Apple Intelligence)")
+            if store.summarizeWhenDone, let reason = store.summaryUnavailable {
+                Label(reason.message, systemImage: "exclamationmark.triangle")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
             Toggle("Clean", isOn: $clean)
             Toggle("Save Audio for Playback", isOn: $store.saveAudio)
             Toggle("Open at Login", isOn: $launchesAtLogin)

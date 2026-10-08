@@ -75,6 +75,14 @@ final class TranscriptStore {
         guard useClaudeForAI, let client = aiClient else { return summarizer }
         return ClaudeSummarizer(client: client)
     }
+    /// Whether Apple's on-device model is available; replaced in tests.
+    @ObservationIgnored var appleIntelligence: () -> AppleIntelligenceUnavailable? = { AppleIntelligenceUnavailable.current }
+    /// Why summaries can't be written right now: they need Apple's on-device model (no Claude or ChatGPT set up)
+    /// and it is unavailable. nil when they can.
+    var summaryUnavailable: AppleIntelligenceUnavailable? {
+        guard activeSummarizer is OnDeviceSummarizer else { return nil }
+        return appleIntelligence()
+    }
     /// Replaced in tests.
     @ObservationIgnored var chapterTitler: (any ChapterTitling)?
     var activeChapterTitler: any ChapterTitling {

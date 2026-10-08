@@ -299,7 +299,7 @@ Transcripts of 10 minutes or more get chapters while the summary is written: the
 
 ### Automatic summary
 
-A summary is written automatically after recording stops or an import finishes (on by default in Settings). Transcripts under 200 characters are skipped. If a summary exists and there are no new paragraphs, it is not rewritten. It first waits for ongoing translation to finish (up to 20 seconds), since the summary uses the translations. When a summary the user didn't ask for fails (for example, Apple Intelligence isn't on), it is only logged, not reported in the UI.
+A summary is written automatically after recording stops or an import finishes (on by default in Settings). Transcripts under 200 characters are skipped. If a summary exists and there are no new paragraphs, it is not rewritten. It first waits for ongoing translation to finish (up to 20 seconds), since the summary uses the translations. When a summary the user didn't ask for fails (for example, Apple Intelligence isn't on), it is only logged, not reported in the UI. When summaries would use Apple's on-device model (no Claude or ChatGPT set up) and it is unavailable, none is attempted (`summaryUnavailable`), and Settings shows the reason and what to do under "Summarize When Recording Stops".
 
 When Apple's on-device model is unavailable (summaries, questions, chapters, the speaking coach, and polishing all use it), the error says what the user can do (`AppleIntelligenceUnavailable`): on a Mac or in a region without it (`deviceNotEligible`, as with a friend's M3 in mainland China) it suggests Claude or ChatGPT in Settings → AI; when it is off it says where to turn it on; while the model downloads it asks to try again later. It used to show a raw code such as "deviceNotEligible".
 

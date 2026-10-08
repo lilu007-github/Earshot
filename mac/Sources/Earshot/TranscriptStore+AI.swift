@@ -173,7 +173,8 @@ extension TranscriptStore {
     /// stay quiet: the user didn't ask for this summary.
     @discardableResult
     func summarizeIfWanted() -> Task<Void, Never>? {
-        guard summarizeWhenDone, !isSummarizing, session.summary == nil || session.summaryIsOutdated,
+        // Without Apple Intelligence (and no Claude or ChatGPT) don't even try; Settings says why.
+        guard summarizeWhenDone, summaryUnavailable == nil, !isSummarizing, session.summary == nil || session.summaryIsOutdated,
               session.entries.reduce(0, { $0 + $1.text.count }) >= Self.minimumCharactersToSummarize
         else { return nil }
         let sessionID = session.id

@@ -246,6 +246,34 @@ struct AutomaticSummaryTests {
         #expect(store.summaryError == nil)
     }
 
+    /// With Apple Intelligence unavailable and no Claude or ChatGPT, no automatic summary is attempted, and
+    /// Settings has the reason to show; when it is available, the summary goes ahead.
+    @Test func doesNotTryWithoutAppleIntelligence() {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
+        let store = TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: directory), translator: FakeTranslator(),
+                                    summarizer: OnDeviceSummarizer())
+        store.showTranslation = false
+        store.removeSpeakerEcho = false
+        store.handle(.committed([.init(speaker: 0, text: longSentence, start: 0)]), from: .system)
+
+        store.appleIntelligence = { .deviceNotEligible }
+        #expect(store.summaryUnavailable == .deviceNotEligible)
+        #expect(store.summarizeIfWanted() == nil)
+
+        store.appleIntelligence = { nil }
+        #expect(store.summaryUnavailable == nil)
+        let task = store.summarizeIfWanted()
+        #expect(task != nil)
+        task?.cancel()
+    }
+
+    /// A summarizer that isn't Apple's (Claude, or a test's) never depends on Apple Intelligence.
+    @Test func otherSummarizersDontNeedAppleIntelligence() {
+        let store = makeStore()
+        store.appleIntelligence = { .deviceNotEligible }
+        #expect(store.summaryUnavailable == nil)
+    }
+
     @Test func importingALongFileSummarizesIt() async {
         let store = makeStore(pieces: [.init(speaker: 0, text: longSentence, start: 0)])
         await store.importFile(URL(fileURLWithPath: "/tmp/Lecture.m4a"))
