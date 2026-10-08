@@ -134,6 +134,10 @@ final class TranscriptStore {
     @ObservationIgnored var polishing: Set<TranscriptEntry.ID> = []
     /// After a failed request, polishing pauses for a minute instead of failing on every new paragraph.
     @ObservationIgnored var polishPausedUntil = Date.distantPast
+    /// After a translation fails, nothing is retried before this: every new sentence used to fire a failing
+    /// request for every untranslated paragraph (hundreds in a long session with a language pack missing).
+    @ObservationIgnored var translationPausedUntil = Date.distantPast
+    static let translationRetryPause: TimeInterval = 30
 
     /// A folder that gets a Markdown copy of every transcript, kept up to date; nil when off.
     var notesFolder: String? {
@@ -436,6 +440,7 @@ final class TranscriptStore {
             defaults.set(showTranslation, forKey: "translateToChinese")
             translationError = nil
             translationNeedsLanguagePacks = false
+            translationPausedUntil = .distantPast
             translatePending()
             translatePreviews()
         }
@@ -448,6 +453,7 @@ final class TranscriptStore {
         didSet {
             defaults.set(translationTarget.rawValue, forKey: "translationTarget")
             previewTranslations.removeAll()
+            translationPausedUntil = .distantPast
             translatePending()
             translatePreviews()
         }

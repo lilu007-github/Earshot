@@ -121,6 +121,7 @@ struct TranscriptStoreTranslationTests {
         #expect(store.translationError?.contains("Translation Languages") == true)
 
         await translator.clearFailure()
+        store.translationPausedUntil = .distantPast   // half a minute later
         store.translatePending()
         try await settle { !store.translationNeedsLanguagePacks }
         #expect(!store.translationNeedsLanguagePacks)
@@ -154,6 +155,33 @@ struct TranscriptStoreTranslationTests {
 
         #expect(await translator.calls.isEmpty)
         #expect(store.session.entries.allSatisfy { $0.translation == nil })
+    }
+
+    /// After a failure, new sentences don't fire a failing request for every untranslated paragraph again; the
+    /// retry comes after a pause, or when the user changes a translation setting.
+    @Test func aFailureIsNotRetriedOnEveryNewSentence() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let library = SessionLibrary(directory: directory)
+        let saved = savedSession(in: library)
+        let translator = FakeTranslator()
+        await translator.setFailure(URLError(.timedOut))
+        let store = TranscriptStore(defaults: MemoryDefaults(), library: library, translator: translator)
+        store.showTranslation = false
+        store.open(saved.id)
+        store.showTranslation = true
+        try await settle { store.translationError != nil }
+        let attempts = await translator.calls.count
+        #expect(attempts == 2)
+
+        store.handle(.committed([.init(speaker: 0, text: "Another one.", start: 9)]), from: .system)
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(await translator.calls.count == attempts)   // paused
+
+        await translator.clearFailure()
+        store.showTranslation = false
+        store.showTranslation = true   // the user acting ends the pause
+        try await settle { store.session.entries.allSatisfy { $0.translation != nil } }
+        #expect(store.session.entries.allSatisfy { $0.translation != nil })
     }
 
     @Test func reportsTranslationErrors() async throws {

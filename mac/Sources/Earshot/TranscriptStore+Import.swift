@@ -27,6 +27,7 @@ extension TranscriptStore {
         // since downloaded) made every later subtitle job in Hibiki fail at once with the old message.
         translationError = nil
         translationNeedsLanguagePacks = false
+        translationPausedUntil = .distantPast
         run = 1
         pipelineStart = imported.startedAt ?? .now
         microphoneMeSlot = nil

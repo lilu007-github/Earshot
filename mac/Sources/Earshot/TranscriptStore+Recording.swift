@@ -20,6 +20,7 @@ extension TranscriptStore {
         session = saved
         previews.removeAll()
         summaryError = nil
+        translationPausedUntil = .distantPast
         translatePending()
     }
 

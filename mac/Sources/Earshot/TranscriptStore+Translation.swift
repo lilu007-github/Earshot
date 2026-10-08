@@ -9,7 +9,7 @@ extension TranscriptStore {
     /// Translates every paragraph whose current text has no translation yet. Paragraphs that grow while
     /// being translated are picked up again when that translation finishes.
     func translatePending() {
-        guard showTranslation else { return }
+        guard showTranslation, Date.now >= translationPausedUntil else { return }
         let target = translationTarget
         for entry in session.entries where entry.needsTranslation(into: target) && !translating.contains(entry.id) {
             translating.insert(entry.id)
@@ -31,6 +31,7 @@ extension TranscriptStore {
                     translating.remove(id)
                     Log.translation.error("Translation failed: \(error.localizedDescription, privacy: .public)")
                     translationError = error.localizedDescription
+                    translationPausedUntil = .now.addingTimeInterval(Self.translationRetryPause)
                     if case TranslatorError.languagePackMissing = error { translationNeedsLanguagePacks = true }
                 }
             }
