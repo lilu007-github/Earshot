@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- **The publish script can no longer ship a stale installer**: `publish-release.sh` now refuses a DMG older than the current build, uncommitted changes, and an unpushed HEAD.
+
 - **Fix: switching the voice mid-call, or reading the other side aloud while speaking to the meeting, could load the natural voice twice or synthesize two sentences at once**: each language's Kokoro model is now loaded once and synthesizes one sentence at a time.
 
 - **Fix: the speaker-separation model was loaded once per source on every Start**: with both the microphone and system audio on it was loaded and compiled twice, slowing the start, and the setup assistant's Download could collide with a load in progress. It is now loaded once like the other models (`LoadOnce`).

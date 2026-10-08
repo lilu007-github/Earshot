@@ -59,8 +59,8 @@ transcript text or translations; mark device names, languages, and error message
   `Resources/Earshot.entitlements`) and `EARSHOT_NOTARY_PROFILE` (make-dmg.sh notarizes and staples), it is ready
   to distribute; a new entitlement is needed for anything the hardened runtime blocks.
 - Releases for testers: `./scripts/publish-release.sh` uploads the DMGs and `latest.json` (from make-dmg.sh) to the
-  public `lilu007-github/Earshot-releases` repository, which `UpdateChecker` reads. Publishing is outward-facing:
-  only when asked.
+  public `lilu007-github/Earshot-releases` repository, which `UpdateChecker` reads. It refuses a DMG older than the
+  app it was made from, an uncommitted tree, and an unpushed HEAD. Publishing is outward-facing: only when asked.
 - Unit tests: `./scripts/test.sh`
 - Docs (Chinese, each with an `.en.md` English twin): `README.md`, `docs/DESIGN.md` (architecture and
   decisions), `docs/LESSONS.md` (dead ends), `docs/BACKLOG.md`, `CHANGELOG.md`. Kept in sync with the code by rule 4.

@@ -80,3 +80,61 @@ struct DistributionSigningTests {
         #expect(dmg.contains("xcrun stapler staple"))
     }
 }
+
+/// `scripts/publish-release.sh` refuses to ship what isn't the current build. It is checked on a pretend build
+/// folder, so no build is needed and GitHub is never reached.
+struct PublishReleaseScriptTests {
+    private static let root = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+
+    /// A build folder with both apps at `version`, their DMGs, and a feed for `feedVersion`.
+    private func makeBuild(version: String, feedVersion: String? = nil) throws -> URL {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "EarshotPublish-\(UUID().uuidString)")
+        for name in ["Earshot", "Hibiki"] {
+            let contents = folder.appending(path: "\(name).app/Contents")
+            try FileManager.default.createDirectory(at: contents, withIntermediateDirectories: true)
+            let plist = try PropertyListSerialization.data(fromPropertyList: ["CFBundleShortVersionString": version], format: .xml, options: 0)
+            try plist.write(to: contents.appending(path: "Info.plist"))
+            try Data("dmg".utf8).write(to: folder.appending(path: "\(name)-\(version).dmg"))
+        }
+        try Data("{\"version\": \"\(feedVersion ?? version)\", \"url\": \"https://example.com/x.dmg\"}\n".utf8)
+            .write(to: folder.appending(path: "latest.json"))
+        return folder
+    }
+
+    private func publish(_ build: URL) throws -> (status: Int32, output: String) {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/bin/zsh")
+        process.arguments = [Self.root.appending(path: "scripts/publish-release.sh").path]
+        process.environment = ProcessInfo.processInfo.environment.merging(["EARSHOT_BUILD_DIR": build.path]) { $1 }
+        let pipe = Pipe()
+        process.standardOutput = pipe
+        process.standardError = pipe
+        try process.run()
+        let output = String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+        process.waitUntilExit()
+        return (process.terminationStatus, output)
+    }
+
+    /// build.sh after make-dmg.sh (a fix with the version unchanged) must not ship the DMG of the earlier build.
+    @Test func refusesADMGMadeBeforeTheCurrentBuild() throws {
+        let build = try makeBuild(version: "0.6")
+        defer { try? FileManager.default.removeItem(at: build) }
+        let old = Date.now.addingTimeInterval(-600)
+        for name in ["Earshot", "Hibiki"] {
+            try FileManager.default.setAttributes([.modificationDate: old], ofItemAtPath: build.appending(path: "\(name)-0.6.dmg").path)
+        }
+        let result = try publish(build)
+        #expect(result.status != 0)
+        #expect(result.output.contains("newer than"), "\(result.output)")
+        #expect(!result.output.contains("Published"))
+    }
+
+    @Test func refusesAFeedForAnotherVersion() throws {
+        let build = try makeBuild(version: "0.6", feedVersion: "0.5")
+        defer { try? FileManager.default.removeItem(at: build) }
+        let result = try publish(build)
+        #expect(result.status != 0)
+        #expect(result.output.contains("another version"), "\(result.output)")
+    }
+}
