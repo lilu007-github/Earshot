@@ -135,6 +135,25 @@ struct VoiceRecognitionStoreTests {
         #expect(library.voices.map(\.name) == ["John"])
     }
 
+    /// Undoing a rename also forgets what the rename taught the voice library, and redo brings it back.
+    @Test func undoingARenamePutsTheVoiceLibraryBack() async {
+        let library = VoiceLibrary(url: voicesURL)
+        let store = makeStore(library)
+        let undo = UndoManager()
+        store.undoManager = undo
+        let key = store.session.entries[0].speaker
+        store.rename(key, to: "Kim")
+        for _ in 0..<100 where library.voices.isEmpty { try? await Task.sleep(for: .milliseconds(10)) }
+        #expect(library.voices.map(\.name) == ["Kim"])
+
+        undo.undo()
+        #expect(store.session.speakers[key]?.name == nil)
+        #expect(library.voices.isEmpty)
+        undo.redo()
+        #expect(store.session.speakers[key]?.name == "Kim")
+        #expect(library.voices.map(\.name) == ["Kim"])
+    }
+
     @Test func doesNothingWhenTurnedOff() async {
         let library = VoiceLibrary(url: voicesURL)
         library.remember("Kim", embedding: [1, 0, 0, 0])

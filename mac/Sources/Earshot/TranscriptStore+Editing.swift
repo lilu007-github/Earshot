@@ -164,13 +164,27 @@ extension TranscriptStore {
     func rename(_ key: SpeakerKey, to name: String) {
         let trimmed = name.trimmingCharacters(in: .whitespaces)
         let previous = session.speakers[key]?.name
+        let voicesBefore = voiceLibrary.voices
         performEdit(String(localized: "Rename Speaker"), entries: [], speakers: [key]) {
             session.speakers[key]?.name = trimmed.isEmpty ? nil : trimmed
         }
         guard !trimmed.isEmpty, trimmed != previous else { return }
+        registerVoiceLibraryUndo(voicesBefore)
         // A corrected name keeps the voice learned under the old one instead of adding a near-copy.
         if let previous { voiceLibrary.rename(previous, to: trimmed) }
         Task { await rememberVoice(of: key, as: trimmed) }
+    }
+
+    /// Undoing a rename puts the voice library back too, in the same undo group as the transcript change: the
+    /// rename moved the voice to the new name and learned a voiceprint under it, and after an undo the next
+    /// recording would otherwise still label that voice with the undone name. Redo restores what undo removed.
+    private func registerVoiceLibraryUndo(_ voices: [KnownVoice]) {
+        guard let undoManager else { return }
+        undoManager.registerUndo(withTarget: self) { store in
+            let current = store.voiceLibrary.voices
+            store.voiceLibrary.restore(voices)
+            store.registerVoiceLibraryUndo(current)
+        }
     }
 }
 

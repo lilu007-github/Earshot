@@ -114,6 +114,12 @@ final class VoiceLibrary {
         save()
     }
 
+    /// Puts back an earlier state, for undoing a rename that moved and learned a voice.
+    func restore(_ voices: [KnownVoice]) {
+        self.voices = voices
+        save()
+    }
+
     /// The known person this voiceprint belongs to, if one is clearly the closest.
     func match(_ embedding: [Float]) -> (voice: KnownVoice, similarity: Float)? {
         let ranked = voices.map { ($0, Voiceprint.similarity($0.embedding, embedding)) }.sorted { $0.1 > $1.1 }

@@ -154,7 +154,7 @@ All edits happen on `TranscriptSession` (pure data operations, easy to test). `T
 
 **Splitting and merging**: a blank line while editing text splits the paragraph. The later parts keep the same speaker, and their start times are distributed by character count between this paragraph and the next. "Merge with Previous Paragraph" appends the text to the end of the previous paragraph (keeping its speaker and start time). On undo, paragraphs created by a split are deleted too: `performEdit` records paragraphs that newly appear in the change as "did not exist".
 
-**Undo**: each edit first snapshots the paragraphs and speakers it will touch ("does not exist" is recorded too), then registers with the window's `UndoManager`. Undo puts those paragraphs back; redo does the reverse. Only the changed parts are recorded, not the whole transcript, so undo during recording does not wipe out newly transcribed paragraphs.
+**Undo**: each edit first snapshots the paragraphs and speakers it will touch ("does not exist" is recorded too), then registers with the window's `UndoManager`. Undo puts those paragraphs back; redo does the reverse. Only the changed parts are recorded, not the whole transcript, so undo during recording does not wipe out newly transcribed paragraphs. Renaming a speaker also changes the voice library (the voice moves to the new name and a voiceprint is learned under it), so that rename registers a second undo in the same group that puts the library back (`VoiceLibrary.restore`); otherwise the next recording still labelled the voice with the undone name.
 
 ### Custom Words
 
