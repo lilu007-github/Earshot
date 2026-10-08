@@ -95,6 +95,27 @@ struct AIBackendChoiceTests {
         store.aiBackend = .codex
         #expect(store.aiClient == nil)                       // codex isn't installed in this test
     }
+
+    /// A key entered for polishing alone must not send transcripts anywhere else: summaries, questions, Ask All
+    /// Transcripts, and the speaking coach all stay on-device until "Summaries and Questions" is turned on.
+    @Test func onlyTheSummariesSwitchSendsTranscriptsToTheAI() {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
+        let store = TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: directory),
+                                    translator: FakeTranslator(), summarizer: FakeSummarizer())
+        store.claudeAPIKey = "sk-test"
+        #expect(store.aiClient is ClaudeClient)
+        #expect(!store.useClaudeForAI)
+        #expect(store.aiClientForAnswers == nil)
+        #expect(store.activeCoach is OnDeviceSpeakingCoach)
+        #expect(store.activeLibraryAnswerer is OnDeviceLibraryAnswerer)
+        #expect(store.activeChapterTitler is OnDeviceChapterTitler)
+
+        store.useClaudeForAI = true
+        #expect(store.activeCoach is AISpeakingCoach)
+        #expect(store.activeLibraryAnswerer is AILibraryAnswerer)
+        #expect(store.activeSummarizer is ClaudeSummarizer)
+        #expect(store.activeAnswerer is ClaudeAnswerer)
+    }
 }
 
 /// The real tools on this Mac, signed in with the user's subscriptions.

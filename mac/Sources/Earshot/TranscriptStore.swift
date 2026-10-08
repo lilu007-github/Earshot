@@ -71,8 +71,13 @@ final class TranscriptStore {
             return findTool(.codex).map { CommandLineCompleter(tool: .codex, executable: $0) }
         }
     }
+    /// The AI backend for everything but polishing (summaries, chapter titles, questions, Ask All Transcripts, the
+    /// speaking coach): only with "Summaries and Questions" on. The coach and Ask All Transcripts used to take
+    /// `aiClient` directly, so a key entered only for polishing sent excerpts of every transcript off-device
+    /// without that opt-in.
+    var aiClientForAnswers: (any TextCompleting)? { useClaudeForAI ? aiClient : nil }
     var activeSummarizer: any Summarizing {
-        guard useClaudeForAI, let client = aiClient else { return summarizer }
+        guard let client = aiClientForAnswers else { return summarizer }
         return ClaudeSummarizer(client: client)
     }
     /// Whether Apple's on-device model is available; replaced in tests.
@@ -87,8 +92,14 @@ final class TranscriptStore {
     @ObservationIgnored var chapterTitler: (any ChapterTitling)?
     var activeChapterTitler: any ChapterTitling {
         if let chapterTitler { return chapterTitler }
-        guard useClaudeForAI, let client = aiClient else { return OnDeviceChapterTitler() }
+        guard let client = aiClientForAnswers else { return OnDeviceChapterTitler() }
         return ClaudeChapterTitler(client: client)
+    }
+    var activeCoach: any SpeakingCoaching {
+        speakingCoach ?? (aiClientForAnswers.map { AISpeakingCoach(client: $0) } ?? OnDeviceSpeakingCoach())
+    }
+    var activeLibraryAnswerer: any LibraryAnswering {
+        libraryAnswerer ?? (aiClientForAnswers.map { AILibraryAnswerer(client: $0) } ?? OnDeviceLibraryAnswerer())
     }
     // MARK: - Speaking coach
 
@@ -108,7 +119,7 @@ final class TranscriptStore {
     }
 
     var activeAnswerer: any TranscriptAnswering {
-        guard useClaudeForAI, let client = aiClient else { return answerer }
+        guard let client = aiClientForAnswers else { return answerer }
         return ClaudeAnswerer(client: client)
     }
     /// How Claude is reached; tests answer from a stub.

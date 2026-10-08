@@ -17,7 +17,7 @@ extension TranscriptStore {
         let counts = Dictionary(entries.map { ($0.language, $0.text.count) }, uniquingKeysWith: +)
         let spoken: TranscriptionLanguage = counts.max { $0.value < $1.value }?.key ?? .english
         let feedbackLanguage = translationTarget   // explanations in the language the user reads
-        let coach = speakingCoach ?? (aiClient.map { AISpeakingCoach(client: $0) } ?? OnDeviceSpeakingCoach())
+        let coach = activeCoach
         isCoaching = true
         coachingError = nil
         defer { isCoaching = false }
@@ -141,7 +141,7 @@ extension TranscriptStore {
     func askLibrary(_ question: String) async {
         let question = question.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !question.isEmpty, !isAskingLibrary else { return }
-        let answerer = libraryAnswerer ?? (aiClient.map { AILibraryAnswerer(client: $0) } ?? OnDeviceLibraryAnswerer())
+        let answerer = activeLibraryAnswerer
         let context = LibraryContext.build(for: question, sessions: allSessions, budget: answerer.budget)
         var message = LibraryChatMessage(question: question, answer: "", sources: context.sources)
         libraryChat.append(message)
