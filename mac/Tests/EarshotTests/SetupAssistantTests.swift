@@ -11,6 +11,17 @@ struct SetupAssistantTests {
         #expect(!SetupAssistant.shouldShow(defaults))
     }
 
+    /// Quitting in the middle of the setup brings it back at the next launch; someone it was never offered to
+    /// (an existing user) isn't bothered.
+    @Test func comesBackAfterQuittingMidway() {
+        let defaults = MemoryDefaults()
+        #expect(!SetupAssistant.shouldResume(defaults))
+        SetupAssistant.markOffered(defaults)
+        #expect(SetupAssistant.shouldResume(defaults))
+        SetupAssistant.markDone(defaults)
+        #expect(!SetupAssistant.shouldResume(defaults))
+    }
+
     /// One language translates into the target; Automatic needs every common language; the target itself none.
     @Test func translationPairsFollowTheLanguages() {
         #expect(SetupAssistant.translationPairs(spoken: .english, target: .chinese)

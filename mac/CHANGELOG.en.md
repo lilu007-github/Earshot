@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- **Fix: quitting in the middle of the first-run setup made it never come back on its own**: it now returns at the next launch; existing users who never saw it are left alone.
+
 - **Fix: after switching the translation language, exports and the notes-folder copy mixed old and new translations**: exports now show only translations in the current target, like the window.
 
 - **Fix: after reopening a transcript, playback could start up to a second off**: saved times were whole seconds only; they now keep fractions of a second, and older files still load.

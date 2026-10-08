@@ -79,7 +79,10 @@ struct ContentView: View {
         }
         .sheet(isPresented: $store.showVoiceSetup) { VoiceSetupView(store: store) }
         .sheet(isPresented: $store.showWelcome, onDismiss: {
-            if SetupAssistant.shouldShow() { store.showSetup = true }
+            if SetupAssistant.shouldShow() {
+                SetupAssistant.markOffered()
+                store.showSetup = true
+            }
         }) { WelcomeView(store: store) }
         .sheet(isPresented: $store.showSetup) { SetupAssistantView(store: store) }
         .sheet(isPresented: $store.showWhatsNew) { WhatsNewView(version: WhatsNew.currentVersion ?? "") }

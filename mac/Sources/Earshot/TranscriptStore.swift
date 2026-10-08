@@ -300,8 +300,9 @@ final class TranscriptStore {
     }
     /// This version's notes, once after an update.
     var showWhatsNew = WhatsNew.shouldShow(version: WhatsNew.currentVersion, isFirstLaunch: Welcome.shouldShow())
-    /// The first-run setup assistant; shown after the welcome sheet the first time, or from the Help menu.
-    var showSetup = false
+    /// The first-run setup assistant; shown after the welcome sheet the first time (and again at launch if the
+    /// user quit before finishing it), or from the Help menu.
+    var showSetup = SetupAssistant.shouldResume()
     /// Asks for a video link to transcribe (File → Transcribe from Link).
     var showLinkPrompt = false
     // MARK: Spoken translation settings

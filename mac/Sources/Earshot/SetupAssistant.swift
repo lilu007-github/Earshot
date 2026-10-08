@@ -17,6 +17,19 @@ enum SetupAssistant {
         defaults.set(true, forKey: key)
     }
 
+    /// Set the first time the assistant is shown on its own, after the welcome sheet. Offered but not finished
+    /// (the user quit in the middle), it comes back at the next launch; existing users, to whom it was never
+    /// offered, aren't bothered. It used to come back only through Help → Setup Assistant.
+    static let offeredKey = "setupOffered"
+
+    static func markOffered(_ defaults: UserDefaults = .standard) {
+        defaults.set(true, forKey: offeredKey)
+    }
+
+    static func shouldResume(_ defaults: UserDefaults = .standard) -> Bool {
+        defaults.bool(forKey: offeredKey) && shouldShow(defaults)
+    }
+
     enum Step: Int, CaseIterable, Identifiable {
         case language, permissions, translation, models, appleIntelligence
         var id: Int { rawValue }
