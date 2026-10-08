@@ -102,6 +102,35 @@ struct BlackHoleIntegrationTests {
         #expect(output.currentDeviceID == defaultOutput)
     }
 
+    /// Speak to Meeting can be turned on, moved to another device, and turned off while recording.
+    @Test(.timeLimit(.minutes(1))) @MainActor
+    func speakToMeetingStartsAndStopsMidRecording() throws {
+        let outputs = AudioOutputDevices.all()
+        guard let blackHole = outputs.first(where: { $0.name.contains("BlackHole") }) else { return }
+        let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: directory.appending(path: "library")),
+                                    translator: FakeTranslator(), summarizer: FakeSummarizer(),
+                                    voiceStore: VoiceProfileStore(directory: directory.appending(path: "voice")))
+        store.status = .running
+        defer { store.stopSpeechOutput() }
+
+        store.speakTranslation = true
+        let first = try #require(store.speechOutput, "\(store.speechError ?? "no output")")
+        #expect(store.passThroughSlot.current === first)
+        #expect(store.speaker === first)
+
+        store.speechOutputUID = blackHole.uid   // another choice of device starts the output again
+        let second = try #require(store.speechOutput)
+        #expect(second !== first)
+        #expect(second.currentDeviceID == blackHole.id)
+        #expect(store.passThroughSlot.current === second)
+
+        store.speakTranslation = false
+        #expect(store.speechOutput == nil)
+        #expect(store.passThroughSlot.current == nil)
+    }
+
     @Test(.timeLimit(.minutes(3)))
     func speechKeepsGoingAfterTheHardwareReconfigures() async throws {
         let outputs = AudioOutputDevices.all()

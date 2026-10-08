@@ -132,7 +132,7 @@
 
 /* Spoken translation */
 "Speak to Meeting" = "说给会议听";
-"Say your words, translated, into a meeting app's microphone (Zoom hears the translation)" = "把你的话翻译后说进会议软件的麦克风（Zoom 里的对方听到译文）";
+"Say your words, translated, into a meeting app's microphone (Zoom hears the translation); can be turned on or off while recording" = "把你的话翻译后说进会议软件的麦克风（Zoom 里的对方听到译文）；录音中也能开关";
 "Speak My Words Translated" = "翻译并说出我的话";
 "Needs BlackHole: brew install blackhole-2ch, then restart the Mac" = "需要 BlackHole：运行 brew install blackhole-2ch，然后重启 Mac";
 "Other Side Hears" = "对方听到的语言";

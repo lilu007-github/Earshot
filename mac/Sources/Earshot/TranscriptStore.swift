@@ -267,22 +267,39 @@ final class TranscriptStore {
 
     /// Speak the user's own words, translated, into a meeting app's microphone (see `SpeechOutput`).
     var speakTranslation: Bool {
-        didSet { defaults.set(speakTranslation, forKey: "speakTranslation") }
+        didSet {
+            defaults.set(speakTranslation, forKey: "speakTranslation")
+            // Turned on or off mid-recording (a call that turns out to need it): start or stop right away.
+            guard oldValue != speakTranslation, status == .running else { return }
+            if speakTranslation { startSpeechOutput() } else { stopSpeechOutput() }
+        }
     }
     /// The language the other side hears.
     var spokenLanguage: TranscriptionLanguage {
         didSet {
             defaults.set(spokenLanguage.rawValue, forKey: "spokenLanguage")
             if oldValue != spokenLanguage { speechVoiceID = nil }   // voices are per language
+            if speechVoiceID == nil, KokoroSynthesizer.supports(spokenLanguage) {
+                speechOutput?.prepareNaturalVoice(for: spokenLanguage)
+            }
         }
     }
     /// Output device by UID; nil picks a virtual device such as BlackHole.
     var speechOutputUID: String? {
-        didSet { defaults.set(speechOutputUID, forKey: "speechOutputUID") }
+        didSet {
+            defaults.set(speechOutputUID, forKey: "speechOutputUID")
+            // The device is fixed when the output starts: changing it mid-recording starts the output again.
+            guard oldValue != speechOutputUID, speechOutput != nil else { return }
+            stopSpeechOutput()
+            startSpeechOutput()
+        }
     }
     /// A system voice by identifier, for `spokenLanguage`; nil uses the natural voice (`naturalVoice`).
     var speechVoiceID: String? {
-        didSet { defaults.set(speechVoiceID, forKey: "speechVoiceID") }
+        didSet {
+            defaults.set(speechVoiceID, forKey: "speechVoiceID")
+            speechOutput?.voiceIdentifiers = speechVoiceID.map { [spokenLanguage: $0] } ?? [:]
+        }
     }
     /// A woman's or a man's natural voice, so the other side hears a voice like the speaker's.
     var naturalVoice: NaturalVoice {
@@ -335,6 +352,8 @@ final class TranscriptStore {
     /// The pending utterance, already being translated while Earshot waits to be sure the user has finished.
     @ObservationIgnored var earlyTranslation: EarlyTranslation?
     var speechOutput: SpeechOutput?
+    /// Where the microphone's audio is mixed into the speech output, read on the capture thread.
+    @ObservationIgnored let passThroughSlot = PassThroughSlot()
     /// Keeps spoken translations in order even when translations finish out of order.
     var speakingChain: Task<Void, Never>?
     /// Reads the other side's translated words to the user while recording; set in tests to observe it.

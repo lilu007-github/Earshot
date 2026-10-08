@@ -251,6 +251,23 @@ final class SpeechOutput: Speaking, @unchecked Sendable {
     }
 }
 
+/// The speech output the microphone's audio is mixed into (`passThrough`). Speak to Meeting can start and stop
+/// mid-recording, so the capture thread reads it from here rather than holding the one from the start.
+final class PassThroughSlot: @unchecked Sendable {
+    private let lock = NSLock()
+    private var output: SpeechOutput?
+
+    func set(_ output: SpeechOutput?) {
+        lock.withLock { self.output = output }
+    }
+
+    var current: SpeechOutput? { lock.withLock { output } }
+
+    func passThrough(_ buffer: AVAudioPCMBuffer) {
+        current?.passThrough(buffer)
+    }
+}
+
 /// Gathers synthesized buffers across the synthesizer's callbacks.
 private final class BufferCollector: @unchecked Sendable {
     private let lock = NSLock()

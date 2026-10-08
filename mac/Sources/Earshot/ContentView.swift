@@ -265,8 +265,7 @@ struct ContentView: View {
             } label: {
                 Label("Speak to Meeting", systemImage: store.speakTranslation ? "person.wave.2.fill" : "person.wave.2")
             }
-            .help("Say your words, translated, into a meeting app's microphone (Zoom hears the translation)")
-            .disabled(!store.isIdle)
+            .help("Say your words, translated, into a meeting app's microphone (Zoom hears the translation); can be turned on or off while recording")
         }
 
         ToolbarItem(id: "subtitles") {

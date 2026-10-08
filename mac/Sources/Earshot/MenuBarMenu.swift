@@ -43,7 +43,6 @@ struct MenuBarMenu: View {
         Menu("Speak to Meeting") {
             SpokenTranslationMenu(store: store)
         }
-        .disabled(!store.isIdle)
         Toggle("Translate", isOn: $store.showTranslation)
         Picker("Translate Into", selection: $store.translationTarget) {
             ForEach(TranscriptionLanguage.translationTargets) { language in

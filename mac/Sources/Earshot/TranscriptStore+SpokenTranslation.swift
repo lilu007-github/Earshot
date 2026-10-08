@@ -20,7 +20,7 @@ extension TranscriptStore {
 
     func startSpeechOutput() {
         speechError = nil
-        guard speakTranslation else { return }
+        guard speakTranslation, speechOutput == nil else { return }
         guard let device = AudioOutputDevices.current(preferredUID: speechOutputUID) else {
             speechError = SpeechOutputError.noMeetingDevice.localizedDescription
             Log.audio.error("Spoken translation: no virtual output device")
@@ -31,6 +31,7 @@ extension TranscriptStore {
             if let speechVoiceID { output.voiceIdentifiers[spokenLanguage] = speechVoiceID }
             output.naturalVoice = naturalVoice
             speechOutput = output
+            passThroughSlot.set(output)
             speaker = output
             if speechVoiceID == nil, KokoroSynthesizer.supports(spokenLanguage) {
                 output.prepareNaturalVoice(for: spokenLanguage)
@@ -72,6 +73,7 @@ extension TranscriptStore {
         earlyTranslation = nil
         speechOutput?.stop()
         speechOutput = nil
+        passThroughSlot.set(nil)
         speaker = nil
     }
 

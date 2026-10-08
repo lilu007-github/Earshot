@@ -56,6 +56,19 @@ struct SpokenTranslationTests {
         #expect(store.session.entries.first?.spokenTranslation == "[zh→en] 我想改时间。星期三可以吗？")
     }
 
+    /// Turning Speak to Meeting off mid-recording stops it at once; while not recording, the switch only saves.
+    @Test func turningItOffWhileRecordingStopsSpeaking() throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (store, _) = try makeStore()
+        store.speakTranslation = false
+        store.speakTranslation = true
+        #expect(store.speaker != nil)   // not recording: nothing started or stopped
+        store.status = .running
+        store.speakTranslation = false
+        #expect(store.speaker == nil)
+        #expect(store.passThroughSlot.current == nil)
+    }
+
     /// The introduction is said in the language the other side hears, straight away, and only while speaking.
     @Test func saysTheIntroductionInTheOtherSidesLanguage() async throws {
         defer { try? FileManager.default.removeItem(at: directory) }

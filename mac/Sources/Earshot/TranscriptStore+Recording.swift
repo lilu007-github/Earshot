@@ -152,13 +152,13 @@ extension TranscriptStore {
             if let pipeline = pipelines[.microphone] {
                 let capture = MicrophoneCapture()
                 microphone = capture
-                let output = speechOutput
+                let output = passThroughSlot
                 try capture.start(device: { [weak self] in
                     AudioInputDevices.current(preferredUID: self?.microphoneUID)?.id
                 }) { [pauseFlag] buffer in
                     guard !pauseFlag.isOn else { return }
                     pipeline.append(buffer)
-                    output?.passThrough(buffer)
+                    output.passThrough(buffer)
                 }
             }
             systemAudioActive = pipelines[.system] != nil
