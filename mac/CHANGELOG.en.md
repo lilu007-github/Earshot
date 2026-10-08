@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- **Fix: after Automatic switched the preview language, already-finalized words came back in the grey preview**: the new preview's time offset is read at the moment it is swapped in, not a few hundred milliseconds earlier; stopping the old preview is locked against the capture thread, and a failed start no longer leaves a task waiting for results that never come.
+
 - **Global shortcuts: ⌘-only combinations are refused, and one another app owns is flagged**: recording ⌘C used to take ⌘C away from every app; a shortcut that failed to register showed no sign, and Settings now says "Taken by another app".
 
 - **Fix: the on-device speaking coach could skip a stretch of "the last 1800 characters"**: a line that didn't fit was skipped while older ones were kept; it now stops at the first line that doesn't fit.

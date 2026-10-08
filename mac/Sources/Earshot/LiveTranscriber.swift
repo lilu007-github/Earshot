@@ -24,6 +24,14 @@ final class LiveTranscriber: @unchecked Sendable {
     private var input: AsyncStream<AnalyzerInput>.Continuation?
     private var resultsTask: Task<Void, Never>?
     private var converter: PCMConverter?
+    /// Guards `input` and `converter`: `append` runs on the capture thread while `stop()` clears them elsewhere.
+    private let lock = NSLock()
+    /// Seconds of session audio before this transcriber's first buffer (set by the pipeline when it swaps one in).
+    private var _timeOffset = 0.0
+    var timeOffset: Double {
+        get { lock.withLock { _timeOffset } }
+        set { lock.withLock { _timeOffset = newValue } }
+    }
     /// How long `stop()` waits for the last results.
     static let finishTimeout = 3.0
 
@@ -44,12 +52,13 @@ final class LiveTranscriber: @unchecked Sendable {
         guard let format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber]) else {
             throw TranscriberError.noAudioFormat
         }
-        converter = PCMConverter(outputFormat: format)
-
         let analyzer = SpeechAnalyzer(modules: [transcriber])
         let (stream, continuation) = AsyncStream<AnalyzerInput>.makeStream()
         self.analyzer = analyzer
-        self.input = continuation
+        lock.withLock {
+            converter = PCMConverter(outputFormat: format)
+            input = continuation
+        }
 
         resultsTask = Task {
             do {
@@ -67,7 +76,20 @@ final class LiveTranscriber: @unchecked Sendable {
             }
         }
 
-        try await analyzer.start(inputSequence: stream)
+        do {
+            try await analyzer.start(inputSequence: stream)
+        } catch {
+            // Nothing will arrive: close the stream and the results task, or both would wait forever.
+            lock.withLock {
+                input?.finish()
+                input = nil
+                converter = nil
+            }
+            resultsTask?.cancel()
+            resultsTask = nil
+            self.analyzer = nil
+            throw error
+        }
     }
 
     private static func seconds(_ time: CMTime, or fallback: Double) -> Double {
@@ -75,13 +97,16 @@ final class LiveTranscriber: @unchecked Sendable {
     }
 
     func append(_ buffer: AVAudioPCMBuffer) {
+        let (input, converter) = lock.withLock { (self.input, self.converter) }
         guard let input, let converted = converter?.convert(buffer) else { return }
         input.yield(AnalyzerInput(buffer: converted))
     }
 
     func stop() async {
-        input?.finish()
-        input = nil
+        lock.withLock {
+            input?.finish()
+            input = nil
+        }
         try? await analyzer?.finalizeAndFinishThroughEndOfInput()
         // The results normally end once the analyzer has finished. Sometimes (stopping a few seconds after
         // starting, with nobody speaking) they never did, and Stop hung with the transcript unsaved; give up after
@@ -93,6 +118,6 @@ final class LiveTranscriber: @unchecked Sendable {
         }
         analyzer = nil
         resultsTask = nil
-        converter = nil
+        lock.withLock { converter = nil }
     }
 }

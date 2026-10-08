@@ -164,7 +164,7 @@ final class SourcePipeline: @unchecked Sendable {
 
     func start() async throws {
         let locale = try await LiveTranscriber.prepare(localeID: previewLanguage.appleLocaleID)
-        try await startPreview(transcriber, locale: locale, offset: 0)
+        try await startPreview(transcriber, locale: locale)
         commitTask = Task { [self] in await commitLoop() }
     }
 
@@ -213,10 +213,12 @@ final class SourcePipeline: @unchecked Sendable {
 
     // MARK: - Preview
 
-    /// `offset` converts the transcriber's times (from its first buffer) into session time.
-    private func startPreview(_ transcriber: LiveTranscriber, locale: Locale, offset: Double) async throws {
-        try await transcriber.start(locale: locale) { [weak self] runs, isFinal in
+    /// The transcriber's times count from its first buffer; its `timeOffset` (set when it is put in place, so the
+    /// audio received while it started is counted too) converts them into session time.
+    private func startPreview(_ transcriber: LiveTranscriber, locale: Locale) async throws {
+        try await transcriber.start(locale: locale) { [weak self, weak transcriber] runs, isFinal in
             guard let self else { return }
+            let offset = transcriber?.timeOffset ?? 0
             let shifted = runs.map { SentenceAligner.TimedText(text: $0.text, start: $0.start + offset, end: $0.end + offset) }
             self.lock.withLock {
                 if isFinal {
@@ -234,8 +236,12 @@ final class SourcePipeline: @unchecked Sendable {
     private func switchPreview(to language: TranscriptionLanguage) async {
         guard let locale = try? await LiveTranscriber.prepare(localeID: language.appleLocaleID) else { return }
         let replacement = LiveTranscriber()
-        guard (try? await startPreview(replacement, locale: locale, offset: tracker.receivedSeconds)) != nil else { return }
+        guard (try? await startPreview(replacement, locale: locale)) != nil else { return }
+        // The offset is taken at the swap, not before the start: starting the analyzer takes hundreds of
+        // milliseconds of audio, and an offset read before it put every preview time that much too early, so
+        // already-committed words came back in the grey text.
         let previous = lock.withLock {
+            replacement.timeOffset = tracker.receivedSeconds
             defer { transcriber = replacement; volatileRuns = [] }
             return transcriber
         }
