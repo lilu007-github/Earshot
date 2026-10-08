@@ -62,7 +62,7 @@ struct SpokenTranslationTests {
         let (store, speaker) = try makeStore()
         store.spokenLanguage = .japanese
         store.sayIntroduction()
-        #expect(speaker.said == [TranscriptStore.introduction(in: .japanese)])
+        #expect(speaker.said == [TranscriptStore.introduction(in: .japanese, recording: false)])
         #expect(speaker.languages == [.japanese])
 
         store.speaker = nil
@@ -71,9 +71,47 @@ struct SpokenTranslationTests {
     }
 
     @Test func theIntroductionSaysAPersonIsUsingATranslator() {
-        #expect(TranscriptStore.introduction(in: .english).contains("real person using a live translator"))
-        #expect(TranscriptStore.introduction(in: .chinese).contains("实时翻译"))
-        #expect(TranscriptStore.introduction(in: .japanese).contains("翻訳"))
+        #expect(TranscriptStore.introduction(in: .english, recording: false).contains("real person using a live translator"))
+        #expect(TranscriptStore.introduction(in: .chinese, recording: false).contains("实时翻译"))
+        #expect(TranscriptStore.introduction(in: .japanese, recording: false).contains("翻訳"))
+    }
+
+    /// All-party-consent places (Washington, California) require everyone to know: the introduction says the call
+    /// is transcribed, and recorded when audio is saved.
+    @Test(arguments: [TranscriptionLanguage.english, .chinese, .japanese])
+    func theIntroductionDisclosesTranscriptionAndRecording(_ language: TranscriptionLanguage) {
+        let transcribed = TranscriptStore.introduction(in: language, recording: false)
+        let recorded = TranscriptStore.introduction(in: language, recording: true)
+        let (transcribedWord, recordedWord) = switch language {
+        case .chinese: ("转写", "录音")
+        case .japanese: ("文字に起こ", "録音")
+        default: ("transcribed", "recorded")
+        }
+        #expect(transcribed.contains(transcribedWord) && !transcribed.contains(recordedWord))
+        #expect(recorded.contains(transcribedWord) && recorded.contains(recordedWord))
+    }
+
+    @Test func theIntroductionSaysRecordedWhileAudioIsSaved() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (store, speaker) = try makeStore()
+        store.isSavingAudio = true
+        store.sayIntroduction()
+        #expect(speaker.said == [TranscriptStore.introduction(in: .english, recording: true)])
+    }
+
+    /// Calls (Speak to Meeting on) can keep only their text; other recordings still save audio.
+    @Test func callsCanKeepOnlyText() throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (store, _) = try makeStore()
+        store.saveAudio = true
+        #expect(store.saveAudioWhenSpeaking)
+        #expect(store.savesAudioThisRun)
+        store.saveAudioWhenSpeaking = false
+        #expect(!store.savesAudioThisRun)
+        store.speakTranslation = false
+        #expect(store.savesAudioThisRun)
+        store.saveAudio = false
+        #expect(!store.savesAudioThisRun)
     }
 
     /// Speak to Meeting translates on its own sessions, so a busy transcript translation doesn't hold it up.

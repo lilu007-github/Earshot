@@ -124,7 +124,7 @@ extension TranscriptStore {
                 let tracker = SpeakerTracker(models: models, enrollment: enrollment)
                 if source == .microphone { microphoneMeSlot = tracker.enrolledSlot }
                 var recorder: AudioFileRecorder?
-                if saveAudio {
+                if savesAudioThisRun {
                     let fileName = "run\(nextRun)-\(source.rawValue).m4a"
                     recorder = try? AudioFileRecorder(url: library.audioDirectory(for: session.id).appending(path: fileName))
                     if recorder != nil {
@@ -146,6 +146,7 @@ extension TranscriptStore {
             session.recordings = (session.recordings ?? []) + recordings.map {
                 Recording(run: $0.run, source: $0.source, fileName: $0.fileName, startedAt: pipelineStart)
             }
+            isSavingAudio = !recordings.isEmpty
             startSpeechOutput()
             startReadingAloud()
             if let pipeline = pipelines[.microphone] {
@@ -216,6 +217,7 @@ extension TranscriptStore {
         defer {
             stopSpeechOutput()
             stopReadingAloud()
+            isSavingAudio = false
         }
         silenceWatch?.cancel()
         silenceWatch = nil
@@ -240,6 +242,9 @@ extension TranscriptStore {
         systemAudioActive = false
         previews.removeAll()
     }
+
+    /// Audio is saved unless turned off, or turned off for calls while Speak to Meeting is on.
+    var savesAudioThisRun: Bool { saveAudio && (!speakTranslation || saveAudioWhenSpeaking) }
 
     func handle(_ event: SourcePipeline.Event, from source: AudioSource) {
         switch event {

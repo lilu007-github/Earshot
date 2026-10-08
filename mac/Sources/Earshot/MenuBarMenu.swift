@@ -131,7 +131,7 @@ struct SpokenTranslationMenu: View {
         }
         Button("Say Introduction") { store.sayIntroduction() }
             .disabled(store.speaker == nil)
-            .help("Tells the other side, in their language, that you're a real person using a live translator and they'll hear you a few seconds late. Works while recording with Speak My Words Translated on.")
+            .help("Tells the other side, in their language, that you're a real person using a live translator, that they'll hear you a few seconds late, and that the call is transcribed (and recorded, if audio is saved). Works while recording with Speak My Words Translated on.")
         Divider()
         Picker("Other Side Hears", selection: $store.spokenLanguage) {
             ForEach(TranscriptionLanguage.translationTargets) { language in
@@ -164,6 +164,9 @@ struct SpokenTranslationMenu: View {
         Toggle("Also Send My Own Voice", isOn: $store.sendOriginalVoice)
         Toggle("Read the Other Side to Me in \(store.translationTarget.displayName)", isOn: $store.readOtherSideAloud)
             .help("Reads what the other side says, translated, in your headphones or speakers, for calls when you aren't looking at the screen. The subtitles come about 3 seconds sooner. Wear headphones if you can.")
+        Toggle("Save Audio of Calls", isOn: $store.saveAudioWhenSpeaking)
+            .disabled(!store.saveAudio)
+            .help("When off, recordings with Speak My Words Translated on keep only the text. In some places, such as Washington and California, everyone on a call must know it is recorded.")
         Toggle("Make It the System Microphone", isOn: $store.switchSystemMicrophone)
             .help("For apps with no microphone setting, such as WeChat: while speaking into a meeting, the system microphone is the virtual device, and yours comes back afterwards.")
     }

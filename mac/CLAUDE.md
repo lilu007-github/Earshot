@@ -119,7 +119,8 @@ Only the Command Line Tools are installed (no Xcode): use SwiftPM, not `xcodebui
   `speechTranslator` (or, already in the other side's language with `polishSpeech`, rewritten by `SpeechPolisher`); `SpeechSynthesis` renders it completely (Kokoro natural voice, a woman's or a man's per
   `NaturalVoice`; system voice as fallback) and `SpeechOutput` plays one buffer per sentence, in order. Listen to changes here on
   the real device (`BlackHoleIntegrationTests` records and transcribes what reaches BlackHole). `sayIntroduction`
-  speaks a fixed "I'm using a live translator" sentence straight to `speaker`. The other direction,
+  speaks a fixed "I'm using a live translator; this call is transcribed (and recorded)" sentence straight to
+  `speaker`; `saveAudioWhenSpeaking` off keeps calls text-only (`savesAudioThisRun`). The other direction,
   `readOtherSideAloud` (`TranscriptStore+ReadingAloud`), reads system-audio pieces translated through a second
   `SpeechOutput` on the default output (`listener`), and keeps that text so the microphone's echo of it isn't sent.
   `SystemAudioCapture` excludes Earshot's own process so this speech is not transcribed. `SystemInputSwitcher`

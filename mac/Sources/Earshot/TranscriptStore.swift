@@ -231,6 +231,13 @@ final class TranscriptStore {
     var saveAudio: Bool {
         didSet { defaults.set(saveAudio, forKey: "saveAudio") }
     }
+    /// Save audio when Speak to Meeting is on (calls), too. Off keeps only the text of calls, for places where
+    /// recording a call needs everyone's consent.
+    var saveAudioWhenSpeaking: Bool {
+        didSet { defaults.set(saveAudioWhenSpeaking, forKey: "saveAudioWhenSpeaking") }
+    }
+    /// Whether this run's audio is being saved, which the introduction tells the other side.
+    var isSavingAudio = false
     /// Days to keep recordings; 0 keeps them forever.
     var keepRecordingsDays: Int {
         didSet {
@@ -429,6 +436,7 @@ final class TranscriptStore {
         self.languageChoice = TranscriptionLanguage(rawValue: defaults.string(forKey: "language") ?? "")
         self.detectedLanguage = TranscriptionLanguage(rawValue: defaults.string(forKey: "detectedLanguage") ?? "")
         self.saveAudio = defaults.object(forKey: "saveAudio") as? Bool ?? true
+        self.saveAudioWhenSpeaking = defaults.object(forKey: "saveAudioWhenSpeaking") as? Bool ?? true
         self.keepRecordingsDays = defaults.integer(forKey: "keepRecordingsDays")
         self.detectMeetings = defaults.object(forKey: "detectMeetings") as? Bool ?? true
         self.speakTranslation = defaults.bool(forKey: "speakTranslation")

@@ -259,7 +259,13 @@ private struct SpokenTranslationSettings: View {
 
     var body: some View {
         Form {
-            SpokenTranslationMenu(store: store)
+            Section {
+                SpokenTranslationMenu(store: store)
+            } footer: {
+                Text("In some places, such as Washington and California, everyone on a call must know it is recorded or transcribed. Say Introduction tells them at the start of a call; following the law where you and they are is your responsibility.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
         }
         .formStyle(.grouped)
     }

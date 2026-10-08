@@ -145,7 +145,10 @@
 "Third-Party Notices" = "第三方许可声明";
 "Read the Other Side to Me in %@" = "把对方的话用%@念给我听";
 "Reads what the other side says, translated, in your headphones or speakers, for calls when you aren't looking at the screen. The subtitles come about 3 seconds sooner. Wear headphones if you can." = "把对方说的话翻译后在你的耳机或扬声器里念出来，适合打电话时不看屏幕。看字幕大约快 3 秒。最好戴耳机。";
-"Tells the other side, in their language, that you're a real person using a live translator and they'll hear you a few seconds late. Works while recording with Speak My Words Translated on." = "用对方的语言告诉对方：你是真人，在用实时翻译，所以会晚几秒听到你的话。录音中且打开了“翻译并说出我的话”时可用。";
+"Tells the other side, in their language, that you're a real person using a live translator, that they'll hear you a few seconds late, and that the call is transcribed (and recorded, if audio is saved). Works while recording with Speak My Words Translated on." = "用对方的语言告诉对方：你是真人，在用实时翻译，会晚几秒听到你的话，并且通话会被转写（保存录音时还会录音）。录音中且打开了“翻译并说出我的话”时可用。";
+"Save Audio of Calls" = "保存通话录音";
+"When off, recordings with Speak My Words Translated on keep only the text. In some places, such as Washington and California, everyone on a call must know it is recorded." = "关掉后，打开“翻译并说出我的话”时只保存文字、不保存录音。有些地方（比如华盛顿州、加州）录通话必须让每一方都知道。";
+"In some places, such as Washington and California, everyone on a call must know it is recorded or transcribed. Say Introduction tells them at the start of a call; following the law where you and they are is your responsibility." = "有些地方（比如华盛顿州、加州）录音或转写通话必须让每一方都知道。“播放开场说明”会在通话开始时告诉对方；遵守你和对方所在地的法律是你自己的责任。";
 
 /* Voice setup */
 "Set Up My Voice" = "设置我的声音";
