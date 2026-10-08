@@ -47,6 +47,17 @@ struct CommandLineCompleterTests {
         }
     }
 
+    /// A tool that exits without reading its input (not signed in, crashed) used to end Earshot with SIGPIPE.
+    /// A prompt larger than the pipe's buffer makes the write certain to hit the closed pipe.
+    @Test func survivesAToolThatExitsWithoutReading() async throws {
+        let tool = try script("echo 'Not logged in.' >&2; exit 1")
+        let completer = CommandLineCompleter(tool: .claudeCode(model: "sonnet"), executable: tool)
+        let longPrompt = String(repeating: "Transcript line. ", count: 100_000)
+        await #expect(throws: CommandLineCompleter.Failure.self) {
+            _ = try await completer.complete(system: "", prompt: longPrompt, maxTokens: 10)
+        }
+    }
+
     @Test func stopsAToolThatHangs() async throws {
         let tool = try script("sleep 30")
         let completer = CommandLineCompleter(tool: .claudeCode(model: "sonnet"), executable: tool, timeout: .milliseconds(300))

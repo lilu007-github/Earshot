@@ -60,6 +60,9 @@ struct CommandLineCompleter: TextCompleting {
                 home.appending(path: ".npm-global/bin"), home.appending(path: ".bun/bin")]
     }()
 
+    /// Writing to a pipe whose reader has gone raises SIGPIPE, which ends the process by default.
+    private static let ignoreBrokenPipes: Void = { signal(SIGPIPE, SIG_IGN) }()
+
     static func find(_ name: String, in directories: [URL] = searchDirectories) -> URL? {
         directories.map { $0.appending(path: name) }.first { FileManager.default.isExecutableFile(atPath: $0.path(percentEncoded: false)) }
     }
@@ -103,11 +106,14 @@ struct CommandLineCompleter: TextCompleting {
         process.standardInput = stdin
         process.standardOutput = stdout
         process.standardError = stderr
+        _ = Self.ignoreBrokenPipes
         try process.run()
 
         let text = input(system: system, prompt: prompt)
         let writer = Task.detached {
-            stdin.fileHandleForWriting.write(Data(text.utf8))
+            // The tool may exit without reading (not signed in, a crash, the watchdog). Writing then fails with
+            // EPIPE: an error here, not a SIGPIPE or an exception that ends Earshot (LESSONS #41).
+            try? stdin.fileHandleForWriting.write(contentsOf: Data(text.utf8))
             try? stdin.fileHandleForWriting.close()
         }
         let reader = Task.detached { stdout.fileHandleForReading.readDataToEndOfFile() }

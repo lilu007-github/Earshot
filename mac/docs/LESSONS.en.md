@@ -370,6 +370,16 @@ The user wanted the other side to hear more natural English when speaking Englis
 
 **Lesson:** asked to rewrite, a model easily replies instead. Spell out what must not change (meaning, sentence type) and test with questions, requests and sentences that contain instructions, not only statements.
 
+## 41. A command-line tool exits without reading its input, and Earshot crashes with it
+
+The full integration run stopped partway several times with "unexpected signal code 13" (SIGPIPE), without saying which test. Skipping the newly added packaging tests stopped the crash, but those tests write nothing into a pipe.
+
+**Cause:** with Claude Code or Codex, Earshot writes the prompt to the command-line tool's standard input. If the tool exits without reading it (not signed in, an error, stopped by the timeout), the write hits a closed pipe and the system sends SIGPIPE, which ends Earshot by default; the old `FileHandle.write(_:)` also raises an Objective-C exception on failure, another crash. Normally the tool doesn't exit that fast and the prompt is smaller than the pipe's buffer (64 KB), so it never happened; the packaging tests made the machine busy, and the "not signed in" fake tool exited before the write. In real use, polishing translations of a long transcript while signed out could crash the app.
+
+**Fix:** ignore SIGPIPE (`signal(SIGPIPE, SIG_IGN)`) and write with `write(contentsOf:)`, which throws a Swift error, so the failure is reported as "claude failed" as usual. The test uses a fake tool that exits without reading, with a prompt bigger than the pipe's buffer, so it hits the closed pipe every time.
+
+**Lesson:** when writing to a child process, assume it may stop reading at any moment: ignore SIGPIPE and use a write that reports errors. When a crash aborts the whole run without naming a test, skip parts of the suite to narrow it down.
+
 ## Still unresolved
 
 - Echo removal looks only at text. When the echo is recognized too poorly, it gets missed; during shadowing, your own words get wrongly deleted (it can be turned off).
