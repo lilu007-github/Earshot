@@ -6,7 +6,7 @@ import Testing
 struct DocsTests {
     private static let root = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-    private static let pairs = ["README", "CHANGELOG", "docs/DESIGN", "docs/LESSONS", "docs/BACKLOG"]
+    private static let pairs = ["README", "CHANGELOG", "docs/DESIGN", "docs/LESSONS", "docs/BACKLOG", "docs/INSTALL"]
 
     private func read(_ path: String) throws -> String {
         try String(contentsOf: Self.root.appending(path: path), encoding: .utf8)

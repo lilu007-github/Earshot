@@ -90,6 +90,14 @@ open build/Hibiki.app       # the simple app
 
 The first time you start recording, macOS asks for two permissions: **Microphone** and **System Audio Recording**. `setup-signing.sh` creates a self-signed certificate just for Earshot (kept in a separate keychain, `~/Library/Keychains/earshot-signing.keychain-db`). Every build is signed with it, so macOS keeps remembering the permissions. If you haven't run this script, `build.sh` falls back to ad-hoc signing, and you may need to grant permissions again after each rebuild.
 
+## Packaging and distribution
+
+```sh
+./scripts/make-dmg.sh --build   # build, then make build/Earshot-<version>.dmg
+```
+
+The DMG holds Earshot, Hibiki, a link to Applications, and the [install notes](docs/INSTALL.en.md) (`How to Install.txt`). Models aren't included; they download the first time they're needed, so the DMG is small. The apps carry the local signing identity, which other Macs don't trust: the first time, the user clicks Open Anyway under System Settings → Privacy & Security (the install notes give the steps). Opening with a double-click and no warning needs a Developer ID signature and notarization, which take an Apple Developer account ($99 a year).
+
 ## Usage
 
 **Recording**
@@ -229,7 +237,7 @@ Sources/Earshot/
   Diagnostics.swift, PCMConverter.swift    Logging and diagnostics, audio format conversion
 Resources/                                 Info.plist, icon, Chinese interface (zh-Hans.lproj)
 Tests/EarshotTests/                        Swift Testing tests and test audio
-scripts/                                   build.sh, test.sh, setup-signing.sh, make-icon.swift
+scripts/                                   build.sh, make-dmg.sh, test.sh, setup-signing.sh, make-icon.swift
 docs/                                      Design document, development notes, backlog
 ```
 
@@ -238,6 +246,7 @@ docs/                                      Design document, development notes, b
 - [Changelog](CHANGELOG.en.md): what each version added
 - [Design document](docs/DESIGN.en.md): overall architecture, the reasons behind each technical choice, and known limitations
 - [Development notes: wrong turns](docs/LESSONS.en.md): approaches tried and abandoned, and pitfalls we hit
+- [Install notes](docs/INSTALL.en.md): installing from the DMG, the first launch, permissions, model downloads, uninstalling (also inside the DMG)
 - [Backlog](docs/BACKLOG.en.md): things not done yet (cross-platform and iPhone versions, hotword boosting)
 - [CLAUDE.md](CLAUDE.md): project rules (every feature needs tests, one feature per commit, push after committing)
 

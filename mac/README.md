@@ -90,6 +90,14 @@ open build/Hibiki.app       # 简易版
 
 第一次开始录音时，macOS 会要**麦克风**和**系统音频录制**两项权限。`setup-signing.sh` 建一个只给 Earshot 用的自签名证书（放在单独的钥匙串 `~/Library/Keychains/earshot-signing.keychain-db` 里），之后每次构建都用它签名，macOS 就会一直记住授权；没运行过这个脚本时，`build.sh` 退回临时签名，每次重新构建都可能要重新授权。
 
+## 打包和分发
+
+```sh
+./scripts/make-dmg.sh --build   # 构建并生成 build/Earshot-<版本>.dmg
+```
+
+DMG 里有 Earshot、Hibiki、"应用程序"的快捷方式和[安装说明](docs/INSTALL.md)（`安装说明.txt`）。模型不放进安装包，第一次用到时下载，所以 DMG 很小。程序用的是本地签名，别的 Mac 不信任这个证书：对方第一次打开时要在"系统设置 → 隐私与安全性"里点"仍要打开"（安装说明里写了步骤）。要双击直接打开、没有警告，需要苹果开发者账号（每年 99 美元）的 Developer ID 签名和公证。
+
 ## 使用
 
 **录音**
@@ -229,7 +237,7 @@ Sources/Earshot/
   Diagnostics.swift, PCMConverter.swift    日志和诊断、音频格式转换
 Resources/                                 Info.plist、图标、中文界面（zh-Hans.lproj）
 Tests/EarshotTests/                        Swift Testing 测试和测试音频
-scripts/                                   build.sh、test.sh、setup-signing.sh、make-icon.swift
+scripts/                                   build.sh、make-dmg.sh、test.sh、setup-signing.sh、make-icon.swift
 docs/                                      设计文档、开发记录、backlog
 ```
 
@@ -238,6 +246,7 @@ docs/                                      设计文档、开发记录、backlog
 - [更新日志](CHANGELOG.md)：每个版本新增了什么
 - [设计文档](docs/DESIGN.md)：整体架构、每个技术选择的理由、已知限制
 - [开发记录：走过的弯路](docs/LESSONS.md)：试过但放弃的方案，以及踩过的坑
+- [安装说明](docs/INSTALL.md)：从 DMG 安装、第一次打开、权限、模型下载、卸载（DMG 里也有一份）
 - [Backlog](docs/BACKLOG.md)：还没做的事（跨平台和 iPhone 版、热词增强）
 - [CLAUDE.md](CLAUDE.md)：项目规则（每个功能都要有测试、一个功能一个提交、提交后推送）
 
