@@ -225,6 +225,7 @@ private struct LanguageStep: View {
                         }
                     }
                     .disabled(!store.showTranslation)
+                    ReadTranslationsAloudToggle(store: store)
                 }
             }
             .formStyle(.grouped)

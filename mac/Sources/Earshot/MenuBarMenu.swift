@@ -44,6 +44,7 @@ struct MenuBarMenu: View {
             SpokenTranslationMenu(store: store)
         }
         Toggle("Translate", isOn: $store.showTranslation)
+        ReadTranslationsAloudToggle(store: store)
         Picker("Translate Into", selection: $store.translationTarget) {
             ForEach(TranscriptionLanguage.translationTargets) { language in
                 Text(verbatim: language.displayName).tag(language)
@@ -171,6 +172,17 @@ struct SpokenTranslationMenu: View {
             .help("When off, recordings with Speak My Words Translated on keep only the text. In some places, such as Washington and California, everyone on a call must know it is recorded.")
         Toggle("Make It the System Microphone", isOn: $store.switchSystemMicrophone)
             .help("For apps with no microphone setting, such as WeChat: while speaking into a meeting, the system microphone is the virtual device, and yours comes back afterwards.")
+    }
+}
+
+/// Reading the other side's words, translated, aloud (`readOtherSideAloud`). It is about listening, so it sits
+/// with translation, where a friend looked for it, as well as in the Speak to Meeting menu.
+struct ReadTranslationsAloudToggle: View {
+    @Bindable var store: TranscriptStore
+
+    var body: some View {
+        Toggle("Read Translations Aloud", isOn: $store.readOtherSideAloud)
+            .help("Reads what others say (the sound this Mac plays), translated, in your headphones or speakers. No extra software needed; the subtitles come about 3 seconds sooner.")
     }
 }
 

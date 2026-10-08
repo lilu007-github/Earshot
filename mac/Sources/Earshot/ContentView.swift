@@ -281,6 +281,7 @@ struct ContentView: View {
         ToolbarItem(id: "translate") {
             Menu {
                 Toggle("Translate", isOn: $store.showTranslation)
+                ReadTranslationsAloudToggle(store: store)
                 Divider()
                 Picker("Translate Into", selection: $store.translationTarget) {
                     ForEach(TranscriptionLanguage.translationTargets) { language in

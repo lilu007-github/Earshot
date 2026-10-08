@@ -126,7 +126,7 @@ This signs with the hardened runtime and declares the microphone and calendar en
 | Action | Description |
 |---|---|
 | Magic wand (Clean) | Switch between original and clean text |
-| Translate button | Click to show or hide translations. The small arrow menu lets you translate into Chinese, English, or Japanese |
+| Translate button | Click to show or hide translations. The small arrow menu lets you translate into Chinese, English, or Japanese, and "Read Translations Aloud" reads what others say, translated, in your headphones |
 | Subtitles button (⌃⌥S from any app) | Floating subtitles. Drag the subtitles to move them. Hover to adjust width and font size, or show only the translation. Change the look in Settings → Subtitles |
 | ⭐ Highlights Only | Show only highlighted paragraphs |
 | Paragraph timestamp ▶ | Play the original audio from here. The playback bar at the bottom can pause, skip back or forward 5 seconds, scrub, and set speed from 1× to 2× |

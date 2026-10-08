@@ -596,3 +596,5 @@
 "Everything else (transcription, translation, subtitles) works without it." = "其他功能（转写、翻译、字幕）不需要它也能用。";
 "Summaries are written when a recording stops." = "录音停止后会自动写摘要。";
 "That's it. Press Start (or Control-Option-E from any app) to begin." = "设置完成。点“开始”（或在任何程序里按 Control-Option-E）就能开始。";
+"Read Translations Aloud" = "朗读翻译";
+"Reads what others say (the sound this Mac plays), translated, in your headphones or speakers. No extra software needed; the subtitles come about 3 seconds sooner." = "把别人说的话（这台 Mac 播放的声音）翻译后在耳机或扬声器里念出来。不用装别的软件；看字幕大约快 3 秒。";
