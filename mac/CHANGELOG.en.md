@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- **Fix: words said over someone else's "mm-hm" were lost**: until that interjection ended, the cut rules cut again at its start after every cut, giving windows a few milliseconds long that were all skipped as silence. A turn already going on at the cut no longer counts as a change of speaker.
+
 - **Fix: a sentence still being translated was spoken after Speak to Meeting was turned off**: turning it off or stopping now drops what hasn't been said yet, and a stopped output no longer restarts its engine.
 
 - **Fix: ⌘Q while recording neither saved nor stopped**: quitting now stops the recording first (finalizing the last sentence and closing the recording files) and then saves; when not recording, a save still waiting its second happens at once. The last second of text used to be lost, and that run's audio files could be unplayable.

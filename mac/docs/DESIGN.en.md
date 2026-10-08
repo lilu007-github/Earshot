@@ -72,7 +72,7 @@ This is the most error-prone part and has been reworked twice. See [LESSONS](LES
 1. Only look at speech intervals in the part Sortformer has already confirmed (about 1 second behind real time). Intervals shorter than 0.25 seconds are treated as noise and ignored.
 2. From the previous cut point, find the first "end of sentence":
    - a pause of at least 0.3 seconds (the gap before the next speech, or confirmed silence);
-   - a different person starts speaking;
+   - a different person starts speaking: only someone whose turn begins more than 0.2 s after the previous cut. A turn already going on at the cut (an "mm-hm" said over the sentence) was cut for once and isn't cut for again; it used to be cut at its start after every cut, giving windows a few milliseconds long until it ended, and the words said over it were lost;
    - the same person has spoken for 12 seconds straight (Parakeet handles at most about 15 seconds at a time).
 3. Near that position, take the lowest-energy 20 ms as the cut point.
 4. The sentence's audio is `[previous cut point, this cut point]`. **Audio of adjacent sentences does not overlap**, so no word is read twice.

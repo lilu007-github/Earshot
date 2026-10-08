@@ -193,6 +193,20 @@ struct SegmentingTests {
         #expect(SentenceAligner.nextCut(turns: turns, after: 0, confirmedUntil: 4.1) == nil)
     }
 
+    /// An "mm-hm" from someone else inside a sentence: cut once where it starts, then move on past it. Cutting
+    /// at its start again after every cut gave windows a few milliseconds long until it ended, and the words
+    /// said over it were lost.
+    @Test func movesOnPastSomeoneTalkingOverTheSentence() throws {
+        let turns = [turn(0, 0, 5), turn(1, 1.0, 1.6)]
+        let first = try #require(SentenceAligner.nextCut(turns: turns, after: 0, confirmedUntil: 6))
+        #expect(abs(first.searchFrom - 0.8) < 1e-9 && abs(first.searchTo - 1.2) < 1e-9)
+        // Wherever in that window the cut landed, the interjection is not cut for again.
+        for cut in [0.8, 0.9, 1.0, 1.15] {
+            #expect(SentenceAligner.nextCut(turns: turns, after: cut, confirmedUntil: 6) == .init(searchFrom: 5, searchTo: 6, hasSpeech: true))
+        }
+        #expect(SentenceAligner.nextCut(turns: turns, after: 1.0, confirmedUntil: 5.1) == nil)   // speaker 0 still talking
+    }
+
     @Test func forcesACutInLongMonologues() {
         let plan = SentenceAligner.nextCut(turns: [turn(0, 0, 20)], after: 0, confirmedUntil: 20, maxLength: 12)
         #expect(plan == .init(searchFrom: 10, searchTo: 12, hasSpeech: true))

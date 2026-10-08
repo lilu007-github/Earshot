@@ -41,7 +41,6 @@ enum SentenceAligner {
         // Very short turns are usually diarization noise and should not split a sentence.
         let turns = turns
             .filter { $0.end - $0.start >= minTurn && $0.end > start && $0.start < confirmedUntil }
-            .map { SpeakerTurn(speaker: $0.speaker, start: max($0.start, start), end: min($0.end, confirmedUntil)) }
             .sorted { $0.start < $1.start }
 
         guard let first = turns.first else {
@@ -50,18 +49,25 @@ enum SentenceAligner {
             return skipTo - start >= 1 ? CutPlan(searchFrom: skipTo, searchTo: skipTo, hasSpeech: false) : nil
         }
 
-        var speechEnd = first.end
+        // A change of speaker is cut this close to where the new turn begins.
+        let changeMargin = 0.2
+        var speechEnd = min(first.end, confirmedUntil)
         var speaker = first.speaker   // whoever's turn ends last so far
         for turn in turns.dropFirst() {
-            if turn.start - speechEnd >= minPause {
-                return CutPlan(searchFrom: speechEnd, searchTo: turn.start, hasSpeech: true)
+            let turnStart = max(turn.start, start)
+            if turnStart - speechEnd >= minPause {
+                return CutPlan(searchFrom: speechEnd, searchTo: turnStart, hasSpeech: true)
             }
-            if turn.speaker != speaker {
-                return CutPlan(searchFrom: max(start, turn.start - 0.2), searchTo: min(confirmedUntil, turn.start + 0.2),
-                               hasSpeech: true)
+            // Only a turn that begins after the last cut (and its search window) is a change of speaker. One
+            // already going on at the cut, such as an "mm-hm" said over the sentence, was cut for once; cutting
+            // at its start again would never move past it, and the words said over it would be lost.
+            if turn.speaker != speaker, turn.start - start > changeMargin {
+                return CutPlan(searchFrom: max(start, turn.start - changeMargin),
+                               searchTo: min(confirmedUntil, turn.start + changeMargin), hasSpeech: true)
             }
-            if turn.end > speechEnd {
-                speechEnd = turn.end
+            let turnEnd = min(turn.end, confirmedUntil)
+            if turnEnd > speechEnd {
+                speechEnd = turnEnd
                 speaker = turn.speaker
             }
         }

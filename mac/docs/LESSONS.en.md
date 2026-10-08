@@ -397,6 +397,14 @@ In a friend's 32-minute meeting with Indian accents, Qualcomm came out eight way
 
 **Lesson:** measure on a real recording before building, not on the library's benchmark numbers; a feature that does well on someone else's benchmark can do the opposite with heavy accents and a single term.
 
+## 43. The cut algorithm had no guarantee of moving on: words under an interjection were lost
+
+A second code review (four subagents, one per area, finding bugs only and writing no code, as in #29) found that `nextCut` treats "a different person starts speaking" as the end of a sentence, but judges it over every turn still going on after the cut. When someone says "mm-hm" over a sentence (0.25 s or longer, past the noise threshold), the first cut at its start is right; but the next call, looking from that cut, sees the "mm-hm" still there and cuts at its start again, giving windows a few tens of milliseconds long that are all skipped as silence until it ends. The words said over it were gone, with no log. The unit tests covered a 0.1 s blip and non-overlapping takeovers, never an overlap.
+
+**Fix**: only a turn that begins more than 0.2 s after the previous cut counts as a change of speaker; one already going on at the cut doesn't. Two pure-function tests: after any cut inside the interjection's window, `nextCut` goes straight to the next pause, and `FileTranscriber.windows` makes two cuts in such audio, not dozens.
+
+**Lesson**: a "find the next cut" function called in a loop must guarantee progress, or it is a variant of an infinite loop (here, "cutting in place"). Tests for such functions should feed each result back in as the next input for a few steps, not only check the first step. And budget for reviewing again after a burst of features: this round found a dozen problems across the four areas of the kind "every feature has tests, but together they are wrong".
+
 ## Still unresolved
 
 - Echo removal looks only at text. When the echo is recognized too poorly, it gets missed; during shadowing, your own words get wrongly deleted (it can be turned off).

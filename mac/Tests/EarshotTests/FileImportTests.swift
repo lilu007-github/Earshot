@@ -25,6 +25,13 @@ struct FileWindowTests {
         #expect(windows[0] == (0, 4))
     }
 
+    @Test func anInterjectionInsideASentenceMakesOneCutNotDozens() {
+        let windows = FileTranscriber.windows(turns: [turn(0, 0, 5), turn(1, 1.0, 1.6)], duration: 6)
+        #expect(windows.count == 2)
+        #expect(abs(windows[0].end - 1.0) < 1e-9)
+        #expect(abs(windows[1].start - 1.0) < 1e-9 && abs(windows[1].end - 5.5) < 1e-9)
+    }
+
     @Test func silenceOnlyHasNoWindows() {
         #expect(FileTranscriber.windows(turns: [], duration: 30).isEmpty)
     }
