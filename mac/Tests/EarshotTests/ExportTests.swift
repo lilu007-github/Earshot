@@ -32,6 +32,19 @@ struct ExportTests {
         #expect(!markdown.contains("## Summary"))
     }
 
+    /// Exports show translations in the chosen target only, like the window: after switching the target from
+    /// Chinese to English, a paragraph still carrying its Chinese translation is exported without it until it
+    /// is retranslated (the notes-folder copy used to mix the two).
+    @Test func exportsOnlyTranslationsInTheTarget() {
+        let session = session()
+        #expect(TranscriptExporter.markdown(session, clean: true, target: .chinese).contains("> 喂。是关于会议的事。"))
+        #expect(!TranscriptExporter.markdown(session, clean: true, target: .english).contains("喂。"))
+        #expect(TranscriptExporter.formattedNotes(session, clean: true, target: .chinese).string.contains("喂。"))
+        #expect(!TranscriptExporter.formattedNotes(session, clean: true, target: .english).string.contains("喂。"))
+        let cues = TranscriptExporter.cues(session, text: .chinese, clean: true, target: .english)
+        #expect(cues.map(\.text).joined() == "もしもし。会議の件です。はい。")   // no English translation yet: the original
+    }
+
     @Test func markdownIncludesTheSummary() {
         var session = session()
         session.summary = TranscriptSummary(overview: "讨论会议。", keyPoints: ["改时间"], actionItems: ["发邮件"],

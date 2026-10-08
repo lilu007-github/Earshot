@@ -341,7 +341,7 @@ Many people keep notes in Obsidian or an iCloud Drive folder, so a folder can be
 
 `TranscriptExporter` is all pure functions. Exported content follows the current Clean mode.
 
-- **Markdown**: title, date, duration, language. The summary goes first if there is one (key point list, vocabulary table). Then each paragraph as "Speaker · time", the original, and the Chinese translation as a quote.
+- **Markdown**: title, date, duration, language. Every export takes the translation target and shows only translations in it (`TranscriptEntry.translation(in:)`), like the window; they used to take whatever translation a paragraph carried, so after switching the target the notes-folder copy mixed old Chinese and new English until every paragraph was retranslated. The summary goes first if there is one (key point list, vocabulary table). Then each paragraph as "Speaker · time", the original, and the Chinese translation as a quote.
 - **SRT**: each paragraph lasts from its start time until the next paragraph starts (at most 3 seconds after its last update), split into sentences with time distributed by character count. We only save each paragraph's start time and last update time, not per-sentence times, so sentence times are estimates.
   - Bilingual subtitles: when the original and Chinese have the same number of sentences, they are paired sentence by sentence. Otherwise the whole paragraph is kept together to avoid misalignment.
   - Chinese subtitles: paragraphs without a translation use the original.

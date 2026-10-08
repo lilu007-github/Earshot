@@ -30,8 +30,8 @@ enum SubtitleFiles {
     /// Writes the files next to the video, or into `fallback` (Downloads) if the video's folder can't be written.
     static func write(_ session: TranscriptSession, to target: TranscriptionLanguage, for video: URL, fallback: URL) throws -> Written {
         let source = mainLanguage(of: session) ?? target
-        let translated = TranscriptExporter.srt(session, text: .chinese, clean: true)
-        let bilingual = TranscriptExporter.srt(session, text: .bilingual, clean: true)
+        let translated = TranscriptExporter.srt(session, text: .chinese, clean: true, target: target)
+        let bilingual = TranscriptExporter.srt(session, text: .bilingual, clean: true, target: target)
         func write(_ files: Written) throws {
             try translated.write(to: files.translated, atomically: true, encoding: .utf8)
             try files.bilingual.map { try bilingual.write(to: $0, atomically: true, encoding: .utf8) }

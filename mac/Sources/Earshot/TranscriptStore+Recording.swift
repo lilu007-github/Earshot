@@ -75,7 +75,7 @@ extension TranscriptStore {
         do {
             session.notesFileName = try NotesFolderSync.write(session, to: URL(fileURLWithPath: notesFolder),
                                                               clean: defaults.bool(forKey: "cleanTranscript"),
-                                                              previous: session.notesFileName)
+                                                              target: translationTarget, previous: session.notesFileName)
             notesSyncError = nil
         } catch {
             Log.storage.error("Notes folder: \(error.localizedDescription, privacy: .public)")

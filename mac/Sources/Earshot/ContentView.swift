@@ -392,7 +392,7 @@ struct ContentView: View {
                 Button("Recording (Audio)…") { exportRecording() }
                     .disabled(store.session.recordings?.isEmpty ?? true)
                 Divider()
-                ShareLink(item: SharedTranscript(session: store.session, clean: clean),
+                ShareLink(item: SharedTranscript(session: store.session, clean: clean, target: store.translationTarget),
                           preview: SharePreview(store.session.title)) {
                     Text("Share…")
                 }
@@ -427,14 +427,15 @@ struct ContentView: View {
         panel.nameFieldStringValue = TranscriptExporter.fileName(for: session) + "." + fileExtension
         panel.canCreateDirectories = true
         guard panel.runModal() == .OK, let url = panel.url else { return }
+        let target = store.translationTarget
         do {
             let contents: Data = switch format {
-            case .markdown: Data(TranscriptExporter.markdown(session, clean: clean).utf8)
-            case .word: try TranscriptExporter.wordDocument(session, clean: clean)
-            case .pdf: TranscriptExporter.pdf(session, clean: clean)
-            case .srt(let kind): Data(TranscriptExporter.srt(session, text: kind, clean: clean).utf8)
-            case .vtt(let kind): Data(TranscriptExporter.vtt(session, text: kind, clean: clean).utf8)
-            case .text: Data(TranscriptExporter.plainText(session, clean: clean, target: store.translationTarget).utf8)
+            case .markdown: Data(TranscriptExporter.markdown(session, clean: clean, target: target).utf8)
+            case .word: try TranscriptExporter.wordDocument(session, clean: clean, target: target)
+            case .pdf: TranscriptExporter.pdf(session, clean: clean, target: target)
+            case .srt(let kind): Data(TranscriptExporter.srt(session, text: kind, clean: clean, target: target).utf8)
+            case .vtt(let kind): Data(TranscriptExporter.vtt(session, text: kind, clean: clean, target: target).utf8)
+            case .text: Data(TranscriptExporter.plainText(session, clean: clean, target: target).utf8)
             }
             try contents.write(to: url, options: .atomic)
         } catch {

@@ -389,7 +389,7 @@ private struct StorageSettings: View {
         guard panel.runModal() == .OK, let folder = panel.url else { return }
         do {
             try TranscriptExporter.exportAll(store.library.sessions, to: folder,
-                                             clean: UserDefaults.standard.bool(forKey: "cleanTranscript"))
+                                             clean: UserDefaults.standard.bool(forKey: "cleanTranscript"), target: store.translationTarget)
             NSWorkspace.shared.activateFileViewerSelecting([folder])
         } catch {
             exportError = error.localizedDescription

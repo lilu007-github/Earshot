@@ -7,10 +7,11 @@ import UniformTypeIdentifiers
 struct SharedTranscript: Transferable {
     let session: TranscriptSession
     let clean: Bool
+    var target: TranscriptionLanguage = .chinese
 
     static var transferRepresentation: some TransferRepresentation {
         FileRepresentation(exportedContentType: .plainText) { shared in
-            SentTransferredFile(try TranscriptExporter.temporaryMarkdownFile(for: shared.session, clean: shared.clean))
+            SentTransferredFile(try TranscriptExporter.temporaryMarkdownFile(for: shared.session, clean: shared.clean, target: shared.target))
         }
     }
 }
@@ -38,7 +39,7 @@ enum TranscriptExporter {
 
     // MARK: - Markdown
 
-    static func markdown(_ session: TranscriptSession, clean: Bool) -> String {
+    static func markdown(_ session: TranscriptSession, clean: Bool, target: TranscriptionLanguage = .chinese) -> String {
         var lines = ["# \(session.title)", ""]
         var facts: [String] = []
         if let start = session.startedAt {
@@ -87,7 +88,7 @@ enum TranscriptExporter {
             lines.append("\(star)**\(session.speaker(for: entry.speaker).displayName)** · \(time)")
             lines.append("")
             lines.append(text)
-            if let translation = entry.translation, !translation.isEmpty {
+            if let translation = entry.translation(in: target), !translation.isEmpty {
                 lines.append("")
                 lines.append("> \(translation)")
             }
@@ -99,18 +100,18 @@ enum TranscriptExporter {
     // MARK: - Word
 
     /// The same notes as `markdown`, formatted as a Word document (.docx) that Pages and Google Docs also open.
-    static func wordDocument(_ session: TranscriptSession, clean: Bool) throws -> Data {
-        let document = formattedNotes(session, clean: clean)
+    static func wordDocument(_ session: TranscriptSession, clean: Bool, target: TranscriptionLanguage = .chinese) throws -> Data {
+        let document = formattedNotes(session, clean: clean, target: target)
         return try document.data(from: NSRange(location: 0, length: document.length),
                                  documentAttributes: [.documentType: NSAttributedString.DocumentType.officeOpenXML])
     }
 
     /// The same notes as a PDF on A4 pages.
     @MainActor
-    static func pdf(_ session: TranscriptSession, clean: Bool) -> Data {
+    static func pdf(_ session: TranscriptSession, clean: Bool, target: TranscriptionLanguage = .chinese) -> Data {
         let page = CGSize(width: 595, height: 842)
         let margin: CGFloat = 50
-        let storage = NSTextStorage(attributedString: formattedNotes(session, clean: clean))
+        let storage = NSTextStorage(attributedString: formattedNotes(session, clean: clean, target: target))
         let layout = NSLayoutManager()
         storage.addLayoutManager(layout)
         let data = NSMutableData()
@@ -141,7 +142,7 @@ enum TranscriptExporter {
     }
 
     /// Title, summary, notes, and transcript as styled text, shared by the Word and PDF exports.
-    static func formattedNotes(_ session: TranscriptSession, clean: Bool) -> NSAttributedString {
+    static func formattedNotes(_ session: TranscriptSession, clean: Bool, target: TranscriptionLanguage = .chinese) -> NSAttributedString {
         let document = NSMutableAttributedString()
         func add(_ text: String, size: CGFloat = 13, bold: Bool = false, italic: Bool = false,
                  color: NSColor = .black, spacingAfter: CGFloat = 6) {
@@ -193,8 +194,9 @@ enum TranscriptExporter {
             let star = entry.isHighlighted == true ? "⭐ " : ""
             add("\(star)\(session.speaker(for: entry.speaker).displayName) · \(time)", size: 11, bold: true, color: grey,
                 spacingAfter: 2)
-            add(text, spacingAfter: entry.translation?.isEmpty == false ? 2 : 10)
-            if let translation = entry.translation, !translation.isEmpty {
+            let translation = entry.translation(in: target)
+            add(text, spacingAfter: translation?.isEmpty == false ? 2 : 10)
+            if let translation, !translation.isEmpty {
                 add(translation, italic: true, color: grey, spacingAfter: 10)
             }
         }
@@ -209,8 +211,8 @@ enum TranscriptExporter {
         let text: String
     }
 
-    static func srt(_ session: TranscriptSession, text: SubtitleText, clean: Bool) -> String {
-        cues(session, text: text, clean: clean).enumerated().map { index, cue in
+    static func srt(_ session: TranscriptSession, text: SubtitleText, clean: Bool, target: TranscriptionLanguage = .chinese) -> String {
+        cues(session, text: text, clean: clean, target: target).enumerated().map { index, cue in
             "\(index + 1)\n\(srtTime(cue.start)) --> \(srtTime(cue.end))\n\(cue.text)\n"
         }
         .joined(separator: "\n")
@@ -218,7 +220,7 @@ enum TranscriptExporter {
 
     /// Subtitle cues, times in seconds from the start of the recording. Each paragraph runs until the next
     /// one starts and is split into sentences, each given a share of that time by its length.
-    static func cues(_ session: TranscriptSession, text kind: SubtitleText, clean: Bool) -> [Cue] {
+    static func cues(_ session: TranscriptSession, text kind: SubtitleText, clean: Bool, target: TranscriptionLanguage = .chinese) -> [Cue] {
         let origin = session.startedAt ?? session.entries.first?.startedAt ?? .now
         let entries = session.entries.filter { !$0.displayText(clean: clean).isEmpty }
         var cues: [Cue] = []
@@ -229,7 +231,7 @@ enum TranscriptExporter {
             let end = max(start + 1, min(naturalEnd, nextStart))
 
             let original = sentences(entry.displayText(clean: clean), language: entry.language)
-            let chinese = sentences(entry.translation ?? "", language: entry.translationLanguage)
+            let chinese = sentences(entry.translation(in: target) ?? "", language: target)
             let lines: [String]
             switch kind {
             case .original:
@@ -281,8 +283,8 @@ enum TranscriptExporter {
     }
 
     /// WebVTT: like SRT, with a header and a dot before the milliseconds.
-    static func vtt(_ session: TranscriptSession, text: SubtitleText, clean: Bool) -> String {
-        let cues = cues(session, text: text, clean: clean).map { cue in
+    static func vtt(_ session: TranscriptSession, text: SubtitleText, clean: Bool, target: TranscriptionLanguage = .chinese) -> String {
+        let cues = cues(session, text: text, clean: clean, target: target).map { cue in
             "\(vttTime(cue.start)) --> \(vttTime(cue.end))\n\(cue.text)\n"
         }
         return (["WEBVTT\n"] + cues).joined(separator: "\n")
@@ -315,19 +317,19 @@ enum TranscriptExporter {
 
     /// A file name such as "Earshot 2026-10-01 14.30".
     /// Writes the Markdown notes to a temporary file named after the transcript, for sharing.
-    static func temporaryMarkdownFile(for session: TranscriptSession, clean: Bool) throws -> URL {
+    static func temporaryMarkdownFile(for session: TranscriptSession, clean: Bool, target: TranscriptionLanguage = .chinese) throws -> URL {
         let directory = FileManager.default.temporaryDirectory.appending(path: "Earshot Share \(UUID().uuidString)")
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let safeTitle = session.title.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: ".")
         let url = directory.appending(path: safeTitle + ".md")
-        try markdown(session, clean: clean).write(to: url, atomically: true, encoding: .utf8)
+        try markdown(session, clean: clean, target: target).write(to: url, atomically: true, encoding: .utf8)
         return url
     }
 
     /// Writes every transcript as Markdown into `folder`, one file each, named by date and title
     /// (numbered when two would share a name). Returns how many were written.
     @discardableResult
-    static func exportAll(_ sessions: [TranscriptSession], to folder: URL, clean: Bool) throws -> Int {
+    static func exportAll(_ sessions: [TranscriptSession], to folder: URL, clean: Bool, target: TranscriptionLanguage = .chinese) throws -> Int {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         var used = Set<String>()
         for session in sessions {
@@ -340,7 +342,7 @@ enum TranscriptExporter {
                 number += 1
             }
             used.insert(name.lowercased())
-            try markdown(session, clean: clean).write(to: folder.appending(path: name + ".md"), atomically: true, encoding: .utf8)
+            try markdown(session, clean: clean, target: target).write(to: folder.appending(path: name + ".md"), atomically: true, encoding: .utf8)
         }
         return sessions.count
     }

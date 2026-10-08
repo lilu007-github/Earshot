@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- **Fix: after switching the translation language, exports and the notes-folder copy mixed old and new translations**: exports now show only translations in the current target, like the window.
+
 - **Fix: after reopening a transcript, playback could start up to a second off**: saved times were whole seconds only; they now keep fractions of a second, and older files still load.
 
 - **Fix: spaces inside English within Japanese ("iPhone 16 Pro") were dropped**: the Japanese recognition path trimmed the space before every token, running the English together; the spaces between English words are now kept, as on the Chinese path.
