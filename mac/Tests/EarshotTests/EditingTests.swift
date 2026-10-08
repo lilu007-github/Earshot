@@ -269,6 +269,15 @@ struct WordReplacementTests {
 }
 
 @MainActor
+struct CorrectionCandidateTests {
+    /// The English words of a paragraph, once each, longest first; Chinese is typed by hand.
+    @Test func offersTheParagraphsEnglishWords() {
+        #expect(WordReplacements.candidates(in: "Hey Bing, Kukam China and kukam's site. Hey!") == ["kukam's", "Kukam", "China", "Bing", "site", "Hey", "and"])
+        #expect(WordReplacements.candidates(in: "我们改到周三。").isEmpty)
+    }
+}
+
+@MainActor
 struct WordReplacementStoreTests {
     private func makeStore() -> TranscriptStore {
         let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
@@ -287,6 +296,22 @@ struct WordReplacementStoreTests {
         store.handle(.committed([.init(speaker: 0, text: "I like ear shot.", start: 0)]), from: .system)
         #expect(store.previews[.system] == "try Earshot")
         #expect(store.session.entries.map(\.text) == ["I like Earshot."])
+    }
+
+    /// From a paragraph: "Kukam" is always "Qualcomm", in this transcript now and in sentences that follow.
+    @Test func correctsAMisheardWordFromAParagraph() {
+        let store = makeStore()
+        defer { store.wordReplacements = [] }
+        store.handle(.committed([.init(speaker: 0, text: "Welcome to Kukam China.", start: 0)]), from: .system)
+        store.handle(.committed([.init(speaker: 1, text: "The kukam website.", start: 12)]), from: .system)
+        #expect(store.addCorrection(heard: "Kukam", correct: "Qualcomm") == 2)
+        #expect(store.session.entries.map(\.text) == ["Welcome to Qualcomm China.", "The Qualcomm website."])
+        store.handle(.committed([.init(speaker: 0, text: "Kukam again.", start: 30)]), from: .system)
+        #expect(store.session.entries.last?.text == "Qualcomm again.")
+        // The same words again change the existing correction instead of adding another.
+        store.addCorrection(heard: "kukam", correct: "QUALCOMM")
+        #expect(store.wordReplacements.count == 1)
+        #expect(store.addCorrection(heard: " ", correct: "x") == 0)
     }
 
     @Test func appliesToAnExistingTranscriptUndoably() {

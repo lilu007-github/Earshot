@@ -17,7 +17,7 @@ Earshot turns English, Japanese, Chinese, Korean, and Cantonese conversations in
 - **Who talked how much**: above the transcript you see each person's share of speaking time and a timeline (who spoke when; click to jump there). Click the share bar to see **Speaking Stats**: number of turns, word count, longest turn, number of questions, and how often filler words (um, えーと, 嗯) were used. Useful for speaking practice.
 - **Speaking coach**: the **Coach** tab in the right panel reviews how one person (you, by default) spoke: how to fix grammar mistakes, more natural ways to say things, and which words may have been misheard because of pronunciation (for example sink → think) and how to pronounce them. Click the speaker icon to hear the standard pronunciation. It uses the AI chosen in Settings (Claude Code, Codex, or the API), or the on-device model if none is set.
 - **Pause / Resume**: nothing is transcribed or recorded while paused, and speaker numbers stay the same after you resume.
-- **Custom Words**: names and terms that are always misrecognized ("lou lee" → "Lu Li") are fixed automatically when text is finalized. You can also fix existing transcripts in one click.
+- **Custom Words**: names and terms that are always misrecognized ("lou lee" → "Lu Li") are fixed automatically when text is finalized. You can also fix existing transcripts in one click. Right-click a paragraph and choose "Always Correct a Word…" to add one right there, without going to Settings.
 - **Clean mode**: hides um, uh, えーと, 嗯, and repeats like "you you you". The original text is kept.
 
 **Translation and subtitles**

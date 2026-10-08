@@ -19,6 +19,29 @@ enum WordReplacements {
         defaults.set(try? JSONEncoder().encode(replacements), forKey: key)
     }
 
+    /// Words in a paragraph to offer as the one heard wrong: its English (Latin) words, each once, longest
+    /// first. Chinese and Japanese have no spaces to split on, so the user types those.
+    static func candidates(in text: String) -> [String] {
+        var seen = Set<String>()
+        return text.split { !($0.isLetter || $0.isNumber || $0 == "'" || $0 == "-") }
+            .map(String.init)
+            .filter { word in word.count >= 2 && word.allSatisfy(\.isASCII) && seen.insert(word.lowercased()).inserted }
+            .sorted { $0.count > $1.count }
+    }
+
+    /// Adds a correction, or changes the one for the same words (ignoring case).
+    static func adding(_ heard: String, as correct: String, to replacements: [WordReplacement]) -> [WordReplacement] {
+        let find = heard.trimmingCharacters(in: .whitespaces), replace = correct.trimmingCharacters(in: .whitespaces)
+        guard !find.isEmpty, !replace.isEmpty, find != replace else { return replacements }
+        var result = replacements
+        if let index = result.firstIndex(where: { $0.find.compare(find, options: .caseInsensitive) == .orderedSame }) {
+            result[index].replace = replace
+        } else {
+            result.append(WordReplacement(find: find, replace: replace))
+        }
+        return result
+    }
+
     /// Replaces every match in one pass, ignoring case, so a replacement is never replaced again.
     /// Latin words only match whole ("Ann" leaves "Anna" alone); Chinese and Japanese have no spaces,
     /// so they match anywhere. Longer phrases win over shorter ones.

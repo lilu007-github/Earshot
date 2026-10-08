@@ -94,6 +94,16 @@ extension TranscriptStore {
         if session.highlightLatest() { scheduleSave() }
     }
 
+    /// From a paragraph's menu: always correct `heard` to `correct` (a custom word), here and in later
+    /// transcripts. Returns how many paragraphs of the open transcript changed.
+    @discardableResult
+    func addCorrection(heard: String, correct: String) -> Int {
+        let updated = WordReplacements.adding(heard, as: correct, to: wordReplacements)
+        guard updated != wordReplacements else { return 0 }
+        wordReplacements = updated
+        return applyWordReplacementsToTranscript()
+    }
+
     /// Applies the vocabulary corrections to paragraphs already in the open transcript; returns how many changed.
     @discardableResult
     func applyWordReplacementsToTranscript() -> Int {

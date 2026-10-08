@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- **Add custom words from the transcript**: right-click a paragraph, choose "Always Correct a Word…", pick the misheard word from its English words and type the right one; the open transcript is corrected at once, and later ones too.
 ## 0.6 (2026-10-08)
 
 - **What's New**: the first launch after an update shows this version's highlights (also in the Help menu), so new and old builds are easy to tell apart; the version is now 0.6.

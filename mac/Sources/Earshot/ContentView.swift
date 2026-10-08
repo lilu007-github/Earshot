@@ -555,6 +555,7 @@ struct ContentView: View {
             mergeSpeaker: { store.merge(entry.speaker, into: $0) },
             suggestedNames: store.suggestedSpeakerNames,
             toggleHighlight: { store.toggleHighlight(entry.id) },
+            addCorrection: { store.addCorrection(heard: $0, correct: $1) },
             delete: { store.deleteEntry(entry.id) },
             mergeWithPrevious: store.session.entries.first?.id == entry.id ? nil : { store.mergeWithPrevious(entry.id) })
     }
@@ -743,6 +744,9 @@ private struct EntryView: View {
     @State private var draftName = ""
     @State private var isEditing = false
     @State private var draftText = ""
+    @State private var isCorrecting = false
+    @State private var heard = ""
+    @State private var correct = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -804,6 +808,9 @@ private struct EntryView: View {
             }
             .font(.caption)
 
+            if isCorrecting {
+                correctionForm
+            }
             if isEditing {
                 TextField("Text", text: $draftText, axis: .vertical)
                     .textFieldStyle(.roundedBorder)
@@ -860,6 +867,10 @@ private struct EntryView: View {
                 draftText = entry.text
                 isEditing = true
             }
+            Button("Always Correct a Word…") {
+                (heard, correct) = ("", "")
+                isCorrecting = true
+            }
             Menu("Speaker") {
                 ForEach(speakers, id: \.key) { key, other in
                     Button(other.displayName) { actions.assign(key) }
@@ -886,6 +897,42 @@ private struct EntryView: View {
             Divider()
             Button("Delete Paragraph", role: .destructive) { actions.delete() }
         }
+    }
+
+    /// A word the recognizer keeps getting wrong ("Kukam" for "Qualcomm"): corrected in this transcript now and in
+    /// every later one, as a custom word, without a trip to Settings.
+    private var correctionForm: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                TextField("Heard as", text: $heard)
+                let words = WordReplacements.candidates(in: entry.text)
+                if !words.isEmpty {
+                    Menu("Pick") {
+                        ForEach(words, id: \.self) { word in Button(word) { heard = word } }
+                    }
+                    .fixedSize()
+                }
+                Image(systemName: "arrow.right").foregroundStyle(.secondary)
+                TextField("Correct to", text: $correct)
+            }
+            .textFieldStyle(.roundedBorder)
+            Text("Corrected in this transcript and every later one; edit the list in Settings → Custom Words.")
+                .font(.caption)
+                .foregroundStyle(.tertiary)
+            HStack {
+                Button("Cancel") { isCorrecting = false }
+                    .keyboardShortcut(.cancelAction)
+                Button("Correct") {
+                    _ = actions.addCorrection(heard, correct)
+                    isCorrecting = false
+                }
+                .keyboardShortcut(.defaultAction)
+                .disabled(heard.trimmingCharacters(in: .whitespaces).isEmpty || correct.trimmingCharacters(in: .whitespaces).isEmpty)
+            }
+            .controlSize(.small)
+        }
+        .padding(8)
+        .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 6))
     }
 
     /// Right-clicking a speaker's name: rename, or merge them into someone else.
@@ -1123,6 +1170,8 @@ struct EntryActions {
     /// Names to offer when renaming a speaker, such as people invited to the meeting.
     var suggestedNames: [String] = []
     var toggleHighlight: () -> Void
+    /// Always correct a misheard word (a custom word); returns how many paragraphs changed.
+    var addCorrection: (String, String) -> Int = { _, _ in 0 }
     var delete: () -> Void
     /// Nil for the first paragraph.
     var mergeWithPrevious: (() -> Void)? = nil

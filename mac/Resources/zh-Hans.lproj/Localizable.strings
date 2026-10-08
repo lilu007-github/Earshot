@@ -610,3 +610,8 @@
 "An introduction that tells the other side you use a live translator, turning it on or off while recording, and keeping only the text of calls." = "开场说明告诉对方你在用实时翻译；录音中也能开关；可以只保存通话的文字。";
 "Better recognition" = "识别更准";
 "English heard with Chinese selected keeps its spaces and is translated; short \"uh\" and \"yeah\" no longer turn into another language." = "选了中文却听到英文时，英文保留空格并会翻译；“uh”“yeah”这类短句不再被认成别的语言。";
+"Always Correct a Word…" = "总是改正一个词…";
+"Pick" = "选择";
+"Correct to" = "改成";
+"Corrected in this transcript and every later one; edit the list in Settings → Custom Words." = "这份转写和以后的转写都会改正；可以在“设置 → 自定义词汇”里修改。";
+"Correct" = "改正";

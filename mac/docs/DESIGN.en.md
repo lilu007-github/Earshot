@@ -159,6 +159,8 @@ All edits happen on `TranscriptSession` (pure data operations, easy to test). `T
 
 Names and terms the speech models don't know (especially pinyin of Chinese names) get written as similar-sounding English words. Neither Parakeet nor SenseVoice has a ready-made "hotword" interface, so text replacement is done after finalizing: before each sentence enters the transcript, and before the gray preview is shown, the list from Settings is applied.
 
+Right-clicking a paragraph and choosing "Always Correct a Word…" adds one right there (`addCorrection`): the word can be picked from the paragraph's English words (`WordReplacements.candidates`; Chinese has no spaces to split on, so it is typed), correcting the same word again updates its entry, and the open transcript is corrected at once, as are later ones. In a friend's meeting Qualcomm came out eight different ways, too many to add one by one in Settings.
+
 - All entries are combined into **one** regex for a single pass, with longer entries first so they match first. Replaced text is not replaced again by other entries (with entry-by-entry replacement, "new york → New York" would then be changed again by "york → X").
 - Case-insensitive. English words must have non-letter, non-digit characters on both sides, so "Ann" does not change "Anna". Chinese and Japanese have no spaces and match anywhere.
 - "Apply to Open Transcript" uses the same snapshot undo as editing.
