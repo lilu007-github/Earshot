@@ -437,6 +437,19 @@ struct NaturalVoiceIntegrationTests {
         #expect(low < 160, "male \(low) Hz")
         #expect(high > 180, "female \(high) Hz")
     }
+
+    /// Renders of one language asked for at the same time (the meeting output and the read-aloud output, or a
+    /// voice switch mid-sentence) share one model and take turns, rather than loading it twice or interleaving.
+    @Test(.timeLimit(.minutes(5)))
+    func concurrentRendersOfOneLanguageTakeTurns() async throws {
+        let lengths = try await withThrowingTaskGroup(of: Int.self) { group in
+            for text in ["One.", "Two.", "Three.", "Four."] {
+                group.addTask { try await KokoroSynthesizer.shared.render(text, in: .english, voice: .female).samples.count }
+            }
+            return try await group.reduce(into: [Int]()) { $0.append($1) }
+        }
+        #expect(lengths.count == 4 && lengths.allSatisfy { $0 > 1000 }, "\(lengths)")
+    }
 }
 
 /// Takes a minute per request, like a translation queue that is backed up.

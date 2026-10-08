@@ -39,7 +39,14 @@ extension SpeechSynthesizing {
 actor KokoroSynthesizer: SpeechSynthesizing {
     static let shared = KokoroSynthesizer()
     static let modelName = "Kokoro"
-    private var managers: [TranscriptionLanguage: KokoroAneManager] = [:]
+    /// One manager per language, loaded once however many renders ask for it while it loads (this actor is
+    /// reentrant: it used to check `managers`, await the load, then store it, so two renders of the same
+    /// language could each load the model).
+    private let managers = LoadOnce<TranscriptionLanguage, KokoroAneManager>()
+    /// Each manager synthesizes one text at a time: it awaits mid-synthesis, so two at once would share its
+    /// buffers (the same hazard as Parakeet, LESSONS #34). `SpeechOutput` serialises its own sentences, but the
+    /// meeting output, the read-aloud output, and `prepareNaturalVoice` can all ask for the same language at once.
+    private var queues: [TranscriptionLanguage: SerialQueue] = [:]
 
     static func variant(for language: TranscriptionLanguage) -> KokoroAneVariant? {
         switch language {
@@ -54,16 +61,29 @@ actor KokoroSynthesizer: SpeechSynthesizing {
 
     func render(_ text: String, in language: TranscriptionLanguage, voice: NaturalVoice) async throws -> (samples: [Float], sampleRate: Double) {
         guard let variant = Self.variant(for: language) else { throw SpeechSynthesisError.unsupported(language) }
-        let manager: KokoroAneManager
-        if let existing = managers[language] {
-            manager = existing
-        } else {
-            manager = KokoroAneManager(variant: variant)
+        let manager = try await managers.value(for: language) {
+            let manager = KokoroAneManager(variant: variant)
             try await manager.initialize()
-            managers[language] = manager
+            return manager
         }
-        let result = try await manager.synthesizeDetailed(text: text, voice: voice.kokoroName(for: variant))
-        return (result.samples, Double(result.sampleRate))
+        let queue = queue(for: language)
+        let name = voice.kokoroName(for: variant)
+        let result = await queue.run { () async -> Result<(samples: [Float], sampleRate: Double), Error> in
+            do {
+                let detailed = try await manager.synthesizeDetailed(text: text, voice: name)
+                return .success((detailed.samples, Double(detailed.sampleRate)))
+            } catch {
+                return .failure(error)
+            }
+        }
+        return try result.get()
+    }
+
+    private func queue(for language: TranscriptionLanguage) -> SerialQueue {
+        if let queue = queues[language] { return queue }
+        let queue = SerialQueue()
+        queues[language] = queue
+        return queue
     }
 }
 
