@@ -93,7 +93,20 @@ enum SystemSettingsLink {
     /// General → Language & Region, where Translation Languages are downloaded.
     static let translationLanguages = URL(string: "x-apple.systempreferences:com.apple.Localization-Settings.extension")!
 
+    /// Privacy & Security, with Microphone and Screen & System Audio Recording.
+    static let privacy = URL(string: "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension")!
+    /// Apple Intelligence & Siri.
+    static let appleIntelligence = URL(string: "x-apple.systempreferences:com.apple.Siri-Settings.extension")!
+
     @MainActor static func openTranslationLanguages() {
         NSWorkspace.shared.open(translationLanguages)
+    }
+
+    @MainActor static func openPrivacy() {
+        NSWorkspace.shared.open(privacy)
+    }
+
+    @MainActor static func openAppleIntelligence() {
+        NSWorkspace.shared.open(appleIntelligence)
     }
 }

@@ -31,7 +31,7 @@ xattr -dr com.apple.quarantine /Applications/Earshot.app
 
 ## Permissions
 
-The first time you start recording, macOS asks for two permissions; allow both:
+The first time you open Earshot, a setup assistant walks you through choosing your usual language, allowing permissions, and downloading translation language packs and models (you can open it again from Help → Setup Assistant). Permissions can also wait until you first start recording, when macOS asks for two; allow both:
 
 - **Microphone**: to hear you.
 - **System audio recording**: to hear what the Mac plays (the other side of a meeting, call, or video).

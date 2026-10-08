@@ -412,6 +412,18 @@ NVIDIA 的端到端流式模型，直接输出每 80 ms 里 4 个"说话人槽�
 
 规则处理不了改口（"I it's"）和口头禅（like、you know）。
 
+### 首次设置向导
+
+朋友试用时，配置上的问题是一个一个撞出来的：语言选成"中文"去听英文、没下载翻译语言包、Apple 智能用不了、第一次录音才开始下载模型。所以第一次打开时，欢迎页之后接着显示设置向导（`SetupAssistantView`，帮助菜单里随时能再打开），五步，每步先检测现状，只在需要时给出操作：
+
+1. **语言**：常用的说话语言和翻译语言，并提醒"选中文听英文会连成一片、不翻译"。
+2. **权限**：麦克风可以直接查状态、直接请求。系统音频录制 macOS 既不能提前请求、也查不到是否允许，所以"允许"按钮短暂开一次电脑声音的采集，让系统弹出提示，之后记下"已请求"，并给出隐私设置的入口。
+3. **翻译语言包**：按所选语言算出要用到的语言对（`translationPairs`，自动模式是英、中、日译成目标语言），用 `LanguageAvailability` 查每一对；没下载的点"下载"，用 `translationTask` 和 `prepareTranslation()` 在 Earshot 里直接弹出苹果的下载窗口，下完重新检查。
+4. **模型**：区分说话人加所选语言的识别模型（`models`，自动模式是 SenseVoice 加英语 Parakeet），已在磁盘上的打勾，其余一键依次下载、显示进度，和第一次录音时加载的是同一份（`ModelLibrary`）。
+5. **Apple 智能**：可用就打勾；不可用时用 `AppleIntelligenceUnavailable` 的说明，没打开的给出系统设置入口，并说明其他功能不受影响。
+
+只在新用户第一次打开时自动出现（`didFinishSetup`），老用户不打扰；"跳过设置"也算完成。
+
 ### 简易版：一个程序，两个 App
 
 "看日语视频出中文字幕"的需求很大，所以从 Earshot 分出一个只做这件事的简易版。没有拆成共享库再写两个程序（那要把几十个类型都改成 `public`），也没有复制一份仓库（以后要修两次 bug），而是**同一个程序打包两次**：`build.sh` 编译一次，打出 `Earshot.app` 和 `Hibiki.app`（中文名"同声字幕"，靠 `zh-Hans.lproj/InfoPlist.strings`），后者的 Info.plist 从前者自动生成（换名字和标识、去掉 earshot:// 链接和日历权限，版本号永远一致）。程序启动时 `AppLauncher` 看自己的标识（`com.luli.EarshotSubtitles`；它和数据文件夹"Earshot Subtitles"沿用最初的名字，改名后权限和转写都不丢），启动 `SubtitlesApp` 或 `EarshotApp`。

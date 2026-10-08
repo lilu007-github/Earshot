@@ -51,6 +51,13 @@ struct SnapshotRender {
         try render(ContentView(store: store), size: CGSize(width: 1000, height: 700), name: "language-packs")
     }
 
+    @Test func setupAssistant() throws {
+        for step in SetupAssistant.Step.allCases {
+            try render(SetupAssistantView(store: sampleStore(), step: step), size: CGSize(width: 600, height: 480),
+                       name: "setup-\(step.rawValue)")
+        }
+    }
+
     @Test func settings() throws {
         try render(SettingsView(store: sampleStore()), size: CGSize(width: 560, height: 640), name: "settings")
     }

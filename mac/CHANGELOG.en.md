@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- **First-run setup assistant**: on a new user's first launch, after the welcome sheet, five steps that each check first and act only when needed: the usual and translation languages, microphone and system audio permission, Apple's translation language packs downloaded right in Earshot, models downloaded ahead, and whether Apple Intelligence is available. It is in the Help menu any time.
 - **Backlog: too hard to set up**: notes on a friend's verdict, a comparison with Transync AI (why it is easy to start), and the first-run setup assistant plus later work (a bundled virtual audio device, notarization, low latency).
 - **Automatic language: short sentences no longer jump languages**: short "uh" and "yeah" in an English meeting were often taken for Japanese or Cantonese (34 in a 32-minute meeting); they now keep the previous sentence's language, leaving 4, and whole sentences in another language still switch.
 - **No automatic summary without Apple Intelligence**: with no Apple Intelligence and no Claude or ChatGPT set up, no summary is attempted after recording stops; Settings explains why and what to do under "Summarize When Recording Stops".

@@ -157,7 +157,7 @@ A friend's verdict after trying it: "Feels good overall, but the initial setup i
 
 Why it is easy: the installer brings its own virtual audio device (the "Transync AI System Audio" on the friend's Mac), so nothing else to install and no restart; it works in the cloud, so no model downloads and no dependence on Apple's translation language packs or Apple Intelligence; and it is signed and notarized.
 
-**First-run setup assistant** (in progress): walks through these on first launch, checking each:
+**First-run setup assistant** (done; see "First-run setup assistant" in the design document): walks through these on first launch, checking each:
 1. The usual spoken language and the translation language (so no one listens to English with Chinese selected).
 2. Permissions: microphone and system audio recording.
 3. Translation language packs: Apple's download window, right inside Earshot.

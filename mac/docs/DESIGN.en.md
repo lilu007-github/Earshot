@@ -412,6 +412,18 @@ Japanese:
 
 Rules can't handle self-corrections ("I it's") or verbal tics (like, you know).
 
+### First-run setup assistant
+
+A friend testing the app ran into the setup problems one at a time: Chinese selected while listening to English, translation language packs never downloaded, Apple Intelligence unavailable, models downloading only at the first recording. So on first launch the welcome sheet is followed by the setup assistant (`SetupAssistantView`, also in the Help menu), five steps that each check the current state first and offer an action only when one is needed:
+
+1. **Languages**: the usual spoken language and the translation language, with a warning that listening to English with Chinese selected runs words together untranslated.
+2. **Permissions**: the microphone's status can be read and requested directly. macOS can neither ask for system audio recording up front nor tell whether it was allowed, so "Allow" starts a system audio capture for a moment to bring up the question, then notes it as asked and links to Privacy settings.
+3. **Translation language packs**: the language pairs the chosen language needs (`translationPairs`; Automatic means English, Chinese, and Japanese into the target), each checked with `LanguageAvailability`; for a missing one, "Download" brings up Apple's download window right in Earshot with `translationTask` and `prepareTranslation()`, then checks again.
+4. **Models**: speaker separation plus the chosen language's recognition model (`models`; Automatic means SenseVoice plus English Parakeet); those on disk are ticked, the rest download in turn with progress, the same models the first recording loads (`ModelLibrary`).
+5. **Apple Intelligence**: ticked when available; otherwise the `AppleIntelligenceUnavailable` message, a link to System Settings when it is off, and a note that everything else still works.
+
+It appears on its own only on a new user's first launch (`didFinishSetup`), so existing users aren't bothered; "Skip Setup" counts as finishing.
+
 ### The simple app: one program, two apps
 
 Watching Japanese video with Chinese subtitles is a big need, so a simple app that does only that was split off Earshot. Rather than a shared library with two programs (dozens of types would have to become `public`) or a copy of the repository (every bug fixed twice), the **same program is packaged twice**: `build.sh` compiles once and makes `Earshot.app` and `Hibiki.app` (同声字幕 in Chinese, through `zh-Hans.lproj/InfoPlist.strings`), whose Info.plist is generated from Earshot's (new name and identifier, no earshot:// links or calendar access, the same version). At launch `AppLauncher` checks its bundle identifier (`com.luli.EarshotSubtitles`; it and the "Earshot Subtitles" data folder keep the first name, so permissions and transcripts survive the rename) and starts `SubtitlesApp` or `EarshotApp`.

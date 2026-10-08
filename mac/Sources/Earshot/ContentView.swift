@@ -78,7 +78,10 @@ struct ContentView: View {
             return true
         }
         .sheet(isPresented: $store.showVoiceSetup) { VoiceSetupView(store: store) }
-        .sheet(isPresented: $store.showWelcome) { WelcomeView(store: store) }
+        .sheet(isPresented: $store.showWelcome, onDismiss: {
+            if SetupAssistant.shouldShow() { store.showSetup = true }
+        }) { WelcomeView(store: store) }
+        .sheet(isPresented: $store.showSetup) { SetupAssistantView(store: store) }
         .alert("Transcribe from a Link", isPresented: $store.showLinkPrompt) {
             TextField(text: $linkDraft, prompt: Text(verbatim: "https://www.youtube.com/watch?v=…")) { EmptyView() }
             Button("Transcribe") {
