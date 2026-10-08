@@ -8,12 +8,14 @@ struct EarshotApp: App {
     static let libraryChatWindowID = "library-chat"
 
     @State private var store: TranscriptStore
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @Environment(\.openWindow) private var openWindow
 
     init() {
         let store = TranscriptStore(library: SessionLibrary())
         store.claudeAPIKey = ClaudeKeychain.load()
         _store = State(initialValue: store)
+        AppDelegate.store = store
         HotKeys.register(for: store)
         // Windows can only be created once the app has finished launching.
         DispatchQueue.main.async {
@@ -94,6 +96,26 @@ extension EarshotApp {
         panel.nameFieldStringValue = "Earshot Diagnostics.txt"
         guard panel.runModal() == .OK, let url = panel.url else { return }
         try? Diagnostics.report(store: store).write(to: url, atomically: true, encoding: .utf8)
+    }
+}
+
+/// Quitting (⌘Q, the menu bar's Quit, a logout) first stops a recording in progress and saves, through
+/// `TranscriptStore.prepareToQuit`. Both apps use it; the store is set when the app is made.
+@MainActor
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    static weak var store: TranscriptStore?
+
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard let store = Self.store else { return .terminateNow }
+        guard store.isRunning else {
+            store.flush()
+            return .terminateNow
+        }
+        Task { @MainActor in
+            await store.prepareToQuit()
+            sender.reply(toApplicationShouldTerminate: true)
+        }
+        return .terminateLater
     }
 }
 

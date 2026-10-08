@@ -11,11 +11,13 @@ struct SubtitlesApp: App {
         .appending(path: "Transcripts", directoryHint: .isDirectory)
 
     @State private var store: TranscriptStore
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
 
     init() {
         let store = TranscriptStore(library: SessionLibrary(directory: Self.libraryDirectory))
         Self.configure(store)
         _store = State(initialValue: store)
+        AppDelegate.store = store
     }
 
     /// Set once languages became the user's choice: before that Japanese was fixed (and saved).

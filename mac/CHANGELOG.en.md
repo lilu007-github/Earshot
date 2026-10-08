@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- **Fix: ⌘Q while recording neither saved nor stopped**: quitting now stops the recording first (finalizing the last sentence and closing the recording files) and then saves; when not recording, a save still waiting its second happens at once. The last second of text used to be lost, and that run's audio files could be unplayable.
+
 - **Fix: a deleted last paragraph or cleared notes came back after switching transcripts or relaunching**: empty transcripts were never saved, so one that had been saved and was then emptied kept its old file. A transcript already on disk is now saved when emptied too.
 
 ## 0.6 (2026-10-08)

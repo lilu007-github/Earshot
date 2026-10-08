@@ -48,6 +48,17 @@ extension TranscriptStore {
         saveNow()
     }
 
+    /// Before the app quits: a recording in progress is stopped first (its pipelines finish the last sentence and
+    /// the recording files are closed), and what was waiting for the save delay is saved now. `AppDelegate` calls
+    /// this; ⌘Q used to skip both, losing the last second of text and leaving the run's audio files unfinished.
+    func prepareToQuit() async {
+        if isRunning {
+            await stop()
+        } else {
+            flush()
+        }
+    }
+
     func saveNow() {
         pendingSave?.cancel()
         pendingSave = nil

@@ -152,6 +152,37 @@ struct SilenceStopTests {
 }
 
 @MainActor
+struct QuitTests {
+    private func makeStore() -> (TranscriptStore, URL) {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
+        let store = TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: directory), translator: FakeTranslator(),
+                                    summarizer: FakeSummarizer())
+        store.showTranslation = false
+        store.removeSpeakerEcho = false
+        store.recognizeVoices = false
+        store.summarizeWhenDone = false
+        return (store, directory)
+    }
+
+    @Test func quittingSavesWhatWasWaitingForTheSaveDelay() async {
+        let (store, directory) = makeStore()
+        store.handle(.committed([.init(speaker: 0, text: "Last words.", start: 0)]), from: .system)
+        #expect(SessionLibrary(directory: directory).sessions.isEmpty)   // the save is still a second away
+        await store.prepareToQuit()
+        #expect(SessionLibrary(directory: directory).sessions.first?.entries.map(\.text) == ["Last words."])
+    }
+
+    @Test func quittingWhileRecordingStopsAndSavesFirst() async {
+        let (store, directory) = makeStore()
+        store.status = .running
+        store.handle(.committed([.init(speaker: 0, text: "Still talking.", start: 0)]), from: .microphone)
+        await store.prepareToQuit()
+        #expect(store.isIdle)
+        #expect(SessionLibrary(directory: directory).sessions.first?.entries.map(\.text) == ["Still talking."])
+    }
+}
+
+@MainActor
 struct SettingsStorageTests {
     @Test func settingsLiveInTheGivenDefaults() {
         let defaults = MemoryDefaults()
