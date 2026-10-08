@@ -151,6 +151,30 @@ struct SilenceStopTests {
     }
 }
 
+/// Stands in for a recognizer; only its identity matters.
+private final class StubRecognizer: SpeechRecognizing {
+    func recognize(_ audio: [Float], offset: Double) async -> Recognition? { nil }
+}
+
+@MainActor
+struct RecognizerPerSourceTests {
+    /// Automatic detection remembers the previous sentence's language, so the microphone and the computer must
+    /// not share one: a short "yeah" on the microphone would take the language of what the computer just said.
+    @Test func automaticDetectionGetsARecognizerPerSource() {
+        var made = 0
+        let recognizers = TranscriptStore.recognizers(for: [.microphone, .system]) { made += 1; return StubRecognizer() }
+        #expect(made == 2)
+        #expect((recognizers[.microphone] as AnyObject) !== (recognizers[.system] as AnyObject))
+    }
+
+    @Test func aFixedLanguageCanShareOne() {
+        let shared = StubRecognizer()
+        let recognizers = TranscriptStore.recognizers(for: [.microphone, .system]) { shared }
+        #expect(recognizers.count == 2)
+        #expect((recognizers[.microphone] as AnyObject) === (recognizers[.system] as AnyObject))
+    }
+}
+
 @MainActor
 struct QuitTests {
     private func makeStore() -> (TranscriptStore, URL) {

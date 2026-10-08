@@ -96,7 +96,8 @@ Only the Command Line Tools are installed (no Xcode): use SwiftPM, not `xcodebui
 - `SpeechRecognizers`: `ParakeetRecognizer` (English, Japanese; word times; one transcription at a time through a
   `SerialQueue`, since both pipelines share one `AsrManager`), `SenseVoiceRecognizer` (Chinese,
   Korean, Cantonese; text-norm 14 for punctuation; no word times), `AutomaticRecognizer` (SenseVoice detects each sentence's
-  language, then Parakeet re-reads English/Japanese). Pieces carry their language; in automatic mode the
+  language, then Parakeet re-reads English/Japanese; one per source, since it remembers the previous sentence's
+  language). Pieces carry their language; in automatic mode the
   pipeline restarts Apple's preview in a new language after two sentences in it.
 - `SentenceAligner`: pure functions behind the commit step (token→word, speaker labelling, grouping,
   punctuation). Put new transcript logic here or in other pure types so it can be unit tested.

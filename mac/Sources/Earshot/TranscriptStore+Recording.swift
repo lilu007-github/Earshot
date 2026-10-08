@@ -99,23 +99,24 @@ extension TranscriptStore {
         do {
             let choice = languageChoice
             let previewLanguage = language
+            let sources = AudioSource.allCases.filter { $0 == .microphone ? captureMicrophone : captureSystemAudio }
             status = .preparing(String(localized: "Loading Apple speech model for \(previewLanguage.displayName)…"))
             _ = try await LiveTranscriber.prepare(localeID: previewLanguage.appleLocaleID)
 
-            let recognizer: any SpeechRecognizing
+            let recognizers: [AudioSource: any SpeechRecognizing]
             if let choice {
                 status = .preparing(Storage.hasModel(for: choice)
                     ? String(localized: "Loading \(choice.displayName) models…")
                     : String(localized: "Loading \(choice.displayName) models (the first run downloads about \(choice.modelSize))…"))
-                recognizer = try await ModelLibrary.shared.recognizer(for: choice, progress: modelProgress(choice.modelName))
+                let shared = try await ModelLibrary.shared.recognizer(for: choice, progress: modelProgress(choice.modelName))
+                recognizers = Self.recognizers(for: sources) { shared }
             } else {
                 // Language detection is SenseVoice, the Chinese model.
                 status = .preparing(Storage.hasModel(for: .chinese)
                     ? String(localized: "Loading language detection…")
                     : String(localized: "Loading language detection (the first run downloads about \(SenseVoiceRecognizer.modelSize))…"))
-                recognizer = AutomaticRecognizer(senseVoice: try await ModelLibrary.shared.senseVoiceManager(
-                                                     progress: modelProgress(TranscriptionLanguage.chinese.modelName)),
-                                                 initialLanguage: previewLanguage)
+                let senseVoice = try await ModelLibrary.shared.senseVoiceManager(progress: modelProgress(TranscriptionLanguage.chinese.modelName))
+                recognizers = Self.recognizers(for: sources) { AutomaticRecognizer(senseVoice: senseVoice, initialLanguage: previewLanguage) }
                 detectedLanguage = previewLanguage
             }
 
@@ -125,7 +126,6 @@ extension TranscriptStore {
             }
 
             status = .preparing(String(localized: "Starting…"))
-            let sources = AudioSource.allCases.filter { $0 == .microphone ? captureMicrophone : captureSystemAudio }
             microphoneMeSlot = nil
             let nextRun = session.runs + 1
             var recordings: [Recording] = []
@@ -142,6 +142,7 @@ extension TranscriptStore {
                         recordings.append(Recording(run: nextRun, source: source, fileName: fileName, startedAt: .now))
                     }
                 }
+                guard let recognizer = recognizers[source] else { continue }
                 let pipeline = SourcePipeline(previewLanguage: previewLanguage, automatic: choice == nil,
                                               recognizer: recognizer, tracker: tracker, recorder: recorder) { [weak self] event in
                     MainActor.assumeIsolated { self?.handle(event, from: source) }
@@ -199,6 +200,15 @@ extension TranscriptStore {
             await teardown()
             status = .failed(error.localizedDescription)
         }
+    }
+
+    /// The recognizer for each source, made once per source. A fixed language's recognizer has no state, so the
+    /// same one can serve both; automatic detection remembers the previous sentence's language (short sentences
+    /// keep it), so each source must have its own: shared, a "yeah" on the microphone took the language of what
+    /// the computer had just said.
+    static func recognizers(for sources: [AudioSource],
+                            make: () -> any SpeechRecognizing) -> [AudioSource: any SpeechRecognizing] {
+        Dictionary(uniqueKeysWithValues: sources.map { ($0, make()) })
     }
 
     /// Start if idle, stop if recording; ignored while starting or finishing.
