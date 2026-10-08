@@ -106,6 +106,29 @@ Background: a call to a real customer-service agent (TurboTax) through the Googl
 1. First, the comparison test with Apple's Live Translation (above). If Apple is already about as good on ordinary calls, the selling point is "calls Apple doesn't cover + the record".
 2. A cheap 2–4 week validation: post real call videos on Xiaohongshu and in overseas Chinese communities with a beta sign-up link, and count sign-ups and prepayments. With, say, 100 people willing to pay within a month, invest in one-click BlackHole setup, a setup assistant, Developer ID signing, and payments.
 
+## What commercialization requires (compiled 2026-10-07; not legal advice)
+
+Have a lawyer review this before selling. Ordered by how much legal trouble skipping it would cause:
+
+**1. Before release**
+1. **Open-source notices** (in progress): every library and model used allows commercial use, but most require attribution and the license. FluidAudio and Kokoro are Apache 2.0 (include the full text); Parakeet, Sortformer, WeSpeaker, and pyannote community-1 are CC BY 4.0 (credit, note modifications, link the license); pyannote 3.1 is MIT; SenseVoice is under the FunASR Model License v1.1 (credit Alibaba and FunAudioLLM, include the terms). ⚠️ Section 3 of the SenseVoice license says "for reference and learning purposes only", and whether that limits commercial use has been questioned ([issue #334](https://github.com/QwenAudio/SenseVoice/issues/334)); have a lawyer confirm or ask Alibaba, or switch Chinese models. BlackHole is GPL-3.0: don't bundle it; users install it themselves.
+2. **Consent to record calls** (in progress): Washington (RCW 9.73.030), California, and a dozen other states require every party to know a call is recorded; in Washington a violation is a gross misdemeanor, up to 364 days in jail and a $5,000 fine, and the other party can claim $1,000 plus attorney fees. To do: announce recording in the introduction, allow not saving audio on calls, and make obeying local law the user's responsibility in the license agreement.
+3. **Transcribe from Link (yt-dlp)**: downloading video from YouTube and similar sites breaks their terms of service; drop it from a commercial version or keep local files only.
+4. **Using Claude / ChatGPT subscriptions**: providing features through the user's signed-in Claude Code or Codex may break Anthropic's and OpenAI's consumer terms; check them, and the safe choice is API keys only in a commercial version.
+5. **Name and trademark**: Earshot and Hibiki are common words; search the USPTO and the App Store for existing ones before launch, and consider registering a trademark.
+6. **Employment contract**: with a full-time job, first check the contract's IP and side-project disclosure clauses; they decide whether the product is yours.
+
+**2. Before charging**
+7. Privacy policy: recordings and transcripts stay on the Mac; with AI features on, text goes to Anthropic or OpenAI; and what any future crash reports collect.
+8. License agreement (EULA) and refund policy: disclaimers, especially that machine translation can't be fully relied on for medical or legal matters.
+9. Form a company (LLC) and enroll in the Apple Developer Program as it (needs a D-U-N-S number).
+10. Payments and tax: a merchant of record such as Paddle or Lemon Squeezy handles VAT and sales tax in each country.
+11. Apple Developer account, Developer ID signing, and notarization (the scripts are ready).
+12. Check Apple's acceptable-use requirements for apps using the Apple Intelligence models (used for polishing and summaries).
+
+**3. Only for selling in China**
+13. App Store listing needs an app filing (备案); comply with the Personal Information Protection Law, including the cross-border rules when data goes to overseas AI services.
+
 ## Subtitles when casting to a TV (AirPlay)
 
 Current state (analysed 2026-10-01, **not tested**):

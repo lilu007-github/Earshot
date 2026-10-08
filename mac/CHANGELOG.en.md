@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- **Backlog: what commercialization requires**: a checklist of open-source notices, call-recording consent (all-party states such as Washington), Transcribe from Link, using subscriptions, trademarks, employment contracts, a privacy policy, a company and payments, and the Apple account.
 - **Stripped symbols when packaging**: the shipped binary no longer carries function and type names (about 50,000), so it is harder to reverse-engineer, and it shrinks from 23 MB to 15 MB; `build/Earshot.dSYM` keeps them for reading crash reports.
 - **Ready for notarization**: with `EARSHOT_DEVELOPER_ID` and `EARSHOT_NOTARY_PROFILE` set, packaging signs with a Developer ID (hardened runtime, microphone and calendar entitlements), sends each DMG to Apple to notarize, and staples it; with a developer account, installing becomes the usual drag and open.
 - **DMG installers**: `./scripts/make-dmg.sh --build` makes `build/Earshot-<version>.dmg` and `build/Hibiki-<version>.dmg`, one per app, each with the app, a link to Applications, and install notes in Chinese and English, ready to send to someone (they allow it once in System Settings the first time).
