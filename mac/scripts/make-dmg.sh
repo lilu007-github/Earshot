@@ -4,8 +4,11 @@
 #   ./scripts/make-dmg.sh           package the apps already built
 #   ./scripts/make-dmg.sh --build   run scripts/build.sh first
 # EARSHOT_DMG_DIR puts the images somewhere other than build/ (the tests use it).
-# The apps carry the local signing identity, which other Macs don't trust: Gatekeeper asks the user to allow
-# them once (docs/INSTALL.md). Opening without a warning needs a Developer ID and notarization.
+# Locally signed apps aren't trusted by other Macs: Gatekeeper asks the user to allow them once (docs/INSTALL.md).
+# To open with no warning, build with EARSHOT_DEVELOPER_ID (see build.sh) and set EARSHOT_NOTARY_PROFILE to a
+# notarytool keychain profile, made once with:
+#   xcrun notarytool store-credentials earshot --apple-id <Apple ID> --team-id <team> --password <app-specific password>
+# Each image is then signed, sent to Apple to notarize (a few minutes), and stapled.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -37,6 +40,15 @@ image() {
     rm -f "$DMG"
     hdiutil create -quiet -volname "$NAME $VERSION" -srcfolder "$STAGE" -fs HFS+ -format UDZO "$DMG"
     rm -rf "$STAGE"
+    if [[ -n "${EARSHOT_NOTARY_PROFILE:-}" ]]; then
+        if [[ -z "${EARSHOT_DEVELOPER_ID:-}" ]]; then
+            echo "EARSHOT_NOTARY_PROFILE needs EARSHOT_DEVELOPER_ID too (and the apps built with it)" >&2
+            exit 1
+        fi
+        codesign --force --timestamp --sign "$EARSHOT_DEVELOPER_ID" "$DMG"
+        xcrun notarytool submit "$DMG" --keychain-profile "$EARSHOT_NOTARY_PROFILE" --wait
+        xcrun stapler staple "$DMG"
+    fi
     echo "Made $DMG ($(du -h "$DMG" | cut -f1 | tr -d ' '))"
 }
 

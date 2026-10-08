@@ -40,9 +40,15 @@ package() {
         printf '"CFBundleDisplayName" = "%s";\n"CFBundleName" = "%s";\n' "$CHINESE_NAME" "$CHINESE_NAME" \
             > "$APP/Contents/Resources/zh-Hans.lproj/InfoPlist.strings"
     fi
-    # Sign with the stable local identity from scripts/setup-signing.sh, so macOS keeps the app's
-    # permissions across rebuilds. Without it, fall back to an ad-hoc signature.
-    if [[ -f "$KEYCHAIN" && -f "$PASSWORD_FILE" ]]; then
+    # For distribution, EARSHOT_DEVELOPER_ID="Developer ID Application: <name> (<team>)" signs with Apple's
+    # Developer ID: hardened runtime, a secure timestamp, and the entitlements it needs (Resources/Earshot.entitlements);
+    # scripts/make-dmg.sh then notarizes. Otherwise sign with the stable local identity from
+    # scripts/setup-signing.sh, so macOS keeps the app's permissions across rebuilds, or fall back to ad-hoc.
+    if [[ -n "${EARSHOT_DEVELOPER_ID:-}" ]]; then
+        codesign --force --options runtime --timestamp --entitlements Resources/Earshot.entitlements \
+            --sign "$EARSHOT_DEVELOPER_ID" --identifier "$BUNDLE_ID" "$APP"
+        echo "Built $APP (signed with Developer ID for distribution)"
+    elif [[ -f "$KEYCHAIN" && -f "$PASSWORD_FILE" ]]; then
         codesign --force --sign "$IDENTITY" --identifier "$BUNDLE_ID" "$APP"
         echo "Built $APP (signed as \"$IDENTITY\")"
     else

@@ -96,7 +96,16 @@ The first time you start recording, macOS asks for two permissions: **Microphone
 ./scripts/make-dmg.sh --build   # build, then make build/Earshot-<version>.dmg and build/Hibiki-<version>.dmg
 ```
 
-Each app gets its own DMG, so you can send just the one someone needs. Each holds the app, a link to Applications, and the [install notes](docs/INSTALL.en.md) (`How to Install.txt`). Models aren't included; they download the first time they're needed (shared by both apps), so the DMGs are small. The apps carry the local signing identity, which other Macs don't trust: the first time, the user clicks Open Anyway under System Settings → Privacy & Security (the install notes give the steps). Opening with a double-click and no warning needs a Developer ID signature and notarization, which take an Apple Developer account ($99 a year).
+Each app gets its own DMG, so you can send just the one someone needs. Each holds the app, a link to Applications, and the [install notes](docs/INSTALL.en.md) (`How to Install.txt`). Models aren't included; they download the first time they're needed (shared by both apps), so the DMGs are small. The apps carry the local signing identity, which other Macs don't trust: the first time, the user clicks Open Anyway under System Settings → Privacy & Security (the install notes give the steps). Opening with a double-click and no warning needs a Developer ID signature and notarization, which take an Apple Developer account ($99 a year). The scripts are ready; with a certificate, package like this:
+
+```sh
+# Once: store the notarization account in the keychain (the password is an app-specific password from appleid.apple.com)
+xcrun notarytool store-credentials earshot --apple-id <Apple ID> --team-id <team ID> --password <app-specific password>
+
+EARSHOT_DEVELOPER_ID="Developer ID Application: <name> (<team ID>)" EARSHOT_NOTARY_PROFILE=earshot ./scripts/make-dmg.sh --build
+```
+
+This signs with the hardened runtime and declares the microphone and calendar entitlements (`Resources/Earshot.entitlements`), sends each DMG to Apple to notarize (a few minutes), and staples the result into it. It hasn't been run with a real certificate yet: the first time, check that recording, the calendar, calling Claude Code, and so on still work.
 
 ## Usage
 

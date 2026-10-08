@@ -51,3 +51,26 @@ struct DmgTests {
         }
     }
 }
+
+/// Signing for distribution (Developer ID, hardened runtime, notarization) is ready before there is a certificate.
+struct DistributionSigningTests {
+    private static let root = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+
+    /// The hardened runtime blocks the microphone and the calendar unless the signature declares them.
+    @Test func entitlementsDeclareTheMicrophoneAndTheCalendar() throws {
+        let url = Self.root.appending(path: "Resources/Earshot.entitlements")
+        let entitlements = try #require(NSDictionary(contentsOf: url) as? [String: Bool], "Earshot.entitlements does not parse")
+        #expect(entitlements["com.apple.security.device.audio-input"] == true)
+        #expect(entitlements["com.apple.security.personal-information.calendars"] == true)
+    }
+
+    @Test func developerIDSigningUsesTheHardenedRuntimeAndNotarizes() throws {
+        let build = try String(contentsOf: Self.root.appending(path: "scripts/build.sh"), encoding: .utf8)
+        #expect(build.contains("EARSHOT_DEVELOPER_ID"))
+        #expect(build.contains("--options runtime --timestamp --entitlements Resources/Earshot.entitlements"))
+        let dmg = try String(contentsOf: Self.root.appending(path: "scripts/make-dmg.sh"), encoding: .utf8)
+        #expect(dmg.contains("xcrun notarytool submit"))
+        #expect(dmg.contains("xcrun stapler staple"))
+    }
+}

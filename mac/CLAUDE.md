@@ -55,7 +55,9 @@ transcript text or translations; mark device names, languages, and error message
   the stable local identity from `./scripts/setup-signing.sh` (run once) so macOS keeps permissions.
 - Installers: `./scripts/make-dmg.sh --build` → `build/Earshot-<version>.dmg` and `build/Hibiki-<version>.dmg`
   (one app each, a link to Applications, and `docs/INSTALL.md` / `docs/INSTALL.en.md` as install notes). Locally signed, so other Macs allow it once
-  (no Developer ID or notarization yet).
+  (no Developer ID or notarization yet). With `EARSHOT_DEVELOPER_ID` (build.sh signs with the hardened runtime and
+  `Resources/Earshot.entitlements`) and `EARSHOT_NOTARY_PROFILE` (make-dmg.sh notarizes and staples), it is ready
+  to distribute; a new entitlement is needed for anything the hardened runtime blocks.
 - Unit tests: `./scripts/test.sh`
 - Docs (Chinese, each with an `.en.md` English twin): `README.md`, `docs/DESIGN.md` (architecture and
   decisions), `docs/LESSONS.md` (dead ends), `docs/BACKLOG.md`, `CHANGELOG.md`. Kept in sync with the code by rule 4.

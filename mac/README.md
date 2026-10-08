@@ -96,7 +96,16 @@ open build/Hibiki.app       # 简易版
 ./scripts/make-dmg.sh --build   # 构建并生成 build/Earshot-<版本>.dmg 和 build/Hibiki-<版本>.dmg
 ```
 
-两个程序各一个 DMG，可以只发需要的那个。每个 DMG 里有程序、"应用程序"的快捷方式和[安装说明](docs/INSTALL.md)（`安装说明.txt`）。模型不放进安装包，第一次用到时下载（两个程序共用），所以 DMG 很小。程序用的是本地签名，别的 Mac 不信任这个证书：对方第一次打开时要在"系统设置 → 隐私与安全性"里点"仍要打开"（安装说明里写了步骤）。要双击直接打开、没有警告，需要苹果开发者账号（每年 99 美元）的 Developer ID 签名和公证。
+两个程序各一个 DMG，可以只发需要的那个。每个 DMG 里有程序、"应用程序"的快捷方式和[安装说明](docs/INSTALL.md)（`安装说明.txt`）。模型不放进安装包，第一次用到时下载（两个程序共用），所以 DMG 很小。程序用的是本地签名，别的 Mac 不信任这个证书：对方第一次打开时要在"系统设置 → 隐私与安全性"里点"仍要打开"（安装说明里写了步骤）。要双击直接打开、没有警告，需要苹果开发者账号（每年 99 美元）的 Developer ID 签名和公证。脚本已经准备好，有了证书后这样打包：
+
+```sh
+# 只需一次：把公证用的账号存进钥匙串（密码是 appleid.apple.com 里生成的 App 专用密码）
+xcrun notarytool store-credentials earshot --apple-id <Apple ID> --team-id <团队 ID> --password <App 专用密码>
+
+EARSHOT_DEVELOPER_ID="Developer ID Application: <名字> (<团队 ID>)" EARSHOT_NOTARY_PROFILE=earshot ./scripts/make-dmg.sh --build
+```
+
+这样签名会打开强化运行时（hardened runtime），声明麦克风和日历权限（`Resources/Earshot.entitlements`），每个 DMG 提交苹果公证（几分钟），再把结果钉进 DMG。这个流程还没有用真证书跑过：第一次要实测录音、日历、调用 Claude Code 等是否正常。
 
 ## 使用
 
