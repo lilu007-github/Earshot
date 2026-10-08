@@ -8,6 +8,16 @@ cd "$(dirname "$0")/.."
 
 swift build -c release --arch arm64
 
+# Ship the binary without its symbol table: function and type names make it much easier to reverse-engineer.
+# build/Earshot.dSYM keeps them for reading crash reports. (The binary still holds one absolute build path,
+# FluidAudio's resource bundle; only its LuxTts voice reads that bundle, and Earshot doesn't use LuxTts.)
+mkdir -p build
+rm -rf build/Earshot.dSYM
+dsymutil .build/arm64-apple-macosx/release/Earshot -o build/Earshot.dSYM
+BINARY=build/.Earshot-stripped
+cp .build/arm64-apple-macosx/release/Earshot "$BINARY"
+strip "$BINARY"
+
 IDENTITY="Earshot Local Signing"
 KEYCHAIN="$HOME/Library/Keychains/earshot-signing.keychain-db"
 PASSWORD_FILE="$HOME/Library/Application Support/Earshot/signing/keychain-password"
@@ -20,7 +30,7 @@ package() {
     local APP="$1" BUNDLE_ID="$2" NAME="$3" CHINESE_NAME="${4:-}"
     rm -rf "$APP"
     mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-    cp .build/arm64-apple-macosx/release/Earshot "$APP/Contents/MacOS/Earshot"
+    cp "$BINARY" "$APP/Contents/MacOS/Earshot"
     cp Resources/Info.plist "$APP/Contents/Info.plist"
     cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"   # regenerate with: swift scripts/make-icon.swift
     cp -R Resources/*.lproj "$APP/Contents/Resources/"
@@ -61,3 +71,4 @@ package build/Earshot.app com.luli.Earshot Earshot
 # The identifier and data folder still say EarshotSubtitles (its first name), so permissions and transcripts carry over.
 rm -rf "build/Earshot Subtitles.app"
 package build/Hibiki.app com.luli.EarshotSubtitles Hibiki 同声字幕
+rm -f "$BINARY"

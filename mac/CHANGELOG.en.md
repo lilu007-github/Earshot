@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- **Stripped symbols when packaging**: the shipped binary no longer carries function and type names (about 50,000), so it is harder to reverse-engineer, and it shrinks from 23 MB to 15 MB; `build/Earshot.dSYM` keeps them for reading crash reports.
 - **Ready for notarization**: with `EARSHOT_DEVELOPER_ID` and `EARSHOT_NOTARY_PROFILE` set, packaging signs with a Developer ID (hardened runtime, microphone and calendar entitlements), sends each DMG to Apple to notarize, and staples it; with a developer account, installing becomes the usual drag and open.
 - **DMG installers**: `./scripts/make-dmg.sh --build` makes `build/Earshot-<version>.dmg` and `build/Hibiki-<version>.dmg`, one per app, each with the app, a link to Applications, and install notes in Chinese and English, ready to send to someone (they allow it once in System Settings the first time).
 - **Speak to Meeting: read the other side to me**: optional (off by default). What the other side says is translated and read in your headphones or speakers, for calls when you aren't looking at the screen; without headphones, the microphone picking it up doesn't send it back to them.

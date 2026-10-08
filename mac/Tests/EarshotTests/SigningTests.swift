@@ -38,4 +38,23 @@ struct SigningTests {
         #expect(requirement.contains("certificate leaf"), "\(requirement)")
         #expect(!requirement.contains("cdhash"), "ad-hoc signed: run scripts/setup-signing.sh, then build again")
     }
+
+    /// The shipped binary has no symbol table (function and type names would make it easy to reverse-engineer);
+    /// build/Earshot.dSYM keeps them for crash reports.
+    @Test func shippedBinaryIsStrippedWithADSYMKept() throws {
+        try #require(FileManager.default.fileExists(atPath: Self.app.path), "run scripts/build.sh first")
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/nm")
+        process.arguments = [Self.app.appending(path: "Contents/MacOS/Earshot").path]
+        let output = Pipe()
+        process.standardOutput = output
+        process.standardError = FileHandle.nullDevice
+        try process.run()
+        let symbols = String(decoding: output.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+        process.waitUntilExit()
+        let defined = symbols.split(separator: "\n").filter { !$0.contains(" U ") }
+        #expect(defined.count < 100, "\(defined.count) symbols left in the binary")
+        let dsym = Self.app.deletingLastPathComponent().appending(path: "Earshot.dSYM")
+        #expect(FileManager.default.fileExists(atPath: dsym.path))
+    }
 }
