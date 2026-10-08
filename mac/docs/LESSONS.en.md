@@ -380,6 +380,23 @@ The full integration run stopped partway several times with "unexpected signal c
 
 **Lesson:** when writing to a child process, assume it may stop reading at any moment: ignore SIGPIPE and use a write that reports errors. When a crash aborts the whole run without naming a test, skip parts of the suite to narrow it down.
 
+## 42. Hotword boosting: not worth it on a real meeting
+
+In a friend's 32-minute meeting with Indian accents, Qualcomm came out eight ways (Kukam, Quocam, quantum.com…) and was right once. I tried FluidAudio's hotword boosting (`VocabularyBoostingSession`: another CTC model of about 100 MB looks for the vocabulary in the audio and rescores Parakeet's result), with only "Qualcomm" in the vocabulary and no misspellings, to see whether it could hear the word by itself. To keep word times, only its replacements ("heard → term") were taken and applied to Earshot's own words.
+
+| Setting | Times Qualcomm appeared | Result |
+|---|---|---|
+| No boosting | 1 | Baseline |
+| Default settings | 32 | Many wrong changes: "Okay." → "Qualcomm.", "based on their requirements." → "Qualcomm.", "um" → "Qualcomm" |
+| Acoustic rescue off (`spotterRescueEnabled: false`) | 2 | No wrong changes, but only qualcombe.com fixed |
+| Acoustic rescue with similarity floors (`itnDefaultConfig`) | 2 | Same as off |
+
+**Why:** the default "acoustic rescue" swaps in the term wherever the audio resembles it a little, worst with a single-term vocabulary; turned off or gated by similarity, misspellings far from "Qualcomm" in spelling, such as Kukam and Quocam, fail the similarity check. With this accent it either changes ordinary words or changes almost nothing.
+
+**Decision:** not shipped. Another 100 MB download and recognition pass for one fix isn't worth it. Adding the usual misspellings as custom words (now one right-click on a paragraph) is more reliable. The code was reverted and the downloaded model deleted.
+
+**Lesson:** measure on a real recording before building, not on the library's benchmark numbers; a feature that does well on someone else's benchmark can do the opposite with heavy accents and a single term.
+
 ## Still unresolved
 
 - Echo removal looks only at text. When the echo is recognized too poorly, it gets missed; during shadowing, your own words get wrongly deleted (it can be turned off).

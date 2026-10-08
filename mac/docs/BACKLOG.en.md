@@ -46,6 +46,8 @@ Why it isn't done:
 
 Apple SpeechAnalyzer's `contextualStrings` only affects the gray preview. Final text comes from Parakeet, so it adds little value.
 
+
+**Measured 2026-10-08, decided against**: on a friend's meeting with Indian accents, the default settings changed ordinary words such as "Okay." into Qualcomm (1 occurrence became 32), and tighter settings changed almost nothing (one more fix). See LESSONS #42. Instead, add the usual misspellings as custom words with "right-click a paragraph → Always Correct a Word".
 ## Market research and whether to go to market (2026-10-01)
 
 Background: the plan was to use [Subtitle Nexus](https://subtitlenexus.com/), but it was too expensive, so Earshot was built instead, and its live translation turned out well. Conclusion: **live translated subtitles alone are a crowded, cheap market and a poor main selling point; Earshot's difference is the combination of "a local Otter + translation + language learning". It can be tested cheaply, but it shouldn't be expected to make much money.**
