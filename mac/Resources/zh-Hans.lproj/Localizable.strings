@@ -142,6 +142,12 @@
 "Send To" = "送到";
 "Also Send My Own Voice" = "同时送出我的原声";
 "Say Introduction" = "播放开场说明";
+"Stop recording to change the language" = "录音中不能更改，先点停止再换语言";
+"Stop recording to change the microphone" = "录音中不能更改，先点停止再换麦克风";
+"Stop recording to change system audio" = "录音中不能更改，先点停止再改电脑声音";
+"Stop recording to import audio or video" = "录音中不能导入，先点停止";
+"Stop recording to change the language or microphones" = "录音中：先停止才能换语言或麦克风";
+"Stop recording to change settings" = "录音中不能更改设置，先点停止";
 "Third-Party Notices" = "第三方许可声明";
 "Read the Other Side to Me in %@" = "把对方的话用%@念给我听";
 "Reads what the other side says, translated, in your headphones or speakers, for calls when you aren't looking at the screen. The subtitles come about 3 seconds sooner. Wear headphones if you can." = "把对方说的话翻译后在你的耳机或扬声器里念出来，适合打电话时不看屏幕。看字幕大约快 3 秒。最好戴耳机。";

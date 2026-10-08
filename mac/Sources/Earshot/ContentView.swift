@@ -211,7 +211,8 @@ struct ContentView: View {
                 Label("Language", systemImage: "globe")
             }
             .pickerStyle(.menu)
-            .help("Language being spoken")
+            .help(store.isIdle ? LocalizedStringKey("Language being spoken")
+                              : LocalizedStringKey("Stop recording to change the language"))
             .disabled(!store.isIdle)
         }
 
@@ -230,7 +231,8 @@ struct ContentView: View {
             } primaryAction: {
                 store.captureMicrophone.toggle()
             }
-            .help("Click to turn the microphone on or off; open the menu to choose which microphone")
+            .help(store.isIdle ? LocalizedStringKey("Click to turn the microphone on or off; open the menu to choose which microphone")
+                              : LocalizedStringKey("Stop recording to change the microphone"))
             .disabled(!store.isIdle)
         }
 
@@ -244,7 +246,8 @@ struct ContentView: View {
             } primaryAction: {
                 store.captureSystemAudio.toggle()
             }
-            .help("Click to turn system audio on or off; open the menu to capture one app only")
+            .help(store.isIdle ? LocalizedStringKey("Click to turn system audio on or off; open the menu to capture one app only")
+                              : LocalizedStringKey("Stop recording to change system audio"))
             .disabled(!store.isIdle)
         }
 
@@ -310,7 +313,8 @@ struct ContentView: View {
                 let urls = MediaPicker.chooseFiles()
                 if !urls.isEmpty { Task { await store.importFiles(urls) } }
             }
-            .help("Transcribe audio or video files, or a video link (you can also drop either on the window)")
+            .help(store.isIdle ? LocalizedStringKey("Transcribe audio or video files, or a video link (you can also drop either on the window)")
+                              : LocalizedStringKey("Stop recording to import audio or video"))
             .disabled(!store.isIdle)
         }
 

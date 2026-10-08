@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- **Greyed-out controls explain why while recording**: language, microphone, system audio, and import can't change during a recording; their tooltips say to stop first, and the menu bar menu and the top of Settings say so too.
 - **Fix: Earshot crashed when a command-line tool exited without reading its input**: with Claude Code or Codex, a tool that exited early (not signed in, an error) made the system end Earshot as it wrote the prompt (more likely with long transcripts); now it just reports the failure.
 - **Speak to Meeting: recording disclosure, optional audio for calls**: the introduction adds "this call is being transcribed (and recorded)", since Washington, California, and other places require every party to know; the new "Save Audio of Calls" switch keeps only the text of calls when off; Settings reminds you to follow local law.
 - **Third-party notices**: the Help menu (in both Earshot and Hibiki) and each DMG include third-party notices crediting the libraries and models used (FluidAudio, Parakeet, Sortformer, SenseVoice, WeSpeaker, pyannote, Kokoro), with their licenses.

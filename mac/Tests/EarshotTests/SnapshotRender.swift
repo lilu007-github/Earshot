@@ -46,6 +46,13 @@ struct SnapshotRender {
         try render(SettingsView(store: sampleStore()), size: CGSize(width: 560, height: 640), name: "settings")
     }
 
+    /// While recording, Settings says why it can't be changed.
+    @Test func settingsWhileRecording() throws {
+        let store = sampleStore()
+        store.status = .running
+        try render(SettingsView(store: store), size: CGSize(width: 560, height: 680), name: "settings-recording")
+    }
+
     @Test func subtitlesApp() throws {
         let store = sampleStore()
         SubtitlesApp.configure(store)

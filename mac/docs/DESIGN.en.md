@@ -167,6 +167,7 @@ Names and terms the speech models don't know (especially pinyin of Chinese names
 - A conditional (`cond ? "Stop" : "Start"`) or string concatenation produces a plain string that SwiftUI does not look up, so these become `LocalizedStringKey`, `if/else`, or a full sentence with interpolation. Interpolation keys: `%@` for strings, `%lld` for integers, and a literal `%` is written `%%`.
 - Translation files only take effect when the main program is an .app bundle (subsidiary bundles follow the main program's language). `swift test` has no translations, so tests see English.
 - macOS picks the interface by system language. "Interface Language" writes `AppleLanguages` into Earshot's own preferences, taking effect after the app restarts (it restarts automatically when not recording).
+- Controls that can't change while recording (language, microphone, system audio, import, the whole Settings window) are greyed out. Their tooltips then say "Stop recording to change…", and the menu bar menu and the top of Settings each have a line saying so; otherwise a first-time user thinks the app is broken (a friend trying it asked why nothing could be clicked).
 - `LocalizationTests` scans the source for interface text, makes sure all of it has a Chinese translation, and checks that each translation's placeholders match the original.
 
 ### Saving audio and playback

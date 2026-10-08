@@ -21,6 +21,9 @@ struct MenuBarMenu: View {
 
         Divider()
 
+        if store.isRunning {
+            Text("Stop recording to change the language or microphones")
+        }
         Picker("Language", selection: $store.languageChoice) {
             LanguageOptions(detected: store.isRunning && store.languageChoice == nil ? store.detectedLanguage : nil)
         }

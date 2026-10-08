@@ -6,24 +6,32 @@ struct SettingsView: View {
     @Bindable var store: TranscriptStore
 
     var body: some View {
-        TabView {
-            GeneralSettings(store: store)
-                .tabItem { Label("General", systemImage: "gearshape") }
-            AudioSettings(store: store)
-                .tabItem { Label("Audio", systemImage: "mic") }
-            SpokenTranslationSettings(store: store)
-                .tabItem { Label("Speak to Meeting", systemImage: "person.wave.2") }
-            SubtitleSettings()
-                .tabItem { Label("Subtitles", systemImage: "captions.bubble") }
-            ClaudeSettings(store: store)
-                .tabItem { Label("AI", systemImage: "sparkle") }
-            VocabularySettings(store: store)
-                .tabItem { Label("Custom Words", systemImage: "character.book.closed") }
-            StorageSettings(store: store)
-                .tabItem { Label("Models & Storage", systemImage: "internaldrive") }
+        VStack(spacing: 0) {
+            if !store.isIdle {
+                Label("Stop recording to change settings", systemImage: "info.circle")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .padding(.top, 8)
+            }
+            TabView {
+                GeneralSettings(store: store)
+                    .tabItem { Label("General", systemImage: "gearshape") }
+                AudioSettings(store: store)
+                    .tabItem { Label("Audio", systemImage: "mic") }
+                SpokenTranslationSettings(store: store)
+                    .tabItem { Label("Speak to Meeting", systemImage: "person.wave.2") }
+                SubtitleSettings()
+                    .tabItem { Label("Subtitles", systemImage: "captions.bubble") }
+                ClaudeSettings(store: store)
+                    .tabItem { Label("AI", systemImage: "sparkle") }
+                VocabularySettings(store: store)
+                    .tabItem { Label("Custom Words", systemImage: "character.book.closed") }
+                StorageSettings(store: store)
+                    .tabItem { Label("Models & Storage", systemImage: "internaldrive") }
+            }
+            .frame(width: 560)
+            .disabled(!store.isIdle)
         }
-        .frame(width: 560)
-        .disabled(!store.isIdle)
     }
 }
 
