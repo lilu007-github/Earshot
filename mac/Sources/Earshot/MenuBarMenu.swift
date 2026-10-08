@@ -22,7 +22,7 @@ struct MenuBarMenu: View {
         Divider()
 
         if store.isRunning {
-            Text("Stop recording to change the language or microphones")
+            Text("Stop recording to change the language or turn sources on or off")
         }
         Picker("Language", selection: $store.languageChoice) {
             LanguageOptions(detected: store.isRunning && store.languageChoice == nil ? store.detectedLanguage : nil)
@@ -30,6 +30,7 @@ struct MenuBarMenu: View {
         .disabled(!store.isIdle)
         Menu("Microphone") {
             Toggle("Transcribe Microphone", isOn: $store.captureMicrophone)
+                .disabled(!store.isIdle)
             Divider()
             MicrophonePicker(store: store).pickerStyle(.inline)
             Divider()
@@ -37,9 +38,10 @@ struct MenuBarMenu: View {
                 openWindow(id: EarshotApp.mainWindowID)
                 NSApp.activate()
             }
+            .disabled(!store.isIdle)
             Toggle("Remove Speaker Echo", isOn: $store.removeSpeakerEcho)
         }
-        .disabled(!store.isIdle)
+        .disabled(store.isBusy)
         Menu("Speak to Meeting") {
             SpokenTranslationMenu(store: store)
         }

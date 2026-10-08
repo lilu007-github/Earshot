@@ -244,6 +244,8 @@ NVIDIA 的端到端流式模型，直接输出每 80 ms 里 4 个"说话人槽�
 
 `MicrophoneCapture` 把选中的设备设到 `AVAudioEngine` 输入节点的音频单元上（`kAudioOutputUnitProperty_CurrentDevice`）。音频硬件变化时（比如 AirPods 连上），引擎会停下并发出 `AVAudioEngineConfigurationChange`，这时重新选一次设备并重启。引擎有时还会过一会自己换到系统默认设备、不发通知（另一个进程开回声消除时，比如微信接通），所以还在输入单元上监听 `kAudioOutputUnitProperty_CurrentDevice`：0.3 秒后实际设备仍不是选中的就重启（开发记录第 39 条）。
 
+**录音中换麦克风**：菜单里换一个麦克风（比如打电话中途戴上 AirPods），`microphoneUID` 一变就调 `MicrophoneCapture.switchDevice()`，重启采集、重新问一次要哪个设备，识别流程（区分说话人的状态、转写、录音文件）照常继续，说话人编号不变。不同麦克风的采样率不同（AirPods 24 kHz、自带 48 kHz），一路上的格式转换（`PCMConverter`）在格式变了时会重建，所以不用别的处理。开关麦克风、电脑声音和换语言还要停下，因为要建或拆整条识别流程（待办里记着）。
+
 没用 ScreenCaptureKit 的原因：它要"屏幕录制"权限，看起来像在录屏，用户会紧张；macOS 15 以后还会定期弹窗重新确认。process tap 只要"系统音频录制"权限，只录声音。
 
 ### 保存

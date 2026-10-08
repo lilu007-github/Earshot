@@ -78,7 +78,8 @@ Only the Command Line Tools are installed (no Xcode): use SwiftPM, not `xcodebui
   `SystemAudioCapture` rebuilds itself when the default output device changes (`AudioDeviceObserver`).
   `MicrophoneCapture` records from `AudioInputDevices.choose` (built-in mic instead of a Bluetooth or virtual default,
   so AirPods do not drop to call quality) and restarts on `AVAudioEngineConfigurationChange` or when the input
-  unit's real device drifts off the chosen one (no notification when a call app starts voice processing).
+  unit's real device drifts off the chosen one (no notification when a call app starts voice processing);
+  `switchDevice()` moves it to a newly chosen microphone mid-recording.
 - `SourcePipeline`, one per audio source:
   - `LiveTranscriber`: Apple `SpeechAnalyzer`, only the grey live preview (with per-word times).
   - `SpeakerTracker`: FluidAudio Sortformer streaming diarization plus recent 16 kHz audio.

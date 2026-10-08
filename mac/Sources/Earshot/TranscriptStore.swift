@@ -210,7 +210,11 @@ final class TranscriptStore {
     var captureMicrophone = true
     /// The microphone the user picked, by device UID; nil picks automatically (see `AudioInputDevices.choose`).
     var microphoneUID: String? {
-        didSet { defaults.set(microphoneUID, forKey: "microphoneUID") }
+        didSet {
+            defaults.set(microphoneUID, forKey: "microphoneUID")
+            // Mid-recording, move capture to the new microphone without stopping.
+            if oldValue != microphoneUID, status == .running { microphone?.switchDevice() }
+        }
     }
     var captureSystemAudio = true
     /// Capture system audio from one app only (bundle ID); nil takes every app.

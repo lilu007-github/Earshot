@@ -244,6 +244,8 @@ Once a Bluetooth headset's (AirPods etc.) microphone is opened, the headset swit
 
 `MicrophoneCapture` sets the chosen device on the audio unit of `AVAudioEngine`'s input node (`kAudioOutputUnitProperty_CurrentDevice`). When audio hardware changes (such as AirPods connecting), the engine stops and posts `AVAudioEngineConfigurationChange`; the device is then chosen again and the engine restarted. The engine can also move itself to the system default a little later with no notification (when another process starts voice processing, such as a WeChat call connecting), so `kAudioOutputUnitProperty_CurrentDevice` on the input unit is watched as well: if 0.3 s after a change the real device still isn't the chosen one, capture restarts (LESSONS #39).
 
+**Switching microphones while recording**: choosing another microphone in the menu (such as AirPods put on mid-call) changes `microphoneUID`, which calls `MicrophoneCapture.switchDevice()`: capture restarts and asks again which device to use, while the recognition pipeline (speaker separation state, transcript, recording file) carries on and speaker numbers stay. Microphones differ in sample rate (AirPods 24 kHz, built-in 48 kHz), and the format converters along the way (`PCMConverter`) rebuild when the format changes, so nothing else is needed. Turning the microphone or system audio on or off and changing the language still need a stop, since they build or tear down a whole pipeline (noted in the backlog).
+
 Why not ScreenCaptureKit: it requires "Screen Recording" permission, which looks like screen recording and makes users nervous. After macOS 15 it also periodically asks for reconfirmation. A process tap only needs "System Audio Recording" permission and only records sound.
 
 ### Saving

@@ -117,7 +117,7 @@ This signs with the hardened runtime and declares the microphone and calendar en
 | Toolbar | Buttons show their names underneath by default; those that don't fit go into "»"; right-click the toolbar to show icons only or rearrange the buttons |
 | Pause / Resume | Appears while recording. Nothing is transcribed or recorded while paused, and speaker numbers stay the same after you resume |
 | 🌐 Language | Automatic (detects each sentence; the status bar shows the detected language), English, 日本語 (Japanese), 中文 (Chinese), 한국어 (Korean), 粵語 (Cantonese) |
-| 🎤 Microphone button | Click to turn on or off. The small arrow menu lets you choose a microphone, Set Up My Voice, and Remove Speaker Echo |
+| 🎤 Microphone button | Click to turn on or off. The small arrow menu lets you choose a microphone (also while recording, such as putting on AirPods mid-call), Set Up My Voice, and Remove Speaker Echo |
 | 🔊 Computer audio button | Click to turn on or off. The small arrow menu lets you choose "All Apps" or record a single app only (for example only Zoom, to avoid music and notification sounds) |
 | Speak to Meeting menu | Translate and speak what you say: choose the language the other side hears, the voice, and the output device (BlackHole by default), and optionally polish what you already say in that language or send your original voice too; "Say Introduction" tells the other side you're using a live translator and discloses recording; optionally don't save audio of calls; optionally read the other side, translated, to you |
 

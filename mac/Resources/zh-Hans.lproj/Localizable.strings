@@ -144,10 +144,10 @@
 "Say Introduction" = "播放开场说明";
 "Open Translation Languages" = "打开翻译语言设置";
 "Stop recording to change the language" = "录音中不能更改，先点停止再换语言";
-"Stop recording to change the microphone" = "录音中不能更改，先点停止再换麦克风";
+"Open the menu to switch to another microphone; stop recording to turn it on or off" = "打开菜单可以换一个麦克风；开关麦克风要先停止录音";
 "Stop recording to change system audio" = "录音中不能更改，先点停止再改电脑声音";
 "Stop recording to import audio or video" = "录音中不能导入，先点停止";
-"Stop recording to change the language or microphones" = "录音中：先停止才能换语言或麦克风";
+"Stop recording to change the language or turn sources on or off" = "录音中：先停止才能换语言或开关声音来源";
 "Stop recording to change settings" = "录音中不能更改设置，先点停止";
 "Third-Party Notices" = "第三方许可声明";
 "Read the Other Side to Me in %@" = "把对方的话用%@念给我听";

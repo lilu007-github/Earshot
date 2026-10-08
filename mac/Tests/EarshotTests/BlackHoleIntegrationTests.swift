@@ -131,6 +131,28 @@ struct BlackHoleIntegrationTests {
         #expect(store.passThroughSlot.current == nil)
     }
 
+    /// Choosing another microphone mid-recording moves capture there without stopping, and buffers keep coming.
+    @Test(.timeLimit(.minutes(1))) @MainActor
+    func captureSwitchesMicrophonesWithoutStopping() async throws {
+        let inputs = AudioInputDevices.all()
+        guard let builtIn = inputs.first(where: { $0.name.contains("MacBook") || $0.uid.contains("BuiltIn") }),
+              let blackHole = inputs.first(where: { $0.name.contains("BlackHole") }) else { return }
+        let capture = MicrophoneCapture()
+        var chosen = builtIn.id
+        let counter = BufferCounter()
+        try capture.start(device: { chosen }) { _ in counter.add() }
+        defer { capture.stop() }
+        try await Task.sleep(for: .seconds(1))
+        #expect(capture.connectedDeviceID == builtIn.id)
+
+        chosen = blackHole.id
+        capture.switchDevice()
+        let before = counter.count
+        try await Task.sleep(for: .seconds(1))
+        #expect(capture.connectedDeviceID == blackHole.id)
+        #expect(counter.count > before, "no audio after switching")
+    }
+
     @Test(.timeLimit(.minutes(3)))
     func speechKeepsGoingAfterTheHardwareReconfigures() async throws {
         let outputs = AudioOutputDevices.all()
@@ -226,4 +248,11 @@ struct BlackHoleIntegrationTests {
         #expect(capture.connectedDeviceID == builtIn.id, "capture ended up on \(capture.connectedDeviceID ?? 0)")
         #expect(moved <= 2, "capture was off the built-in microphone for about \(Double(moved) / 2) s")
     }
+}
+
+private final class BufferCounter: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value = 0
+    func add() { lock.withLock { value += 1 } }
+    var count: Int { lock.withLock { value } }
 }

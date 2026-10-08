@@ -142,6 +142,8 @@ A friend trying the app asked why nothing could be clicked: during a recording, 
 - A new microphone or system audio choice rebuilds that source's `SourcePipeline`: Sortformer's speaker state is cleared and speaker numbers may change (see whether labels can carry over, as with pause and resume), and the recording file starts a new segment (a new `Recording`).
 - When a source is turned off, the sentence being recognized must finish first, not be cut off.
 
+**Changing the microphone is done (2026-10-08)**: chosen in the menu mid-recording, capture restarts and recognition carries on. Turning sources on or off and changing the language remain.
+
 **Suggested approach**: start with changing the microphone (the common case: putting on or taking off headphones mid-call), reusing pause/resume; look at changing language once automatic detection is good enough, since with Automatic most people never need to change it mid-recording.
 
 ## Too hard to set up: Transync AI and a first-run setup assistant (2026-10-08)

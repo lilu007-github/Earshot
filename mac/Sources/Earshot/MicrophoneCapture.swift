@@ -71,11 +71,17 @@ final class MicrophoneCapture {
         return id
     }
 
-    private func restart() {
+    private func restart(reason: String = "hardware changed") {
         guard onBuffer != nil else { return }
-        Log.audio.info("Microphone hardware changed; restarting capture")
+        Log.audio.info("Microphone \(reason, privacy: .public); restarting capture")
         stopEngine()
         try? startEngine()
+    }
+
+    /// Moves capture to whatever `device` now returns (the user chose another microphone mid-recording,
+    /// such as AirPods put on during a call). The pipeline keeps going: only the input changes.
+    func switchDevice() {
+        restart(reason: "changed by the user")
     }
 
     /// Called by Core Audio whenever the input unit's device changes, including Earshot's own changes.

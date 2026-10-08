@@ -223,21 +223,23 @@ struct ContentView: View {
         ToolbarItem(id: "microphone") {
             Menu {
                 Toggle("Transcribe Microphone", isOn: $store.captureMicrophone)
+                    .disabled(!store.isIdle)
                 Divider()
                 MicrophonePicker(store: store).pickerStyle(.inline)
                 Divider()
                 VoiceProfileButton(store: store)
+                    .disabled(!store.isIdle)
                 Divider()
                 Toggle("Remove Speaker Echo", isOn: $store.removeSpeakerEcho)
                     .help("Without headphones the microphone hears the speakers too; drop that duplicate text. Turn off for shadowing practice.")
             } label: {
                 Label("Microphone", systemImage: store.captureMicrophone ? "mic.fill" : "mic.slash")
             } primaryAction: {
-                store.captureMicrophone.toggle()
+                if store.isIdle { store.captureMicrophone.toggle() }
             }
             .help(store.isIdle ? LocalizedStringKey("Click to turn the microphone on or off; open the menu to choose which microphone")
-                              : LocalizedStringKey("Stop recording to change the microphone"))
-            .disabled(!store.isIdle)
+                              : LocalizedStringKey("Open the menu to switch to another microphone; stop recording to turn it on or off"))
+            .disabled(store.isBusy)
         }
 
         ToolbarItem(id: "system-audio") {
