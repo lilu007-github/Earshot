@@ -598,3 +598,15 @@
 "That's it. Press Start (or Control-Option-E from any app) to begin." = "设置完成。点“开始”（或在任何程序里按 Control-Option-E）就能开始。";
 "Read Translations Aloud" = "朗读翻译";
 "Reads what others say (the sound this Mac plays), translated, in your headphones or speakers. No extra software needed; the subtitles come about 3 seconds sooner." = "把别人说的话（这台 Mac 播放的声音）翻译后在耳机或扬声器里念出来。不用装别的软件；看字幕大约快 3 秒。";
+"What's New in Earshot" = "Earshot 新功能";
+"What's New in Earshot %@" = "Earshot %@ 新功能";
+"Continue" = "继续";
+"Setup Assistant" = "设置向导";
+"Choose your languages, allow permissions, download translation language packs and models, all in one place (Help → Setup Assistant)." = "选语言、允许权限、下载翻译语言包和模型，一个地方全部搞定（帮助 → 设置向导）。";
+"In the Translate menu: hear what others say, translated, in your headphones." = "在翻译菜单里：把别人说的话翻译后在耳机里念给你听。";
+"Clearer problems" = "问题提示更清楚";
+"Missing translation language packs come first, with a button to download them; Apple Intelligence being unavailable is explained in plain words." = "缺翻译语言包时优先提示，并有按钮去下载；Apple 智能不可用时用大白话说明原因和办法。";
+"Speak to Meeting on calls" = "打电话时的说给会议听";
+"An introduction that tells the other side you use a live translator, turning it on or off while recording, and keeping only the text of calls." = "开场说明告诉对方你在用实时翻译；录音中也能开关；可以只保存通话的文字。";
+"Better recognition" = "识别更准";
+"English heard with Chinese selected keeps its spaces and is translated; short \"uh\" and \"yeah\" no longer turn into another language." = "选了中文却听到英文时，英文保留空格并会翻译；“uh”“yeah”这类短句不再被认成别的语言。";

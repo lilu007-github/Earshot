@@ -154,7 +154,7 @@ EARSHOT_DEVELOPER_ID="Developer ID Application: <名字> (<团队 ID>)" EARSHOT_
 | 菜单栏 Earshot 图标 | 开始/停止、暂停、语言、翻译、字幕、界面语言、设置；录音时图标变成实心并显示时长 |
 | 窗口 → 问所有转写（⌥⌘A） | 就所有转写提问；提问面板里也有入口；回答下面的来源点一下打开那份转写 |
 | 窗口 → 生词本（⌥⌘V） | 所有转写的生词、意思和原句；点转写名打开那份转写；导出为单词卡（CSV） |
-| 帮助菜单 | 欢迎页、设置向导、键盘快捷键一览、导出诊断信息（版本、设置、设备、日志，不含转写内容）、第三方许可声明 |
+| 帮助菜单 | 欢迎页、设置向导、本版新功能、键盘快捷键一览、导出诊断信息（版本、设置、设备、日志，不含转写内容）、第三方许可声明 |
 
 不戴耳机也可以：外放时麦克风会把扬声器的声音再录一遍，"去除扬声器回声"（默认打开）会认出这些重复。**做跟读练习时要关掉它**，否则你跟读的句子会被当成回声删掉。
 
@@ -244,6 +244,7 @@ Sources/Earshot/
   ThirdPartyNotices.swift                  第三方许可声明（Resources/ThirdPartyNotices.txt）
   SidebarGroups.swift                      转写列表分组
   SettingsView.swift, Storage.swift, WelcomeView.swift   设置、存储、欢迎页
+  WhatsNew.swift                           更新后显示一次本版新功能
   SetupAssistant.swift                     首次设置向导（语言、权限、翻译语言包、模型、Apple 智能）
   Diagnostics.swift, PCMConverter.swift    日志和诊断、音频格式转换
 Resources/                                 Info.plist、图标、中文界面（zh-Hans.lproj）

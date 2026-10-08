@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+## 0.6 (2026-10-08)
+
+- **What's New**: the first launch after an update shows this version's highlights (also in the Help menu), so new and old builds are easy to tell apart; the version is now 0.6.
 - **"Read Translations Aloud" in the Translate menu**: the switch that reads what others say, translated, was only in the Speak to Meeting menu, where a friend couldn't find it; it is now in the Translate button's menu, the menu bar, and the setup assistant too.
 - **First-run setup assistant**: on a new user's first launch, after the welcome sheet, five steps that each check first and act only when needed: the usual and translation languages, microphone and system audio permission, Apple's translation language packs downloaded right in Earshot, models downloaded ahead, and whether Apple Intelligence is available. It is in the Help menu any time.
 - **Backlog: too hard to set up**: notes on a friend's verdict, a comparison with Transync AI (why it is easy to start), and the first-run setup assistant plus later work (a bundled virtual audio device, notarization, low latency).

@@ -82,6 +82,7 @@ struct ContentView: View {
             if SetupAssistant.shouldShow() { store.showSetup = true }
         }) { WelcomeView(store: store) }
         .sheet(isPresented: $store.showSetup) { SetupAssistantView(store: store) }
+        .sheet(isPresented: $store.showWhatsNew) { WhatsNewView(version: WhatsNew.currentVersion ?? "") }
         .alert("Transcribe from a Link", isPresented: $store.showLinkPrompt) {
             TextField(text: $linkDraft, prompt: Text(verbatim: "https://www.youtube.com/watch?v=…")) { EmptyView() }
             Button("Transcribe") {

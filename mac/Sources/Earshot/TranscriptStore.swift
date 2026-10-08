@@ -268,6 +268,8 @@ final class TranscriptStore {
 
     /// Shows the welcome sheet: on first launch, or from the Help menu.
     var showWelcome = Welcome.shouldShow()
+    /// This version's notes, once after an update.
+    var showWhatsNew = WhatsNew.shouldShow(version: WhatsNew.currentVersion, isFirstLaunch: Welcome.shouldShow())
     /// The first-run setup assistant; shown after the welcome sheet the first time, or from the Help menu.
     var showSetup = false
     /// Asks for a video link to transcribe (File → Transcribe from Link).

@@ -147,6 +147,8 @@ Only the Command Line Tools are installed (no Xcode): use SwiftPM, not `xcodebui
 - `SetupAssistant` / `SetupAssistantView`: first-run setup after the welcome sheet (and from Help): languages,
   permissions, translation language packs (`translationPairs`, `prepareTranslation`), models (`models`, loaded
   through `ModelLibrary`), Apple Intelligence. Shown once (`didFinishSetup`).
+- `WhatsNew`: this version's highlights, once after an update (`lastSeenWhatsNew`). Bump the version in
+  `Resources/Info.plist` and add its items for each build handed out (`WhatsNewTests`).
 - `ThirdPartyNotices`: opens `Resources/ThirdPartyNotices.txt` (Help menu of both apps; build.sh and make-dmg.sh copy
   it). Most libraries and models used require attribution: adding one means adding it there (`ThirdPartyNoticesTests`).
 - Other pure helpers with tests: `WordReplacements` (custom words), `SpeakerStats`, `SpeakerTimeline`,

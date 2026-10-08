@@ -1,0 +1,81 @@
+import SwiftUI
+
+/// What changed in this version, shown once after an update (and from the Help menu), so people testing a
+/// new build can tell it apart from the last one and find what's new.
+enum WhatsNew {
+    static let key = "lastSeenWhatsNew"
+
+    /// This build's version, such as "0.6"; nil when running outside an app bundle (tests).
+    static var currentVersion: String? {
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String
+    }
+
+    /// After an update, once: never on a first launch (the welcome sheet and setup come first) and never for
+    /// a version without notes.
+    static func shouldShow(version: String?, isFirstLaunch: Bool, defaults: UserDefaults = .standard) -> Bool {
+        guard let version, !isFirstLaunch, !items(for: version).isEmpty else { return false }
+        return defaults.string(forKey: key) != version
+    }
+
+    static func markSeen(version: String?, defaults: UserDefaults = .standard) {
+        guard let version else { return }
+        defaults.set(version, forKey: key)
+    }
+
+    struct Item: Identifiable {
+        let icon: String
+        let title: LocalizedStringKey
+        let detail: LocalizedStringKey
+        var id: String { icon }
+    }
+
+    /// The highlights of a version; the full list is in CHANGELOG.md.
+    static func items(for version: String) -> [Item] {
+        switch version {
+        case "0.6":
+            [
+                Item(icon: "wand.and.stars", title: "Setup Assistant",
+                     detail: "Choose your languages, allow permissions, download translation language packs and models, all in one place (Help → Setup Assistant)."),
+                Item(icon: "speaker.wave.2", title: "Read Translations Aloud",
+                     detail: "In the Translate menu: hear what others say, translated, in your headphones."),
+                Item(icon: "exclamationmark.bubble", title: "Clearer problems",
+                     detail: "Missing translation language packs come first, with a button to download them; Apple Intelligence being unavailable is explained in plain words."),
+                Item(icon: "person.wave.2", title: "Speak to Meeting on calls",
+                     detail: "An introduction that tells the other side you use a live translator, turning it on or off while recording, and keeping only the text of calls."),
+                Item(icon: "textformat", title: "Better recognition",
+                     detail: "English heard with Chinese selected keeps its spaces and is translated; short \"uh\" and \"yeah\" no longer turn into another language."),
+            ]
+        default: []
+        }
+    }
+}
+
+struct WhatsNewView: View {
+    let version: String
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("What's New in Earshot \(version)").font(.title.bold())
+            ForEach(WhatsNew.items(for: version)) { item in
+                HStack(alignment: .top, spacing: 12) {
+                    Image(systemName: item.icon).font(.title2).foregroundStyle(.tint).frame(width: 30)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(item.title).font(.headline)
+                        Text(item.detail).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+            HStack {
+                Spacer()
+                Button("Continue") {
+                    WhatsNew.markSeen(version: version)
+                    dismiss()
+                }
+                .keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(28)
+        .frame(width: 520)
+    }
+}

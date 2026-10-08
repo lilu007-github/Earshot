@@ -45,6 +45,8 @@ struct EarshotApp: App {
             CommandGroup(replacing: .help) {
                 Button("Welcome to Earshot") { store.showWelcome = true }
                 Button("Setup Assistant…") { store.showSetup = true }
+                Button("What's New in Earshot") { store.showWhatsNew = true }
+                    .disabled(WhatsNew.items(for: WhatsNew.currentVersion ?? "").isEmpty)
                 Button("Keyboard Shortcuts") { openWindow(id: Self.shortcutsWindowID) }
                 Button("Export Diagnostics…") { exportDiagnostics() }
                 Button("Third-Party Notices") { ThirdPartyNotices.open() }

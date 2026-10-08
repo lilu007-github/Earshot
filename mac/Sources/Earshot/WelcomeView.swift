@@ -61,6 +61,7 @@ struct WelcomeView: View {
 
     private func finish() {
         Welcome.markShown()
+        WhatsNew.markSeen(version: WhatsNew.currentVersion)   // a new user needn't hear what changed
         dismiss()
     }
 }

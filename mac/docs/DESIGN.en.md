@@ -424,6 +424,8 @@ A friend testing the app ran into the setup problems one at a time: Chinese sele
 
 It appears on its own only on a new user's first launch (`didFinishSetup`), so existing users aren't bothered; "Skip Setup" counts as finishing.
 
+**What's New** (`WhatsNew`): the first launch after an update shows this version's highlights once (also in the Help menu), noted in `lastSeenWhatsNew`; a new user's first launch doesn't (the welcome sheet and setup come first). A friend testing builds couldn't tell new from old with the same file name, so every build bumps the version and lists its highlights in `WhatsNew.items(for:)` (`WhatsNewTests` checks the current version has some).
+
 ### The simple app: one program, two apps
 
 Watching Japanese video with Chinese subtitles is a big need, so a simple app that does only that was split off Earshot. Rather than a shared library with two programs (dozens of types would have to become `public`) or a copy of the repository (every bug fixed twice), the **same program is packaged twice**: `build.sh` compiles once and makes `Earshot.app` and `Hibiki.app` (同声字幕 in Chinese, through `zh-Hans.lproj/InfoPlist.strings`), whose Info.plist is generated from Earshot's (new name and identifier, no earshot:// links or calendar access, the same version). At launch `AppLauncher` checks its bundle identifier (`com.luli.EarshotSubtitles`; it and the "Earshot Subtitles" data folder keep the first name, so permissions and transcripts survive the rename) and starts `SubtitlesApp` or `EarshotApp`.
