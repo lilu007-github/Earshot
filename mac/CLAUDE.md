@@ -53,8 +53,8 @@ transcript text or translations; mark device names, languages, and error message
 - Build the apps: `./scripts/build.sh` → `build/Earshot.app` and `build/Hibiki.app` (one binary
   packaged twice; open with `open build/Earshot.app`). It signs with
   the stable local identity from `./scripts/setup-signing.sh` (run once) so macOS keeps permissions.
-- Installer: `./scripts/make-dmg.sh --build` → `build/Earshot-<version>.dmg` (both apps, a link to Applications,
-  and `docs/INSTALL.md` / `docs/INSTALL.en.md` as install notes). Locally signed, so other Macs allow it once
+- Installers: `./scripts/make-dmg.sh --build` → `build/Earshot-<version>.dmg` and `build/Hibiki-<version>.dmg`
+  (one app each, a link to Applications, and `docs/INSTALL.md` / `docs/INSTALL.en.md` as install notes). Locally signed, so other Macs allow it once
   (no Developer ID or notarization yet).
 - Unit tests: `./scripts/test.sh`
 - Docs (Chinese, each with an `.en.md` English twin): `README.md`, `docs/DESIGN.md` (architecture and

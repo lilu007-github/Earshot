@@ -93,10 +93,10 @@ The first time you start recording, macOS asks for two permissions: **Microphone
 ## Packaging and distribution
 
 ```sh
-./scripts/make-dmg.sh --build   # build, then make build/Earshot-<version>.dmg
+./scripts/make-dmg.sh --build   # build, then make build/Earshot-<version>.dmg and build/Hibiki-<version>.dmg
 ```
 
-The DMG holds Earshot, Hibiki, a link to Applications, and the [install notes](docs/INSTALL.en.md) (`How to Install.txt`). Models aren't included; they download the first time they're needed, so the DMG is small. The apps carry the local signing identity, which other Macs don't trust: the first time, the user clicks Open Anyway under System Settings → Privacy & Security (the install notes give the steps). Opening with a double-click and no warning needs a Developer ID signature and notarization, which take an Apple Developer account ($99 a year).
+Each app gets its own DMG, so you can send just the one someone needs. Each holds the app, a link to Applications, and the [install notes](docs/INSTALL.en.md) (`How to Install.txt`). Models aren't included; they download the first time they're needed (shared by both apps), so the DMGs are small. The apps carry the local signing identity, which other Macs don't trust: the first time, the user clicks Open Anyway under System Settings → Privacy & Security (the install notes give the steps). Opening with a double-click and no warning needs a Developer ID signature and notarization, which take an Apple Developer account ($99 a year).
 
 ## Usage
 

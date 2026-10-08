@@ -9,22 +9,24 @@
 
 ## Install
 
-1. Double-click `Earshot-<version>.dmg` to open it.
-2. Drag **Earshot** onto the **Applications** folder next to it. **Hibiki** is the simple app for subtitling videos; drag it over too if you want it.
+Earshot and Hibiki come as two installers; install the one you want, or both: **Earshot** is the full app (meeting notes, translation, Speak to Meeting); **Hibiki** is the simple app for subtitling videos.
+
+1. Double-click `Earshot-<version>.dmg` or `Hibiki-<version>.dmg` to open it.
+2. Drag the app inside onto the **Applications** folder next to it.
 3. Eject the DMG (the eject button next to it in the Finder sidebar).
 
 ## Opening it the first time
 
-This build isn't notarized by Apple, so the first time you open it macOS says it can't verify the developer, or that Apple can't check it for malicious software. Allow it once and it opens normally after that:
+This build isn't notarized by Apple, so the first time you open it macOS says it can't verify the developer, or that Apple can't check it for malicious software. Allow it once and it opens normally after that (Earshot below; Hibiki is the same):
 
 1. Double-click Earshot in Applications; when the warning appears, click Done (not Move to Trash).
 2. Open System Settings → Privacy & Security, scroll down to Security, click Open Anyway on the Earshot line, and enter your password.
 3. Double-click Earshot again and click Open.
 
-Or run one command in Terminal instead of those three steps:
+Or run one command in Terminal instead of those three steps (for Hibiki, replace Earshot with Hibiki):
 
 ```sh
-xattr -dr com.apple.quarantine /Applications/Earshot.app /Applications/Hibiki.app
+xattr -dr com.apple.quarantine /Applications/Earshot.app
 ```
 
 ## Permissions
@@ -43,9 +45,9 @@ Each feature downloads its models the first time you use it, showing progress, a
 - First recording: the speaker-separation model, about 250 MB, plus the recognition model for your language, about 450–610 MB.
 - First use of Speak to Meeting: the natural voice, about 700 MB.
 
-Translation uses the translation built into macOS: download the languages, such as Chinese and English, under System Settings → General → Language & Region → Translation Languages.
+Earshot and Hibiki share the same models, so with both installed they download once. Translation uses the translation built into macOS: download the languages, such as Chinese and English, under System Settings → General → Language & Region → Translation Languages.
 
-## Speak to Meeting (optional)
+## Speak to Meeting (optional, Earshot only)
 
 For the other side of a call or meeting to hear your words translated, install the free virtual microphone BlackHole:
 
@@ -55,8 +57,9 @@ For the other side of a call or meeting to hear your words translated, install t
 
 ## Uninstall
 
-1. Drag Earshot and Hibiki from Applications to the Trash.
-2. To delete their data as well, delete these folders:
-   - Transcripts and recordings: `~/Library/Application Support/Earshot`
+1. Drag Earshot or Hibiki from Applications to the Trash.
+2. To delete their data as well, delete these folders (the models are shared, so delete them only when you use neither app):
+   - Earshot's transcripts and recordings: `~/Library/Application Support/Earshot`
+   - Hibiki's transcripts: `~/Library/Application Support/Earshot Subtitles`
    - Recognition models: `~/Library/Application Support/FluidAudio`
    - Natural voice: `~/.cache/fluidaudio`

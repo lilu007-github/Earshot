@@ -93,10 +93,10 @@ open build/Hibiki.app       # 简易版
 ## 打包和分发
 
 ```sh
-./scripts/make-dmg.sh --build   # 构建并生成 build/Earshot-<版本>.dmg
+./scripts/make-dmg.sh --build   # 构建并生成 build/Earshot-<版本>.dmg 和 build/Hibiki-<版本>.dmg
 ```
 
-DMG 里有 Earshot、Hibiki、"应用程序"的快捷方式和[安装说明](docs/INSTALL.md)（`安装说明.txt`）。模型不放进安装包，第一次用到时下载，所以 DMG 很小。程序用的是本地签名，别的 Mac 不信任这个证书：对方第一次打开时要在"系统设置 → 隐私与安全性"里点"仍要打开"（安装说明里写了步骤）。要双击直接打开、没有警告，需要苹果开发者账号（每年 99 美元）的 Developer ID 签名和公证。
+两个程序各一个 DMG，可以只发需要的那个。每个 DMG 里有程序、"应用程序"的快捷方式和[安装说明](docs/INSTALL.md)（`安装说明.txt`）。模型不放进安装包，第一次用到时下载（两个程序共用），所以 DMG 很小。程序用的是本地签名，别的 Mac 不信任这个证书：对方第一次打开时要在"系统设置 → 隐私与安全性"里点"仍要打开"（安装说明里写了步骤）。要双击直接打开、没有警告，需要苹果开发者账号（每年 99 美元）的 Developer ID 签名和公证。
 
 ## 使用
 

@@ -9,22 +9,24 @@
 
 ## 安装
 
-1. 双击打开 `Earshot-<版本>.dmg`。
-2. 把 **Earshot** 拖到旁边的 **Applications（应用程序）** 文件夹。**Hibiki（同声字幕）** 是看视频加字幕的简易版，想用也拖过去。
+Earshot 和 Hibiki 是两个安装包，用哪个装哪个，也可以都装：**Earshot** 是完整版（会议记录、翻译、说给会议听）；**Hibiki（同声字幕）** 是看视频加字幕的简易版。
+
+1. 双击打开 `Earshot-<版本>.dmg` 或 `Hibiki-<版本>.dmg`。
+2. 把里面的程序拖到旁边的 **Applications（应用程序）** 文件夹。
 3. 推出 DMG（在访达侧边栏点它旁边的推出按钮）。
 
 ## 第一次打开
 
-这个版本没有经过苹果公证，第一次打开时 macOS 会提示"无法验证开发者"或"Apple 无法检查其是否包含恶意软件"。允许一次就行，以后正常打开：
+这个版本没有经过苹果公证，第一次打开时 macOS 会提示"无法验证开发者"或"Apple 无法检查其是否包含恶意软件"。允许一次就行，以后正常打开（下面以 Earshot 为例，Hibiki 一样）：
 
 1. 在"应用程序"里双击 Earshot，出现提示时点"完成"（不要点"移到废纸篓"）。
 2. 打开"系统设置 → 隐私与安全性"，往下翻到"安全性"，在 Earshot 那一行点"仍要打开"，输入电脑密码。
 3. 再双击 Earshot，点"打开"。
 
-也可以在"终端"里运行一行命令代替上面三步：
+也可以在"终端"里运行一行命令代替上面三步（装的是 Hibiki 就把 Earshot 换成 Hibiki）：
 
 ```sh
-xattr -dr com.apple.quarantine /Applications/Earshot.app /Applications/Hibiki.app
+xattr -dr com.apple.quarantine /Applications/Earshot.app
 ```
 
 ## 权限
@@ -43,9 +45,9 @@ xattr -dr com.apple.quarantine /Applications/Earshot.app /Applications/Hibiki.ap
 - 第一次录音：区分说话人的模型约 250 MB，加上所用语言的识别模型约 450–610 MB。
 - 第一次用"说给会议听"：自然语音约 700 MB。
 
-翻译用的是 macOS 自带的翻译，需要在"系统设置 → 通用 → 语言与地区 → 翻译语言"里下载中文和英文等语言。
+Earshot 和 Hibiki 共用同一份模型，两个都装也只下载一次。翻译用的是 macOS 自带的翻译，需要在"系统设置 → 通用 → 语言与地区 → 翻译语言"里下载中文和英文等语言。
 
-## 说给会议听（可选）
+## 说给会议听（可选，只有 Earshot）
 
 想让通话或会议里的对方听到你的话的翻译，需要另外装一个免费的虚拟麦克风 BlackHole：
 
@@ -55,8 +57,9 @@ xattr -dr com.apple.quarantine /Applications/Earshot.app /Applications/Hibiki.ap
 
 ## 卸载
 
-1. 把"应用程序"里的 Earshot 和 Hibiki 拖到废纸篓。
-2. 想连数据一起删，再删除这几个文件夹：
-   - 转写和录音：`~/Library/Application Support/Earshot`
+1. 把"应用程序"里的 Earshot 或 Hibiki 拖到废纸篓。
+2. 想连数据一起删，再删除这几个文件夹（模型是两个程序共用的，两个都不用了再删）：
+   - Earshot 的转写和录音：`~/Library/Application Support/Earshot`
+   - Hibiki 的转写：`~/Library/Application Support/Earshot Subtitles`
    - 识别模型：`~/Library/Application Support/FluidAudio`
    - 自然语音：`~/.cache/fluidaudio`

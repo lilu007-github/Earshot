@@ -4,7 +4,7 @@
 
 ## Unreleased
 
-- **DMG installer**: `./scripts/make-dmg.sh --build` makes `build/Earshot-<version>.dmg` with Earshot, Hibiki, a link to Applications, and install notes in Chinese and English, ready to send to someone (they allow it once in System Settings the first time).
+- **DMG installers**: `./scripts/make-dmg.sh --build` makes `build/Earshot-<version>.dmg` and `build/Hibiki-<version>.dmg`, one per app, each with the app, a link to Applications, and install notes in Chinese and English, ready to send to someone (they allow it once in System Settings the first time).
 - **Speak to Meeting: read the other side to me**: optional (off by default). What the other side says is translated and read in your headphones or speakers, for calls when you aren't looking at the screen; without headphones, the microphone picking it up doesn't send it back to them.
 - **Backlog: call translation competitors and whether it can make money**: notes on the real customer-service call, call translation apps, Live Translation in Apple's Phone app (the other side hears translated speech too; reviews report latency from near real time to 5–10 s), where Earshot stands, the money judgment, and steps for a cheap validation.
 - **Speak to Meeting: introduction**: "Say Introduction" in the menu says, in the other side's language, "I'm a real person using a live translator, so you'll hear me a few seconds after I speak." On a call, the other side no longer takes the delay and silence for a robot or a dropped line.
