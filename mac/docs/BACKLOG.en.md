@@ -142,6 +142,33 @@ A friend trying the app asked why nothing could be clicked: during a recording, 
 
 **Suggested approach**: start with changing the microphone (the common case: putting on or taking off headphones mid-call), reusing pause/resume; look at changing language once automatic detection is good enough, since with Automatic most people never need to change it mid-recording.
 
+## Too hard to set up: Transync AI and a first-run setup assistant (2026-10-08)
+
+A friend's verdict after trying it: "Feels good overall, but the initial setup is a bit complicated." A colleague of theirs uses [Transync AI](https://www.transyncai.com/), whose translation is less accurate than Earshot's.
+
+| | Transync AI | Earshot |
+|---|---|---|
+| Recognition and translation | Cloud, a speech model that translates while listening, advertised as near-zero latency | On-device, a whole sentence at a time, about 3 s |
+| Platforms | Mac, Windows, iPhone, Android, web | Mac |
+| Speaking the translation to the other side | AI voice, male or female, voice cloning | Kokoro natural voice, male or female |
+| Privacy | Uploaded, said to be deleted after processing | Nothing uploaded |
+| Price | $8.99/month (10 hours) abroad; ¥399/month or ¥4,999/year in China | Free |
+| Getting started | Download, join a meeting, it starts | Install BlackHole, restart, allow the app to open, grant permissions, download translation language packs… |
+
+Why it is easy: the installer brings its own virtual audio device (the "Transync AI System Audio" on the friend's Mac), so nothing else to install and no restart; it works in the cloud, so no model downloads and no dependence on Apple's translation language packs or Apple Intelligence; and it is signed and notarized.
+
+**First-run setup assistant** (in progress): walks through these on first launch, checking each:
+1. The usual spoken language and the translation language (so no one listens to English with Chinese selected).
+2. Permissions: microphone and system audio recording.
+3. Translation language packs: Apple's download window, right inside Earshot.
+4. Models: downloaded ahead for the chosen language, with progress.
+5. Apple Intelligence: whether it is available, and what to use for summaries if not.
+
+**Later**:
+- Bundle a virtual audio device in the installer, so Speak to Meeting needs no separate BlackHole. BlackHole is GPL-3.0 and may ship with the installer with a source link and the license, or write our own driver.
+- Developer ID signing and notarization (the scripts are ready; waiting for a developer account).
+- Low latency: a speech model that translates while listening (none suitable on-device yet), or optional cloud recognition (see "Cloud recognition" above).
+
 ## Subtitles when casting to a TV (AirPlay)
 
 Current state (analysed 2026-10-01, **not tested**):
