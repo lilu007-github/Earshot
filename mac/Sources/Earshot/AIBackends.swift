@@ -97,7 +97,7 @@ struct CommandLineCompleter: TextCompleting {
         let process = Process()
         process.executableURL = executable
         process.arguments = arguments(system: system, workingDirectory: directory, outputFile: outputFile)
-        process.currentDirectoryURL = directory   // an empty folder: nothing for the tool to read
+        process.currentDirectoryURL = directory   // an empty folder (Codex can still read elsewhere: see DESIGN)
         var environment = ProcessInfo.processInfo.environment
         let path = Self.searchDirectories.map { $0.path(percentEncoded: false) } + [environment["PATH"] ?? "/usr/bin:/bin"]
         environment["PATH"] = path.joined(separator: ":")   // codex is a Node script and needs node

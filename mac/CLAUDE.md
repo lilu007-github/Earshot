@@ -144,7 +144,7 @@ Only the Command Line Tools are installed (no Xcode): use SwiftPM, not `xcodebui
 - `TextCleaner`: the "Clean" reading mode (drops fillers, collapses stutters). Saved text stays verbatim.
 - Optional AI (`AIBackends`, `ClaudePolish`): everything goes through `TextCompleting` — `ClaudeClient`
   (API key in the keychain) or `CommandLineCompleter` (Claude Code / Codex signed in with the user's
-  subscription, run once per request in an empty folder). Used for polishing translations (`polishWithClaude`) and,
+  subscription, run once per request in an empty folder; Claude Code has no tools, but Codex's read-only sandbox can still read files, see DESIGN). Used for polishing translations (`polishWithClaude`) and,
   behind the separate "Summaries and Questions" switch (`aiClientForAnswers`), for summaries, questions, chapter
   titles, Ask All Transcripts, and the speaking coach (`SpeakingCoach`, `CoachView`).
 - `VoiceLibrary`: WeSpeaker voiceprints of people the user named (`Voices.json`, no audio); speakers are

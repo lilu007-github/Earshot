@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- **Doc corrections**: the design doc's Goals now name the five languages and the optional-AI exception; the Codex section says its read-only sandbox can still read local files and that transcript text in prompts is an injection channel; "translations run concurrently" is replaced by what actually happens.
+
 - **Fix: with automatic language detection, a short first sentence of an imported file was taken for English**: imports now start from the language the window shows instead of always English.
 
 - **Fix: after a translation failure, every new sentence retried every untranslated paragraph**: with a language pack missing, each sentence of a long meeting fired hundreds of failing requests. Retries now pause for 30 s; changing a translation setting or opening another transcript retries at once.
