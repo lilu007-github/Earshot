@@ -58,6 +58,7 @@ actor FakeTranslator: Translating {
     var failure: (any Error)?
 
     func setFailure(_ error: any Error) { failure = error }
+    func clearFailure() { failure = nil }
 
     func translate(_ text: String, from source: TranscriptionLanguage, to target: TranscriptionLanguage) async throws -> String {
         calls.append(text)
@@ -101,6 +102,44 @@ struct TranscriptStoreTranslationTests {
 
         #expect(store.session.entries.map(\.translation) == ["[ja→zh] 会議です。", "[en→zh] Hello there."])
         #expect(await translator.calls.sorted() == ["Hello there.", "会議です。"])
+    }
+
+    /// Missing language packs are flagged so the status bar can put them first, with a link to System Settings;
+    /// once the packs are downloaded, the next translation clears it.
+    @Test func flagsMissingLanguagePacksUntilTheyAreDownloaded() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let library = SessionLibrary(directory: directory)
+        let saved = savedSession(in: library)
+        let translator = FakeTranslator()
+        await translator.setFailure(TranslatorError.languagePackMissing(.english, .chinese))
+        let store = TranscriptStore(defaults: MemoryDefaults(), library: library, translator: translator)
+        store.showTranslation = false
+        store.open(saved.id)
+        store.showTranslation = true
+        try await settle { store.translationNeedsLanguagePacks }
+        #expect(store.translationNeedsLanguagePacks)
+        #expect(store.translationError?.contains("Translation Languages") == true)
+
+        await translator.clearFailure()
+        store.translatePending()
+        try await settle { !store.translationNeedsLanguagePacks }
+        #expect(!store.translationNeedsLanguagePacks)
+        #expect(store.translationError == nil)
+    }
+
+    @Test func otherTranslationFailuresAreNotLanguagePacks() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let library = SessionLibrary(directory: directory)
+        let saved = savedSession(in: library)
+        let translator = FakeTranslator()
+        await translator.setFailure(URLError(.timedOut))
+        let store = TranscriptStore(defaults: MemoryDefaults(), library: library, translator: translator)
+        store.showTranslation = false
+        store.open(saved.id)
+        store.showTranslation = true
+        try await settle { store.translationError != nil }
+        #expect(store.translationError != nil)
+        #expect(!store.translationNeedsLanguagePacks)
     }
 
     @Test func doesNotTranslateWhenOff() async throws {

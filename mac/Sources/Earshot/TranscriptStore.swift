@@ -374,11 +374,14 @@ final class TranscriptStore {
         didSet {
             defaults.set(showTranslation, forKey: "translateToChinese")
             translationError = nil
+            translationNeedsLanguagePacks = false
             translatePending()
             translatePreviews()
         }
     }
     var translationError: String?
+    /// The error is Apple's translation language packs missing, which the user fixes in System Settings.
+    var translationNeedsLanguagePacks = false
     /// The language translations are written in.
     var translationTarget: TranscriptionLanguage {
         didSet {

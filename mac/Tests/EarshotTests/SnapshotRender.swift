@@ -42,6 +42,15 @@ struct SnapshotRender {
         try render(ContentView(store: store), size: CGSize(width: 1000, height: 700), name: "main")
     }
 
+    /// Missing translation language packs come first in the status bar, with a button to System Settings.
+    @Test func missingLanguagePacks() throws {
+        let store = sampleStore()
+        store.translationError = TranslatorError.languagePackMissing(.english, .chinese).localizedDescription
+        store.translationNeedsLanguagePacks = true
+        store.summaryError = "Summaries use Apple's on-device model, which is not available."
+        try render(ContentView(store: store), size: CGSize(width: 1000, height: 700), name: "language-packs")
+    }
+
     @Test func settings() throws {
         try render(SettingsView(store: sampleStore()), size: CGSize(width: 560, height: 640), name: "settings")
     }

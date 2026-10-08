@@ -142,6 +142,7 @@
 "Send To" = "送到";
 "Also Send My Own Voice" = "同时送出我的原声";
 "Say Introduction" = "播放开场说明";
+"Open Translation Languages" = "打开翻译语言设置";
 "Stop recording to change the language" = "录音中不能更改，先点停止再换语言";
 "Stop recording to change the microphone" = "录音中不能更改，先点停止再换麦克风";
 "Stop recording to change system audio" = "录音中不能更改，先点停止再改电脑声音";

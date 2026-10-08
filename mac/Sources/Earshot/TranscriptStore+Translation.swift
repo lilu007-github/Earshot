@@ -19,6 +19,10 @@ extension TranscriptStore {
                     let translation = try await translator.translate(source, from: language, to: target)
                     // Clear the mark before looking again, or a paragraph that changed meanwhile is skipped.
                     translating.remove(id)
+                    if translationNeedsLanguagePacks {   // downloaded meanwhile
+                        translationNeedsLanguagePacks = false
+                        translationError = nil
+                    }
                     guard session.id == sessionID, target == translationTarget else { translatePending(); return }
                     if session.applyTranslation(translation, of: source, to: id, in: target) { scheduleSave() }
                     translatePending()
@@ -27,6 +31,7 @@ extension TranscriptStore {
                     translating.remove(id)
                     Log.translation.error("Translation failed: \(error.localizedDescription, privacy: .public)")
                     translationError = error.localizedDescription
+                    if case TranslatorError.languagePackMissing = error { translationNeedsLanguagePacks = true }
                 }
             }
         }

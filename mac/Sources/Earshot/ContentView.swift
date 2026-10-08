@@ -588,6 +588,13 @@ struct ContentView: View {
             case _ where store.summaryProgress != nil:
                 ProgressView().controlSize(.small)
                 Text("Summarizing \(store.summaryProgress ?? "")…")
+            // Missing language packs stop every translation, and only the user can fix it: it goes first. It used
+            // to sit under a summary error, so a friend never saw why nothing was translated.
+            case _ where store.translationNeedsLanguagePacks:
+                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow)
+                Text(store.translationError ?? "").lineLimit(2)
+                Button("Open Translation Languages") { SystemSettingsLink.openTranslationLanguages() }
+                    .controlSize(.small)
             case _ where store.summaryError != nil:
                 Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow)
                 Text(store.summaryError ?? "").lineLimit(2)

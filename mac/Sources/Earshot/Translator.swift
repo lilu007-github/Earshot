@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import Translation
 
 /// Translates transcript text between languages, on-device.
@@ -85,5 +85,15 @@ actor AppleTranslator: Translating {
             sessions[pair] = nil   // try again next time (a language pack may have been downloaded meanwhile)
             throw error
         }
+    }
+}
+
+/// Opens panes of System Settings the user needs for Earshot to work.
+enum SystemSettingsLink {
+    /// General → Language & Region, where Translation Languages are downloaded.
+    static let translationLanguages = URL(string: "x-apple.systempreferences:com.apple.Localization-Settings.extension")!
+
+    @MainActor static func openTranslationLanguages() {
+        NSWorkspace.shared.open(translationLanguages)
     }
 }
