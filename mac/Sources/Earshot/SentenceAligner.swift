@@ -5,8 +5,19 @@ import Foundation
 enum SentenceAligner {
     struct Word: Equatable {
         let text: String
+        /// The middle of the word: the moment it is matched against the speaker intervals.
         let time: Double
+        /// Where the word begins; a piece starts where its first word begins. A SenseVoice window is one word
+        /// that spans the window, so its start is the window's start, not its middle.
+        let start: Double
         var speaker: Int?
+
+        init(text: String, time: Double, start: Double? = nil, speaker: Int? = nil) {
+            self.text = text
+            self.time = time
+            self.start = start ?? time
+            self.speaker = speaker
+        }
     }
 
     struct Token {
@@ -126,7 +137,7 @@ enum SentenceAligner {
         }
         return words
             .filter { !$0.text.trimmingCharacters(in: .whitespaces).isEmpty }
-            .map { Word(text: $0.text, time: offset + ($0.start + $0.end) / 2) }
+            .map { Word(text: $0.text, time: offset + ($0.start + $0.end) / 2, start: offset + $0.start) }
     }
 
     /// Gives each word the speaker talking at that moment, then smooths out one-word blips.
@@ -167,14 +178,14 @@ enum SentenceAligner {
         var pieces: [SourcePipeline.Piece] = []
         var text = ""
         var speaker = words.first?.speaker ?? defaultSpeaker
-        var start = words.first?.time ?? 0
+        var start = words.first?.start ?? 0
         for word in words {
             let wordSpeaker = word.speaker ?? speaker
             if wordSpeaker != speaker, !text.isEmpty {
                 pieces.append(SourcePipeline.Piece(speaker: speaker, text: tidy(text, language: language), start: start,
                                                    language: language))
                 text = ""
-                start = word.time
+                start = word.start
             }
             speaker = wordSpeaker
             text += word.text

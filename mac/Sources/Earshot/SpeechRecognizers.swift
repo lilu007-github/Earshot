@@ -63,7 +63,8 @@ struct ParakeetRecognizer: SpeechRecognizing {
 }
 
 /// SenseVoice: Chinese (and many other languages), detecting the language itself. It gives no word times,
-/// so the window's text is one unit placed at its middle; windows already end where the speaker changes.
+/// so the window's text is one unit starting where the window starts and matched to a speaker at its middle;
+/// windows already end where the speaker changes.
 struct SenseVoiceRecognizer: SpeechRecognizing {
     static let modelSize = "460 MB"
     /// SenseVoice's text-normalization setting that adds punctuation ("withitn").
@@ -103,7 +104,9 @@ struct SenseVoiceRecognizer: SpeechRecognizing {
     }
 
     static func recognition(text: String, language: TranscriptionLanguage, offset: Double, duration: Double) -> Recognition {
-        Recognition(words: [SentenceAligner.Word(text: text, time: offset + duration / 2)], language: language)
+        // The paragraph starts where the window starts: with the middle as its start, a 12 s Chinese sentence
+        // was stamped 6 s late, and subtitles and playback with it.
+        Recognition(words: [SentenceAligner.Word(text: text, time: offset + duration / 2, start: offset)], language: language)
     }
 }
 

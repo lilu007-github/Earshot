@@ -100,7 +100,7 @@ NVIDIA 的端到端流式模型，直接输出每 80 ms 里 4 个"说话人槽�
 | 语言 | 定稿模型 | 说明 |
 |---|---|---|
 | 英语、日语 | Parakeet（`ParakeetRecognizer`） | 每个词都有时间，一段里两个人说话可以拆开 |
-| 中文、韩语、粤语 | SenseVoice（`SenseVoiceRecognizer`） | 没有逐字时间，整段当作一个单位，按切分窗口的主要说话人归属（窗口本来就在换人处切开） |
+| 中文、韩语、粤语 | SenseVoice（`SenseVoiceRecognizer`） | 没有逐字时间，整段当作一个单位：段落从窗口开头算起，按窗口中点落在谁的区间归属说话人（窗口本来就在换人处切开）。以前段落时间也取中点，一句 12 秒的中文记成晚 6 秒开始，字幕和回放跟着晚 |
 | 自动 | `AutomaticRecognizer` | 每句先用 SenseVoice 判断语言；英语、日语再交给 Parakeet 重新识别（更准，也有逐词时间），中文直接用 SenseVoice 的结果 |
 
 - SenseVoice 默认不加标点（`woitn`），要用 text-norm 14（`withitn`）才有"，？。"。

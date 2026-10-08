@@ -100,7 +100,7 @@ Final recognizers (`SpeechRecognizing`):
 | Language | Final model | Notes |
 |---|---|---|
 | English, Japanese | Parakeet (`ParakeetRecognizer`) | Every word has a time, so two speakers in one segment can be split apart |
-| Chinese, Korean, Cantonese | SenseVoice (`SenseVoiceRecognizer`) | No per-character times. The whole segment is one unit, assigned to the main speaker of the cut window (windows are already cut at speaker changes) |
+| Chinese, Korean, Cantonese | SenseVoice (`SenseVoiceRecognizer`) | No per-character times. The whole segment is one unit: the paragraph starts where the window starts, and the speaker is whoever is talking at the window's middle (windows are already cut at speaker changes). The paragraph time used to be the middle too, so a 12 s Chinese sentence was stamped 6 s late, and subtitles and playback with it |
 | Automatic | `AutomaticRecognizer` | SenseVoice first detects each sentence's language. English and Japanese are then re-recognized by Parakeet (more accurate, with per-word times). Chinese uses SenseVoice's result directly |
 
 - SenseVoice adds no punctuation by default (`woitn`). Text-norm 14 (`withitn`) is needed to get "，？。".

@@ -136,10 +136,15 @@ struct LanguageTests {
         #expect(AutomaticRecognizer.isShort(text) == short)
     }
 
-    @Test func senseVoiceTextIsOneUnitInTheMiddleOfTheWindow() {
+    @Test func senseVoiceTextIsOneUnitStartingWithTheWindowAndMatchedAtItsMiddle() {
         let recognition = SenseVoiceRecognizer.recognition(text: "你好。", language: .chinese, offset: 10, duration: 4)
-        #expect(recognition.words == [SentenceAligner.Word(text: "你好。", time: 12)])
+        #expect(recognition.words == [SentenceAligner.Word(text: "你好。", time: 12, start: 10)])
         #expect(recognition.language == .chinese)
+        // The paragraph is stamped where the window began, not 2 s into it.
+        let labelled = SentenceAligner.label(recognition.words, turns: [SpeakerTurn(speaker: 1, start: 10, end: 14)], fallback: 0)
+        let pieces = SentenceAligner.group(labelled, defaultSpeaker: 0, language: .chinese)
+        #expect(pieces.map(\.start) == [10])
+        #expect(pieces.map(\.speaker) == [1])
     }
 }
 

@@ -17,6 +17,13 @@ struct SentenceAlignerTests {
         let words = SentenceAligner.words(from: tokens, offset: 10)
         #expect(words.map(\.text) == [" Hey,", " what", " up?"])
         #expect(words[0].time == 10.25)   // midpoint of 0.0–0.5, shifted by the offset
+        #expect(words.map(\.start) == [10.0, 10.6, 10.9])
+    }
+
+    @Test func piecesStartWhereTheirFirstWordBegins() {
+        let words = [Word(text: " Not", time: 1.2, start: 1, speaker: 0), Word(text: " much.", time: 2.2, start: 2, speaker: 0),
+                     Word(text: " Sure.", time: 3.3, start: 3, speaker: 1)]
+        #expect(SentenceAligner.group(words, defaultSpeaker: 0).map(\.start) == [1, 3])
     }
 
     // MARK: - Labelling

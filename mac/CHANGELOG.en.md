@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- **Fix: Chinese, Korean, and Cantonese paragraphs were stamped half a sentence late**: SenseVoice gives no word times, and the paragraph time was the window's middle, so a 12 s sentence started 6 s late in SRT subtitles and playback. It now starts where the window starts; English and Japanese paragraphs start at their first word's beginning too (it was the first word's middle).
+
 - **Fix: words said over someone else's "mm-hm" were lost**: until that interjection ended, the cut rules cut again at its start after every cut, giving windows a few milliseconds long that were all skipped as silence. A turn already going on at the cut no longer counts as a change of speaker.
 
 - **Fix: a sentence still being translated was spoken after Speak to Meeting was turned off**: turning it off or stopping now drops what hasn't been said yet, and a stopped output no longer restarts its engine.
