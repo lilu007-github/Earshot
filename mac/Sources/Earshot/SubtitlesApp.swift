@@ -51,5 +51,10 @@ struct SubtitlesApp: App {
             SubtitlesView(store: store)
         }
         .windowResizability(.contentSize)
+        .commands {
+            CommandGroup(replacing: .help) {
+                Button("Third-Party Notices") { ThirdPartyNotices.open() }
+            }
+        }
     }
 }

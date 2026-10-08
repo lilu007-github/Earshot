@@ -96,7 +96,7 @@ The first time you start recording, macOS asks for two permissions: **Microphone
 ./scripts/make-dmg.sh --build   # build, then make build/Earshot-<version>.dmg and build/Hibiki-<version>.dmg
 ```
 
-The binary ships without its symbol table (function and type names), so it is harder to reverse-engineer; `build/Earshot.dSYM` keeps them for reading crash reports. Each app gets its own DMG, so you can send just the one someone needs. Each holds the app, a link to Applications, and the [install notes](docs/INSTALL.en.md) (`How to Install.txt`). Models aren't included; they download the first time they're needed (shared by both apps), so the DMGs are small. The apps carry the local signing identity, which other Macs don't trust: the first time, the user clicks Open Anyway under System Settings → Privacy & Security (the install notes give the steps). Opening with a double-click and no warning needs a Developer ID signature and notarization, which take an Apple Developer account ($99 a year). The scripts are ready; with a certificate, package like this:
+The binary ships without its symbol table (function and type names), so it is harder to reverse-engineer; `build/Earshot.dSYM` keeps them for reading crash reports. Each app gets its own DMG, so you can send just the one someone needs. Each holds the app, a link to Applications, the [install notes](docs/INSTALL.en.md) (`How to Install.txt`), and the third-party notices (`Third-Party Notices.txt`, also in the app's Help menu). Most of the libraries and models used require attribution, so a new model or library means updating `Resources/ThirdPartyNotices.txt` too. Models aren't included; they download the first time they're needed (shared by both apps), so the DMGs are small. The apps carry the local signing identity, which other Macs don't trust: the first time, the user clicks Open Anyway under System Settings → Privacy & Security (the install notes give the steps). Opening with a double-click and no warning needs a Developer ID signature and notarization, which take an Apple Developer account ($99 a year). The scripts are ready; with a certificate, package like this:
 
 ```sh
 # Once: store the notarization account in the keychain (the password is an app-specific password from appleid.apple.com)
@@ -154,7 +154,7 @@ This signs with the hardened runtime and declares the microphone and calendar en
 | Earshot icon in the menu bar | Start/stop, pause, language, translation, subtitles, interface language, Settings. While recording, the icon turns solid and shows the elapsed time |
 | Window → Ask All Transcripts (⌥⌘A) | Ask about all transcripts; also reachable from the Ask panel. Click a source under an answer to open that transcript |
 | Window → Vocabulary Notebook (⌥⌘V) | Vocabulary, meanings, and source sentences from all transcripts. Click a transcript name to open it. Export as flashcards (CSV) |
-| Help menu | Welcome page, keyboard shortcut list, Export Diagnostics (version, settings, devices, logs; no transcript content) |
+| Help menu | Welcome page, keyboard shortcut list, Export Diagnostics (version, settings, devices, logs; no transcript content), Third-Party Notices |
 
 You don't need headphones: when audio plays through the speakers, the microphone records it again, and "Remove Speaker Echo" (on by default) detects these duplicates. **Turn it off for shadowing practice**, or the sentences you repeat will be removed as echo.
 
@@ -241,6 +241,7 @@ Sources/Earshot/
   MeetingDetector.swift, CalendarEvents.swift   Meeting alerts, calendar naming
   MenuBarMenu.swift, GlobalHotKey.swift, AppPresence.swift   Menu bar, shortcuts, login and Dock
   URLCommands.swift, ShortcutsView.swift   earshot:// links, keyboard shortcut list
+  ThirdPartyNotices.swift                  Third-party notices (Resources/ThirdPartyNotices.txt)
   SidebarGroups.swift                      Transcript list grouping
   SettingsView.swift, Storage.swift, WelcomeView.swift   Settings, storage, welcome page
   Diagnostics.swift, PCMConverter.swift    Logging and diagnostics, audio format conversion
@@ -260,6 +261,8 @@ docs/                                      Design document, development notes, b
 - [CLAUDE.md](CLAUDE.md): project rules (every feature needs tests, one feature per commit, push after committing)
 
 ## Acknowledgments
+
+The full license notices are in [Resources/ThirdPartyNotices.txt](Resources/ThirdPartyNotices.txt).
 
 - [FluidAudio](https://github.com/FluidInference/FluidAudio) (Apache 2.0): Core ML versions and Swift APIs for Parakeet, SenseVoice, and Sortformer
 - NVIDIA [Parakeet](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2) and [Sortformer](https://huggingface.co/nvidia/diar_streaming_sortformer_4spk-v2), Alibaba FunAudioLLM [SenseVoice](https://huggingface.co/FunAudioLLM/SenseVoiceSmall)

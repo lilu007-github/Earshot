@@ -4,6 +4,7 @@
 
 ## 未发布
 
+- **第三方许可声明**：程序的帮助菜单（Earshot 和 Hibiki 都有）和每个 DMG 里都有一份第三方许可声明，注明用到的库和模型（FluidAudio、Parakeet、Sortformer、SenseVoice、WeSpeaker、pyannote、Kokoro）的来源，并附上它们的许可证。
 - **待办：商业化必须做的事**：许可声明、通话录音同意（华盛顿等州要求各方同意）、从链接转写、借用订阅、商标、劳动合同、隐私政策、公司和收款、苹果账号等清单。
 - **打包时剥掉符号表**：发出去的程序不再带函数和类型名（约 5 万个），反编译更难读，体积也从 23 MB 降到 15 MB；`build/Earshot.dSYM` 保留它们，用来看崩溃报告。
 - **为公证做好准备**：设置 `EARSHOT_DEVELOPER_ID` 和 `EARSHOT_NOTARY_PROFILE` 后，打包时用 Developer ID 签名（强化运行时，声明麦克风和日历权限），并自动提交苹果公证、钉进 DMG；有了开发者账号，别人装起来就和普通程序一样拖一下就能用。

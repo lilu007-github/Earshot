@@ -37,6 +37,7 @@ image() {
     ln -s /Applications "$STAGE/Applications"
     cp docs/INSTALL.md "$STAGE/安装说明.txt"
     cp docs/INSTALL.en.md "$STAGE/How to Install.txt"
+    cp Resources/ThirdPartyNotices.txt "$STAGE/Third-Party Notices.txt"
     rm -f "$DMG"
     hdiutil create -quiet -volname "$NAME $VERSION" -srcfolder "$STAGE" -fs HFS+ -format UDZO "$DMG"
     rm -rf "$STAGE"

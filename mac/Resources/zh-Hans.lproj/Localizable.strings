@@ -142,6 +142,7 @@
 "Send To" = "送到";
 "Also Send My Own Voice" = "同时送出我的原声";
 "Say Introduction" = "播放开场说明";
+"Third-Party Notices" = "第三方许可声明";
 "Read the Other Side to Me in %@" = "把对方的话用%@念给我听";
 "Reads what the other side says, translated, in your headphones or speakers, for calls when you aren't looking at the screen. The subtitles come about 3 seconds sooner. Wear headphones if you can." = "把对方说的话翻译后在你的耳机或扬声器里念出来，适合打电话时不看屏幕。看字幕大约快 3 秒。最好戴耳机。";
 "Tells the other side, in their language, that you're a real person using a live translator and they'll hear you a few seconds late. Works while recording with Speak My Words Translated on." = "用对方的语言告诉对方：你是真人，在用实时翻译，所以会晚几秒听到你的话。录音中且打开了“翻译并说出我的话”时可用。";

@@ -43,7 +43,8 @@ struct DmgTests {
             defer { try? run("/usr/bin/hdiutil", ["detach", mount.path, "-force"]) }
 
             let contents = Set(try FileManager.default.contentsOfDirectory(atPath: mount.path)).filter { !$0.hasPrefix(".") }
-            #expect(contents == ["\(name).app", "Applications", "安装说明.txt", "How to Install.txt"], "\(name): \(contents)")
+            #expect(contents == ["\(name).app", "Applications", "安装说明.txt", "How to Install.txt", "Third-Party Notices.txt"],
+                    "\(name): \(contents)")
             #expect(try FileManager.default.destinationOfSymbolicLink(atPath: mount.appending(path: "Applications").path) == "/Applications")
             // The copy keeps its signature: a broken signature is refused outright on other Macs.
             let verified = try run("/usr/bin/codesign", ["--verify", "--strict", mount.appending(path: "\(name).app").path])

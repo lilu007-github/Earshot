@@ -46,6 +46,7 @@ struct EarshotApp: App {
                 Button("Welcome to Earshot") { store.showWelcome = true }
                 Button("Keyboard Shortcuts") { openWindow(id: Self.shortcutsWindowID) }
                 Button("Export Diagnostics…") { exportDiagnostics() }
+                Button("Third-Party Notices") { ThirdPartyNotices.open() }
                 Button("Earshot on GitHub") {
                     NSWorkspace.shared.open(URL(string: "https://github.com/lilu007-github/Earshot")!)
                 }

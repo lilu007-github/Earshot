@@ -96,7 +96,7 @@ open build/Hibiki.app       # 简易版
 ./scripts/make-dmg.sh --build   # 构建并生成 build/Earshot-<版本>.dmg 和 build/Hibiki-<版本>.dmg
 ```
 
-程序里的符号表（函数和类型名）打包时会剥掉，反编译出来更难读；`build/Earshot.dSYM` 保留它们，用来看崩溃报告。两个程序各一个 DMG，可以只发需要的那个。每个 DMG 里有程序、"应用程序"的快捷方式和[安装说明](docs/INSTALL.md)（`安装说明.txt`）。模型不放进安装包，第一次用到时下载（两个程序共用），所以 DMG 很小。程序用的是本地签名，别的 Mac 不信任这个证书：对方第一次打开时要在"系统设置 → 隐私与安全性"里点"仍要打开"（安装说明里写了步骤）。要双击直接打开、没有警告，需要苹果开发者账号（每年 99 美元）的 Developer ID 签名和公证。脚本已经准备好，有了证书后这样打包：
+程序里的符号表（函数和类型名）打包时会剥掉，反编译出来更难读；`build/Earshot.dSYM` 保留它们，用来看崩溃报告。两个程序各一个 DMG，可以只发需要的那个。每个 DMG 里有程序、"应用程序"的快捷方式、[安装说明](docs/INSTALL.md)（`安装说明.txt`）和第三方许可声明（`Third-Party Notices.txt`，程序的帮助菜单里也能打开）。用到的库和模型多数要求注明来源，新加模型或库时要同时更新 `Resources/ThirdPartyNotices.txt`。模型不放进安装包，第一次用到时下载（两个程序共用），所以 DMG 很小。程序用的是本地签名，别的 Mac 不信任这个证书：对方第一次打开时要在"系统设置 → 隐私与安全性"里点"仍要打开"（安装说明里写了步骤）。要双击直接打开、没有警告，需要苹果开发者账号（每年 99 美元）的 Developer ID 签名和公证。脚本已经准备好，有了证书后这样打包：
 
 ```sh
 # 只需一次：把公证用的账号存进钥匙串（密码是 appleid.apple.com 里生成的 App 专用密码）
@@ -154,7 +154,7 @@ EARSHOT_DEVELOPER_ID="Developer ID Application: <名字> (<团队 ID>)" EARSHOT_
 | 菜单栏 Earshot 图标 | 开始/停止、暂停、语言、翻译、字幕、界面语言、设置；录音时图标变成实心并显示时长 |
 | 窗口 → 问所有转写（⌥⌘A） | 就所有转写提问；提问面板里也有入口；回答下面的来源点一下打开那份转写 |
 | 窗口 → 生词本（⌥⌘V） | 所有转写的生词、意思和原句；点转写名打开那份转写；导出为单词卡（CSV） |
-| 帮助菜单 | 欢迎页、键盘快捷键一览、导出诊断信息（版本、设置、设备、日志，不含转写内容） |
+| 帮助菜单 | 欢迎页、键盘快捷键一览、导出诊断信息（版本、设置、设备、日志，不含转写内容）、第三方许可声明 |
 
 不戴耳机也可以：外放时麦克风会把扬声器的声音再录一遍，"去除扬声器回声"（默认打开）会认出这些重复。**做跟读练习时要关掉它**，否则你跟读的句子会被当成回声删掉。
 
@@ -241,6 +241,7 @@ Sources/Earshot/
   MeetingDetector.swift, CalendarEvents.swift   会议提醒、日历命名
   MenuBarMenu.swift, GlobalHotKey.swift, AppPresence.swift   菜单栏、快捷键、登录和程序坞
   URLCommands.swift, ShortcutsView.swift   earshot:// 链接、快捷键一览
+  ThirdPartyNotices.swift                  第三方许可声明（Resources/ThirdPartyNotices.txt）
   SidebarGroups.swift                      转写列表分组
   SettingsView.swift, Storage.swift, WelcomeView.swift   设置、存储、欢迎页
   Diagnostics.swift, PCMConverter.swift    日志和诊断、音频格式转换
@@ -260,6 +261,8 @@ docs/                                      设计文档、开发记录、backlog
 - [CLAUDE.md](CLAUDE.md)：项目规则（每个功能都要有测试、一个功能一个提交、提交后推送）
 
 ## 致谢
+
+完整的许可声明见 [Resources/ThirdPartyNotices.txt](Resources/ThirdPartyNotices.txt)。
 
 - [FluidAudio](https://github.com/FluidInference/FluidAudio)（Apache 2.0）：Parakeet、SenseVoice、Sortformer 的 Core ML 版本和 Swift 接口
 - NVIDIA [Parakeet](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2) 和 [Sortformer](https://huggingface.co/nvidia/diar_streaming_sortformer_4spk-v2)，阿里 FunAudioLLM [SenseVoice](https://huggingface.co/FunAudioLLM/SenseVoiceSmall)

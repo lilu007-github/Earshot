@@ -34,6 +34,7 @@ package() {
     cp Resources/Info.plist "$APP/Contents/Info.plist"
     cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"   # regenerate with: swift scripts/make-icon.swift
     cp -R Resources/*.lproj "$APP/Contents/Resources/"
+    cp Resources/ThirdPartyNotices.txt "$APP/Contents/Resources/"   # licenses that require attribution
     if [[ "$BUNDLE_ID" != "com.luli.Earshot" ]]; then
         # Derived from Earshot's Info.plist so versions never drift; no earshot:// links or calendar access.
         local PLIST="$APP/Contents/Info.plist"

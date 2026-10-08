@@ -111,7 +111,7 @@
 正式卖之前最好找律师过一遍。按"不做会出法律问题"的程度排：
 
 **一、发布前必须做**
-1. **开源组件的许可声明**（正在做）：用到的库和模型都允许商用，但多数要求注明来源、附上许可证。FluidAudio、Kokoro 是 Apache 2.0（附全文）；Parakeet、Sortformer、WeSpeaker、pyannote community-1 是 CC BY 4.0（注明来源和修改，附链接）；pyannote 3.1 是 MIT；SenseVoice 是 FunASR 模型许可 v1.1（注明阿里和 FunAudioLLM，附条款）。⚠️ SenseVoice 许可第 3 条写着"仅供参考和学习"，是否限制商用有人提过疑问（[issue #334](https://github.com/QwenAudio/SenseVoice/issues/334)），要请律师确认或直接问阿里，不行就换中文模型。BlackHole 是 GPL-3.0，不打包进程序，让用户自己装。
+1. **开源组件的许可声明**（已做：帮助菜单和 DMG 里的第三方许可声明；SenseVoice 第 3 条仍待确认）：用到的库和模型都允许商用，但多数要求注明来源、附上许可证。FluidAudio、Kokoro 是 Apache 2.0（附全文）；Parakeet、Sortformer、WeSpeaker、pyannote community-1 是 CC BY 4.0（注明来源和修改，附链接）；pyannote 3.1 是 MIT；SenseVoice 是 FunASR 模型许可 v1.1（注明阿里和 FunAudioLLM，附条款）。⚠️ SenseVoice 许可第 3 条写着"仅供参考和学习"，是否限制商用有人提过疑问（[issue #334](https://github.com/QwenAudio/SenseVoice/issues/334)），要请律师确认或直接问阿里，不行就换中文模型。BlackHole 是 GPL-3.0，不打包进程序，让用户自己装。
 2. **通话录音的同意**（正在做）：华盛顿州（RCW 9.73.030）、加州等十几个州要求通话各方都知道正在录音；违法在华盛顿属严重轻罪，最高 364 天监禁、罚款 5000 美元，对方还能索赔 1000 美元加律师费。要做：开场说明里告知录音，可以选择通话时不保存录音，用户协议写明遵守当地法律是用户的责任。
 3. **从链接转写（yt-dlp）**：下载 YouTube 等平台的视频违反它们的服务条款，商业版去掉或只保留本地文件。
 4. **用 Claude / ChatGPT 订阅**：通过用户登录的 Claude Code、Codex 提供功能，可能违反 Anthropic、OpenAI 的消费者条款，要核实；稳妥的做法是商业版只用 API key。

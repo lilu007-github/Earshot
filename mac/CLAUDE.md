@@ -141,6 +141,8 @@ Only the Command Line Tools are installed (no Xcode): use SwiftPM, not `xcodebui
   then it is imported like a file.
 - `LibraryQA` / `LibraryChatView`: Ask All Transcripts — `LibraryContext` picks the most relevant lines across all
   transcripts by shared terms, then the AI backend or the on-device model answers with sources.
+- `ThirdPartyNotices`: opens `Resources/ThirdPartyNotices.txt` (Help menu of both apps; build.sh and make-dmg.sh copy
+  it). Most libraries and models used require attribution: adding one means adding it there (`ThirdPartyNoticesTests`).
 - Other pure helpers with tests: `WordReplacements` (custom words), `SpeakerStats`, `SpeakerTimeline`,
   `SidebarGroups`, `CalendarMatcher`, `VocabularyNotebook`, `URLCommand` (earshot:// links), `NotesFolderSync`
   (Markdown copies in a notes folder, written from `saveNow()` when not recording).
