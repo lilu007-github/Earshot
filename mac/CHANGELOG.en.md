@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- **Fix: a microphone or system-audio restart that failed mid-recording went silent**: after a USB microphone was unplugged, say, the run kept "recording" with a frozen preview until auto-stop. It now retries once and, failing that, the status bar says to stop and start again.
+
 - **Fix: with several read-aloud sentences queued, the last ones' echo was sent back to the other side as your words**: the 15 s echo window counted from when a sentence was queued, so one that waited long had expired by the time it played. It now counts from when it finished playing.
 
 - **The publish script can no longer ship a stale installer**: `publish-release.sh` now refuses a DMG older than the current build, uncommitted changes, and an unpushed HEAD.

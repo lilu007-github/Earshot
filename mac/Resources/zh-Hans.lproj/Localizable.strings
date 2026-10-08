@@ -177,6 +177,7 @@
 /* Errors */
 "Microphone access is off. Turn it on in System Settings → Privacy & Security → Microphone." = "麦克风权限已关闭。请在“系统设置 → 隐私与安全性 → 麦克风”里打开。";
 "No microphone was found." = "没有找到麦克风。";
+"%1$@ stopped: %2$@ Stop and start again to continue." = "%1$@停止了：%2$@ 停止再重新开始可以继续。";
 "Could not capture system audio (%@, error %lld). Check System Settings → Privacy & Security → Screen & System Audio Recording." = "无法录制电脑声音（%@，错误 %lld）。请检查“系统设置 → 隐私与安全性 → 录屏与系统录音”。";
 "Speech recognition does not support %@ on this Mac." = "这台 Mac 的语音识别不支持 %@。";
 "Speech recognition has no compatible audio format." = "语音识别没有可用的音频格式。";

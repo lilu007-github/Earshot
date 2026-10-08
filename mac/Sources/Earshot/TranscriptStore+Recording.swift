@@ -161,9 +161,11 @@ extension TranscriptStore {
             isSavingAudio = !recordings.isEmpty
             startSpeechOutput()
             startReadingAloud()
+            captureError = nil
             if let pipeline = pipelines[.microphone] {
                 let capture = MicrophoneCapture()
                 microphone = capture
+                capture.onFailure = { [weak self] error in self?.captureFailed(.microphone, error) }
                 let output = passThroughSlot
                 try capture.start(device: { [weak self] in
                     AudioInputDevices.current(preferredUID: self?.microphoneUID)?.id
@@ -177,6 +179,7 @@ extension TranscriptStore {
             if let pipeline = pipelines[.system] {
                 let capture = SystemAudioCapture()
                 systemAudio = capture
+                capture.onFailure = { [weak self] error in self?.captureFailed(.system, error) }
                 try capture.start(app: systemAudioApp) { [pauseFlag] buffer in
                     guard !pauseFlag.isOn else { return }
                     pipeline.append(buffer)
@@ -200,6 +203,14 @@ extension TranscriptStore {
             await teardown()
             status = .failed(error.localizedDescription)
         }
+    }
+
+    /// A source stopped delivering audio and couldn't be restarted: say so, rather than showing a recording that
+    /// hears nothing. The other source (if any) carries on; stopping and starting again rebuilds both.
+    func captureFailed(_ source: AudioSource, _ error: any Error) {
+        guard isRunning else { return }
+        Log.recording.error("\(source.rawValue, privacy: .public) capture stopped: \(error.localizedDescription, privacy: .public)")
+        captureError = String(localized: "\(source.label) stopped: \(error.localizedDescription) Stop and start again to continue.")
     }
 
     /// The recognizer for each source, made once per source. A fixed language's recognizer has no state, so the

@@ -176,6 +176,22 @@ struct RecognizerPerSourceTests {
 }
 
 @MainActor
+struct CaptureFailureTests {
+    /// A source that dies mid-recording says so in the status bar instead of recording silence.
+    @Test func aCaptureFailureIsReportedWhileRecording() {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
+        let store = TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: directory), translator: FakeTranslator(),
+                                    summarizer: FakeSummarizer())
+        store.captureFailed(.microphone, MicrophoneError.noInput)
+        #expect(store.captureError == nil)   // not recording: a late callback from a stopped run is ignored
+        store.status = .running
+        store.captureFailed(.microphone, MicrophoneError.noInput)
+        let message = store.captureError ?? ""
+        #expect(message.contains("No microphone was found.") && message.contains("Stop and start again"), "\(message)")
+    }
+}
+
+@MainActor
 struct QuitTests {
     private func makeStore() -> (TranscriptStore, URL) {
         let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")

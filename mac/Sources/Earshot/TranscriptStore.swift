@@ -386,6 +386,8 @@ final class TranscriptStore {
     let systemInput: SystemInputSwitcher
     @ObservationIgnored var terminationObserver: NSObjectProtocol?
     var speechError: String?
+    /// Why a source stopped delivering audio mid-recording, for the status bar; cleared on the next start.
+    var captureError: String?
     /// Plays the spoken translation while recording; set in tests to observe what would be said.
     var speaker: (any Speaking)?
     /// The user's words waiting to be spoken as one utterance, and the task that watches for its end.

@@ -607,6 +607,9 @@ struct ContentView: View {
             case _ where store.summaryError != nil:
                 Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow)
                 Text(store.summaryError ?? "").lineLimit(2)
+            case _ where store.captureError != nil:
+                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow)
+                Text(store.captureError ?? "").lineLimit(2)
             case _ where store.speechError != nil:
                 Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow)
                 Text(store.speechError ?? "").lineLimit(2)

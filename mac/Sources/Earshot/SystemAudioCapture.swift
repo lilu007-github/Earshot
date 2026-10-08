@@ -41,6 +41,8 @@ final class SystemAudioCapture {
     private var outputObserver: AudioDeviceObserver?
     /// How many times capture moved to a new output device; for diagnostics.
     private(set) var reconnections = 0
+    /// Called on the main queue when capture could not be rebuilt on the new output device, after the retry.
+    var onFailure: ((Error) -> Void)?
 
     func start(app bundleID: String? = nil, onBuffer: @escaping (AVAudioPCMBuffer) -> Void) throws {
         self.onBuffer = onBuffer
@@ -71,8 +73,13 @@ final class SystemAudioCapture {
             // The new device may still be coming up (Bluetooth takes a moment); try once more shortly.
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
                 guard let self, self.onBuffer != nil, self.aggregateID == kAudioObjectUnknown else { return }
-                try? self.connect()
-                self.reconnections += 1
+                do {
+                    try self.connect()
+                    self.reconnections += 1
+                } catch {
+                    Log.audio.error("System audio could not reconnect: \(error.localizedDescription, privacy: .public)")
+                    self.onFailure?(error)
+                }
             }
         }
     }

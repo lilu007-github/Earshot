@@ -71,11 +71,25 @@ final class MicrophoneCapture {
         return id
     }
 
-    private func restart(reason: String = "hardware changed") {
+    /// Called on the main queue when capture could not be restarted after a change (the device vanished, or Core
+    /// Audio was still reconfiguring and the retry a second later failed too). Without it the run looked like it
+    /// was recording while nothing arrived, until auto-stop ended it "for silence".
+    var onFailure: ((Error) -> Void)?
+
+    private func restart(reason: String = "hardware changed", retrying: Bool = false) {
         guard onBuffer != nil else { return }
         Log.audio.info("Microphone \(reason, privacy: .public); restarting capture")
         stopEngine()
-        try? startEngine()
+        do {
+            try startEngine()
+        } catch where retrying {
+            Log.audio.error("Microphone capture could not restart: \(error.localizedDescription, privacy: .public)")
+            onFailure?(error)
+        } catch {
+            // The hardware may still be settling (a USB microphone unplugged, Bluetooth connecting); once more shortly.
+            Log.audio.error("Microphone restart failed, retrying: \(error.localizedDescription, privacy: .public)")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in self?.restart(reason: reason, retrying: true) }
+        }
     }
 
     /// Moves capture to whatever `device` now returns (the user chose another microphone mid-recording,
