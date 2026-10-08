@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- **Update check tidy-ups**: "is the latest version" leaves the status bar after a few seconds instead of staying all session; only https download links into GitHub are offered; the Check for Updates menu item is no longer disabled by What's New having no items.
+
 - **Fix: the first characters of a note sent by an earshot://note link went into the system log**: the log now records the command name only.
 
 - **Fix: quitting in the middle of the first-run setup made it never come back on its own**: it now returns at the next launch; existing users who never saw it are left alone.

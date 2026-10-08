@@ -294,6 +294,12 @@ final class TranscriptStore {
     var availableUpdate: UpdateInfo?
     /// The answer to Help → Check for Updates when there is nothing new (or the check failed).
     var updateCheckMessage: String?
+    /// How long "is the latest version" stays in the status bar.
+    @ObservationIgnored var updateMessageLifetime: Duration = .seconds(8)
+    /// The version to compare the feed with; tests set one (the test runner's bundle has none).
+    @ObservationIgnored var appVersion: String? = WhatsNew.currentVersion
+    /// Reads the release feed; tests answer from data.
+    @ObservationIgnored var updateFeed: (URL) async throws -> Data = { try await URLSession.shared.data(from: $0).0 }
     /// Look for a new version once a day.
     var checkForUpdates: Bool {
         didSet { defaults.set(checkForUpdates, forKey: "checkForUpdates") }

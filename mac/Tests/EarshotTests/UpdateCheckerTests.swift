@@ -27,6 +27,28 @@ struct UpdateCheckerTests {
         #expect(await UpdateChecker.check(current: "0.6") { _ in Data("<html>Not Found</html>".utf8) } == nil)
     }
 
+    /// The Download button opens the feed's link, so only an HTTPS link into GitHub is accepted.
+    @Test func offersOnlyDownloadsFromGitHub() async {
+        let elsewhere = Data(#"{"version": "0.9", "url": "http://example.com/Earshot.dmg"}"#.utf8)
+        #expect(await UpdateChecker.check(current: "0.6") { _ in elsewhere } == nil)
+    }
+
+    /// "Already the latest version" is an answer, not a state: it leaves the status bar after a while.
+    @Test @MainActor func theLatestVersionNoteFades() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
+        let store = TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: directory),
+                                    translator: FakeTranslator(), summarizer: FakeSummarizer())
+        let current = "0.6"
+        store.appVersion = current
+        store.updateFeed = { _ in Data(#"{"version": "\#(current)", "url": "https://github.com/x/y/releases/download/v1/Earshot.dmg"}"#.utf8) }
+        store.updateMessageLifetime = .milliseconds(50)
+        await store.checkForUpdate(userAsked: true)
+        #expect(store.availableUpdate == nil)
+        #expect(store.updateCheckMessage?.contains(current) == true)
+        for _ in 0..<100 where store.updateCheckMessage != nil { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(store.updateCheckMessage == nil)
+    }
+
     /// The feed is read from the public releases repository's latest release.
     @Test func readsTheLatestReleaseFeed() {
         #expect(UpdateChecker.feedURL.absoluteString.hasSuffix("/releases/latest/download/latest.json"))

@@ -39,7 +39,9 @@ enum UpdateChecker {
         async -> UpdateInfo? {
         guard let data = try? await fetch(feedURL),
               let info = try? JSONDecoder().decode(UpdateInfo.self, from: data),
-              isNewer(info.version, than: current) else { return nil }
+              isNewer(info.version, than: current),
+              // Only a download from the releases repository is offered: the Download button opens the link.
+              info.url.scheme == "https", info.url.host() == "github.com" else { return nil }
         return info
     }
 }
