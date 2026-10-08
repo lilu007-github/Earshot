@@ -111,15 +111,22 @@ struct OnDeviceSpeakingCoach: SpeakingCoaching {
     func review(_ lines: [String], speaker: String, spoken: TranscriptionLanguage,
                 feedback: TranscriptionLanguage) async throws -> String {
         if let reason = AppleIntelligenceUnavailable.current { throw SummarizerError.modelUnavailable(reason) }
+        let session = LanguageModelSession(instructions: SpeakingCoachPrompt.system(spoken: spoken, feedback: feedback))
+        let response = try await session.respond(to: SpeakingCoachPrompt.prompt(speaker: speaker, lines: Self.recent(lines, budget: Self.budget)),
+                                                 options: GenerationOptions(temperature: 0.3))
+        return response.content
+    }
+
+    /// The last lines that fit the budget, unbroken: once a line doesn't fit, nothing older is taken either
+    /// (skipping a long line and keeping older short ones left gaps in "the last part of what was said").
+    static func recent(_ lines: [String], budget: Int) -> [String] {
         var recent: [String] = []
         var used = 0
-        for line in lines.reversed() where used + line.count <= Self.budget {
+        for line in lines.reversed() {
+            guard used + line.count <= budget else { break }
             recent.insert(line, at: 0)
             used += line.count + 1
         }
-        let session = LanguageModelSession(instructions: SpeakingCoachPrompt.system(spoken: spoken, feedback: feedback))
-        let response = try await session.respond(to: SpeakingCoachPrompt.prompt(speaker: speaker, lines: recent),
-                                                 options: GenerationOptions(temperature: 0.3))
-        return response.content
+        return recent
     }
 }

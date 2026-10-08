@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- **Fix: the on-device speaking coach could skip a stretch of "the last 1800 characters"**: a line that didn't fit was skipped while older ones were kept; it now stops at the first line that doesn't fit.
+
 - **Doc corrections**: the design doc's Goals now name the five languages and the optional-AI exception; the Codex section says its read-only sandbox can still read local files and that transcript text in prompts is an injection channel; "translations run concurrently" is replaced by what actually happens.
 
 - **Fix: with automatic language detection, a short first sentence of an imported file was taken for English**: imports now start from the language the window shows instead of always English.

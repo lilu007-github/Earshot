@@ -21,6 +21,14 @@ struct SpeakingFeedbackParsingTests {
         #expect(SpeakingFeedback.parse(#"{"overview": "", "corrections": []}"#, speakerName: "Me", paragraphCount: 1) == nil)
     }
 
+    /// The on-device model reads the end of what was said, as one unbroken stretch.
+    @Test func theOnDeviceCoachReadsTheLastLinesWithoutGaps() {
+        let lines = ["one", "a long line that does not fit", "two", "three"]
+        #expect(OnDeviceSpeakingCoach.recent(lines, budget: 12) == ["two", "three"])
+        #expect(OnDeviceSpeakingCoach.recent(lines, budget: 100) == lines)
+        #expect(OnDeviceSpeakingCoach.recent(lines, budget: 2).isEmpty)
+    }
+
     @Test func thePromptNamesBothLanguages() {
         let system = SpeakingCoachPrompt.system(spoken: .english, feedback: .chinese)
         #expect(system.contains("English speaking coach") && system.contains("Simplified Chinese"))
