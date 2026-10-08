@@ -29,6 +29,11 @@ final class SpeechOutput: Speaking, @unchecked Sendable {
     /// Utterances play strictly one after another: each is rendered completely, then scheduled as one buffer.
     private var chain: Task<Void, Never>?
     private let chainLock = NSLock()
+    /// Set by `stop()`: nothing is said after it, and the engine is never restarted (a sentence still rendering
+    /// used to find the engine stopped, start it again on the meeting device, and play after the user had
+    /// turned Speak to Meeting off).
+    private var _stopped = false
+    var isStopped: Bool { chainLock.withLock { _stopped } }
     private let natural: any SpeechSynthesizing
     private let format = AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 1)!
     /// Converts the user's own voice on the capture thread (converters are not thread-safe).
@@ -101,6 +106,7 @@ final class SpeechOutput: Speaking, @unchecked Sendable {
     /// configuration change (`rebuild`) it always restarts and reconnects the output, whose format (sample rate)
     /// may have changed; otherwise speech comes out garbled at the old rate.
     private func restoreDevice(reason: String, rebuild: Bool = false) {
+        guard !isStopped else { return }
         guard rebuild || (deviceID != nil && currentDeviceID != deviceID) || !engine.isRunning else { return }
         Log.audio.info("Spoken translation: back to the meeting device after \(reason, privacy: .public)")
         // Drop what was scheduled before the engine stopped: it would never play, and stopping the players
@@ -159,6 +165,7 @@ final class SpeechOutput: Speaking, @unchecked Sendable {
         let ready = chainLock.withLock { naturalReady.contains(NaturalKey(language: language, voice: voice)) }
         let natural = (picked == nil && ready) ? self.natural : nil
         chainLock.withLock {
+            guard !_stopped else { return }
             let previous = chain
             // Detached: speech must not wait for the main thread, which may be busy drawing the transcript.
             chain = Task.detached { [weak self] in
@@ -166,9 +173,10 @@ final class SpeechOutput: Speaking, @unchecked Sendable {
                 // previous one is still being rendered ran two Kokoro syntheses at once on one manager, an actor
                 // that awaits mid-synthesis. Waiting costs a fraction of a second between sentences.
                 await previous?.value
+                guard !Task.isCancelled else { return }
                 var rendered = try? await natural?.render(text, in: language, voice: voice)
                 if rendered == nil { rendered = try? await system.render(text, in: language) }
-                guard let self, let rendered else { return }
+                guard let self, let rendered, !self.isStopped else { return }
                 await self.play(SpeechAudio.prepared(rendered.samples, from: rendered.sampleRate, to: self.format.sampleRate))
             }
         }
@@ -204,7 +212,10 @@ final class SpeechOutput: Speaking, @unchecked Sendable {
     func stop() {
         if let configurationObserver { NotificationCenter.default.removeObserver(configurationObserver) }
         configurationObserver = nil
-        chainLock.withLock { chain?.cancel() }
+        chainLock.withLock {
+            _stopped = true
+            chain?.cancel()
+        }
         speechPlayer.stop()
         originalPlayer.stop()
         engine.stop()

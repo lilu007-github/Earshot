@@ -71,6 +71,9 @@ extension TranscriptStore {
         utteranceWatch = nil
         utterance = UtteranceCollector()
         earlyTranslation = nil
+        // What is still being translated must not be said once the user has turned this off (or stopped).
+        speakingChain?.cancel()
+        speakingChain = nil
         speechOutput?.stop()
         speechOutput = nil
         passThroughSlot.set(nil)
@@ -165,6 +168,9 @@ extension TranscriptStore {
         speakingChain = Task {
             let translation = if let early { await early.task.value } else { await spokenVersion(of: text, from: source, to: target) }
             await previous?.value
+            // Turned off (or stopped) while this was being translated: the output is gone, or a new one has
+            // taken its place; either way the other side must not hear it now.
+            guard !Task.isCancelled, self.speaker === speaker else { return }
             guard let translation, !translation.isEmpty else { return }
             speaker.speak(translation, in: target)
             if let index = session.entries.firstIndex(where: { $0.id == entryID }) {

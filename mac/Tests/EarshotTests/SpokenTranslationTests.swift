@@ -69,6 +69,32 @@ struct SpokenTranslationTests {
         #expect(store.passThroughSlot.current == nil)
     }
 
+    /// Turned off while the utterance is still being translated: when the translation arrives, it is not said.
+    @Test func aSentenceStillBeingTranslatedIsNotSaidAfterTurningItOff() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let gate = GatedTranslator()
+        let store = TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: directory.appending(path: "library")),
+                                    translator: FakeTranslator(), speechTranslator: gate, summarizer: FakeSummarizer(),
+                                    voiceStore: VoiceProfileStore(directory: directory.appending(path: "voice")))
+        store.showTranslation = false
+        store.removeSpeakerEcho = false
+        store.speakTranslation = true
+        store.spokenLanguage = .english
+        let speaker = FakeSpeaker()
+        store.speaker = speaker
+        store.status = .running
+
+        store.handle(.committed([.init(speaker: 0, text: "我想改时间。", start: 0, language: .chinese)]), from: .microphone)
+        try await settle { store.speakingChain != nil }   // the utterance is complete and waiting for its translation
+        #expect(await !gate.calls.isEmpty)
+
+        store.speakTranslation = false
+        #expect(store.speaker == nil)
+        await gate.releaseAll()
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(speaker.said.isEmpty)
+    }
+
     /// The introduction is said in the language the other side hears, straight away, and only while speaking.
     @Test func saysTheIntroductionInTheOtherSidesLanguage() async throws {
         defer { try? FileManager.default.removeItem(at: directory) }
