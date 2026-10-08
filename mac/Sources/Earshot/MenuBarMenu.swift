@@ -132,7 +132,7 @@ struct SpokenTranslationMenu: View {
         let device = AudioOutputDevices.choose(from: devices, preferredUID: store.speechOutputUID)
         Toggle("Speak My Words Translated", isOn: $store.speakTranslation)
         if device == nil {
-            Text("Needs BlackHole: brew install blackhole-2ch, then restart the Mac")
+            InstallBlackHoleButton()
         }
         Button("Say Introduction") { store.sayIntroduction() }
             .disabled(store.speaker == nil)
@@ -185,6 +185,40 @@ struct ReadTranslationsAloudToggle: View {
     var body: some View {
         Toggle("Read Translations Aloud", isOn: $store.readOtherSideAloud)
             .help("Reads what others say (the sound this Mac plays), translated, in your headphones or speakers. No extra software needed; the subtitles come about 3 seconds sooner.")
+    }
+}
+
+/// For Speak to Meeting without a virtual device: downloads the official BlackHole installer and opens it.
+struct InstallBlackHoleButton: View {
+    @State private var state = Progress.idle
+
+    enum Progress: Equatable { case idle, downloading, opened, failed(String) }
+
+    var body: some View {
+        switch state {
+        case .idle:
+            Button("Install BlackHole (Needed to Speak to Meetings)…") { install() }
+                .help("Downloads the free BlackHole virtual microphone from its developer and opens the installer. Meeting apps then use BlackHole as their microphone to hear your translated words.")
+        case .downloading:
+            Text("Downloading BlackHole…")
+        case .opened:
+            Text("Finish in the Installer window. If BlackHole doesn't appear afterwards, restart the Mac.")
+        case .failed(let message):
+            Text(verbatim: message)
+            Button("Try Again") { install() }
+        }
+    }
+
+    private func install() {
+        state = .downloading
+        Task {
+            do {
+                try await BlackHoleInstaller.install()
+                state = .opened
+            } catch {
+                state = .failed(error.localizedDescription)
+            }
+        }
     }
 }
 

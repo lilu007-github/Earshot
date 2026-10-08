@@ -169,7 +169,7 @@ Why it is easy: the installer brings its own virtual audio device (the "Transync
 5. Apple Intelligence: whether it is available, and what to use for summaries if not.
 
 **Later**:
-- Bundle a virtual audio device in the installer, so Speak to Meeting needs no separate BlackHole. BlackHole is GPL-3.0 and may ship with the installer with a source link and the license, or write our own driver.
+- (2026-10-08: done as a one-click install instead: the Speak to Meeting menu downloads the official package, checks it, and opens the installer, no Terminal.) Bundle a virtual audio device in the installer, so Speak to Meeting needs no separate BlackHole. BlackHole is GPL-3.0 and may ship with the installer with a source link and the license, or write our own driver.
 - Developer ID signing and notarization (the scripts are ready; waiting for a developer account).
 - Low latency: a speech model that translates while listening (none suitable on-device yet), or optional cloud recognition (see "Cloud recognition" above).
 

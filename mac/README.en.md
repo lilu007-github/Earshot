@@ -76,7 +76,7 @@ Its settings and transcripts are kept apart from Earshot's; the models are share
 
 - Apple's speech recognition and translation language packs are managed by the system. For translation, download the languages in "System Settings → General → Language & Region → Translation Languages".
 - "Transcribe from a link" needs yt-dlp (`brew install yt-dlp`, which uses ffmpeg).
-- "Speak to Meeting" needs BlackHole installed (`brew install blackhole-2ch`) and a **restart of your Mac**. Then choose BlackHole as the microphone in your meeting app. For apps without a microphone setting, such as WeChat, turn on "Make It the System Microphone" in the Speak to Meeting menu: while speaking into a meeting the system microphone becomes BlackHole (switched back if AirPods connect meanwhile), and yours comes back afterwards; with its microphone on Automatic, Earshot never picks a virtual device and still hears you through the Mac's built-in microphone.
+- "Speak to Meeting" needs BlackHole: choose Install BlackHole in the Speak to Meeting menu, and Earshot downloads it from the developer and opens the installer (or `brew install blackhole-2ch`); restart your Mac if it doesn't appear. Then choose BlackHole as the microphone in your meeting app. For apps without a microphone setting, such as WeChat, turn on "Make It the System Microphone" in the Speak to Meeting menu: while speaking into a meeting the system microphone becomes BlackHole (switched back if AirPods connect meanwhile), and yours comes back afterwards; with its microphone on Automatic, Earshot never picks a virtual device and still hears you through the Mac's built-in microphone.
 
 ## Build and run
 
@@ -218,6 +218,7 @@ Sources/Earshot/
   TextCleaner.swift, EchoFilter.swift      Clean mode, echo removal
   SpeakerStats.swift                       Speaking Stats
   WordReplacements.swift                   Custom Words
+  BlackHoleInstaller.swift                 One-click BlackHole install (downloads the official package, checks it, opens the installer)
   ModelSource.swift                        Where models download from (Hugging Face or its mainland China mirror), with fallback
   Translator.swift                         Translation (Apple Translation framework)
   ClaudePolish.swift, AIBackends.swift    Optional AI: translation polishing, summaries, Q&A; API key or Claude Code / Codex subscription

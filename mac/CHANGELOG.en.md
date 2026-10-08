@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- **One-click BlackHole install**: choose Install BlackHole in the Speak to Meeting menu, and Earshot downloads the installer from the developer, checks it, and opens it; no more Terminal commands.
 - **Tests: the system default microphone is no longer left on BlackHole**: the simulated-call test sets the default input to BlackHole for a while; it now waits for the simulated call to exit before switching back, and when the default was already BlackHole at the start, it goes back to the built-in microphone.
 - **Switch microphones while recording**: put on or take off headphones mid-call and choose the other microphone in the menu without stopping; the transcript and speaker numbers carry on.
 - **Notes: hotword boosting isn't worth it on a real meeting**: measured, the defaults change many ordinary words and tighter settings change almost nothing, so it isn't shipped (LESSONS #42).

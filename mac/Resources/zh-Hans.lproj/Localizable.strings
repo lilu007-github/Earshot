@@ -134,7 +134,6 @@
 "Speak to Meeting" = "说给会议听";
 "Say your words, translated, into a meeting app's microphone (Zoom hears the translation); can be turned on or off while recording" = "把你的话翻译后说进会议软件的麦克风（Zoom 里的对方听到译文）；录音中也能开关";
 "Speak My Words Translated" = "翻译并说出我的话";
-"Needs BlackHole: brew install blackhole-2ch, then restart the Mac" = "需要 BlackHole：运行 brew install blackhole-2ch，然后重启 Mac";
 "Other Side Hears" = "对方听到的语言";
 "Voice" = "语音";
 "%@ (Premium)" = "%@（高级）";
@@ -189,7 +188,6 @@
 "Apple's on-device model isn't available (%@). You can use Claude or ChatGPT in Settings → AI." = "苹果本机模型现在不可用（%@）。可以在“设置 → AI”里改用 Claude 或 ChatGPT。";
 "The file has no audio track." = "这个文件没有音轨。";
 "Could not read the file: %@" = "无法读取文件：%@";
-"Spoken translation needs a virtual audio device that the meeting app can use as its microphone. Install BlackHole (brew install blackhole-2ch), restart the Mac, then choose BlackHole as the microphone in Zoom." = "语音翻译需要一个会议软件可以当作麦克风的虚拟音频设备。请安装 BlackHole（brew install blackhole-2ch），重启 Mac，再在 Zoom 里把麦克风选成 BlackHole。";
 "Could not play into the chosen output device (error %lld)." = "无法向所选的输出设备播放（错误 %lld）。";
 "Could not save transcript: %@" = "无法保存转写：%@";
 
@@ -620,3 +618,12 @@
 "Download Models From" = "模型下载来源";
 "Automatic uses hf-mirror.com in mainland China, where Hugging Face is slow or blocked, and Hugging Face elsewhere. If a download fails, the other one is tried." = "“自动”在中国大陆用 hf-mirror.com（Hugging Face 在那里慢或打不开），其他地方用 Hugging Face。一个下载失败时会自动换另一个再试。";
 "Couldn't download the models (%@). Check the internet connection, or choose another download source in Settings → Models & Storage." = "模型下载失败（%@）。请检查网络，或在“设置 → 模型与存储”里换一个下载来源。";
+"Spoken translation needs a virtual audio device that the meeting app can use as its microphone. Choose Install BlackHole in the Speak to Meeting menu, then choose BlackHole as the microphone in the meeting app." = "说给会议听需要一个虚拟音频设备，让会议软件把它当麦克风。请在“说给会议听”菜单里点“安装 BlackHole”，再在会议软件里把麦克风选成 BlackHole。";
+"Install BlackHole (Needed to Speak to Meetings)…" = "安装 BlackHole（说给会议听需要）…";
+"Downloads the free BlackHole virtual microphone from its developer and opens the installer. Meeting apps then use BlackHole as their microphone to hear your translated words." = "从开发者官网下载免费的 BlackHole 虚拟麦克风并打开安装程序。之后会议软件把 BlackHole 当麦克风，就能听到你翻译后的话。";
+"Downloading BlackHole…" = "正在下载 BlackHole…";
+"Finish in the Installer window. If BlackHole doesn't appear afterwards, restart the Mac." = "请在“安装器”窗口里完成安装。装完如果看不到 BlackHole，请重启 Mac。";
+"Try Again" = "再试一次";
+"Couldn't download BlackHole (%@). Check the internet connection, or install it from existential.audio." = "BlackHole 下载失败（%@）。请检查网络，或到 existential.audio 下载安装。";
+"the server didn't send it" = "服务器没有返回文件";
+"The downloaded BlackHole installer isn't the expected file, so it wasn't opened. Install it from existential.audio instead." = "下载到的 BlackHole 安装包和预期的不一致，没有打开。请到 existential.audio 下载安装。";
