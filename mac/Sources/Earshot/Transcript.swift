@@ -245,11 +245,17 @@ struct TranscriptSession: Identifiable, Codable {
         entries[index].speaker = speaker
     }
 
+    /// The number for the next new speaker: one past the highest in use, so a number freed by merging two
+    /// speakers is never handed out again (counting speakers did, and two people shared a number and colour).
+    var nextSpeakerNumber: Int {
+        (speakers.values.map(\.number).max() ?? 0) + 1
+    }
+
     /// A new speaker for paragraphs that diarization gave to the wrong person.
     mutating func addSpeaker(like key: SpeakerKey) -> SpeakerKey {
         let slot = (speakers.keys.filter { $0.run == key.run && $0.source == key.source }.map(\.slot).max() ?? 0) + 100
         let newKey = SpeakerKey(run: key.run, source: key.source, slot: slot)
-        speakers[newKey] = Speaker(number: (speakers.values.map(\.number).max() ?? 0) + 1)
+        speakers[newKey] = Speaker(number: nextSpeakerNumber)
         return newKey
     }
 

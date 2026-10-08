@@ -342,7 +342,7 @@ extension TranscriptStore {
         let key = SpeakerKey(run: run, source: source, slot: piece.speaker)
         if session.speakers[key] == nil {
             let isMe = source == .microphone && piece.speaker == microphoneMeSlot && voiceProfile != nil
-            session.speakers[key] = Speaker(number: session.speakers.count + 1,
+            session.speakers[key] = Speaker(number: session.nextSpeakerNumber,
                                             name: isMe ? voiceProfile?.name : nil, isMe: isMe ? true : nil)
         }
 

@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- **Fix: after merging two speakers, a new voice mid-recording shared a number and colour with someone**: new live speakers were numbered by counting speakers, so a number freed by a merge was handed out again. Every new speaker now takes the highest number in use plus one.
 - **Fix (Hibiki): after one video's translation failed, every later video failed at once with the same message**: the error belonged to the previous transcript and wasn't cleared on import. Each import now starts clean.
 
 - **Fix: after a crash, BlackHole stayed the system microphone for good when the microphone to restore was away (AirPods in their case)**: the note is now kept until that microphone is back, and cleared only when the user has picked another one.

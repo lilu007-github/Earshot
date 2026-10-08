@@ -56,6 +56,29 @@ struct TranscriptEditingTests {
         #expect(session.speakers[a] != nil)
     }
 
+    /// A number freed by a merge is not handed out again, neither to a speaker added by hand nor to one that
+    /// diarization finds later while recording (that one used to count speakers, so two people got "Speaker 3").
+    @Test @MainActor func newSpeakersNeverReuseAMergedNumber() {
+        var session = session()
+        let c = session.addSpeaker(like: a)
+        #expect(session.speakers[c]?.number == 3)
+        session.merge(b, into: a)
+        #expect(session.nextSpeakerNumber == 4)
+        #expect(session.speakers[session.addSpeaker(like: a)]?.number == 4)
+
+        let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
+        let store = TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: directory), translator: FakeTranslator(),
+                                    summarizer: FakeSummarizer())
+        store.showTranslation = false
+        store.handle(.committed([.init(speaker: 0, text: "One.", start: 0), .init(speaker: 1, text: "Two.", start: 1),
+                                 .init(speaker: 2, text: "Three.", start: 2)]), from: .system)
+        let keys = store.session.orderedSpeakers.map(\.key)
+        #expect(store.session.orderedSpeakers.map(\.speaker.number) == [1, 2, 3])
+        store.merge(keys[1], into: keys[0])
+        store.handle(.committed([.init(speaker: 3, text: "Four.", start: 3)]), from: .system)
+        #expect(store.session.orderedSpeakers.map(\.speaker.number) == [1, 3, 4])
+    }
+
     @Test func deletesAParagraph() {
         var session = session()
         session.deleteEntry(session.entries[0].id)
