@@ -52,7 +52,7 @@ struct SnapshotRender {
     }
 
     @Test func whatsNew() throws {
-        try render(WhatsNewView(version: "0.6"), size: CGSize(width: 520, height: 560), name: "whats-new")
+        try render(WhatsNewView(version: "0.6"), size: CGSize(width: 520, height: 720), name: "whats-new")
     }
 
     @Test func setupAssistant() throws {

@@ -632,3 +632,7 @@
 "Check for Updates…" = "检查更新…";
 "Check for Updates Automatically" = "自动检查更新";
 "Once a day, look on GitHub for a newer version and offer it at the bottom of the window." = "每天在 GitHub 上看一次有没有新版本，有就在窗口底部提示。";
+"Easier to get going" = "上手更容易";
+"Models download from a mirror in mainland China, BlackHole installs from the Speak to Meeting menu, and Earshot tells you when a new version is out." = "在中国大陆从镜像下载模型；在说给会议听菜单里一键安装 BlackHole；有新版本时 Earshot 会提醒你。";
+"Fix a word everywhere" = "一个词改到底";
+"Right-click a paragraph, choose Always Correct a Word, and a misheard name is corrected now and in later transcripts. Microphones can also be switched while recording." = "右键一段，选“总是改正一个词”，识别错的名字现在和以后都会改对。录音中也能换麦克风。";

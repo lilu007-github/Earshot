@@ -42,6 +42,10 @@ enum WhatsNew {
                      detail: "Missing translation language packs come first, with a button to download them; Apple Intelligence being unavailable is explained in plain words."),
                 Item(icon: "person.wave.2", title: "Speak to Meeting on calls",
                      detail: "An introduction that tells the other side you use a live translator, turning it on or off while recording, and keeping only the text of calls."),
+                Item(icon: "arrow.down.circle", title: "Easier to get going",
+                     detail: "Models download from a mirror in mainland China, BlackHole installs from the Speak to Meeting menu, and Earshot tells you when a new version is out."),
+                Item(icon: "character.cursor.ibeam", title: "Fix a word everywhere",
+                     detail: "Right-click a paragraph, choose Always Correct a Word, and a misheard name is corrected now and in later transcripts. Microphones can also be switched while recording."),
                 Item(icon: "textformat", title: "Better recognition",
                      detail: "English heard with Chinese selected keeps its spaces and is translated; short \"uh\" and \"yeah\" no longer turn into another language."),
             ]

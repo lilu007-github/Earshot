@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## 0.6 (2026-10-08)
+
 - **Check for updates**: once a day Earshot looks for a new version and offers it at the bottom of the window; the Help menu checks right away, and Settings can turn it off. Packaging writes the update feed, and `publish-release.sh` publishes the installers to a public releases repository (works once that repository exists).
 - **One-click BlackHole install**: choose Install BlackHole in the Speak to Meeting menu, and Earshot downloads the installer from the developer, checks it, and opens it; no more Terminal commands.
 - **Tests: the system default microphone is no longer left on BlackHole**: the simulated-call test sets the default input to BlackHole for a while; it now waits for the simulated call to exit before switching back, and when the default was already BlackHole at the start, it goes back to the built-in microphone.
@@ -11,7 +13,6 @@
 - **Notes: hotword boosting isn't worth it on a real meeting**: measured, the defaults change many ordinary words and tighter settings change almost nothing, so it isn't shipped (LESSONS #42).
 - **Model downloads: a mainland China mirror and automatic fallback**: in mainland China models download from hf-mirror.com (Hugging Face is slow or blocked there); if one source fails the other is tried, and when both fail the error says it is a network problem and what to do. Settings → Models & Storage can choose the source.
 - **Add custom words from the transcript**: right-click a paragraph, choose "Always Correct a Word…", pick the misheard word from its English words and type the right one; the open transcript is corrected at once, and later ones too.
-## 0.6 (2026-10-08)
 
 - **What's New**: the first launch after an update shows this version's highlights (also in the Help menu), so new and old builds are easy to tell apart; the version is now 0.6.
 - **"Read Translations Aloud" in the Translate menu**: the switch that reads what others say, translated, was only in the Speak to Meeting menu, where a friend couldn't find it; it is now in the Translate button's menu, the menu bar, and the setup assistant too.
