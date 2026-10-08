@@ -83,6 +83,7 @@ struct ContentView: View {
         }) { WelcomeView(store: store) }
         .sheet(isPresented: $store.showSetup) { SetupAssistantView(store: store) }
         .sheet(isPresented: $store.showWhatsNew) { WhatsNewView(version: WhatsNew.currentVersion ?? "") }
+        .task { await store.checkForUpdate() }
         .alert("Transcribe from a Link", isPresented: $store.showLinkPrompt) {
             TextField(text: $linkDraft, prompt: Text(verbatim: "https://www.youtube.com/watch?v=…")) { EmptyView() }
             Button("Transcribe") {
@@ -612,10 +613,20 @@ struct ContentView: View {
             case .idle where store.translationError != nil, .running where store.translationError != nil:
                 Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow)
                 Text(store.translationError ?? "").lineLimit(2)
+            case .idle where store.availableUpdate != nil:
+                Image(systemName: "arrow.down.circle.fill").foregroundStyle(.tint)
+                Text("Earshot \(store.availableUpdate?.version ?? "") is available.")
+                Button("Download") {
+                    if let url = store.availableUpdate?.url { NSWorkspace.shared.open(url) }
+                }
+                .controlSize(.small)
             case .idle:
                 if let error = store.library.lastError {
                     Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow)
                     Text(error).lineLimit(2)
+                } else if let message = store.updateCheckMessage {
+                    Image(systemName: "checkmark.circle").foregroundStyle(.secondary)
+                    Text(verbatim: message)
                 } else if store.stoppedForSilence {
                     Image(systemName: "pause.circle").foregroundStyle(.secondary)
                     Text("Stopped after \(store.autoStopMinutes) minutes without speech · Saved")

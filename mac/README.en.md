@@ -107,6 +107,15 @@ EARSHOT_DEVELOPER_ID="Developer ID Application: <name> (<team ID>)" EARSHOT_NOTA
 
 This signs with the hardened runtime and declares the microphone and calendar entitlements (`Resources/Earshot.entitlements`), sends each DMG to Apple to notarize (a few minutes), and staples the result into it. It hasn't been run with a real certificate yet: the first time, check that recording, the calendar, calling Claude Code, and so on still work.
 
+New builds for testers can go to a public releases repository (installers only; the source stays private):
+
+```sh
+gh repo create lilu007-github/Earshot-releases --public   # once
+./scripts/make-dmg.sh --build && ./scripts/publish-release.sh
+```
+
+Installed copies check once a day (reading the release's `latest.json`) and offer a new version at the bottom of the window; Help → Check for Updates checks right away, and Settings → General can turn it off. Until the releases repository exists, the check simply finds nothing.
+
 ## Usage
 
 **Recording**
@@ -154,7 +163,7 @@ This signs with the hardened runtime and declares the microphone and calendar en
 | Earshot icon in the menu bar | Start/stop, pause, language, translation, subtitles, interface language, Settings. While recording, the icon turns solid and shows the elapsed time |
 | Window → Ask All Transcripts (⌥⌘A) | Ask about all transcripts; also reachable from the Ask panel. Click a source under an answer to open that transcript |
 | Window → Vocabulary Notebook (⌥⌘V) | Vocabulary, meanings, and source sentences from all transcripts. Click a transcript name to open it. Export as flashcards (CSV) |
-| Help menu | Welcome page, Setup Assistant, What's New, keyboard shortcut list, Export Diagnostics (version, settings, devices, logs; no transcript content), Third-Party Notices |
+| Help menu | Welcome page, Setup Assistant, What's New, Check for Updates, keyboard shortcut list, Export Diagnostics (version, settings, devices, logs; no transcript content), Third-Party Notices |
 
 You don't need headphones: when audio plays through the speakers, the microphone records it again, and "Remove Speaker Echo" (on by default) detects these duplicates. **Turn it off for shadowing practice**, or the sentences you repeat will be removed as echo.
 
@@ -246,12 +255,13 @@ Sources/Earshot/
   ThirdPartyNotices.swift                  Third-party notices (Resources/ThirdPartyNotices.txt)
   SidebarGroups.swift                      Transcript list grouping
   SettingsView.swift, Storage.swift, WelcomeView.swift   Settings, storage, welcome page
+  UpdateChecker.swift                      Looks for a new version once a day (latest.json in the public releases repository)
   WhatsNew.swift                           This version's new features, shown once after an update
   SetupAssistant.swift                     First-run setup assistant (languages, permissions, translation packs, models, Apple Intelligence)
   Diagnostics.swift, PCMConverter.swift    Logging and diagnostics, audio format conversion
 Resources/                                 Info.plist, icon, Chinese interface (zh-Hans.lproj)
 Tests/EarshotTests/                        Swift Testing tests and test audio
-scripts/                                   build.sh, make-dmg.sh, test.sh, setup-signing.sh, make-icon.swift
+scripts/                                   build.sh, make-dmg.sh, publish-release.sh, test.sh, setup-signing.sh, make-icon.swift
 docs/                                      Design document, development notes, backlog
 ```
 

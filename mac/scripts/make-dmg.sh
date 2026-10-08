@@ -55,3 +55,9 @@ image() {
 
 image Earshot
 image Hibiki
+
+# The release feed the app reads to offer updates (UpdateChecker); scripts/publish-release.sh uploads it.
+RELEASES="lilu007-github/Earshot-releases"
+printf '{"version": "%s", "url": "https://github.com/%s/releases/download/v%s/Earshot-%s.dmg"}\n' \
+    "$VERSION" "$RELEASES" "$VERSION" "$VERSION" > "$OUT_DIR/latest.json"
+echo "Made $OUT_DIR/latest.json"

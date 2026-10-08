@@ -46,6 +46,7 @@ struct EarshotApp: App {
                 Button("Welcome to Earshot") { store.showWelcome = true }
                 Button("Setup Assistant…") { store.showSetup = true }
                 Button("What's New in Earshot") { store.showWhatsNew = true }
+                Button("Check for Updates…") { Task { await store.checkForUpdate(userAsked: true) } }
                     .disabled(WhatsNew.items(for: WhatsNew.currentVersion ?? "").isEmpty)
                 Button("Keyboard Shortcuts") { openWindow(id: Self.shortcutsWindowID) }
                 Button("Export Diagnostics…") { exportDiagnostics() }

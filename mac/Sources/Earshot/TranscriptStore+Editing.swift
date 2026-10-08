@@ -173,3 +173,22 @@ extension TranscriptStore {
         Task { await rememberVoice(of: key, as: trimmed) }
     }
 }
+
+// MARK: - Updates
+
+extension TranscriptStore {
+    /// Looks for a newer version: automatically at most once a day (when turned on), or right away when
+    /// the user asks, in which case "up to date" is reported too.
+    func checkForUpdate(userAsked: Bool = false) async {
+        guard let current = WhatsNew.currentVersion else { return }
+        if !userAsked {
+            guard checkForUpdates, UpdateChecker.isDue(lastCheck: defaults.object(forKey: UpdateChecker.lastCheckKey) as? Date)
+            else { return }
+        }
+        defaults.set(Date.now, forKey: UpdateChecker.lastCheckKey)
+        availableUpdate = await UpdateChecker.check(current: current)
+        if userAsked, availableUpdate == nil {
+            updateCheckMessage = String(localized: "Earshot \(current) is the latest version.")
+        }
+    }
+}

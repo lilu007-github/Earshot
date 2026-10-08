@@ -58,6 +58,9 @@ transcript text or translations; mark device names, languages, and error message
   (no Developer ID or notarization yet). With `EARSHOT_DEVELOPER_ID` (build.sh signs with the hardened runtime and
   `Resources/Earshot.entitlements`) and `EARSHOT_NOTARY_PROFILE` (make-dmg.sh notarizes and staples), it is ready
   to distribute; a new entitlement is needed for anything the hardened runtime blocks.
+- Releases for testers: `./scripts/publish-release.sh` uploads the DMGs and `latest.json` (from make-dmg.sh) to the
+  public `lilu007-github/Earshot-releases` repository, which `UpdateChecker` reads. Publishing is outward-facing:
+  only when asked.
 - Unit tests: `./scripts/test.sh`
 - Docs (Chinese, each with an `.en.md` English twin): `README.md`, `docs/DESIGN.md` (architecture and
   decisions), `docs/LESSONS.md` (dead ends), `docs/BACKLOG.md`, `CHANGELOG.md`. Kept in sync with the code by rule 4.

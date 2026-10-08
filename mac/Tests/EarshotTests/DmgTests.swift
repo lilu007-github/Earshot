@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+@testable import Earshot
 
 /// `scripts/make-dmg.sh` packages the built apps into a disk image someone else can install from.
 @Suite(.enabled(if: ProcessInfo.processInfo.environment["EARSHOT_INTEGRATION"] == "1"))
@@ -33,6 +34,10 @@ struct DmgTests {
         let made = try run(Self.root.appending(path: "scripts/make-dmg.sh").path, [], environment: ["EARSHOT_DMG_DIR": folder.path])
         try #require(made.status == 0, "\(made.output)")
         let version = try #require(NSDictionary(contentsOf: app.appending(path: "Contents/Info.plist"))?["CFBundleShortVersionString"] as? String)
+        // The update feed names this version and its DMG.
+        let feed = try JSONDecoder().decode(UpdateInfo.self, from: Data(contentsOf: folder.appending(path: "latest.json")))
+        #expect(feed.version == version)
+        #expect(feed.url.lastPathComponent == "Earshot-\(version).dmg")
 
         for name in ["Earshot", "Hibiki"] {
             let dmg = folder.appending(path: "\(name)-\(version).dmg")

@@ -431,6 +431,8 @@ A friend testing the app ran into the setup problems one at a time: Chinese sele
 
 It appears on its own only on a new user's first launch (`didFinishSetup`), so existing users aren't bothered; "Skip Setup" counts as finishing.
 
+**Checking for updates** (`UpdateChecker`): every build used to be sent to a friend over WeChat. Now `make-dmg.sh` also writes `latest.json` (the version and the DMG's URL), and `publish-release.sh` publishes it with the DMGs in the public releases repository `Earshot-releases` (the source stays private; download links in a private repository don't open for others). At launch, at most once a day, the app reads `releases/latest/download/latest.json`, compares versions number by number (0.10 is newer than 0.9), and offers a newer one in the status bar with a Download button; the Help menu checks right away, and Settings can turn it off. A feed it can't read (offline, repository not created yet) means no update, not an error. It only opens the download; it doesn't install: without signing and notarization, replacing the app automatically would be blocked by the system.
+
 **What's New** (`WhatsNew`): the first launch after an update shows this version's highlights once (also in the Help menu), noted in `lastSeenWhatsNew`; a new user's first launch doesn't (the welcome sheet and setup come first). A friend testing builds couldn't tell new from old with the same file name, so every build bumps the version and lists its highlights in `WhatsNew.items(for:)` (`WhatsNewTests` checks the current version has some).
 
 ### The simple app: one program, two apps

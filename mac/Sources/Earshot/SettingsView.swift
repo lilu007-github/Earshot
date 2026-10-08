@@ -65,6 +65,8 @@ private struct GeneralSettings: View {
             }
             Toggle("Clean", isOn: $clean)
             Toggle("Save Audio for Playback", isOn: $store.saveAudio)
+            Toggle("Check for Updates Automatically", isOn: $store.checkForUpdates)
+                .help("Once a day, look on GitHub for a newer version and offer it at the bottom of the window.")
             Toggle("Open at Login", isOn: $launchesAtLogin)
                 .onChange(of: launchesAtLogin) {
                     loginError = AppPresence.setLaunchesAtLogin(launchesAtLogin)

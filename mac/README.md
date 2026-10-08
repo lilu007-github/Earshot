@@ -107,6 +107,15 @@ EARSHOT_DEVELOPER_ID="Developer ID Application: <名字> (<团队 ID>)" EARSHOT_
 
 这样签名会打开强化运行时（hardened runtime），声明麦克风和日历权限（`Resources/Earshot.entitlements`），每个 DMG 提交苹果公证（几分钟），再把结果钉进 DMG。这个流程还没有用真证书跑过：第一次要实测录音、日历、调用 Claude Code 等是否正常。
 
+发给内测用户的新版本可以放到公开的发布仓库（只放安装包，源代码仍在私有仓库）：
+
+```sh
+gh repo create lilu007-github/Earshot-releases --public   # 只需一次
+./scripts/make-dmg.sh --build && ./scripts/publish-release.sh
+```
+
+已经装了 Earshot 的人每天会检查一次（读发布里的 `latest.json`），有新版就在窗口底部提示下载；帮助菜单里也能手动"检查更新"，设置 → 通用里可以关掉。发布仓库还没建时，检查只是什么也找不到。
+
 ## 使用
 
 **录音**
@@ -154,7 +163,7 @@ EARSHOT_DEVELOPER_ID="Developer ID Application: <名字> (<团队 ID>)" EARSHOT_
 | 菜单栏 Earshot 图标 | 开始/停止、暂停、语言、翻译、字幕、界面语言、设置；录音时图标变成实心并显示时长 |
 | 窗口 → 问所有转写（⌥⌘A） | 就所有转写提问；提问面板里也有入口；回答下面的来源点一下打开那份转写 |
 | 窗口 → 生词本（⌥⌘V） | 所有转写的生词、意思和原句；点转写名打开那份转写；导出为单词卡（CSV） |
-| 帮助菜单 | 欢迎页、设置向导、本版新功能、键盘快捷键一览、导出诊断信息（版本、设置、设备、日志，不含转写内容）、第三方许可声明 |
+| 帮助菜单 | 欢迎页、设置向导、本版新功能、检查更新、键盘快捷键一览、导出诊断信息（版本、设置、设备、日志，不含转写内容）、第三方许可声明 |
 
 不戴耳机也可以：外放时麦克风会把扬声器的声音再录一遍，"去除扬声器回声"（默认打开）会认出这些重复。**做跟读练习时要关掉它**，否则你跟读的句子会被当成回声删掉。
 
@@ -246,12 +255,13 @@ Sources/Earshot/
   ThirdPartyNotices.swift                  第三方许可声明（Resources/ThirdPartyNotices.txt）
   SidebarGroups.swift                      转写列表分组
   SettingsView.swift, Storage.swift, WelcomeView.swift   设置、存储、欢迎页
+  UpdateChecker.swift                      每天看一次有没有新版本（读公开发布仓库的 latest.json）
   WhatsNew.swift                           更新后显示一次本版新功能
   SetupAssistant.swift                     首次设置向导（语言、权限、翻译语言包、模型、Apple 智能）
   Diagnostics.swift, PCMConverter.swift    日志和诊断、音频格式转换
 Resources/                                 Info.plist、图标、中文界面（zh-Hans.lproj）
 Tests/EarshotTests/                        Swift Testing 测试和测试音频
-scripts/                                   build.sh、make-dmg.sh、test.sh、setup-signing.sh、make-icon.swift
+scripts/                                   build.sh、make-dmg.sh、publish-release.sh、test.sh、setup-signing.sh、make-icon.swift
 docs/                                      设计文档、开发记录、backlog
 ```
 

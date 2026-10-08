@@ -279,6 +279,14 @@ final class TranscriptStore {
 
     /// Shows the welcome sheet: on first launch, or from the Help menu.
     var showWelcome = Welcome.shouldShow()
+    /// A newer version from the release feed, offered in the status bar.
+    var availableUpdate: UpdateInfo?
+    /// The answer to Help → Check for Updates when there is nothing new (or the check failed).
+    var updateCheckMessage: String?
+    /// Look for a new version once a day.
+    var checkForUpdates: Bool {
+        didSet { defaults.set(checkForUpdates, forKey: "checkForUpdates") }
+    }
     /// This version's notes, once after an update.
     var showWhatsNew = WhatsNew.shouldShow(version: WhatsNew.currentVersion, isFirstLaunch: Welcome.shouldShow())
     /// The first-run setup assistant; shown after the welcome sheet the first time, or from the Help menu.
@@ -483,6 +491,7 @@ final class TranscriptStore {
         self.saveAudio = defaults.object(forKey: "saveAudio") as? Bool ?? true
         self.saveAudioWhenSpeaking = defaults.object(forKey: "saveAudioWhenSpeaking") as? Bool ?? true
         self.keepRecordingsDays = defaults.integer(forKey: "keepRecordingsDays")
+        self.checkForUpdates = defaults.object(forKey: "checkForUpdates") as? Bool ?? true
         let modelSource = ModelSource(rawValue: defaults.string(forKey: ModelSource.key) ?? "") ?? .automatic
         self.modelSource = modelSource
         ModelSource.apply(modelSource)

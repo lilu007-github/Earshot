@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- **Check for updates**: once a day Earshot looks for a new version and offers it at the bottom of the window; the Help menu checks right away, and Settings can turn it off. Packaging writes the update feed, and `publish-release.sh` publishes the installers to a public releases repository (works once that repository exists).
 - **One-click BlackHole install**: choose Install BlackHole in the Speak to Meeting menu, and Earshot downloads the installer from the developer, checks it, and opens it; no more Terminal commands.
 - **Tests: the system default microphone is no longer left on BlackHole**: the simulated-call test sets the default input to BlackHole for a while; it now waits for the simulated call to exit before switching back, and when the default was already BlackHole at the start, it goes back to the built-in microphone.
 - **Switch microphones while recording**: put on or take off headphones mid-call and choose the other microphone in the menu without stopping; the transcript and speaker numbers carry on.
