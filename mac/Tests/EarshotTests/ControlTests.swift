@@ -83,10 +83,13 @@ struct ShortcutSettingsTests {
         #expect(GlobalHotKey.Shortcut.carbonModifiers([]) == 0)
     }
 
-    @Test func needsARealModifier() {
+    /// Control or Option: Command alone (⌘C, ⌘Q) would take that key away from every app.
+    @Test func needsControlOrOption() {
         #expect(!GlobalHotKey.Shortcut(keyCode: 0, modifiers: 0, keyName: "A").isUsable)
         #expect(!GlobalHotKey.Shortcut(keyCode: 0, modifiers: UInt32(shiftKey), keyName: "A").isUsable)
-        #expect(GlobalHotKey.Shortcut(keyCode: 0, modifiers: UInt32(cmdKey | shiftKey), keyName: "A").isUsable)
+        #expect(!GlobalHotKey.Shortcut(keyCode: 0, modifiers: UInt32(cmdKey | shiftKey), keyName: "A").isUsable)
+        #expect(GlobalHotKey.Shortcut(keyCode: 0, modifiers: UInt32(controlKey | cmdKey), keyName: "A").isUsable)
+        #expect(GlobalHotKey.Shortcut(keyCode: 0, modifiers: UInt32(optionKey), keyName: "A").isUsable)
     }
 
     @Test func savesLoadsAndResetsAShortcut() throws {

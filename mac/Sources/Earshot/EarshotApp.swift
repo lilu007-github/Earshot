@@ -124,6 +124,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 enum HotKeys {
     private static var registered: [GlobalHotKey] = []
     private static weak var store: TranscriptStore?
+    /// Actions whose shortcut another app already owns, so registration failed; Settings says so next to them.
+    private(set) static var unregistered: Set<GlobalHotKey.Action> = []
 
     static func register(for store: TranscriptStore) {
         self.store = store
@@ -139,14 +141,22 @@ enum HotKeys {
     /// Registers the current shortcuts again, after one was changed in Settings.
     static func reload() {
         registered.forEach { $0.unregister() }
-        guard let store else { registered = []; return }
-        registered = GlobalHotKey.Action.allCases.compactMap { action in
-            GlobalHotKey(action.shortcut()) {
+        registered = []
+        unregistered = []
+        guard let store else { return }
+        for action in GlobalHotKey.Action.allCases {
+            let hotKey = GlobalHotKey(action.shortcut()) {
                 switch action {
                 case .toggleRecording: Task { await store.toggleRecording() }
                 case .toggleSubtitles: store.showSubtitles.toggle()
                 case .highlight: store.highlightLatest()
                 }
+            }
+            if let hotKey {
+                registered.append(hotKey)
+            } else {
+                unregistered.insert(action)
+                Log.recording.error("Shortcut \(action.shortcut().display, privacy: .public) is taken by another app")
             }
         }
     }

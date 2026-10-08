@@ -443,6 +443,7 @@
 "Settings" = "设置";
 "Recognizing voices…" = "正在认人…";
 "Used for “%@”" = "已用于“%@”";
+"Taken by another app" = "被其他程序占用";
 "The keychain didn't accept the key, so it is only kept until Earshot quits." = "钥匙串没有接受这个密钥，它只保留到 Earshot 退出为止。";
 
 /* Pause */

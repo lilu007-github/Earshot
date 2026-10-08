@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- **Global shortcuts: ⌘-only combinations are refused, and one another app owns is flagged**: recording ⌘C used to take ⌘C away from every app; a shortcut that failed to register showed no sign, and Settings now says "Taken by another app".
+
 - **Fix: the on-device speaking coach could skip a stretch of "the last 1800 characters"**: a line that didn't fit was skipped while older ones were kept; it now stops at the first line that doesn't fit.
 
 - **Doc corrections**: the design doc's Goals now name the five languages and the optional-AI exception; the Codex section says its read-only sandbox can still read local files and that transcript text in prompts is an injection channel; "translations run concurrently" is replaced by what actually happens.

@@ -497,11 +497,14 @@ struct ShortcutRecorder: View {
     @State private var isRecording = false
     @State private var monitor: Any?
     @State private var conflict: GlobalHotKey.Action?
+    @State private var taken = false
 
     var body: some View {
         HStack(spacing: 6) {
             if let conflict {
                 Text("Used for “\(String(localized: conflict.title))”").font(.caption).foregroundStyle(.orange)
+            } else if taken {
+                Text("Taken by another app").font(.caption).foregroundStyle(.orange)
             }
             Button {
                 isRecording ? stopRecording() : startRecording()
@@ -556,5 +559,6 @@ struct ShortcutRecorder: View {
         monitor = nil
         isRecording = false
         if wasRecording { HotKeys.reload() }
+        taken = HotKeys.unregistered.contains(action)
     }
 }

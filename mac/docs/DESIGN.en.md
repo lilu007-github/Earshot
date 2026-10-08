@@ -397,7 +397,7 @@ While recording, a check runs every 15 seconds: if the last time anything was he
 
 When watching video with subtitles, any action that switches back to Earshot makes the browser lose focus and the video pause. So common actions must work without activating Earshot:
 
-- **Global shortcuts** (`GlobalHotKey`): use Carbon's `RegisterEventHotKey`, which needs no Accessibility permission. ⌃⌥E starts/stops, ⌃⌥S shows/hides subtitles, ⌃⌥H highlights the latest paragraph. If another program has taken a shortcut, registration fails, and the menu bar still works.
+- **Global shortcuts** (`GlobalHotKey`): use Carbon's `RegisterEventHotKey`, which needs no Accessibility permission. ⌃⌥E starts/stops, ⌃⌥S shows/hides subtitles, ⌃⌥H highlights the latest paragraph. If another program has taken a shortcut, registration fails, and the menu bar still works; Settings says "Taken by another app" next to that shortcut (`HotKeys.unregistered`) instead of showing a combination that never fires. A recorded combination must include ⌃ or ⌥: ⌘ alone (⌘C, ⌘Q) would take that key away from every app.
 - **Menu bar** (SwiftUI `MenuBarExtra`): choosing a command from a status bar menu doesn't activate the app. Only "Open Earshot Window" brings Earshot to the front.
 - So that the main window, menu bar, and shortcuts share one state, `TranscriptStore` is created in `EarshotApp`. Showing and hiding the subtitle window also lives in `TranscriptStore.showSubtitles`, so it can be toggled while the main window is closed.
 

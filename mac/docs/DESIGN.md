@@ -397,7 +397,7 @@ NVIDIA 的端到端流式模型，直接输出每 80 ms 里 4 个"说话人槽�
 
 用字幕看视频时，任何需要切回 Earshot 的操作都会让浏览器失去焦点、视频暂停。所以常用操作都要能在不激活 Earshot 的情况下完成：
 
-- **全局快捷键**（`GlobalHotKey`）：用 Carbon 的 `RegisterEventHotKey`，不需要辅助功能权限。⌃⌥E 开始/停止，⌃⌥S 显示/隐藏字幕，⌃⌥H 把最新一段标为重点。快捷键被别的程序占用时注册会失败，菜单栏仍然可用。
+- **全局快捷键**（`GlobalHotKey`）：用 Carbon 的 `RegisterEventHotKey`，不需要辅助功能权限。⌃⌥E 开始/停止，⌃⌥S 显示/隐藏字幕，⌃⌥H 把最新一段标为重点。快捷键被别的程序占用时注册会失败，菜单栏仍然可用；设置里会在那个快捷键旁边写"被其他程序占用"（`HotKeys.unregistered`），而不是显示一个永远不响应的组合。录的组合必须带 ⌃ 或 ⌥：只有 ⌘（⌘C、⌘Q）会把这个键从所有程序手里抢走。
 - **菜单栏**（SwiftUI `MenuBarExtra`）：从状态栏菜单选择命令不会激活程序。只有"Open Earshot Window"会把 Earshot 切到前台。
 - 为了让主窗口、菜单栏、快捷键共用一份状态，`TranscriptStore` 在 `EarshotApp` 里创建；字幕窗的显示隐藏也放在 `TranscriptStore.showSubtitles` 里，主窗口关着也能切换。
 

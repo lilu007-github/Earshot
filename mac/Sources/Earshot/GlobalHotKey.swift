@@ -51,9 +51,10 @@ final class GlobalHotKey {
             return KeyboardShortcut(KeyEquivalent(character), modifiers: flags)
         }
 
-        /// A global shortcut needs Control, Option, or Command, or it would swallow normal typing.
+        /// A global shortcut needs Control or Option. Without either it would swallow normal typing, and with
+        /// Command alone (⌘C, ⌘Q) it would take that key away from every app.
         var isUsable: Bool {
-            modifiers & UInt32(controlKey | optionKey | cmdKey) != 0
+            modifiers & UInt32(controlKey | optionKey) != 0
         }
     }
 
