@@ -37,10 +37,7 @@ final class SessionLibrary {
         else { return }
         do {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-            let encoder = JSONEncoder()
-            encoder.dateEncodingStrategy = .iso8601
-            encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-            try encoder.encode(session).write(to: fileURL(for: session.id), options: .atomic)
+            try Self.encoder().encode(session).write(to: fileURL(for: session.id), options: .atomic)
             lastError = nil
         } catch {
             lastError = String(localized: "Could not save transcript: \(error.localizedDescription)")
@@ -81,11 +78,44 @@ final class SessionLibrary {
 
     private func load() {
         let files = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
+        let decoder = Self.decoder()
         sessions = files
             .filter { $0.pathExtension == "json" }
             .compactMap { try? decoder.decode(TranscriptSession.self, from: Data(contentsOf: $0)) }
             .sorted { $0.createdAt > $1.createdAt }
+    }
+
+    // MARK: - Dates
+
+    /// Dates are written as ISO 8601 with fractional seconds. Plain `.iso8601` kept whole seconds only, so every
+    /// paragraph and recording start was rounded on reload, and playback of a reopened transcript could begin up
+    /// to a second off. Files written before this have no fraction and still load.
+    nonisolated private static let fractional: ISO8601DateFormatter = {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return formatter
+    }()
+    nonisolated private static let whole = ISO8601DateFormatter()
+
+    nonisolated static func encoder() -> JSONEncoder {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .custom { date, encoder in
+            var container = encoder.singleValueContainer()
+            try container.encode(fractional.string(from: date))
+        }
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        return encoder
+    }
+
+    nonisolated static func decoder() -> JSONDecoder {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .custom { decoder in
+            let text = try decoder.singleValueContainer().decode(String.self)
+            guard let date = fractional.date(from: text) ?? whole.date(from: text) else {
+                throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "Not an ISO 8601 date: \(text)"))
+            }
+            return date
+        }
+        return decoder
     }
 }

@@ -91,6 +91,26 @@ struct SessionLibraryTests {
         #expect(reloaded.sessions.last?.plainText(clean: false) == "Host: first")
     }
 
+    /// Times keep their fraction of a second across save and load (playback offsets depend on it), and files
+    /// written before fractions were saved still load.
+    @Test func keepsFractionsOfASecondAndReadsOldWholeSecondFiles() throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        var session = session(text: "tick", createdAt: Date(timeIntervalSince1970: 100.25))
+        session.entries[0].startedAt = Date(timeIntervalSince1970: 100.75)
+        let library = SessionLibrary(directory: directory)
+        library.save(session)
+        let reloaded = try #require(SessionLibrary(directory: directory).sessions.first)
+        #expect(abs(reloaded.createdAt.timeIntervalSince1970 - 100.25) < 0.001)
+        #expect(abs(reloaded.entries[0].startedAt.timeIntervalSince1970 - 100.75) < 0.001)
+
+        // A file from before: whole seconds only.
+        let old = try String(contentsOf: library.fileURL(for: session.id), encoding: .utf8)
+            .replacingOccurrences(of: "1970-01-01T00:01:40.750Z", with: "1970-01-01T00:01:40Z")
+        try old.write(to: library.fileURL(for: session.id), atomically: true, encoding: .utf8)
+        let older = try #require(SessionLibrary(directory: directory).sessions.first)
+        #expect(older.entries[0].startedAt == Date(timeIntervalSince1970: 100))
+    }
+
     @Test func savingAgainUpdatesInPlace() {
         defer { try? FileManager.default.removeItem(at: directory) }
         let library = SessionLibrary(directory: directory)

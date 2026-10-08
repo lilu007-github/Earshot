@@ -252,7 +252,7 @@ NVIDIA 的端到端流式模型，直接输出每 80 ms 里 4 个"说话人槽�
 
 ### 保存
 
-- 每份转写 `TranscriptSession` 是一个 JSON 文件，存在 `~/Library/Application Support/Earshot/Transcripts/<id>.json`。
+- 每份转写 `TranscriptSession` 是一个 JSON 文件，存在 `~/Library/Application Support/Earshot/Transcripts/<id>.json`。日期用带小数秒的 ISO 8601（`SessionLibrary.encoder`）：以前用的 `.iso8601` 只存整秒，重新打开的转写回放位置可能差最多 1 秒。没有小数的旧文件照常读取。
 - 每次定稿或改名后 1 秒存一次，停止、切换、新建时立即存。退出（⌘Q、菜单栏的退出、注销）走 `AppDelegate.applicationShouldTerminate`：录音中先停止（管线定稿最后一句、录音文件收尾），再立即保存，然后才退出；以前 ⌘Q 两样都跳过，最后一秒的文字丢失、那次录音的音频文件没有收尾。从没写过东西的转写不存；已经在磁盘上的转写被清空（删掉最后一段、清掉笔记）时照样存，否则旧文件里的内容会在切换或重启后回来。
 - 打开旧转写再 Start 会接着往下录（`runs` 加一，说话人重新编号）。
 

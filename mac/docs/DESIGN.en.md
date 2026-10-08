@@ -252,7 +252,7 @@ Why not ScreenCaptureKit: it requires "Screen Recording" permission, which looks
 
 ### Saving
 
-- Each transcript, a `TranscriptSession`, is one JSON file stored at `~/Library/Application Support/Earshot/Transcripts/<id>.json`.
+- Each transcript, a `TranscriptSession`, is one JSON file stored at `~/Library/Application Support/Earshot/Transcripts/<id>.json`. Dates are ISO 8601 with fractional seconds (`SessionLibrary.encoder`); plain `.iso8601` kept whole seconds, so a reopened transcript's playback could start up to a second off. Files without the fraction still load.
 - It is saved 1 second after each finalized sentence or rename, and immediately on stop, switch, or new. Quitting (⌘Q, the menu bar's Quit, logging out) goes through `AppDelegate.applicationShouldTerminate`: a recording in progress is stopped first (the pipelines finalize the last sentence and the recording files are closed), then it saves at once, and only then does the app quit; ⌘Q used to skip both, losing the last second of text and leaving that run's audio files unfinished. A transcript that never had anything in it is not saved; one already on disk that is emptied (last paragraph deleted, notes cleared) is still written, or the old file's content would come back after a switch or relaunch.
 - Opening an old transcript and pressing Start continues recording into it (`runs` increments, speakers are renumbered).
 

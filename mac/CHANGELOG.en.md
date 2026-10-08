@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- **Fix: after reopening a transcript, playback could start up to a second off**: saved times were whole seconds only; they now keep fractions of a second, and older files still load.
+
 - **Fix: spaces inside English within Japanese ("iPhone 16 Pro") were dropped**: the Japanese recognition path trimmed the space before every token, running the English together; the spaces between English words are now kept, as on the Chinese path.
 
 - **Fix: Install BlackHole from the menu bar showed no progress or failure, and a second click downloaded twice**: the progress now lives in the store, so reopening the menu shows it, and a failure appears in the status bar with Try Again.
