@@ -615,3 +615,8 @@
 "Correct to" = "改成";
 "Corrected in this transcript and every later one; edit the list in Settings → Custom Words." = "这份转写和以后的转写都会改正；可以在“设置 → 自定义词汇”里修改。";
 "Correct" = "改正";
+"Hugging Face" = "Hugging Face";
+"hf-mirror.com (mainland China)" = "hf-mirror.com（中国大陆）";
+"Download Models From" = "模型下载来源";
+"Automatic uses hf-mirror.com in mainland China, where Hugging Face is slow or blocked, and Hugging Face elsewhere. If a download fails, the other one is tried." = "“自动”在中国大陆用 hf-mirror.com（Hugging Face 在那里慢或打不开），其他地方用 Hugging Face。一个下载失败时会自动换另一个再试。";
+"Couldn't download the models (%@). Check the internet connection, or choose another download source in Settings → Models & Storage." = "模型下载失败（%@）。请检查网络，或在“设置 → 模型与存储”里换一个下载来源。";

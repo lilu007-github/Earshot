@@ -144,6 +144,8 @@ Only the Command Line Tools are installed (no Xcode): use SwiftPM, not `xcodebui
   then it is imported like a file.
 - `LibraryQA` / `LibraryChatView`: Ask All Transcripts — `LibraryContext` picks the most relevant lines across all
   transcripts by shared terms, then the AI backend or the on-device model answers with sources.
+- `ModelSource`: where FluidAudio downloads models (`ModelRegistry.baseURL`: Hugging Face, or hf-mirror.com in
+  mainland China); `ModelLibrary.withFallback` retries a failed load once from the other host.
 - `SetupAssistant` / `SetupAssistantView`: first-run setup after the welcome sheet (and from Help): languages,
   permissions, translation language packs (`translationPairs`, `prepareTranslation`), models (`models`, loaded
   through `ModelLibrary`), Apple Intelligence. Shown once (`didFinishSetup`).

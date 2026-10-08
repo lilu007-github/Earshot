@@ -246,6 +246,13 @@ final class TranscriptStore {
     }
     /// Whether this run's audio is being saved, which the introduction tells the other side.
     var isSavingAudio = false
+    /// Where models download from (Hugging Face, or its mirror for mainland China).
+    var modelSource: ModelSource {
+        didSet {
+            defaults.set(modelSource.rawValue, forKey: ModelSource.key)
+            ModelSource.apply(modelSource)
+        }
+    }
     /// Days to keep recordings; 0 keeps them forever.
     var keepRecordingsDays: Int {
         didSet {
@@ -472,6 +479,9 @@ final class TranscriptStore {
         self.saveAudio = defaults.object(forKey: "saveAudio") as? Bool ?? true
         self.saveAudioWhenSpeaking = defaults.object(forKey: "saveAudioWhenSpeaking") as? Bool ?? true
         self.keepRecordingsDays = defaults.integer(forKey: "keepRecordingsDays")
+        let modelSource = ModelSource(rawValue: defaults.string(forKey: ModelSource.key) ?? "") ?? .automatic
+        self.modelSource = modelSource
+        ModelSource.apply(modelSource)
         self.detectMeetings = defaults.object(forKey: "detectMeetings") as? Bool ?? true
         self.speakTranslation = defaults.bool(forKey: "speakTranslation")
         self.spokenLanguage = TranscriptionLanguage(rawValue: defaults.string(forKey: "spokenLanguage") ?? "") ?? .english

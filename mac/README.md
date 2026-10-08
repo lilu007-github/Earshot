@@ -63,7 +63,7 @@
 
 - macOS 26（Tahoe）或更新，Apple Silicon；摘要和问 AI 需要开启 Apple Intelligence，或者在设置 → AI 里改用 Claude / ChatGPT。
 - 构建需要 Swift 6 工具链（Xcode 或 Command Line Tools 都行）。
-- 模型在第一次用到时下载，存在 `~/Library/Application Support/FluidAudio`，可以在 设置 → 模型与存储 里查看和删除：
+- 模型在第一次用到时下载，存在 `~/Library/Application Support/FluidAudio`，可以在 设置 → 模型与存储 里查看和删除。下载来源默认"自动"：中国大陆用镜像 hf-mirror.com，其他地方用 Hugging Face，一个失败会自动换另一个：
 
   | 模型 | 大小 | 什么时候下载 |
   |---|---|---|
@@ -218,6 +218,7 @@ Sources/Earshot/
   TextCleaner.swift, EchoFilter.swift      精简模式、去回声
   SpeakerStats.swift                       说话统计
   WordReplacements.swift                   自定义词汇
+  ModelSource.swift                        模型下载来源（Hugging Face 或国内镜像），失败时换另一个
   Translator.swift                         翻译（苹果 Translation 框架）
   ClaudePolish.swift, AIBackends.swift    可选 AI：润色翻译、摘要、问答；API key 或 Claude Code / Codex 订阅
   SubtitlePanel.swift                      悬浮字幕

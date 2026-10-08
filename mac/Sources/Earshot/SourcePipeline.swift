@@ -16,7 +16,7 @@ actor ModelLibrary {
         guard let version = language.parakeetModel else { preconditionFailure("\(language) has no Parakeet model") }
         let loading = Task { () async throws -> AsrManager in
             Log.models.info("Loading Parakeet for \(language.rawValue, privacy: .public)")
-            let models = try await AsrModels.downloadAndLoad(version: version, progressHandler: progress)
+            let models = try await Self.withFallback { try await AsrModels.downloadAndLoad(version: version, progressHandler: progress) }
             let manager = AsrManager()
             try await manager.loadModels(models)
             return manager
@@ -34,7 +34,7 @@ actor ModelLibrary {
     func senseVoiceManager(progress: ProgressHandler? = nil) async throws -> SenseVoiceManager {
         if let senseVoice { return try await senseVoice.value }
         let loading = Task { () async throws -> SenseVoiceManager in
-            SenseVoiceManager(models: try await SenseVoiceModels.downloadAndLoad(progressHandler: progress),
+            SenseVoiceManager(models: try await Self.withFallback { try await SenseVoiceModels.downloadAndLoad(progressHandler: progress) },
                               textNorm: SenseVoiceRecognizer.punctuatedTextNorm)
         }
         senseVoice = loading
@@ -55,7 +55,28 @@ actor ModelLibrary {
     }
 
     func sortformerModels(progress: ProgressHandler? = nil) async throws -> SortformerModels {
-        try await SortformerModels.loadFromHuggingFace(config: SpeakerTracker.config, progressHandler: progress)
+        try await Self.withFallback { try await SortformerModels.loadFromHuggingFace(config: SpeakerTracker.config, progressHandler: progress) }
+    }
+
+    /// Runs a model load; if it fails, tries once more from the other host (Hugging Face or its mirror), which
+    /// then stays the host for this run. Fails with a plain explanation when neither works.
+    static func withFallback<T: Sendable>(_ load: @Sendable () async throws -> T) async throws -> T {
+        do {
+            return try await load()
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            let other = ModelSource.fallback(for: ModelRegistry.baseURL)
+            Log.models.error("Model load failed (\(error.localizedDescription, privacy: .public)); trying \(other, privacy: .public)")
+            ModelRegistry.baseURL = other
+            do {
+                return try await load()
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch {
+                throw ModelDownloadError(underlying: error.localizedDescription)
+            }
+        }
     }
 
     /// The status line for a model being fetched or prepared.

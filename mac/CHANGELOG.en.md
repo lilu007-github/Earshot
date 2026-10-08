@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- **Model downloads: a mainland China mirror and automatic fallback**: in mainland China models download from hf-mirror.com (Hugging Face is slow or blocked there); if one source fails the other is tried, and when both fail the error says it is a network problem and what to do. Settings → Models & Storage can choose the source.
 - **Add custom words from the transcript**: right-click a paragraph, choose "Always Correct a Word…", pick the misheard word from its English words and type the right one; the open transcript is corrected at once, and later ones too.
 ## 0.6 (2026-10-08)
 

@@ -40,7 +40,7 @@ If you denied one by mistake, turn it on under System Settings → Privacy & Sec
 
 ## Model downloads
 
-Each feature downloads its models the first time you use it, showing progress, and needs the internet then; afterwards it works offline:
+Each feature downloads its models the first time you use it, showing progress, and needs the internet then; afterwards it works offline. In mainland China the mirror hf-mirror.com is used automatically, the other source is tried if one fails, and you can choose in Settings → Models & Storage → Download Models From:
 
 - First recording: the speaker-separation model, about 250 MB, plus the recognition model for your language, about 450–610 MB.
 - First use of Speak to Meeting: the natural voice, about 700 MB.

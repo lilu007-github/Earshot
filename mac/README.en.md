@@ -63,7 +63,7 @@ Its settings and transcripts are kept apart from Earshot's; the models are share
 
 - macOS 26 (Tahoe) or later, Apple Silicon. Summary and Ask need Apple Intelligence turned on, or you can switch to Claude / ChatGPT in Settings → AI.
 - Building needs the Swift 6 toolchain (Xcode or Command Line Tools both work).
-- Models are downloaded the first time they are needed and stored in `~/Library/Application Support/FluidAudio`. You can view and delete them in Settings → Models & Storage:
+- Models are downloaded the first time they are needed and stored in `~/Library/Application Support/FluidAudio`. You can view and delete them in Settings → Models & Storage. The download source is Automatic by default: the hf-mirror.com mirror in mainland China, Hugging Face elsewhere, and if one fails the other is tried:
 
   | Model | Size | When it downloads |
   |---|---|---|
@@ -218,6 +218,7 @@ Sources/Earshot/
   TextCleaner.swift, EchoFilter.swift      Clean mode, echo removal
   SpeakerStats.swift                       Speaking Stats
   WordReplacements.swift                   Custom Words
+  ModelSource.swift                        Where models download from (Hugging Face or its mainland China mirror), with fallback
   Translator.swift                         Translation (Apple Translation framework)
   ClaudePolish.swift, AIBackends.swift    Optional AI: translation polishing, summaries, Q&A; API key or Claude Code / Codex subscription
   SubtitlePanel.swift                      Floating subtitles

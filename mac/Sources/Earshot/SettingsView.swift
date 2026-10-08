@@ -414,6 +414,11 @@ private struct StorageSettings: View {
                 Button("Show Models in Finder") {
                     NSWorkspace.shared.activateFileViewerSelecting([Storage.modelsDirectory])
                 }
+                Picker("Download Models From", selection: Bindable(store).modelSource) {
+                    ForEach(ModelSource.allCases) { source in Text(source.label).tag(source) }
+                }
+                Text("Automatic uses hf-mirror.com in mainland China, where Hugging Face is slow or blocked, and Hugging Face elsewhere. If a download fails, the other one is tried.")
+                    .font(.caption).foregroundStyle(.secondary)
             }
             Section("Recordings") {
                 Picker("Keep Recordings", selection: Bindable(store).keepRecordingsDays) {
