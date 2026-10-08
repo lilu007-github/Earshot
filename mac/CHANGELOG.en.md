@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- **Automatic language: short sentences no longer jump languages**: short "uh" and "yeah" in an English meeting were often taken for Japanese or Cantonese (34 in a 32-minute meeting); they now keep the previous sentence's language, leaving 4, and whole sentences in another language still switch.
 - **No automatic summary without Apple Intelligence**: with no Apple Intelligence and no Claude or ChatGPT set up, no summary is attempted after recording stops; Settings explains why and what to do under "Summarize When Recording Stops".
 - **Apple Intelligence unavailable, explained**: when summaries, questions, and similar can't use Apple's on-device model, they no longer show a code like "deviceNotEligible" but the reason and what to do: on a Mac or in a region without it (such as mainland China), use Claude or ChatGPT; if it is off, turn it on in System Settings; if it is downloading, try again later.
 - **Clearer notice when translation language packs are missing**: without Apple's translation language packs, the bottom of the window shows this first, with an "Open Translation Languages" button that goes straight to System Settings; it clears once they are downloaded. A summary error used to hide it.

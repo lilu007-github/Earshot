@@ -124,7 +124,8 @@ actor AutomaticRecognizer: SpeechRecognizing {
 
     func recognize(_ audio: [Float], offset: Double) async -> Recognition? {
         guard let (text, detected) = await senseVoice.detect(audio) else { return nil }
-        let language = detected ?? lastLanguage
+        let language = Self.language(detected: detected, text: text,
+                                     duration: Double(audio.count) / SpeakerTracker.sampleRate, last: lastLanguage)
         lastLanguage = language
 
         if language.parakeetModel != nil {
@@ -136,6 +137,28 @@ actor AutomaticRecognizer: SpeechRecognizing {
         }
         return SenseVoiceRecognizer.recognition(text: text, language: language, offset: offset,
                                                 duration: Double(audio.count) / SpeakerTracker.sampleRate)
+    }
+
+    /// Windows shorter than this are too little for SenseVoice to tell the language by.
+    static let shortWindow = 1.5
+
+    /// The language of a window. A short one ("uh", "yeah", "mm") keeps the language before it: in a real English
+    /// meeting, 34 of 239 sentences came out as Japanese "うん", "そうです" or Cantonese "哎呀". It is then read
+    /// again by that language's model, so an English "yeah" comes back as English.
+    static func language(detected: TranscriptionLanguage?, text: String, duration: Double,
+                         last: TranscriptionLanguage) -> TranscriptionLanguage {
+        guard let detected else { return last }
+        if detected != last, duration < shortWindow || isShort(text) { return last }
+        return detected
+    }
+
+    /// One English word, or up to three characters of Chinese, Japanese, Korean.
+    static func isShort(_ text: String) -> Bool {
+        let letters = text.filter { $0.isLetter || $0.isNumber }
+        if letters.allSatisfy(\.isASCII) {
+            return text.split { !$0.isLetter && !$0.isNumber && $0 != "'" }.count <= 1
+        }
+        return letters.count <= 3
     }
 
     private func loadParakeet(for language: TranscriptionLanguage) {

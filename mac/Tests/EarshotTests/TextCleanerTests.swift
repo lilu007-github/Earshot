@@ -118,6 +118,24 @@ struct LanguageTests {
         #expect(SenseVoiceRecognizer.language(fixed: .korean, detected: .english, text: "OK, see you then.") == .english)
     }
 
+    /// Automatic: a short "uh" or "yeah" keeps the language before it instead of SenseVoice's guess (a real
+    /// English meeting had 34 of 239 sentences turned into Japanese or Cantonese); longer sentences switch.
+    @Test func shortWindowsKeepThePreviousLanguage() {
+        let language = AutomaticRecognizer.language
+        #expect(language(.japanese, "うん。", 0.6, .english) == .english)
+        #expect(language(.cantonese, "哎呀。", 2.0, .english) == .english)   // short text, even in a longer window
+        #expect(language(.chinese, "Yeah。", 0.8, .english) == .english)
+        #expect(language(.japanese, "来週の会議は水曜日に変更できますか？", 3.0, .english) == .japanese)
+        #expect(language(.english, "Can we move the review to Wednesday?", 2.5, .chinese) == .english)
+        #expect(language(nil, "…", 2.0, .korean) == .korean)
+        #expect(language(.english, "OK.", 0.5, .english) == .english)
+    }
+
+    @Test(arguments: [("Yeah.", true), ("I'm", true), ("Thank you.", false), ("うん。", true), ("そうです。", false), ("好的", true)])
+    func shortText(_ text: String, short: Bool) {
+        #expect(AutomaticRecognizer.isShort(text) == short)
+    }
+
     @Test func senseVoiceTextIsOneUnitInTheMiddleOfTheWindow() {
         let recognition = SenseVoiceRecognizer.recognition(text: "你好。", language: .chinese, offset: 10, duration: 4)
         #expect(recognition.words == [SentenceAligner.Word(text: "你好。", time: 12)])
