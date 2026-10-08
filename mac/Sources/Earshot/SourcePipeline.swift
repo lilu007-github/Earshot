@@ -1,48 +1,52 @@
 import AVFoundation
 import FluidAudio
 
+/// Loads each value once per app run, by key: a second request that arrives while the first is loading waits
+/// for that load instead of starting another (two simultaneous loads of the same Core ML model corrupted memory,
+/// LESSONS #33), and a failed load is forgotten so it can be tried again. The task is stored before the first
+/// `await`, which is what makes this safe inside a reentrant actor.
+actor LoadOnce<Key: Hashable, Value> {
+    private var loading: [Key: Task<Value, Error>] = [:]
+
+    func value(for key: Key, load: @escaping () async throws -> Value) async throws -> Value {
+        if let task = loading[key] { return try await task.value }
+        let task = Task { try await load() }
+        loading[key] = task
+        do {
+            return try await task.value
+        } catch {
+            loading[key] = nil   // try again next time
+            throw error
+        }
+    }
+}
+
 /// Loads the FluidAudio models once per app run. Files are cached in ~/Library/Application Support/FluidAudio after the first download.
+/// Every model goes through `LoadOnce`: Sortformer once didn't, and each Start loaded it once per source, with the
+/// setup assistant's Download able to start a second load of it over the first.
 actor ModelLibrary {
     static let shared = ModelLibrary()
-    /// Loads in progress or done. The task is stored before the first `await`, so a second request that
-    /// arrives while a model is loading waits for that load instead of starting another: the actor is
-    /// reentrant, and two simultaneous loads of the same Core ML model corrupted memory (LESSONS #33).
-    private var asr: [TranscriptionLanguage: Task<AsrManager, Error>] = [:]
-    private var senseVoice: Task<SenseVoiceManager, Error>?
+    private let asr = LoadOnce<TranscriptionLanguage, AsrManager>()
+    private let senseVoice = LoadOnce<Int, SenseVoiceManager>()
+    private let sortformer = LoadOnce<Int, SortformerModels>()
 
     /// The Parakeet model for English or Japanese, downloaded the first time that language is used.
     func asrManager(for language: TranscriptionLanguage, progress: ProgressHandler? = nil) async throws -> AsrManager {
-        if let loading = asr[language] { return try await loading.value }
         guard let version = language.parakeetModel else { preconditionFailure("\(language) has no Parakeet model") }
-        let loading = Task { () async throws -> AsrManager in
+        return try await asr.value(for: language) {
             Log.models.info("Loading Parakeet for \(language.rawValue, privacy: .public)")
             let models = try await Self.withFallback { try await AsrModels.downloadAndLoad(version: version, progressHandler: progress) }
             let manager = AsrManager()
             try await manager.loadModels(models)
             return manager
         }
-        asr[language] = loading
-        do {
-            return try await loading.value
-        } catch {
-            asr[language] = nil   // try again next time
-            throw error
-        }
     }
 
     /// SenseVoice, for Chinese and for detecting the language in "Automatic".
     func senseVoiceManager(progress: ProgressHandler? = nil) async throws -> SenseVoiceManager {
-        if let senseVoice { return try await senseVoice.value }
-        let loading = Task { () async throws -> SenseVoiceManager in
+        try await senseVoice.value(for: 0) {
             SenseVoiceManager(models: try await Self.withFallback { try await SenseVoiceModels.downloadAndLoad(progressHandler: progress) },
                               textNorm: SenseVoiceRecognizer.punctuatedTextNorm)
-        }
-        senseVoice = loading
-        do {
-            return try await loading.value
-        } catch {
-            senseVoice = nil
-            throw error
         }
     }
 
@@ -54,8 +58,11 @@ actor ModelLibrary {
         return SenseVoiceRecognizer(manager: try await senseVoiceManager(progress: progress), fixedLanguage: language)
     }
 
+    /// Sortformer, shared by every `SpeakerTracker` (the trackers keep their own state; the models are read-only).
     func sortformerModels(progress: ProgressHandler? = nil) async throws -> SortformerModels {
-        try await Self.withFallback { try await SortformerModels.loadFromHuggingFace(config: SpeakerTracker.config, progressHandler: progress) }
+        try await sortformer.value(for: 0) {
+            try await Self.withFallback { try await SortformerModels.loadFromHuggingFace(config: SpeakerTracker.config, progressHandler: progress) }
+        }
     }
 
     /// Runs a model load; if it fails, tries once more from the other host (Hugging Face or its mirror), which

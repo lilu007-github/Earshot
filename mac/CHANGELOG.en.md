@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- **Fix: the speaker-separation model was loaded once per source on every Start**: with both the microphone and system audio on it was loaded and compiled twice, slowing the start, and the setup assistant's Download could collide with a load in progress. It is now loaded once like the other models (`LoadOnce`).
+
 - **Fix: with an AI key entered only for polishing, the speaking coach and Ask All Transcripts still sent transcripts to the AI**: like summaries and questions, they now use the AI only while "Summaries and Questions" is on, and the on-device model otherwise. The Settings text says what the switch covers.
 
 - **Fix: after merging two speakers, a new voice mid-recording shared a number and colour with someone**: new live speakers were numbered by counting speakers, so a number freed by a merge was handed out again. Every new speaker now takes the highest number in use plus one.

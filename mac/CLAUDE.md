@@ -154,6 +154,7 @@ Only the Command Line Tools are installed (no Xcode): use SwiftPM, not `xcodebui
   transcripts by shared terms, then the AI backend or the on-device model answers with sources.
 - `BlackHoleInstaller`: downloads the pinned official BlackHole package, checks its SHA-256, opens Apple's
   Installer (Speak to Meeting menu when no virtual device is found).
+- `ModelLibrary` (in `SourcePipeline.swift`): every model load goes through `LoadOnce`, so concurrent requests share one load.
 - `ModelSource`: where FluidAudio downloads models (`ModelRegistry.baseURL`: Hugging Face, or hf-mirror.com in
   mainland China); `ModelLibrary.withFallback` retries a failed load once from the other host.
 - `SetupAssistant` / `SetupAssistantView`: first-run setup after the welcome sheet (and from Help): languages,
