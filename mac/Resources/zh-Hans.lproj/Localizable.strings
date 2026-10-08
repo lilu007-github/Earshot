@@ -26,8 +26,8 @@
 "Waiting for microphone access…" = "正在等待麦克风权限…";
 "Starting…" = "正在启动…";
 "Finishing…" = "正在收尾…";
-"Transcribing “%@”…" = "正在转写“%@”…";
-"Transcribing “%@”… %lld%%" = "正在转写“%@”… %lld%%";
+"Transcribing “%@”…%@" = "正在转写“%1$@”…%2$@";
+"Transcribing “%@”… %lld%%%@" = "正在转写“%1$@”… %2$lld%%%3$@";
 
 /* Sources and speakers */
 "Microphone" = "麦克风";
@@ -169,15 +169,16 @@
 
 /* Menu bar */
 "Not recording · %@" = "未在录音 · %@";
-"Recording · %@" = "正在录音 · %@";
-"Recording · %@ (detected)" = "正在录音 · %@（自动识别）";
+"Recording · %@%@" = "正在录音 · %1$@%2$@";
+"Recording · %@ (detected)%@" = "正在录音 · %1$@（自动识别）%2$@";
 "Open Earshot Window" = "打开 Earshot 窗口";
 "Quit Earshot" = "退出 Earshot";
 
 /* Errors */
 "Microphone access is off. Turn it on in System Settings → Privacy & Security → Microphone." = "麦克风权限已关闭。请在“系统设置 → 隐私与安全性 → 麦克风”里打开。";
 "No microphone was found." = "没有找到麦克风。";
-"%1$@ stopped: %2$@ Stop and start again to continue." = "%1$@停止了：%2$@ 停止再重新开始可以继续。";
+"%@…" = "%@…";
+"%@ stopped: %@ Stop and start again to continue." = "%1$@停止了：%2$@ 停止再重新开始可以继续。";
 "Could not capture system audio (%@, error %lld). Check System Settings → Privacy & Security → Screen & System Audio Recording." = "无法录制电脑声音（%@，错误 %lld）。请检查“系统设置 → 隐私与安全性 → 录屏与系统录音”。";
 "Speech recognition does not support %@ on this Mac." = "这台 Mac 的语音识别不支持 %@。";
 "Speech recognition has no compatible audio format." = "语音识别没有可用的音频格式。";
@@ -417,7 +418,7 @@
 
 /* Batch import */
 "Choose audio or video files to transcribe" = "选择要转写的音频或视频文件（可多选）";
-"(%lld of %lld)" = "（第 %1$lld 个，共 %2$lld 个）";
+" (%lld of %lld)" = "（第 %1$lld 个，共 %2$lld 个）";
 
 /* Claude */
 "Claude" = "Claude";

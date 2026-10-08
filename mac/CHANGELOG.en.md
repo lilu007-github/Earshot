@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- **Interface text is no longer glued together**: the menu bar's "Recording · language · time", the "(n of m)" after import progress, and the ellipsis in the export menu are whole translation keys now; the Chinese interface used to assemble them in English word order.
+
 - **Update check tidy-ups**: "is the latest version" leaves the status bar after a few seconds instead of staying all session; only https download links into GitHub are offered; the Check for Updates menu item is no longer disabled by What's New having no items.
 
 - **Fix: the first characters of a note sent by an earshot://note link went into the system log**: the log now records the command name only.

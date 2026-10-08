@@ -383,12 +383,12 @@ struct ContentView: View {
                 Button("PDF…") { export(.pdf) }
                 Menu("Subtitles (SRT)") {
                     ForEach(TranscriptExporter.SubtitleText.allCases) { kind in
-                        Button(kind.title + "…") { export(.srt(kind)) }
+                        Button("\(kind.title)…") { export(.srt(kind)) }
                     }
                 }
                 Menu("Subtitles (WebVTT)") {
                     ForEach(TranscriptExporter.SubtitleText.allCases) { kind in
-                        Button(kind.title + "…") { export(.vtt(kind)) }
+                        Button("\(kind.title)…") { export(.vtt(kind)) }
                     }
                 }
                 Button("Plain Text…") { export(.text) }

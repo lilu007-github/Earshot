@@ -30,7 +30,7 @@ extension TranscriptStore {
         run = 1
         pipelineStart = imported.startedAt ?? .now
         microphoneMeSlot = nil
-        status = .preparing(String(localized: "Transcribing “\(name)”…") + queueSuffix)
+        status = .preparing(String(localized: "Transcribing “\(name)”…\(queueSuffix)"))
 
         let choice = languageChoice
         let task = Task { [fileTranscriber] in
@@ -38,7 +38,7 @@ extension TranscriptStore {
                 let pieces = try await fileTranscriber.transcribe(url, language: choice) { fraction in
                     Task { @MainActor [weak self] in
                         guard let self, self.isImporting else { return }
-                        self.status = .preparing(String(localized: "Transcribing “\(name)”… \(Int(fraction * 100))%") + self.queueSuffix)
+                        self.status = .preparing(String(localized: "Transcribing “\(name)”… \(Int(fraction * 100))%\(self.queueSuffix)"))
                     }
                 }
                 for piece in pieces { add(piece, from: .system) }

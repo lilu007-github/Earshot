@@ -594,7 +594,7 @@ final class TranscriptStore {
     /// Transcribes an audio or video file into a new transcript named after it.
     /// " (2 of 5)" while importing several files.
     var queueSuffix: String {
-        importQueue.map { " " + String(localized: "(\($0.position) of \($0.total))") } ?? ""
+        importQueue.map { String(localized: " (\($0.position) of \($0.total))") } ?? ""
     }
 
     @ObservationIgnored let downloader: any MediaDownloading
