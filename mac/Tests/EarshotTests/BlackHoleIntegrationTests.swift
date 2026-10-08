@@ -226,9 +226,11 @@ struct BlackHoleIntegrationTests {
         guard let blackHole = devices.first(where: { $0.uid == "BlackHole2ch_UID" }),
               let builtIn = devices.first(where: \.isBuiltIn) else { return }
         let system = CoreAudioSystemInput()
-        let original = system.defaultInputUID
+        // A default already left on BlackHole by an earlier run is not worth restoring: use the built-in one.
+        let original = system.defaultInputUID.flatMap { $0 == blackHole.uid ? nil : $0 }
         defer {   // the original (AirPods) may have gone away meanwhile; never leave BlackHole as the default
             if !(original.map { system.setDefaultInput(uid: $0) } ?? false) { _ = system.setDefaultInput(uid: builtIn.uid) }
+            if system.defaultInputUID == blackHole.uid { _ = system.setDefaultInput(uid: builtIn.uid) }
         }
         #expect(system.setDefaultInput(uid: blackHole.uid))
 
@@ -238,7 +240,10 @@ struct BlackHoleIntegrationTests {
         #expect(capture.connectedDeviceID == builtIn.id)
 
         let call = try startCallApp()
-        defer { if call.isRunning { call.terminate() } }
+        defer {   // wait for it to exit before the default input is restored, or its teardown can undo that
+            if call.isRunning { call.terminate() }
+            call.waitUntilExit()
+        }
         // `swift` compiles the script first; watch through the call app's whole run.
         var moved = 0
         for _ in 0..<60 {
