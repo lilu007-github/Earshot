@@ -10,6 +10,9 @@ final class AudioFileRecorder: @unchecked Sendable {
     let url: URL
     private let queue = DispatchQueue(label: "Earshot.AudioFileRecorder")
     private var file: AVAudioFile?
+    /// Set once a write fails (disk full, say); logged the first time, so a recording that is silently missing
+    /// its audio at least says so in the log.
+    private(set) var failed = false
     private let format = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: sampleRate, channels: 1, interleaved: false)!
 
     init(url: URL) throws {
@@ -33,7 +36,14 @@ final class AudioFileRecorder: @unchecked Sendable {
             samples.withUnsafeBufferPointer { source in
                 buffer.floatChannelData![0].update(from: source.baseAddress!, count: samples.count)
             }
-            try? file.write(from: buffer)
+            do {
+                try file.write(from: buffer)
+            } catch {
+                if !failed {
+                    failed = true
+                    Log.audio.error("Recording file write failed; audio from here on is lost: \(error.localizedDescription, privacy: .public)")
+                }
+            }
         }
     }
 

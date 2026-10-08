@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- **Failures on the audio path are no longer silent**: a speaker-separation error, a recording file that can't be written, or a failed format conversion used to be swallowed, with the run shown as recording while nothing arrived; each is now logged once (visible in Export Diagnostics), as is a commit point that fell behind the two minutes of kept audio.
+
 - **Fix: after Automatic switched the preview language, already-finalized words came back in the grey preview**: the new preview's time offset is read at the moment it is swapped in, not a few hundred milliseconds earlier; stopping the old preview is locked against the capture thread, and a failed start no longer leaves a task waiting for results that never come.
 
 - **Global shortcuts: ⌘-only combinations are refused, and one another app owns is flagged**: recording ⌘C used to take ⌘C away from every app; a shortcut that failed to register showed no sign, and Settings now says "Taken by another app".

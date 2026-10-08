@@ -61,6 +61,11 @@ final class MicrophoneCapture {
         stopEngine()
     }
 
+    deinit {
+        // The Core Audio listener holds an unretained pointer to this object; it must not outlive it.
+        stopWatchingDevice()
+    }
+
     /// The device the engine's input is really connected to, read back from Core Audio.
     var connectedDeviceID: AudioObjectID? {
         guard let unit = engine.inputNode.audioUnit else { return nil }

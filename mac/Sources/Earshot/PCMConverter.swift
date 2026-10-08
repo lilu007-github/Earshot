@@ -5,6 +5,7 @@ import AVFoundation
 final class PCMConverter {
     let outputFormat: AVAudioFormat
     private var converter: AVAudioConverter?
+    private var reportedFailure = false
 
     init(outputFormat: AVAudioFormat) {
         self.outputFormat = outputFormat
@@ -41,7 +42,13 @@ final class PCMConverter {
             inputStatus.pointee = .haveData
             return buffer
         }
-        guard status != .error, output.frameLength > 0 else { return nil }
+        guard status != .error, output.frameLength > 0 else {
+            if let error, !reportedFailure {
+                reportedFailure = true   // once: this runs for every buffer
+                Log.audio.error("Audio format conversion failed; that audio is dropped: \(error.localizedDescription, privacy: .public)")
+            }
+            return nil
+        }
         return output
     }
 

@@ -20,6 +20,11 @@ final class SpeakerTracker: @unchecked Sendable {
     private var firstSampleIndex = 0
     private var diarizedSeconds = 0.0
     private var finished = false
+    /// Whether a diarization failure has been logged this run: once is enough, and it would otherwise log at
+    /// every chunk. Without any log, a failing model left the run "recording" with nothing ever committed.
+    private var reportedFailure = false
+    /// Whether a commit point behind the kept audio has been logged.
+    private var reportedLag = false
 
     static let config = SortformerConfig.balancedV2
     static let modelName = "Sortformer"
@@ -55,7 +60,14 @@ final class SpeakerTracker: @unchecked Sendable {
                 samples.removeFirst(drop)
                 firstSampleIndex += drop
             }
-            _ = try? diarizer.process(samples: chunk, sourceSampleRate: nil)
+            do {
+                _ = try diarizer.process(samples: chunk, sourceSampleRate: nil)
+            } catch {
+                if !reportedFailure {
+                    reportedFailure = true
+                    Log.audio.error("Speaker separation failed; no sentence can be finalized: \(error.localizedDescription, privacy: .public)")
+                }
+            }
             updateDiarizedSeconds()
         }
     }
@@ -73,6 +85,12 @@ final class SpeakerTracker: @unchecked Sendable {
     /// Audio and speaker turns between two times (seconds since the first sample).
     func snapshot(from start: Double, to end: Double) -> (audio: [Float], turns: [SpeakerTurn]) {
         queue.sync {
+            if Int(start * Self.sampleRate) < firstSampleIndex, !reportedLag {
+                // The audio from `start` is gone (commits fell more than the kept window behind): what is
+                // returned begins later than asked, so word times and speakers will be off until it catches up.
+                reportedLag = true
+                Log.audio.error("Commits fell \(Int(Double(self.firstSampleIndex) / Self.sampleRate - start), privacy: .public) s behind the kept audio")
+            }
             let lower = max(Int(start * Self.sampleRate) - firstSampleIndex, 0)
             let upper = min(Int(end * Self.sampleRate) - firstSampleIndex, samples.count)
             let audio = lower < upper ? Array(samples[lower..<upper]) : []
