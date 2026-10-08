@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- **Backlog: changing language and microphones while recording**: notes on a friend's feedback, the hard parts (words lost while a model loads, speaker numbers, recording segments), and the suggestion to start with changing the microphone.
 - **Speak to Meeting: on or off while recording**: when a call needs translation halfway through, turn on "Speak My Words Translated" from the toolbar or menu bar without stopping; changing the output device, voice, or language mid-recording takes effect at once.
 - **Greyed-out controls explain why while recording**: language, microphone, system audio, and import can't change during a recording; their tooltips say to stop first, and the menu bar menu and the top of Settings say so too.
 - **Fix: Earshot crashed when a command-line tool exited without reading its input**: with Claude Code or Codex, a tool that exited early (not signed in, an error) made the system end Earshot as it wrote the prompt (more likely with long transcripts); now it just reports the failure.

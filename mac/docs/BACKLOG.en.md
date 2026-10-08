@@ -129,6 +129,19 @@ Have a lawyer review this before selling. Ordered by how much legal trouble skip
 **3. Only for selling in China**
 13. App Store listing needs an app filing (备案); comply with the Personal Information Protection Law, including the cross-border rules when data goes to overseas AI services.
 
+## Changing language and microphones while recording (2026-10-08, from a friend's testing)
+
+A friend trying the app asked why nothing could be clicked: during a recording, language, microphone, and system audio are greyed out. Their tooltips now say to stop first, and Speak to Meeting can already be switched mid-recording; these three still need a stop.
+
+**The goal**: change them mid-recording; the affected part stops and restarts in the background without the user noticing, and the transcript carries on in the same paragraph.
+
+**Hard parts**:
+- A new language means a different recognition model (Parakeet English or Japanese, SenseVoice) and restarting Apple's grey preview; a new model takes seconds to load the first time, and speech in that gap must be buffered and caught up, or words are lost.
+- A new microphone or system audio choice rebuilds that source's `SourcePipeline`: Sortformer's speaker state is cleared and speaker numbers may change (see whether labels can carry over, as with pause and resume), and the recording file starts a new segment (a new `Recording`).
+- When a source is turned off, the sentence being recognized must finish first, not be cut off.
+
+**Suggested approach**: start with changing the microphone (the common case: putting on or taking off headphones mid-call), reusing pause/resume; look at changing language once automatic detection is good enough, since with Automatic most people never need to change it mid-recording.
+
 ## Subtitles when casting to a TV (AirPlay)
 
 Current state (analysed 2026-10-01, **not tested**):
