@@ -287,6 +287,12 @@ struct URLCommandTests {
         #expect(URLCommand(URL(string: "https://start")!) == nil)
     }
 
+    /// The log names the command only; a note's text stays out of it.
+    @Test func logsTheCommandNameWithoutTheNoteText() {
+        #expect(URLCommand.start.name == "start")
+        #expect(URLCommand.note("secret plans").name == "note")
+    }
+
     @Test func addsNotesAndTogglesSubtitles() async {
         let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
         let store = TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: directory),

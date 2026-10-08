@@ -27,11 +27,16 @@ enum URLCommand: Equatable {
         default: return nil
         }
     }
+
+    /// The command's name alone, for the log: `.note` carries the user's text, which must not be logged.
+    var name: String {
+        Mirror(reflecting: self).children.first?.label ?? String(describing: self)
+    }
 }
 
 extension TranscriptStore {
     func perform(_ command: URLCommand) async {
-        Log.recording.info("URL command: \(String(describing: command).prefix(12), privacy: .public)")
+        Log.recording.info("URL command: \(command.name, privacy: .public)")
         switch command {
         case .start: if isIdle { await start() }
         case .stop: await stop()

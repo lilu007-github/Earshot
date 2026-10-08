@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- **Fix: the first characters of a note sent by an earshot://note link went into the system log**: the log now records the command name only.
+
 - **Fix: quitting in the middle of the first-run setup made it never come back on its own**: it now returns at the next launch; existing users who never saw it are left alone.
 
 - **Fix: after switching the translation language, exports and the notes-folder copy mixed old and new translations**: exports now show only translations in the current target, like the window.
