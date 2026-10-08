@@ -37,9 +37,20 @@ extension TranscriptStore {
             let translation = try? await speechTranslator.translate(piece.text, from: piece.language, to: target)
             await previous?.value
             guard let translation, !translation.isEmpty, !Task.isCancelled else { return }
+            // Noted now, since the microphone hears it while it plays, and again when it has finished playing:
+            // the window counts from the end of playback. With several sentences queued, the last one played
+            // well after the window measured from queueing had closed, and its echo went back to the other side.
             readAloudRecently.append((translation, .now))
-            listener.speak(translation, in: target)
+            listener.speak(translation, in: target) { [weak self] in
+                Task { @MainActor in self?.readAloudFinished(translation) }
+            }
         }
+    }
+
+    /// Restarts the echo window for `text`, which has just finished playing.
+    func readAloudFinished(_ text: String) {
+        readAloudRecently.removeAll { $0.text == text }
+        readAloudRecently.append((text, .now))
     }
 
     /// True when microphone text is only what was just read to the user, picked up from the speakers; it must

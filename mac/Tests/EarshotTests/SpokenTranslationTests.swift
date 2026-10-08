@@ -5,15 +5,32 @@ import Foundation
 import Testing
 @testable import Earshot
 
-/// Records what would have been said.
+/// Records what would have been said. Playback finishes at once unless `holdsPlayback`, when it finishes only
+/// on `finishPlaying()`, like a real output with sentences queued.
 final class FakeSpeaker: Speaking, @unchecked Sendable {
     private let lock = NSLock()
     private var spoken: [(text: String, language: TranscriptionLanguage)] = []
+    private var pending: [@Sendable () -> Void] = []
+    var holdsPlayback = false
     var said: [String] { lock.withLock { spoken.map(\.text) } }
     var languages: [TranscriptionLanguage] { lock.withLock { spoken.map(\.language) } }
 
     func speak(_ text: String, in language: TranscriptionLanguage) {
-        lock.withLock { spoken.append((text, language)) }
+        speak(text, in: language) {}
+    }
+
+    func speak(_ text: String, in language: TranscriptionLanguage, played: @escaping @Sendable () -> Void) {
+        let held: Bool = lock.withLock {
+            spoken.append((text, language))
+            if holdsPlayback { pending.append(played) }
+            return holdsPlayback
+        }
+        if !held { played() }
+    }
+
+    func finishPlaying() {
+        let callbacks: [@Sendable () -> Void] = lock.withLock { defer { pending.removeAll() }; return pending }
+        callbacks.forEach { $0() }
     }
 }
 

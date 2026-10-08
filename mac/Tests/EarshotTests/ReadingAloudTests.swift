@@ -77,4 +77,22 @@ struct ReadingAloudTests {
         try await settle { !speaker.said.isEmpty }
         #expect(speaker.said == ["[zh→en] 我的名字是李路。"])
     }
+
+    /// With sentences queued, one may start playing long after it was queued; the echo window counts from when it
+    /// finished playing, so what the microphone hears then is still recognised as the echo.
+    @Test func theEchoWindowCountsFromTheEndOfPlayback() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (store, listener, _) = makeStore()
+        listener.holdsPlayback = true
+        store.handle(.committed([.init(speaker: 0, text: "Who am I speaking with?", start: 0, language: .english)]), from: .system)
+        try await settle { !listener.said.isEmpty }
+        let heard = try #require(listener.said.first)
+
+        // Queued 20 s ago and only now played: measured from queueing, the window would have closed.
+        store.readAloudRecently = store.readAloudRecently.map { ($0.text, $0.time.addingTimeInterval(-20)) }
+        #expect(!store.isReadAloudEcho(heard))
+        listener.finishPlaying()
+        try await settle { store.isReadAloudEcho(heard) }
+        #expect(store.isReadAloudEcho(heard))
+    }
 }

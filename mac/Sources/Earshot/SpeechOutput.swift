@@ -4,6 +4,15 @@ import CoreAudio
 /// Says text aloud.
 protocol Speaking: AnyObject {
     func speak(_ text: String, in language: TranscriptionLanguage)
+    /// Like `speak`, and calls `played` once the text has finished playing (or at once, if it never will).
+    func speak(_ text: String, in language: TranscriptionLanguage, played: @escaping @Sendable () -> Void)
+}
+
+extension Speaking {
+    func speak(_ text: String, in language: TranscriptionLanguage, played: @escaping @Sendable () -> Void) {
+        speak(text, in: language)
+        played()
+    }
 }
 
 enum SpeechOutputError: LocalizedError {
@@ -159,16 +168,23 @@ final class SpeechOutput: Speaking, @unchecked Sendable {
     /// Queues `text`. With no voice picked, the natural (Kokoro) voice in `naturalVoice` speaks when it supports the language,
     /// and the system voice otherwise or if it fails. Utterances play one after another, never overlapping.
     func speak(_ text: String, in language: TranscriptionLanguage) {
+        speak(text, in: language) {}
+    }
+
+    /// `played` is called once the sentence has finished playing, or as soon as it is known it won't (stopped, or
+    /// nothing could be rendered), so the caller's bookkeeping is never left waiting.
+    func speak(_ text: String, in language: TranscriptionLanguage, played: @escaping @Sendable () -> Void) {
         let picked = voiceIdentifiers[language]
         let system = SystemVoiceSynthesizer(voiceIdentifier: picked)
         let voice = naturalVoice
         let ready = chainLock.withLock { naturalReady.contains(NaturalKey(language: language, voice: voice)) }
         let natural = (picked == nil && ready) ? self.natural : nil
-        chainLock.withLock {
-            guard !_stopped else { return }
+        let queued: Bool = chainLock.withLock {
+            guard !_stopped else { return false }
             let previous = chain
             // Detached: speech must not wait for the main thread, which may be busy drawing the transcript.
             chain = Task.detached { [weak self] in
+                defer { played() }
                 // Strictly one sentence at a time, synthesis included: rendering the next sentence while the
                 // previous one is still being rendered ran two Kokoro syntheses at once on one manager, an actor
                 // that awaits mid-synthesis. Waiting costs a fraction of a second between sentences.
@@ -179,7 +195,9 @@ final class SpeechOutput: Speaking, @unchecked Sendable {
                 guard let self, let rendered, !self.isStopped else { return }
                 await self.play(SpeechAudio.prepared(rendered.samples, from: rendered.sampleRate, to: self.format.sampleRate))
             }
+            return true
         }
+        if !queued { played() }
     }
 
     /// Plays samples in the output format and returns when they have been played.

@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- **Fix: with several read-aloud sentences queued, the last ones' echo was sent back to the other side as your words**: the 15 s echo window counted from when a sentence was queued, so one that waited long had expired by the time it played. It now counts from when it finished playing.
+
 - **The publish script can no longer ship a stale installer**: `publish-release.sh` now refuses a DMG older than the current build, uncommitted changes, and an unpushed HEAD.
 
 - **Fix: switching the voice mid-call, or reading the other side aloud while speaking to the meeting, could load the natural voice twice or synthesize two sentences at once**: each language's Kokoro model is now loaded once and synthesizes one sentence at a time.
