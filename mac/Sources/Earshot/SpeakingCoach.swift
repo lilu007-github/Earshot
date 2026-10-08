@@ -110,10 +110,7 @@ struct OnDeviceSpeakingCoach: SpeakingCoaching {
 
     func review(_ lines: [String], speaker: String, spoken: TranscriptionLanguage,
                 feedback: TranscriptionLanguage) async throws -> String {
-        switch SystemLanguageModel.default.availability {
-        case .available: break
-        case .unavailable(let reason): throw SummarizerError.modelUnavailable(String(describing: reason))
-        }
+        if let reason = AppleIntelligenceUnavailable.current { throw SummarizerError.modelUnavailable(reason) }
         var recent: [String] = []
         var used = 0
         for line in lines.reversed() where used + line.count <= Self.budget {

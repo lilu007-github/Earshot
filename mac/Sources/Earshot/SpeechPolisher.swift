@@ -22,10 +22,7 @@ struct OnDevicePolisher: SpeechPolishing {
     }
 
     func polish(_ text: String, in language: TranscriptionLanguage) async throws -> String {
-        switch SystemLanguageModel.default.availability {
-        case .available: break
-        case .unavailable(let reason): throw SummarizerError.modelUnavailable(String(describing: reason))
-        }
+        if let reason = AppleIntelligenceUnavailable.current { throw SummarizerError.modelUnavailable(reason) }
         let session = LanguageModelSession(instructions: Self.instructions(in: language))
         let reply = try await session.respond(to: "Transcript: \"\(text)\"", options: GenerationOptions(temperature: 0))
         return Self.clean(reply.content)

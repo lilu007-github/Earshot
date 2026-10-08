@@ -73,10 +73,7 @@ struct OnDeviceChapterTitler: ChapterTitling {
     }
 
     func titles(for sections: [String], in language: TranscriptionLanguage) async throws -> [String] {
-        switch SystemLanguageModel.default.availability {
-        case .available: break
-        case .unavailable(let reason): throw SummarizerError.modelUnavailable(String(describing: reason))
-        }
+        if let reason = AppleIntelligenceUnavailable.current { throw SummarizerError.modelUnavailable(reason) }
         var titles: [String] = []
         for section in sections {
             let session = LanguageModelSession(instructions: Self.instructions(in: language))

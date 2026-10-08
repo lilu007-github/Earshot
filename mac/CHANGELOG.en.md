@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- **Apple Intelligence unavailable, explained**: when summaries, questions, and similar can't use Apple's on-device model, they no longer show a code like "deviceNotEligible" but the reason and what to do: on a Mac or in a region without it (such as mainland China), use Claude or ChatGPT; if it is off, turn it on in System Settings; if it is downloading, try again later.
 - **Clearer notice when translation language packs are missing**: without Apple's translation language packs, the bottom of the window shows this first, with an "Open Translation Languages" button that goes straight to System Settings; it clears once they are downloaded. A summary error used to hide it.
 - **Fix: English ran together and wasn't translated with the language set to Chinese**: English heard with Chinese selected (an English video, say) used to be treated as Chinese, with no spaces between words and no translation. Sentences recognized as English are now handled as English, and English words inside Chinese keep their spaces.
 - **Backlog: changing language and microphones while recording**: notes on a friend's feedback, the hard parts (words lost while a model loads, speaker numbers, recording segments), and the suggestion to start with changing the microphone.

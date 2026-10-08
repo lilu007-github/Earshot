@@ -162,11 +162,50 @@ enum SummaryInput {
 }
 
 enum SummarizerError: LocalizedError {
-    case modelUnavailable(String)
+    case modelUnavailable(AppleIntelligenceUnavailable)
 
     var errorDescription: String? {
         switch self {
-        case .modelUnavailable(let reason): String(localized: "Summaries use Apple's on-device model, which is not available: \(reason).")
+        case .modelUnavailable(let reason): reason.message
+        }
+    }
+}
+
+/// Why Apple's on-device model can't be used, in words the user can act on. The raw reason
+/// ("deviceNotEligible") meant nothing to a friend whose Mac had no Apple Intelligence.
+enum AppleIntelligenceUnavailable: Equatable, Sendable {
+    case deviceNotEligible
+    case notEnabled
+    case modelNotReady
+    case other(String)
+
+    /// nil when the model is available.
+    static var current: AppleIntelligenceUnavailable? {
+        switch SystemLanguageModel.default.availability {
+        case .available: nil
+        case .unavailable(let reason): AppleIntelligenceUnavailable(reason)
+        }
+    }
+
+    init(_ reason: SystemLanguageModel.Availability.UnavailableReason) {
+        switch reason {
+        case .deviceNotEligible: self = .deviceNotEligible
+        case .appleIntelligenceNotEnabled: self = .notEnabled
+        case .modelNotReady: self = .modelNotReady
+        @unknown default: self = .other(String(describing: reason))
+        }
+    }
+
+    var message: String {
+        switch self {
+        case .deviceNotEligible:
+            String(localized: "Apple Intelligence isn't available on this Mac or in this region (for example, mainland China). Use Claude or ChatGPT instead in Settings → AI.")
+        case .notEnabled:
+            String(localized: "Apple Intelligence is turned off. Turn it on in System Settings → Apple Intelligence & Siri, or use Claude or ChatGPT in Settings → AI.")
+        case .modelNotReady:
+            String(localized: "Apple Intelligence is still downloading its model. Try again in a few minutes.")
+        case .other(let reason):
+            String(localized: "Apple's on-device model isn't available (\(reason)). You can use Claude or ChatGPT in Settings → AI.")
         }
     }
 }
@@ -268,10 +307,7 @@ struct OnDeviceSummarizer: Summarizing {
 
     func summarize(lines: [String], in language: TranscriptionLanguage, style: SummaryStyle,
                    progress: @escaping @Sendable (Int, Int) -> Void) async throws -> SummaryDraft {
-        switch SystemLanguageModel.default.availability {
-        case .available: break
-        case .unavailable(let reason): throw SummarizerError.modelUnavailable(String(describing: reason))
-        }
+        if let reason = AppleIntelligenceUnavailable.current { throw SummarizerError.modelUnavailable(reason) }
         let prompts = SummaryPrompts.for(language, style: style)
 
         let chunks = SummaryInput.chunks(lines, maxCharacters: Self.chunkCharacters)

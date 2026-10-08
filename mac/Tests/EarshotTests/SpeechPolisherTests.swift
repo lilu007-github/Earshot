@@ -8,7 +8,7 @@ struct FakeSpeechPolisher: SpeechPolishing {
     var fails = false
 
     func polish(_ text: String, in language: TranscriptionLanguage) async throws -> String {
-        if fails { throw SummarizerError.modelUnavailable("off") }
+        if fails { throw SummarizerError.modelUnavailable(.notEnabled) }
         return "[polished \(language.rawValue)] \(text)"
     }
 }
@@ -124,5 +124,21 @@ struct OnDevicePolisherIntegrationTests {
         // About 0.5 s on an idle Mac; generous because other suites load models alongside.
         #expect(slowest < 5, "slowest sentence took \(slowest) s")
         print("Slowest polish:", slowest)
+    }
+}
+
+/// Apple Intelligence being unavailable is explained in words the user can act on, never as a raw reason.
+struct AppleIntelligenceUnavailableTests {
+    @Test(arguments: [AppleIntelligenceUnavailable.deviceNotEligible, .notEnabled, .modelNotReady, .other("x")])
+    func explainsWhatToDo(_ reason: AppleIntelligenceUnavailable) {
+        let message = SummarizerError.modelUnavailable(reason).localizedDescription
+        #expect(!message.contains("deviceNotEligible") && !message.contains("appleIntelligenceNotEnabled"))
+        #expect(message.contains("Apple Intelligence") || message.contains("Apple's on-device model"))
+    }
+
+    /// Where Apple Intelligence can't be had, point to the alternative.
+    @Test func ineligibleMacsArePointedToClaudeOrChatGPT() {
+        #expect(AppleIntelligenceUnavailable.deviceNotEligible.message.contains("Settings → AI"))
+        #expect(AppleIntelligenceUnavailable.notEnabled.message.contains("System Settings → Apple Intelligence & Siri"))
     }
 }

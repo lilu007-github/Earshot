@@ -183,7 +183,10 @@
 "Speech recognition has no compatible audio format." = "语音识别没有可用的音频格式。";
 "Translation from %@ to %@ needs language packs. Download “%@” and “%@” in System Settings → General → Language & Region → Translation Languages." = "从 %1$@ 翻译到 %2$@ 需要语言包。请在“系统设置 → 通用 → 语言与地区 → 翻译语言”里下载“%3$@”和“%4$@”。";
 "This Mac cannot translate %@ to %@." = "这台 Mac 无法把 %1$@ 翻译成 %2$@。";
-"Summaries use Apple's on-device model, which is not available: %@." = "摘要需要苹果本机模型，但现在不可用：%@。";
+"Apple Intelligence isn't available on this Mac or in this region (for example, mainland China). Use Claude or ChatGPT instead in Settings → AI." = "这台 Mac 或所在地区用不了 Apple 智能（比如中国大陆）。可以在“设置 → AI”里改用 Claude 或 ChatGPT。";
+"Apple Intelligence is turned off. Turn it on in System Settings → Apple Intelligence & Siri, or use Claude or ChatGPT in Settings → AI." = "Apple 智能没有打开。请在“系统设置 → Apple 智能与 Siri”里打开，或者在“设置 → AI”里改用 Claude 或 ChatGPT。";
+"Apple Intelligence is still downloading its model. Try again in a few minutes." = "Apple 智能还在下载模型，请过几分钟再试。";
+"Apple's on-device model isn't available (%@). You can use Claude or ChatGPT in Settings → AI." = "苹果本机模型现在不可用（%@）。可以在“设置 → AI”里改用 Claude 或 ChatGPT。";
 "The file has no audio track." = "这个文件没有音轨。";
 "Could not read the file: %@" = "无法读取文件：%@";
 "Spoken translation needs a virtual audio device that the meeting app can use as its microphone. Install BlackHole (brew install blackhole-2ch), restart the Mac, then choose BlackHole as the microphone in Zoom." = "语音翻译需要一个会议软件可以当作麦克风的虚拟音频设备。请安装 BlackHole（brew install blackhole-2ch），重启 Mac，再在 Zoom 里把麦克风选成 BlackHole。";

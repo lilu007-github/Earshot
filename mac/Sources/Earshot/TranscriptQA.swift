@@ -81,10 +81,7 @@ struct OnDeviceAnswerer: TranscriptAnswering {
         """
 
     func answer(_ question: String, lines: [String]) async throws -> String {
-        switch SystemLanguageModel.default.availability {
-        case .available: break
-        case .unavailable(let reason): throw SummarizerError.modelUnavailable(String(describing: reason))
-        }
+        if let reason = AppleIntelligenceUnavailable.current { throw SummarizerError.modelUnavailable(reason) }
         let context = TranscriptContext.relevant(lines, to: question, budget: Self.contextCharacters)
         let session = LanguageModelSession(instructions: Self.instructions)
         let prompt = "对话记录：\n\(context.joined(separator: "\n"))\n\n问题：\(question)"
