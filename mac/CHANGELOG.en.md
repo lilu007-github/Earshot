@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- **Fix: with automatic language detection, a short first sentence of an imported file was taken for English**: imports now start from the language the window shows instead of always English.
+
 - **Fix: after a translation failure, every new sentence retried every untranslated paragraph**: with a language pack missing, each sentence of a long meeting fired hundreds of failing requests. Retries now pause for 30 s; changing a translation setting or opening another transcript retries at once.
 
 - **Interface text is no longer glued together**: the menu bar's "Recording · language · time", the "(n of m)" after import progress, and the ellipsis in the export menu are whole translation keys now; the Chinese interface used to assemble them in English word order.

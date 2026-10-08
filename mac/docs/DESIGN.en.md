@@ -130,7 +130,7 @@ The aggregate device uses the current output device as its clock. When the outpu
 
 1. Run speaker separation on the whole file first (Sortformer `processComplete`).
 2. Cut sentences with the same `SentenceAligner.nextCut` rules as live (`FileTranscriber.windows`), with the whole file as the confirmed range. Cut at the quietest point near a pause or speaker change, and skip silence.
-3. Hand each window to the recognizer (selected language or automatic detection), then assign words to speakers and merge.
+3. Hand each window to the recognizer (selected language or automatic detection, which starts out assuming the language shown in the window, `TranscriptStore.language`: a short first sentence can't be detected and keeps the language before it, and assuming English read a Chinese file's "你好" with the English model), then assign words to speakers and merge.
 
 The result goes into a new transcript. `name` is the file name and `sourceFile` records the original file. Progress shows in the status bar and can be canceled (`Task.isCancelled` is checked between windows). The whole audio is held in memory: about 230 MB per hour.
 

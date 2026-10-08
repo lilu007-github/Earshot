@@ -34,9 +34,10 @@ extension TranscriptStore {
         status = .preparing(String(localized: "Transcribing “\(name)”…\(queueSuffix)"))
 
         let choice = languageChoice
+        let seed = language
         let task = Task { [fileTranscriber] in
             do {
-                let pieces = try await fileTranscriber.transcribe(url, language: choice) { fraction in
+                let pieces = try await fileTranscriber.transcribe(url, language: choice, seed: seed) { fraction in
                     Task { @MainActor [weak self] in
                         guard let self, self.isImporting else { return }
                         self.status = .preparing(String(localized: "Transcribing “\(name)”… \(Int(fraction * 100))%\(self.queueSuffix)"))

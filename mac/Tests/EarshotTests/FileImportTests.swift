@@ -66,12 +66,18 @@ struct MediaDecodingTests {
     }
 }
 
-/// Returns fixed pieces as if a file had been transcribed.
-struct FakeFileTranscriber: FileTranscribing {
-    var pieces: [SourcePipeline.Piece]
+/// Returns fixed pieces as if a file had been transcribed, remembering what it was asked for.
+final class FakeFileTranscriber: FileTranscribing, @unchecked Sendable {
+    let pieces: [SourcePipeline.Piece]
+    private(set) var lastSeed: TranscriptionLanguage?
 
-    func transcribe(_ url: URL, language: TranscriptionLanguage?,
+    init(pieces: [SourcePipeline.Piece]) {
+        self.pieces = pieces
+    }
+
+    func transcribe(_ url: URL, language: TranscriptionLanguage?, seed: TranscriptionLanguage,
                     progress: @escaping @Sendable (Double) -> Void) async throws -> [SourcePipeline.Piece] {
+        lastSeed = seed
         progress(0.5)
         return pieces
     }
@@ -89,8 +95,11 @@ struct ImportStoreTests {
         let store = TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: directory), translator: FakeTranslator(),
                                     summarizer: FakeSummarizer(), fileTranscriber: fake)
         store.showTranslation = true
+        store.languageChoice = nil
+        store.detectedLanguage = .chinese   // what the window shows under "Automatic"
         await store.importFile(URL(fileURLWithPath: "/tmp/Interview Tokyo.m4a"))
 
+        #expect(fake.lastSeed == .chinese)   // detection starts from the language shown, not English
         #expect(store.session.title == "Interview Tokyo")
         #expect(store.session.sourceFile?.lastPathComponent == "Interview Tokyo.m4a")
         #expect(store.session.entries.map(\.text) == ["もしもし。", "はい。"])
@@ -114,7 +123,7 @@ struct FileTranscriberIntegrationTests {
 
     @Test(.timeLimit(.minutes(5)))
     func transcribesAVideoFileWithTwoSpeakers() async throws {
-        let pieces = try await FileTranscriber().transcribe(try fixture("conversation-video", "mp4"), language: .english) { _ in }
+        let pieces = try await FileTranscriber().transcribe(try fixture("conversation-video", "mp4"), language: .english, seed: .english) { _ in }
         let text = pieces.map(\.text).joined(separator: " ").lowercased()
         for phrase in ["what's up", "small talk", "sleep more in the winter", "seasons do"] {
             #expect(text.contains(phrase), "missing \"\(phrase)\" in: \(text)")
@@ -127,7 +136,7 @@ struct FileTranscriberIntegrationTests {
 
     @Test(.timeLimit(.minutes(10)))
     func detectsLanguagesInAFile() async throws {
-        let pieces = try await FileTranscriber().transcribe(try fixture("conversation-mixed", "wav"), language: nil) { _ in }
+        let pieces = try await FileTranscriber().transcribe(try fixture("conversation-mixed", "wav"), language: nil, seed: .english) { _ in }
         func language(of phrase: String) -> TranscriptionLanguage? {
             pieces.first { $0.text.lowercased().contains(phrase) }?.language
         }
