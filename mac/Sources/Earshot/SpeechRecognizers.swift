@@ -83,8 +83,23 @@ struct SenseVoiceRecognizer: SpeechRecognizing {
 
     func recognize(_ audio: [Float], offset: Double) async -> Recognition? {
         guard let (text, detected) = await detect(audio) else { return nil }
-        return Self.recognition(text: text, language: fixedLanguage ?? detected ?? .chinese,
+        return Self.recognition(text: text, language: Self.language(fixed: fixedLanguage, detected: detected, text: text),
                                 offset: offset, duration: Double(audio.count) / SpeakerTracker.sampleRate)
+    }
+
+    /// The language a window is reported in. With a fixed language, an English sentence (SenseVoice says English
+    /// and the text is Latin letters) is still English: marked Chinese, its words ran together and it was never
+    /// translated (a friend watching an English video with the language set to Chinese).
+    static func language(fixed: TranscriptionLanguage?, detected: TranscriptionLanguage?, text: String) -> TranscriptionLanguage {
+        guard let fixed else { return detected ?? .chinese }
+        if detected == .english, isMostlyLatin(text) { return .english }
+        return fixed
+    }
+
+    static func isMostlyLatin(_ text: String) -> Bool {
+        let letters = text.filter(\.isLetter)
+        guard !letters.isEmpty else { return false }
+        return Double(letters.filter(\.isASCII).count) / Double(letters.count) >= 0.8
     }
 
     static func recognition(text: String, language: TranscriptionLanguage, offset: Double, duration: Double) -> Recognition {

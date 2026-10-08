@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- **Fix: English ran together and wasn't translated with the language set to Chinese**: English heard with Chinese selected (an English video, say) used to be treated as Chinese, with no spaces between words and no translation. Sentences recognized as English are now handled as English, and English words inside Chinese keep their spaces.
 - **Backlog: changing language and microphones while recording**: notes on a friend's feedback, the hard parts (words lost while a model loads, speaker numbers, recording segments), and the suggestion to start with changing the microphone.
 - **Speak to Meeting: on or off while recording**: when a call needs translation halfway through, turn on "Speak My Words Translated" from the toolbar or menu bar without stopping; changing the output device, voice, or language mid-recording takes effect at once.
 - **Greyed-out controls explain why while recording**: language, microphone, system audio, and import can't change during a recording; their tooltips say to stop first, and the menu bar menu and the top of Settings say so too.

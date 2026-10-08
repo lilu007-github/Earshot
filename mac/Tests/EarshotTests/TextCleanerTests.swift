@@ -108,6 +108,16 @@ struct LanguageTests {
         #expect(SentenceAligner.tidy("我们 改到 周三?", language: .chinese) == "我们改到周三？")
     }
 
+    /// English heard with the language fixed to Chinese stays English, so it keeps its spaces and is translated.
+    @Test func englishInAChineseRecordingIsEnglish() {
+        #expect(SenseVoiceRecognizer.language(fixed: .chinese, detected: .english, text: "So your phone isn't going anywhere.") == .english)
+        // SenseVoice's guess alone isn't enough: Chinese text it calls English stays Chinese.
+        #expect(SenseVoiceRecognizer.language(fixed: .chinese, detected: .english, text: "我们改到周三。") == .chinese)
+        #expect(SenseVoiceRecognizer.language(fixed: .chinese, detected: .japanese, text: "そうですね。") == .chinese)
+        #expect(SenseVoiceRecognizer.language(fixed: nil, detected: .korean, text: "네") == .korean)
+        #expect(SenseVoiceRecognizer.language(fixed: .korean, detected: .english, text: "OK, see you then.") == .english)
+    }
+
     @Test func senseVoiceTextIsOneUnitInTheMiddleOfTheWindow() {
         let recognition = SenseVoiceRecognizer.recognition(text: "你好。", language: .chinese, offset: 10, duration: 4)
         #expect(recognition.words == [SentenceAligner.Word(text: "你好。", time: 12)])

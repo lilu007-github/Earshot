@@ -140,6 +140,20 @@ struct JapaneseAlignerTests {
         #expect(SentenceAligner.tidy(input, language: .japanese) == expected)
     }
 
+    /// English heard with the language set to Chinese came out with no spaces at all ("howarewegoing", from a
+    /// friend's testing); English keeps its spaces and half-width marks, Chinese loses SenseVoice's spaces.
+    @Test(arguments: [
+        ("Those new agent experiences, how are we going to have the coexistence?",
+         "Those new agent experiences, how are we going to have the coexistence?"),
+        ("You know the experience when you get a new phone!", "You know the experience when you get a new phone!"),
+        ("我 用 iPhone 16 Pro 打 电话 吗?", "我用iPhone 16 Pro打电话吗？"),
+        ("真的 吗?。", "真的吗？"),
+        ("Really?。", "Really?"),
+    ])
+    func keepsEnglishSpacesInChineseText(input: String, expected: String) {
+        #expect(SentenceAligner.tidy(input, language: .chinese) == expected)
+    }
+
     @Test func borrowsJapanesePunctuation() {
         let pieces = [SourcePipeline.Piece(speaker: 0, text: "わかりました", start: 0)]
         #expect(SentenceAligner.borrowFinalPunctuation(pieces, from: "わかりました。", language: .japanese).first?.text

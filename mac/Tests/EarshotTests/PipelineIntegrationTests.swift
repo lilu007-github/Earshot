@@ -122,6 +122,18 @@ struct PipelineIntegrationTests {
         }
     }
 
+    /// The English conversation with the language set to Chinese: sentences come out as English with spaces,
+    /// not run together and marked Chinese (a friend's testing).
+    @Test(.timeLimit(.minutes(5)))
+    func englishWithTheLanguageSetToChineseKeepsItsSpaces() async throws {
+        let pieces = try await transcribe("conversation", language: .chinese)
+        let english = pieces.filter { $0.language == .english }
+        #expect(english.count >= pieces.count / 2, "\(pieces.map { "\($0.language): \($0.text)" })")
+        for piece in english where piece.text.filter(\.isLetter).count > 12 {
+            #expect(piece.text.contains(" "), "\(piece.text)")
+        }
+    }
+
     // MARK: - Helpers
 
     /// `language` nil uses automatic detection, starting the preview in Japanese.

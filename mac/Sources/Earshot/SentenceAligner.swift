@@ -225,15 +225,33 @@ enum SentenceAligner {
         return words.joined(separator: " ")
     }
 
-    /// Japanese and Chinese: no spaces between words, full-width sentence punctuation.
+    /// Japanese and Chinese: no spaces between words, full-width sentence punctuation. English inside (said with
+    /// the language set to Chinese, or a name such as "iPhone 16") keeps its spaces and half-width marks: removing
+    /// every space ran English sentences together ("howarewegoing").
     private static func tidyUnspaced(_ text: String) -> String {
-        var text = text.replacingOccurrences(of: " ", with: "")
-            .replacingOccurrences(of: "?", with: "？")
-            .replacingOccurrences(of: "!", with: "！")
-        for mark in ["？", "！"] {
-            text = text.replacingOccurrences(of: mark + "。", with: mark)
+        let characters = Array(text)
+        var result = ""
+        for (index, character) in characters.enumerated() {
+            if character == " " {
+                // Keep one space between two English words (or after English punctuation before a word).
+                let next = characters[(index + 1)...].first { $0 != " " }
+                if let previous = result.last, previous != " ", previous.isASCII, let next, next.isASCII,
+                   next.isLetter || next.isNumber {
+                    result.append(" ")
+                }
+                continue
+            }
+            let afterEnglish = result.last.map { $0.isASCII && ($0.isLetter || $0.isNumber) } ?? false
+            switch character {
+            case "?" where !afterEnglish: result.append("？")
+            case "!" where !afterEnglish: result.append("！")
+            default: result.append(character)
+            }
         }
-        return text
+        for mark in ["？", "！", "?", "!"] {
+            result = result.replacingOccurrences(of: mark + "。", with: mark)
+        }
+        return result
     }
 
     private static func tidyEnglish(_ text: String) -> String {
