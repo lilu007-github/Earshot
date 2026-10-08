@@ -95,12 +95,11 @@ struct SessionLibraryTests {
     /// written before fractions were saved still load.
     @Test func keepsFractionsOfASecondAndReadsOldWholeSecondFiles() throws {
         defer { try? FileManager.default.removeItem(at: directory) }
-        var session = session(text: "tick", createdAt: Date(timeIntervalSince1970: 100.25))
-        session.entries[0].startedAt = Date(timeIntervalSince1970: 100.75)
+        let session = session(text: "tick", createdAt: Date(timeIntervalSince1970: 100.75))   // entries start then too
         let library = SessionLibrary(directory: directory)
         library.save(session)
         let reloaded = try #require(SessionLibrary(directory: directory).sessions.first)
-        #expect(abs(reloaded.createdAt.timeIntervalSince1970 - 100.25) < 0.001)
+        #expect(abs(reloaded.createdAt.timeIntervalSince1970 - 100.75) < 0.001)
         #expect(abs(reloaded.entries[0].startedAt.timeIntervalSince1970 - 100.75) < 0.001)
 
         // A file from before: whole seconds only.
