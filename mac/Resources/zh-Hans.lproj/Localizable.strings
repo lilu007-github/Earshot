@@ -669,3 +669,7 @@
 "BlackHole lets meeting apps hear your translated words. Skip it if you only want transcripts and subtitles." = "有了 BlackHole，会议软件才能听到你翻译后的话。只要转写和字幕的话可以跳过。";
 "Install…" = "安装…";
 "Stop recording to install BlackHole (audio restarts for a moment)." = "先停止录音再安装 BlackHole（声音服务会重启一下）。";
+"BlackHole in one step" = "BlackHole 一步装好";
+"Install BlackHole (in the Speak to Meeting menu or the Setup Assistant) now installs it for you: enter your password once and it's ready, no Installer windows and no restart." = "“安装 BlackHole”（在说给会议听菜单或设置向导里）现在直接帮你装好：输一次密码就能用，不用点安装器窗口，也不用重启。";
+"A simpler voice menu" = "语音菜单更简单";
+"Speak to Meeting offers three voices: the natural woman's or man's voice, or the best system voice installed." = "说给会议听只列三种语音：自然女声、自然男声，或系统里装好的最好的语音。";

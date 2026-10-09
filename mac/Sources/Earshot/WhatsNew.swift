@@ -67,6 +67,13 @@ enum WhatsNew {
                 Item(icon: "globe.asia.australia", title: "Install BlackHole without a VPN",
                      detail: "Install BlackHole in the Speak to Meeting menu now downloads an unmodified copy from Earshot's releases page first, so it works where the developer's site is slow or blocked, such as mainland China."),
             ]
+        case "0.9":
+            [
+                Item(icon: "key", title: "BlackHole in one step",
+                     detail: "Install BlackHole (in the Speak to Meeting menu or the Setup Assistant) now installs it for you: enter your password once and it's ready, no Installer windows and no restart."),
+                Item(icon: "person.wave.2", title: "A simpler voice menu",
+                     detail: "Speak to Meeting offers three voices: the natural woman's or man's voice, or the best system voice installed."),
+            ]
         default: []
         }
     }
