@@ -656,3 +656,5 @@
 "Steadier subtitles and notes" = "字幕和笔记更稳";
 "Hibiki writes no half-translated subtitles and keeps going after a failed video; transcripts from the same minute no longer overwrite each other in the notes folder." = "Hibiki 不再写出翻译一半的字幕，一个视频失败后后面的照常处理；同一分钟的转写在笔记文件夹里不再互相覆盖。";
 "Turning it off stops the sentence being translated, and a reconnected microphone that fails to restart is reported instead of going silent." = "关掉后正在翻译的那句不再说出去；麦克风重新连接后启动失败会提示，不再悄悄没声音。";
+"Install BlackHole without a VPN" = "安装 BlackHole 不用翻墙";
+"Install BlackHole in the Speak to Meeting menu now downloads an unmodified copy from Earshot's releases page first, so it works where the developer's site is slow or blocked, such as mainland China." = "说给会议听菜单里的“安装 BlackHole”现在先从 Earshot 的发布页下载原样的安装包，开发者官网慢或打不开的地方（比如中国大陆）也能装。";

@@ -62,6 +62,11 @@ enum WhatsNew {
                 Item(icon: "person.wave.2", title: "Speak to Meeting",
                      detail: "Turning it off stops the sentence being translated, and a reconnected microphone that fails to restart is reported instead of going silent."),
             ]
+        case "0.8":
+            [
+                Item(icon: "globe.asia.australia", title: "Install BlackHole without a VPN",
+                     detail: "Install BlackHole in the Speak to Meeting menu now downloads an unmodified copy from Earshot's releases page first, so it works where the developer's site is slow or blocked, such as mainland China."),
+            ]
         default: []
         }
     }

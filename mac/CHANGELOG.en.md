@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+## 0.8 (2026-10-08)
+
+- **Version 0.8**: What's New lists installing BlackHole without a VPN.
 - **Installing BlackHole without a VPN**: BlackHole's site is abroad and may be unreachable from mainland China; Earshot's releases now carry an unmodified copy of the installer (with the GPL license and the source location), which the one-click install tries first before the developer's site, with the same checksum either way.
 ## 0.7 (2026-10-08)
 
