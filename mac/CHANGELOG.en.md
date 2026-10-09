@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+## 0.7 (2026-10-08)
+
+- **Version 0.7**: What's New lists this version's highlights (nothing lost, more accurate transcripts, clear about where things go, steadier subtitles and notes, Speak to Meeting).
 - **Backlog: timing unit tests also fail under load**: added to item 10 of "Left over from the second code review".
 - **Where a question is processed, said before asking**: under the question box, Ask All Transcripts, and the speaking coach, a line says whether Apple Intelligence answers on this Mac or the request goes to Claude or ChatGPT (content leaves this Mac).
 - **Fix: subtitles were written when translation stalled**: when Hibiki's translation made no progress for 60 seconds, the files were written anyway with untranslated lines in the original; now none are written and the error says how many lines are untranslated, so you can try again.

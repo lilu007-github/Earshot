@@ -49,6 +49,19 @@ enum WhatsNew {
                 Item(icon: "textformat", title: "Better recognition",
                      detail: "English heard with Chinese selected keeps its spaces and is translated; short \"uh\" and \"yeah\" no longer turn into another language."),
             ]
+        case "0.7":
+            [
+                Item(icon: "externaldrive.badge.checkmark", title: "Nothing lost",
+                     detail: "Quitting while recording stops and saves first; deleted paragraphs no longer come back; a delete that fails says so instead of pretending."),
+                Item(icon: "waveform", title: "More accurate transcripts",
+                     detail: "Words are no longer lost when someone says \"mm\" mid-sentence; Chinese paragraphs get the right times; the microphone and this Mac's audio no longer share their language guesses."),
+                Item(icon: "lock.shield", title: "Clear about where things go",
+                     detail: "The AI switch now covers the coach and Ask All Transcripts too, and each Ask panel says whether it answers on this Mac or sends to Claude or ChatGPT."),
+                Item(icon: "captions.bubble", title: "Steadier subtitles and notes",
+                     detail: "Hibiki writes no half-translated subtitles and keeps going after a failed video; transcripts from the same minute no longer overwrite each other in the notes folder."),
+                Item(icon: "person.wave.2", title: "Speak to Meeting",
+                     detail: "Turning it off stops the sentence being translated, and a reconnected microphone that fails to restart is reported instead of going silent."),
+            ]
         default: []
         }
     }
