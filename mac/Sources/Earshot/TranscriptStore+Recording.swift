@@ -27,7 +27,10 @@ extension TranscriptStore {
     func delete(_ id: UUID) {
         guard isIdle else { return }
         let fileName = (id == session.id ? session : library.sessions.first { $0.id == id })?.notesFileName
-        if let fileName, let notesFolder { NotesFolderSync.remove(fileName, from: URL(fileURLWithPath: notesFolder)) }
+        // An older name may be shared with another transcript's copy; that copy stays.
+        if let fileName, let notesFolder, !notesFileNames(except: id).contains(fileName) {
+            NotesFolderSync.remove(fileName, from: URL(fileURLWithPath: notesFolder))
+        }
         if id == session.id {
             pendingSave?.cancel()
             session = TranscriptSession()
@@ -76,12 +79,18 @@ extension TranscriptStore {
         do {
             session.notesFileName = try NotesFolderSync.write(session, to: URL(fileURLWithPath: notesFolder),
                                                               clean: defaults.bool(forKey: "cleanTranscript"),
-                                                              target: translationTarget, previous: session.notesFileName)
+                                                              target: translationTarget, previous: session.notesFileName,
+                                                              claimedByOthers: notesFileNames(except: session.id))
             notesSyncError = nil
         } catch {
             Log.storage.error("Notes folder: \(error.localizedDescription, privacy: .public)")
             notesSyncError = error.localizedDescription
         }
+    }
+
+    /// The notes-folder file names other transcripts use.
+    func notesFileNames(except id: UUID) -> Set<String> {
+        Set(library.sessions.filter { $0.id != id }.compactMap(\.notesFileName))
     }
 
     /// Writes every transcript into a newly chosen notes folder.

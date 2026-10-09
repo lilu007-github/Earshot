@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- **Fix: transcripts overwrote each other in the notes folder**: two transcripts from the same minute (files imported together) wrote one Markdown file, and deleting one removed the other's copy. File names now include the start of the transcript's ID, so each has its own.
 - **Backlog: what the second code review left open**: the product decisions (earshot:// consent, Codex's sandbox), the structural refactors, and the small items are written up in docs/BACKLOG.en.md.
 
 - **Fix: undoing a speaker rename left the new name in the voice library**: undo now puts the voice library back too, and redo restores it.
