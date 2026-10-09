@@ -4,6 +4,29 @@
 
 还没做、但想做的事。做之前先在这里更新状态和结论。
 
+## 第二轮代码 review 剩下的事（2026-10-08）
+
+四个子代理分模块只找 bug 的那轮 review（开发记录第 43 条）找出的问题里，局部能改的 33 个提交已经修完；下面是改动大或需要产品决定的，按值得做的顺序。
+
+**需要产品决定**
+
+1. **`earshot://` 链接任何网页都能触发**：`earshot://start` 开麦并抓系统声音，`earshot://stop` 打断正在进行的会议转写，`earshot://note?text=…` 往笔记里塞字，浏览器"始终允许"一次后都是静默的。候选做法：一个默认关闭的"允许链接控制录音"开关；或者 start/stop 弹一个不抢焦点的确认条（复用 `SubtitlePanel`）；`note` 限制长度。做哪个取决于 Shortcuts / Raycast 用户要不要零确认。
+2. **Codex 后端的沙盒**：`--sandbox read-only` 仍能执行命令、读整个磁盘，转写文字进提示就是注入通道（设计文档已写明）。要真正收紧得研究 Codex 的配置能不能关掉命令执行，或者商业版只保留 API 密钥（见"商业化必须做的事"第 4 条）。
+
+**结构性重构（每个都值得单独一个提交系列）**
+
+3. **段落分组和说话人编号搬进 `TranscriptSession`**：`TranscriptStore+Recording.add`（分组、编号、isMe、回声保留）是 CLAUDE.md 说该放纯类型里的"转写逻辑"，只能靠驱动整个 store 测；编号重复那个 bug 就源于规则存了两份。目标是一个 `TranscriptSession.append(piece:from:run:)` 加纯函数测试。
+4. **`Speaking` 补完整生命周期**：现在只有 `speak` 和播完回调，停止、取消散在 `SpeechOutput` 和 store 里，所以 `speaker/speechOutput`、`listener/listenerOutput` 两对并存，测试注入的 fake 绕过了出 bug 的那一层。`speak(_:from:noting:)` 和 `readAloud` 是同一条"翻译、等上一句、说"的链写了两遍。抽成一个可测的有序队列（链 + 取消 + 每句超时）。
+5. **`TranscriptStore` 扩展按职责重切**：`+AI.swift` 里放着静音监控和录音清理、`+Voices.swift` 里放着暂停、`+Editing.swift` 里放着检查更新、`TranscriptStore.swift` 里有空的 `MARK`；`run` 与 `session.runs`、`isSavingAudio` 与 `savesAudioThisRun` 重复；`allSessions`（打开的转写替换进库）在三处各写了一遍。
+6. **状态栏优先级抽成纯类型**：`ContentView.statusBar` 的十几路 `switch` 决定哪条消息优先，没法测；一个 `StatusLine.make(store 状态…)` 就能测顺序。语言/翻译/麦克风控件在工具栏、菜单栏、设置、设置助手里声明了四遍，也可以合并。
+
+**小的**
+
+7. 模型下载源自动换源后（`ModelLibrary.withFallback` 改了全局 `ModelRegistry.baseURL`），设置页仍显示用户原来选的来源；"中国大陆"按系统地区判断，不按位置。至少在设置说明里写一句。
+8. `CommandLineCompleter` 超时只 `terminate()` 直接子进程；Codex 的 npm 启动器会再起一个原生子进程占着 stdout 管道，`readDataToEndOfFile` 可能等过超时。应当终止整个进程组，超时错误里写明是超时。
+9. 旧转写文件解析失败时静默消失（`SessionLibrary.load` 用 `try?`），也没有 schema 版本号；嵌套类型（摘要、教练反馈、章节）再加任何必填字段，所有带摘要的老文件都会不见。至少记日志并保留文件，最好加版本号和一条"读老 JSON"的测试。
+10. **集成测试在负载下脆弱**：BlackHole 套件和管线套件一起跑会争抢模型超时，`OnDevicePolisherIntegrationTests` 的 5 秒上限在整轮里变成 25 秒；单独跑都过。`test.sh --integration` 应当把这几个套件串行，或者把时间断言换成"相对基线"。
+
 ## 跨平台
 
 现在的 Earshot 几乎每一层都依赖苹果的技术：SwiftUI / AppKit（界面）、Core Audio process tap（抓电脑声音）、SpeechAnalyzer（灰字预览）、Translation（翻译）、Foundation Models（摘要），以及只支持苹果平台的 FluidAudio（Parakeet、SenseVoice、Sortformer 的 Core ML 版本）。

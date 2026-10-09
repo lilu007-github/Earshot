@@ -4,6 +4,29 @@
 
 Things not done yet that we want to do. Update the status and conclusions here before starting on one.
 
+## Left over from the second code review (2026-10-08)
+
+Of what the review with one bug-hunting subagent per area found (LESSONS #43), everything local has been fixed in 33 commits; what remains is large or needs a product decision, in order of worth.
+
+**Product decisions**
+
+1. **Any web page can trigger `earshot://` links**: `earshot://start` turns on the microphone and system-audio capture, `earshot://stop` ends a meeting transcript in progress, `earshot://note?text=…` injects notes, all silently once the browser's "always allow" is set. Options: an "Allow links to control recording" setting, off by default; or a non-focus-stealing confirmation strip for start/stop (reusing `SubtitlePanel`); and a length limit on `note`. Which one depends on whether Shortcuts / Raycast users need zero confirmations.
+2. **The Codex backend's sandbox**: `--sandbox read-only` still runs commands and reads the whole disk, and transcript text in prompts is an injection channel (now stated in the design doc). Really tightening it means finding out whether Codex's config can turn off command execution, or keeping API keys only in a commercial version (see "What commercialization requires", item 4).
+
+**Structural refactors (each worth its own series of commits)**
+
+3. **Move paragraph grouping and speaker numbering into `TranscriptSession`**: `TranscriptStore+Recording.add` (grouping, numbering, isMe, echo holding) is the "transcript logic" CLAUDE.md says belongs in pure types, testable only by driving the whole store; the duplicate-number bug came from the rule living in two places. Target: a `TranscriptSession.append(piece:from:run:)` with pure-function tests.
+4. **Give `Speaking` a full lifecycle**: it has only `speak` and a played callback; stop and cancel live in `SpeechOutput` and the store, which is why the `speaker/speechOutput` and `listener/listenerOutput` pairs exist and the fakes tests inject bypass the layer where the bugs were. `speak(_:from:noting:)` and `readAloud` are the same "translate, await the previous, speak" chain written twice. Extract a testable ordered queue (chain + cancellation + per-sentence timeout).
+5. **Re-cut the `TranscriptStore` extensions by responsibility**: `+AI.swift` holds the silence watch and recording retention, `+Voices.swift` holds pause, `+Editing.swift` holds the update check, and `TranscriptStore.swift` has empty `MARK`s; `run` duplicates `session.runs` and `isSavingAudio` duplicates `savesAudioThisRun`; `allSessions` (the library with the open transcript substituted) is written three times.
+6. **Extract the status bar's priority into a pure type**: `ContentView.statusBar` is a dozen-way `switch` deciding which message wins, untestable; a `StatusLine.make(…)` would make the order testable. The language/translation/microphone controls are declared four times (toolbar, menu bar, Settings, setup assistant) and could be shared.
+
+**Small**
+
+7. After the automatic model-source fallback (`ModelLibrary.withFallback` changes the global `ModelRegistry.baseURL`), Settings still shows the source the user chose; "mainland China" is the system region, not the location. At least a sentence in the Settings caption.
+8. `CommandLineCompleter`'s timeout only `terminate()`s the direct child; Codex's npm launcher spawns a native child that keeps the stdout pipe open, so `readDataToEndOfFile` can wait past the timeout. Terminate the process group, and say "timed out" in the error.
+9. Undecodable transcript files vanish silently (`SessionLibrary.load` uses `try?`) and there is no schema version; the next required field added to a nested type (summary, coaching, chapters) makes every transcript with a summary disappear from the library. At least log and keep the file; better, a version number and a test that loads an older JSON.
+10. **Integration tests are fragile under load**: the BlackHole and pipeline suites contend for the models when run together and time out, and `OnDevicePolisherIntegrationTests`' 5 s limit became 25 s in a full run; each passes alone. `test.sh --integration` should run those suites one after another, or the timing assertions should be relative to a baseline.
+
 ## Cross-platform
 
 Today almost every layer of Earshot depends on Apple technology: SwiftUI / AppKit (interface), Core Audio process tap (capturing computer audio), SpeechAnalyzer (gray preview), Translation (translation), Foundation Models (summaries), and FluidAudio, which supports only Apple platforms (Core ML versions of Parakeet, SenseVoice, and Sortformer).
