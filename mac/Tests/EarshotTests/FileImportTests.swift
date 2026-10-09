@@ -70,14 +70,16 @@ struct MediaDecodingTests {
 final class FakeFileTranscriber: FileTranscribing, @unchecked Sendable {
     let pieces: [SourcePipeline.Piece]
     private(set) var lastSeed: TranscriptionLanguage?
+    private(set) var lastAllowed: [TranscriptionLanguage] = []
 
     init(pieces: [SourcePipeline.Piece]) {
         self.pieces = pieces
     }
 
-    func transcribe(_ url: URL, language: TranscriptionLanguage?, seed: TranscriptionLanguage,
+    func transcribe(_ url: URL, language: TranscriptionLanguage?, seed: TranscriptionLanguage, among allowed: [TranscriptionLanguage],
                     progress: @escaping @Sendable (Double) -> Void) async throws -> [SourcePipeline.Piece] {
         lastSeed = seed
+        lastAllowed = allowed
         progress(0.5)
         return pieces
     }
@@ -85,6 +87,25 @@ final class FakeFileTranscriber: FileTranscribing, @unchecked Sendable {
 
 @MainActor
 struct ImportStoreTests {
+    /// Imports detect among the user's languages too.
+    @Test func importPassesTheUsersLanguages() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let fake = FakeFileTranscriber(pieces: [.init(speaker: 0, text: "你好。", start: 0, language: .chinese)])
+        let store = TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: directory), translator: FakeTranslator(),
+                                    summarizer: FakeSummarizer(), fileTranscriber: fake)
+        store.showTranslation = false
+        store.languageChoice = nil
+        store.automaticLanguages = [.chinese, .english]
+        let file = directory.appending(path: "a.m4a")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try Data([0]).write(to: file)
+        _ = await store.importFile(file)
+        #expect(fake.lastAllowed == [.chinese, .english])
+        store.automaticLanguages = []   // at least one stays
+        #expect(store.automaticLanguages == [.chinese, .english])
+    }
+
     @Test func importCreatesANamedTranscriptAndTranslatesIt() async throws {
         let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: directory) }
@@ -123,7 +144,7 @@ struct FileTranscriberIntegrationTests {
 
     @Test(.timeLimit(.minutes(5)))
     func transcribesAVideoFileWithTwoSpeakers() async throws {
-        let pieces = try await FileTranscriber().transcribe(try fixture("conversation-video", "mp4"), language: .english, seed: .english) { _ in }
+        let pieces = try await FileTranscriber().transcribe(try fixture("conversation-video", "mp4"), language: .english, seed: .english, among: TranscriptionLanguage.allCases) { _ in }
         let text = pieces.map(\.text).joined(separator: " ").lowercased()
         for phrase in ["what's up", "small talk", "sleep more in the winter", "seasons do"] {
             #expect(text.contains(phrase), "missing \"\(phrase)\" in: \(text)")
@@ -136,7 +157,7 @@ struct FileTranscriberIntegrationTests {
 
     @Test(.timeLimit(.minutes(10)))
     func detectsLanguagesInAFile() async throws {
-        let pieces = try await FileTranscriber().transcribe(try fixture("conversation-mixed", "wav"), language: nil, seed: .english) { _ in }
+        let pieces = try await FileTranscriber().transcribe(try fixture("conversation-mixed", "wav"), language: nil, seed: .english, among: TranscriptionLanguage.allCases) { _ in }
         func language(of phrase: String) -> TranscriptionLanguage? {
             pieces.first { $0.text.lowercased().contains(phrase) }?.language
         }

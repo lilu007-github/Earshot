@@ -242,6 +242,14 @@ final class TranscriptStore {
     var languageChoice: TranscriptionLanguage? {
         didSet { defaults.set(languageChoice?.rawValue ?? "automatic", forKey: "language") }
     }
+    /// The languages Automatic chooses among, in order of preference: a sentence guessed as another language is
+    /// read again as one of these. Defaults to the system language and English.
+    var automaticLanguages: [TranscriptionLanguage] {
+        didSet {
+            if automaticLanguages.isEmpty { automaticLanguages = oldValue }   // at least one
+            defaults.set(automaticLanguages.map(\.rawValue), forKey: "automaticLanguages")
+        }
+    }
     /// What automatic detection last heard; the next automatic recording's preview starts in it.
     var detectedLanguage: TranscriptionLanguage? {
         didSet { defaults.set(detectedLanguage?.rawValue, forKey: "detectedLanguage") }
@@ -527,6 +535,8 @@ final class TranscriptStore {
         self.microphoneUID = defaults.string(forKey: "microphoneUID")
         self.systemAudioApp = defaults.string(forKey: "systemAudioApp")
         self.languageChoice = TranscriptionLanguage(rawValue: defaults.string(forKey: "language") ?? "")
+        let savedAutomatic = (defaults.stringArray(forKey: "automaticLanguages") ?? []).compactMap(TranscriptionLanguage.init(rawValue:))
+        self.automaticLanguages = savedAutomatic.isEmpty ? TranscriptionLanguage.defaultAutomaticLanguages() : savedAutomatic
         self.detectedLanguage = TranscriptionLanguage(rawValue: defaults.string(forKey: "detectedLanguage") ?? "")
         self.saveAudio = defaults.object(forKey: "saveAudio") as? Bool ?? true
         self.saveAudioWhenSpeaking = defaults.object(forKey: "saveAudioWhenSpeaking") as? Bool ?? true

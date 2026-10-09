@@ -92,6 +92,29 @@ enum TranscriptionLanguage: String, CaseIterable, Codable, Identifiable {
         self == .english || self == .korean
     }
 
+    /// SenseVoice's id for reading this language without guessing (its language embedding; 0 is automatic).
+    var senseVoiceLanguageID: Int32 {
+        switch self {
+        case .chinese: 3
+        case .english: 4
+        case .cantonese: 7
+        case .japanese: 11
+        case .korean: 12
+        }
+    }
+
+    /// The languages Automatic chooses among by default: the system language and English. Guessing among all five
+    /// turned a friend's "哈喽哈喽" into Japanese "ハのーハの"; most people speak one or two. Systems in another
+    /// language keep all five.
+    static func defaultAutomaticLanguages(preferred: [String] = Locale.preferredLanguages) -> [TranscriptionLanguage] {
+        let code = preferred.first?.lowercased() ?? ""
+        if code.hasPrefix("zh-hk") || code.hasPrefix("yue") { return [.cantonese, .chinese, .english] }
+        if code.hasPrefix("zh") { return [.chinese, .english] }
+        if code.hasPrefix("ja") { return [.japanese, .english] }
+        if code.hasPrefix("ko") { return [.korean, .english] }
+        return allCases
+    }
+
     /// Language code for Apple's Translation framework.
     var translationCode: String {
         switch self {

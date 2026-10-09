@@ -84,6 +84,14 @@ struct SubtitleFileMakingTests {
     }
 
     /// Translation that stalls without an error writes no files, instead of subtitles half in the original.
+    /// Videos come in any language, so Hibiki's Automatic chooses among all of them whatever the system's.
+    @Test func hibikiDetectsEveryLanguage() {
+        let store = makeStore(FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)"))
+        store.automaticLanguages = [.chinese, .english]
+        SubtitlesApp.configure(store)
+        #expect(store.automaticLanguages == TranscriptionLanguage.allCases)
+    }
+
     @Test func writesNothingWhenTranslationStalls() async throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

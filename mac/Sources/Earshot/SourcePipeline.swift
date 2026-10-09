@@ -27,7 +27,9 @@ actor LoadOnce<Key: Hashable, Value> {
 actor ModelLibrary {
     static let shared = ModelLibrary()
     private let asr = LoadOnce<TranscriptionLanguage, AsrManager>()
-    private let senseVoice = LoadOnce<Int, SenseVoiceManager>()
+    private let senseVoiceModels = LoadOnce<Int, SenseVoiceModels>()
+    /// Managers by SenseVoice language id (0 detects the language); they share one set of loaded models.
+    private let senseVoice = LoadOnce<Int32, SenseVoiceManager>()
     private let sortformer = LoadOnce<Int, SortformerModels>()
 
     /// The Parakeet model for English or Japanese, downloaded the first time that language is used.
@@ -42,11 +44,16 @@ actor ModelLibrary {
         }
     }
 
-    /// SenseVoice, for Chinese and for detecting the language in "Automatic".
-    func senseVoiceManager(progress: ProgressHandler? = nil) async throws -> SenseVoiceManager {
-        try await senseVoice.value(for: 0) {
-            SenseVoiceManager(models: try await Self.withFallback { try await SenseVoiceModels.downloadAndLoad(progressHandler: progress) },
-                              textNorm: SenseVoiceRecognizer.punctuatedTextNorm)
+    /// SenseVoice, for Chinese and for detecting the language in "Automatic"; with `language`, one told to read
+    /// that language instead of guessing (re-reading a sentence it guessed as a language the user doesn't speak).
+    /// Every manager uses the same loaded models, so a forced one costs no second load (LESSONS #33).
+    func senseVoiceManager(progress: ProgressHandler? = nil, language: TranscriptionLanguage? = nil) async throws -> SenseVoiceManager {
+        let id = language?.senseVoiceLanguageID ?? 0
+        return try await senseVoice.value(for: id) {
+            let models = try await self.senseVoiceModels.value(for: 0) {
+                try await Self.withFallback { try await SenseVoiceModels.downloadAndLoad(progressHandler: progress) }
+            }
+            return SenseVoiceManager(models: models, language: id, textNorm: SenseVoiceRecognizer.punctuatedTextNorm)
         }
     }
 

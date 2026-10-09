@@ -125,7 +125,10 @@ extension TranscriptStore {
                     ? String(localized: "Loading language detection…")
                     : String(localized: "Loading language detection (the first run downloads about \(SenseVoiceRecognizer.modelSize))…"))
                 let senseVoice = try await ModelLibrary.shared.senseVoiceManager(progress: modelProgress(TranscriptionLanguage.chinese.modelName))
-                recognizers = Self.recognizers(for: sources) { AutomaticRecognizer(senseVoice: senseVoice, initialLanguage: previewLanguage) }
+                let allowed = automaticLanguages
+                recognizers = Self.recognizers(for: sources) {
+                    AutomaticRecognizer(senseVoice: senseVoice, initialLanguage: previewLanguage, allowed: allowed)
+                }
                 detectedLanguage = previewLanguage
             }
 

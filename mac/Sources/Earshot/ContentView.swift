@@ -213,12 +213,22 @@ struct ContentView: View {
         }
 
         ToolbarItem(id: "language") {
-            Picker(selection: $store.languageChoice) {
-                LanguageOptions(detected: store.isRunning && store.languageChoice == nil ? store.detectedLanguage : nil)
+            Menu {
+                Picker(selection: $store.languageChoice) {
+                    LanguageOptions(detected: nil)
+                } label: {
+                    Text("Language")
+                }
+                .pickerStyle(.inline)
+                Divider()
+                Menu("Automatic Detects") { AutomaticLanguageToggles(store: store) }
             } label: {
-                Label("Language", systemImage: "globe")
+                if let choice = store.languageChoice {
+                    Text(verbatim: choice.displayName)
+                } else {
+                    AutomaticLabel(detail: store.isRunning ? store.detectedLanguage?.displayName : nil)
+                }
             }
-            .pickerStyle(.menu)
             .help(store.isIdle ? LocalizedStringKey("Language being spoken")
                               : LocalizedStringKey("Stop recording to change the language"))
             .disabled(!store.isIdle)

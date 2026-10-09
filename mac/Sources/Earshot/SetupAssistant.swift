@@ -226,6 +226,14 @@ private struct LanguageStep: View {
                     Picker("Spoken Language", selection: $store.languageChoice) {
                         LanguageOptions(detected: nil)
                     }
+                    if store.languageChoice == nil {
+                        LabeledContent("Automatic Detects") {
+                            Menu(store.automaticLanguages.map(\.displayName).joined(separator: ", ")) {
+                                AutomaticLanguageToggles(store: store)
+                            }
+                            .fixedSize()
+                        }
+                    }
                 } footer: {
                     Text("Listening to English with Chinese selected runs the words together and leaves them untranslated: pick the language people actually speak.")
                         .font(.caption).foregroundStyle(.secondary)

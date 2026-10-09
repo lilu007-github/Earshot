@@ -119,17 +119,37 @@ actor AutomaticRecognizer: SpeechRecognizing {
     private var parakeet: [TranscriptionLanguage: AsrManager] = [:]
     private var loading: Set<TranscriptionLanguage> = []
     private var lastLanguage: TranscriptionLanguage
+    /// The languages to choose among (the user's, `automaticLanguages`), in order of preference.
+    private let allowed: [TranscriptionLanguage]
+    /// SenseVoice told to read one language, for re-reading a sentence whose guess was overruled.
+    private let forced: @Sendable (TranscriptionLanguage) async -> SenseVoiceManager?
 
-    init(senseVoice: SenseVoiceManager, initialLanguage: TranscriptionLanguage) {
+    init(senseVoice: SenseVoiceManager, initialLanguage: TranscriptionLanguage,
+         allowed: [TranscriptionLanguage] = TranscriptionLanguage.allCases,
+         forced: @escaping @Sendable (TranscriptionLanguage) async -> SenseVoiceManager? = {
+             try? await ModelLibrary.shared.senseVoiceManager(language: $0)
+         }) {
         self.senseVoice = SenseVoiceRecognizer(manager: senseVoice)
-        lastLanguage = initialLanguage
+        self.allowed = allowed.isEmpty ? TranscriptionLanguage.allCases : allowed
+        lastLanguage = self.allowed.contains(initialLanguage) ? initialLanguage : self.allowed[0]
+        self.forced = forced
     }
 
     func recognize(_ audio: [Float], offset: Double) async -> Recognition? {
-        guard let (text, detected) = await senseVoice.detect(audio) else { return nil }
-        let language = Self.language(detected: detected, text: text,
-                                     duration: Double(audio.count) / SpeakerTracker.sampleRate, last: lastLanguage)
+        guard let first = await senseVoice.detect(audio) else { return nil }
+        var text = first.text
+        let detected = first.language
+        let duration = Double(audio.count) / SpeakerTracker.sampleRate
+        let language = Self.language(detected: Self.allowedGuess(detected, among: allowed), text: text,
+                                     duration: duration, last: lastLanguage)
         lastLanguage = language
+        // The guess was overruled (a language the user doesn't speak, or a short sentence keeping the one before):
+        // what SenseVoice wrote is in the wrong language ("ハのーハの" for "哈喽哈喽"), so read it again as the
+        // chosen one. Parakeet languages are read again below anyway.
+        if let detected, detected != language, language.parakeetModel == nil, let manager = await forced(language),
+           let reread = await SenseVoiceRecognizer(manager: manager).detect(audio) {
+            text = reread.text
+        }
 
         if language.parakeetModel != nil {
             if let asr = parakeet[language],
@@ -140,6 +160,12 @@ actor AutomaticRecognizer: SpeechRecognizing {
         }
         return SenseVoiceRecognizer.recognition(text: text, language: language, offset: offset,
                                                 duration: Double(audio.count) / SpeakerTracker.sampleRate)
+    }
+
+    /// SenseVoice's guess if it is one of `allowed`; otherwise nil, so the sentence keeps the language before it.
+    static func allowedGuess(_ detected: TranscriptionLanguage?, among allowed: [TranscriptionLanguage]) -> TranscriptionLanguage? {
+        guard let detected, allowed.contains(detected) else { return nil }
+        return detected
     }
 
     /// Windows shorter than this are too little for SenseVoice to tell the language by.

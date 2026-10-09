@@ -20,14 +20,15 @@ protocol FileTranscribing: Sendable {
     /// `language` nil is automatic detection, which starts out assuming `seed` (the language shown in the window)
     /// until the file says otherwise: a short first sentence can't be detected and keeps the language before it,
     /// and with English assumed a Chinese file's "你好" was read by the English model. `progress` reports 0…1.
-    func transcribe(_ url: URL, language: TranscriptionLanguage?, seed: TranscriptionLanguage,
+    /// `allowed` is what automatic detection chooses among (the user's `automaticLanguages`).
+    func transcribe(_ url: URL, language: TranscriptionLanguage?, seed: TranscriptionLanguage, among allowed: [TranscriptionLanguage],
                     progress: @escaping @Sendable (Double) -> Void) async throws -> [SourcePipeline.Piece]
 }
 
 struct FileTranscriber: FileTranscribing {
     static let sampleRate = SpeakerTracker.sampleRate
 
-    func transcribe(_ url: URL, language: TranscriptionLanguage?, seed: TranscriptionLanguage,
+    func transcribe(_ url: URL, language: TranscriptionLanguage?, seed: TranscriptionLanguage, among allowed: [TranscriptionLanguage],
                     progress: @escaping @Sendable (Double) -> Void) async throws -> [SourcePipeline.Piece] {
         progress(0)
         let samples = try await Self.loadSamples(url)
@@ -36,7 +37,7 @@ struct FileTranscriber: FileTranscribing {
         let recognizer: any SpeechRecognizing = if let language {
             try await ModelLibrary.shared.recognizer(for: language)
         } else {
-            AutomaticRecognizer(senseVoice: try await ModelLibrary.shared.senseVoiceManager(), initialLanguage: seed)
+            AutomaticRecognizer(senseVoice: try await ModelLibrary.shared.senseVoiceManager(), initialLanguage: seed, allowed: allowed)
         }
         let diarizer = SortformerDiarizer(config: SpeakerTracker.config)
         diarizer.initialize(models: try await ModelLibrary.shared.sortformerModels())

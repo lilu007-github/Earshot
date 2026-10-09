@@ -50,6 +50,10 @@ private struct GeneralSettings: View {
             Picker("Spoken Language", selection: $store.languageChoice) {
                 LanguageOptions(detected: nil)
             }
+            LabeledContent("Automatic Detects") {
+                Menu(store.automaticLanguages.map(\.displayName).joined(separator: ", ")) { AutomaticLanguageToggles(store: store) }
+                    .fixedSize()
+            }
             Toggle("Translate", isOn: $store.showTranslation)
             Picker("Translate Into", selection: $store.translationTarget) {
                 ForEach(TranscriptionLanguage.translationTargets) { language in

@@ -28,6 +28,8 @@ struct MenuBarMenu: View {
             LanguageOptions(detected: store.isRunning && store.languageChoice == nil ? store.detectedLanguage : nil)
         }
         .disabled(!store.isIdle)
+        Menu("Automatic Detects") { AutomaticLanguageToggles(store: store) }
+            .disabled(!store.isIdle)
         Menu("Microphone") {
             Toggle("Transcribe Microphone", isOn: $store.captureMicrophone)
                 .disabled(!store.isIdle)
@@ -120,6 +122,27 @@ struct LanguageOptions: View {
         Divider()
         ForEach(TranscriptionLanguage.allCases) { language in
             Text(language.displayName).tag(TranscriptionLanguage?.some(language))
+        }
+    }
+}
+
+/// Which languages Automatic chooses among (`automaticLanguages`), one switch each; the last one can't be
+/// turned off. A guess outside them is read again as one of them.
+struct AutomaticLanguageToggles: View {
+    @Bindable var store: TranscriptStore
+
+    var body: some View {
+        ForEach(TranscriptionLanguage.allCases) { language in
+            Toggle(language.displayName, isOn: Binding(
+                get: { store.automaticLanguages.contains(language) },
+                set: { on in
+                    if on {
+                        if !store.automaticLanguages.contains(language) { store.automaticLanguages.append(language) }
+                    } else {
+                        store.automaticLanguages.removeAll { $0 == language }
+                    }
+                }))
+                .disabled(store.automaticLanguages == [language])
         }
     }
 }

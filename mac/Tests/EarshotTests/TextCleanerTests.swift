@@ -131,6 +131,27 @@ struct LanguageTests {
         #expect(language(.english, "OK.", 0.5, .english) == .english)
     }
 
+    /// Automatic chooses among the user's languages: a guess outside them (a friend's "哈喽哈喽" as Japanese) is no
+    /// guess, so the sentence keeps the language before it and is read again in it.
+    @Test func guessesOutsideTheUsersLanguagesAreIgnored() {
+        #expect(AutomaticRecognizer.allowedGuess(.japanese, among: [.chinese, .english]) == nil)
+        #expect(AutomaticRecognizer.allowedGuess(.english, among: [.chinese, .english]) == .english)
+        #expect(AutomaticRecognizer.allowedGuess(nil, among: [.chinese]) == nil)
+        let language = AutomaticRecognizer.language(detected: AutomaticRecognizer.allowedGuess(.japanese, among: [.chinese, .english]),
+                                                    text: "ハのーハの。", duration: 2.5, last: .chinese)
+        #expect(language == .chinese)
+    }
+
+    /// By default Automatic chooses between the system language and English; other systems keep every language.
+    @Test func defaultAutomaticLanguagesFollowTheSystem() {
+        #expect(TranscriptionLanguage.defaultAutomaticLanguages(preferred: ["zh-Hans-CN"]) == [.chinese, .english])
+        #expect(TranscriptionLanguage.defaultAutomaticLanguages(preferred: ["zh-HK"]) == [.cantonese, .chinese, .english])
+        #expect(TranscriptionLanguage.defaultAutomaticLanguages(preferred: ["ja-JP"]) == [.japanese, .english])
+        #expect(TranscriptionLanguage.defaultAutomaticLanguages(preferred: ["ko-KR"]) == [.korean, .english])
+        #expect(TranscriptionLanguage.defaultAutomaticLanguages(preferred: ["en-US"]) == TranscriptionLanguage.allCases)
+        #expect(TranscriptionLanguage.defaultAutomaticLanguages(preferred: []) == TranscriptionLanguage.allCases)
+    }
+
     @Test(arguments: [("Yeah.", true), ("I'm", true), ("Thank you.", false), ("うん。", true), ("そうです。", false), ("好的", true)])
     func shortText(_ text: String, short: Bool) {
         #expect(AutomaticRecognizer.isShort(text) == short)

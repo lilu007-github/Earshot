@@ -134,6 +134,28 @@ struct PipelineIntegrationTests {
         }
     }
 
+    /// A friend's "哈喽哈喽" at the start of an Automatic recording came out as Japanese "ハのーハの". Spoken by the
+    /// system's Mandarin voice, SenseVoice guesses Japanese for it and for "嗯嗯"; choosing between Chinese and
+    /// English only, the sentence is read again as Chinese.
+    @Test(.timeLimit(.minutes(3)), arguments: ["哈喽哈喽", "嗯嗯"])
+    func shortChineseIsNotTakenForJapanese(_ phrase: String) async throws {
+        let file = FileManager.default.temporaryDirectory.appending(path: "EarshotSay-\(UUID().uuidString).aiff")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let say = Process()
+        say.executableURL = URL(fileURLWithPath: "/usr/bin/say")
+        say.arguments = ["-v", "Tingting", "-o", file.path(percentEncoded: false), phrase]
+        try say.run()
+        say.waitUntilExit()
+        try #require(say.terminationStatus == 0, "the Tingting voice isn't installed")
+        let samples = try await FileTranscriber.loadSamples(file)
+        let recognizer = AutomaticRecognizer(senseVoice: try await ModelLibrary.shared.senseVoiceManager(), initialLanguage: .chinese,
+                                             allowed: [.chinese, .english])
+        let recognition = try #require(await recognizer.recognize(samples, offset: 0))
+        let text = recognition.words.map(\.text).joined()
+        #expect(recognition.language == .chinese)
+        #expect(!text.unicodeScalars.contains { (0x3040...0x30FF).contains($0.value) }, "kana in \(text)")
+    }
+
     // MARK: - Helpers
 
     /// `language` nil uses automatic detection, starting the preview in Japanese.

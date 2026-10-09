@@ -32,6 +32,8 @@ struct SubtitlesApp: App {
             store.translationTarget = .chinese
             store.defaults.set(true, forKey: languagesChosenKey)
         }
+        // Videos come in any language (Japanese shows most of all), whatever the system's.
+        store.automaticLanguages = TranscriptionLanguage.allCases
         store.captureMicrophone = false
         store.captureSystemAudio = true
         store.showTranslation = true
