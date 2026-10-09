@@ -25,6 +25,7 @@ struct CoachView: View {
                     .disabled(speaker == nil || store.isCoaching)
                     if store.isCoaching { ProgressView().controlSize(.small) }
                 }
+                AIPlaceNote(place: store.aiPlace)
                 if let error = store.coachingError {
                     Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange).font(.callout)
                 }

@@ -76,6 +76,8 @@ final class TranscriptStore {
     /// `aiClient` directly, so a key entered only for polishing sent excerpts of every transcript off-device
     /// without that opt-in.
     var aiClientForAnswers: (any TextCompleting)? { useClaudeForAI ? aiClient : nil }
+    /// Where questions, summaries, and coaching are processed right now.
+    var aiPlace: AIPlace { aiClientForAnswers == nil ? .onDevice : .cloud(aiBackend) }
     var activeSummarizer: any Summarizing {
         guard let client = aiClientForAnswers else { return summarizer }
         return ClaudeSummarizer(client: client)

@@ -643,3 +643,7 @@
 "Could not delete transcript: %@" = "无法删除转写：%@";
 "The transcript was deleted, but not its recordings: %@" = "转写已删除，但录音没能删掉：%@";
 "Translation stopped before finishing (%lld of %lld lines untranslated), so no subtitle files were written. Try again." = "翻译没有完成（%2$lld 行里有 %1$lld 行没翻译），所以没有生成字幕文件。请再试一次。";
+"Answered on this Mac with Apple Intelligence; nothing is sent anywhere." = "在这台 Mac 上用 Apple 智能回答，不会发到任何地方。";
+"Sent to Claude (Anthropic API): your question and parts of the transcript leave this Mac." = "发给 Claude（Anthropic API）处理：你的问题和部分转写内容会离开这台 Mac。";
+"Sent to Claude with your Claude subscription: your question and parts of the transcript leave this Mac." = "用你的 Claude 订阅发给 Claude 处理：你的问题和部分转写内容会离开这台 Mac。";
+"Sent to ChatGPT with your ChatGPT subscription: your question and parts of the transcript leave this Mac." = "用你的 ChatGPT 订阅发给 ChatGPT 处理：你的问题和部分转写内容会离开这台 Mac。";

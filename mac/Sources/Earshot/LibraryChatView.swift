@@ -59,7 +59,10 @@ struct LibraryChatView: View {
                     .font(.title2)
                     .disabled(question.trimmingCharacters(in: .whitespaces).isEmpty || store.isAskingLibrary)
             }
-            .padding(10)
+            .padding([.horizontal, .top], 10)
+            AIPlaceNote(place: store.aiPlace)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding([.horizontal, .bottom], 10)
         }
         .toolbar {
             if !store.libraryChat.isEmpty {

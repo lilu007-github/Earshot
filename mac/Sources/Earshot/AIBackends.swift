@@ -8,6 +8,29 @@ protocol TextCompleting: Sendable {
 
 extension ClaudeClient: TextCompleting {}
 
+/// Where a question, summary, or coaching request is processed, said next to the button before it is sent
+/// (Codex review): on this Mac, or which outside service gets the transcript excerpts.
+enum AIPlace: Equatable {
+    case onDevice
+    case cloud(AIBackend)
+
+    var note: String {
+        switch self {
+        case .onDevice: String(localized: "Answered on this Mac with Apple Intelligence; nothing is sent anywhere.")
+        case .cloud(.apiKey): String(localized: "Sent to Claude (Anthropic API): your question and parts of the transcript leave this Mac.")
+        case .cloud(.claudeCode): String(localized: "Sent to Claude with your Claude subscription: your question and parts of the transcript leave this Mac.")
+        case .cloud(.codex): String(localized: "Sent to ChatGPT with your ChatGPT subscription: your question and parts of the transcript leave this Mac.")
+        }
+    }
+
+    var icon: String {
+        switch self {
+        case .onDevice: "lock.laptopcomputer"
+        case .cloud: "icloud.and.arrow.up"
+        }
+    }
+}
+
 /// Where the optional AI features get their answers.
 enum AIBackend: String, CaseIterable, Identifiable {
     /// Anthropic API with the user's own key (billed per use).

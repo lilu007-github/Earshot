@@ -66,7 +66,10 @@ struct ChatView: View {
                     .disabled(question.trimmingCharacters(in: .whitespaces).isEmpty || store.isAnswering
                               || store.session.entries.isEmpty)
             }
-            .padding(10)
+            .padding([.horizontal, .top], 10)
+            AIPlaceNote(place: store.aiPlace)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding([.horizontal, .bottom], 10)
         }
         .toolbar {
             if !messages.isEmpty {
@@ -124,5 +127,17 @@ private struct AllTranscriptsLink: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 10)
         .padding(.top, 8)
+    }
+}
+
+/// A line saying where a request will be processed, under the button that sends it.
+struct AIPlaceNote: View {
+    let place: AIPlace
+
+    var body: some View {
+        Label(place.note, systemImage: place.icon)
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }

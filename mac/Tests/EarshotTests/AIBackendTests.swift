@@ -165,3 +165,21 @@ struct SubscriptionToolIntegrationTests {
         #expect(reply.contains("周三") || reply.contains("星期三"), "reply: \(reply)")
     }
 }
+
+/// Before sending, the Ask and coach panels say where the request is processed.
+@MainActor
+struct AIPlaceTests {
+    @Test func saysWhereRequestsGo() {
+        let store = TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: FileManager.default.temporaryDirectory
+                                        .appending(path: "EarshotTests-\(UUID().uuidString)")),
+                                    translator: FakeTranslator(), summarizer: FakeSummarizer())
+        store.findTool = { _ in URL(fileURLWithPath: "/usr/bin/true") }
+        store.aiBackend = .codex
+        store.useClaudeForAI = false
+        #expect(store.aiPlace == .onDevice)   // a backend that's set up isn't used without the switch
+        store.useClaudeForAI = true
+        #expect(store.aiPlace == .cloud(.codex))
+        #expect(store.aiPlace.note.contains("ChatGPT") && store.aiPlace.note.contains("leave this Mac"))
+        #expect(AIPlace.onDevice.note.contains("nothing is sent"))
+    }
+}

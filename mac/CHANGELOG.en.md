@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- **Where a question is processed, said before asking**: under the question box, Ask All Transcripts, and the speaking coach, a line says whether Apple Intelligence answers on this Mac or the request goes to Claude or ChatGPT (content leaves this Mac).
 - **Fix: subtitles were written when translation stalled**: when Hibiki's translation made no progress for 60 seconds, the files were written anyway with untranslated lines in the original; now none are written and the error says how many lines are untranslated, so you can try again.
 - **Fix: failed deletes looked like they worked**: a transcript that couldn't be deleted used to vanish from the list and return at the next launch, and old recordings that couldn't be removed were forgotten while their audio stayed on disk. Now they stay, and the status bar says why.
 - **Fix: transcripts overwrote each other in the notes folder**: two transcripts from the same minute (files imported together) wrote one Markdown file, and deleting one removed the other's copy. File names now include the start of the transcript's ID, so each has its own.
