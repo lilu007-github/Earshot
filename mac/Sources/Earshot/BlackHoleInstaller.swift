@@ -115,9 +115,19 @@ enum BlackHoleInstaller {
 
     /// The command that installs the package and restarts the audio service, so BlackHole shows up at once
     /// instead of after a restart. Audio pauses for a moment while the service restarts.
-    static func installCommand(for package: URL) -> String {
+    ///
+    /// The download sits in the user's temporary folder, where anything running as the user could swap it
+    /// between Earshot's checksum and the install. So the administrator first copies it into a folder only root
+    /// can write, checks that copy's SHA-256 again, installs exactly that copy, and removes it.
+    static func installCommand(for package: URL, sha256: String = sha256) -> String {
         let path = package.path(percentEncoded: false).replacingOccurrences(of: "'", with: "'\\''")
-        return "/usr/sbin/installer -pkg '\(path)' -target / && (/usr/bin/killall coreaudiod || true)"
+        return [
+            "D=$(/usr/bin/mktemp -d /private/tmp/earshot-blackhole.XXXXXX)",
+            "/bin/cp '\(path)' \"$D/BlackHole.pkg\"",
+            "/usr/bin/shasum -a 256 \"$D/BlackHole.pkg\" | /usr/bin/grep -q '^\(sha256) '",
+            "/usr/sbin/installer -pkg \"$D/BlackHole.pkg\" -target /",
+        ].joined(separator: " && ")
+            + "; S=$?; /bin/rm -rf \"$D\"; if [ $S -eq 0 ]; then /usr/bin/killall coreaudiod || true; fi; exit $S"
     }
 
     /// Downloads the installer and installs it directly: the user only enters their password in macOS's prompt

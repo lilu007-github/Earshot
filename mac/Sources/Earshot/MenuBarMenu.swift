@@ -199,6 +199,8 @@ struct InstallBlackHoleButton: View {
 
     var body: some View {
         switch store.blackHoleInstall {
+        case .idle where store.isRunning:
+            Text("Stop recording to install BlackHole (audio restarts for a moment).")
         case .idle:
             Button("Install BlackHole (Needed to Speak to Meetings)…") { Task { await store.installBlackHole() } }
                 .help("Downloads the free BlackHole virtual microphone and installs it; macOS asks for your password. Meeting apps then use BlackHole as their microphone to hear your translated words.")

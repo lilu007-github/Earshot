@@ -668,3 +668,4 @@
 "Virtual microphone for Speak to Meeting (optional)" = "说给会议听用的虚拟麦克风（可选）";
 "BlackHole lets meeting apps hear your translated words. Skip it if you only want transcripts and subtitles." = "有了 BlackHole，会议软件才能听到你翻译后的话。只要转写和字幕的话可以跳过。";
 "Install…" = "安装…";
+"Stop recording to install BlackHole (audio restarts for a moment)." = "先停止录音再安装 BlackHole（声音服务会重启一下）。";

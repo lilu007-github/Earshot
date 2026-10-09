@@ -67,7 +67,8 @@ extension TranscriptStore {
 
     /// Downloads and installs BlackHole (`BlackHoleInstaller`): one click and the password; one at a time.
     func installBlackHole() async {
-        guard blackHoleInstall != .downloading else { return }
+        // Installing restarts the system audio service, which would cut off a recording in progress.
+        guard blackHoleInstall != .downloading, !isRunning else { return }
         blackHoleInstall = .downloading
         do {
             switch try await blackHoleInstaller() {

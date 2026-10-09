@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- **Safer BlackHole install**: as administrator, the installer is first copied where only the system can write and checked again, and only that copy is installed, so nothing can swap the package midway; it doesn't install while recording (the audio service restarts) and says to stop first.
 - **One-click BlackHole: click, password, ready**: no more stepping through the Installer wizard; Earshot downloads, installs, and restarts the audio service, so you only enter your password once in macOS's prompt and no restart is needed; the setup assistant can install it too.
 - **The voice menu offers three choices**: natural woman's voice, natural man's voice, and the system voice (the best one installed), instead of listing every system voice on the Mac; the natural voices say when they haven't been downloaded yet. A friend heard one voice whatever they picked (Kokoro hadn't finished downloading, so everything fell back to the same compact voice) while the menu promised forty.
 

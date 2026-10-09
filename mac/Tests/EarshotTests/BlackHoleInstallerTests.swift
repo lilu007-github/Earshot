@@ -99,7 +99,10 @@ struct BlackHoleDirectInstallTests {
         }, openInstaller: { _ in Issue.record("the Installer shouldn't open") })
         #expect(outcome == .installed(appeared: true))
         let command = try #require(commands.all.first)
-        #expect(command.hasPrefix("/usr/sbin/installer -pkg '/tmp/Black Hole'\\''s.pkg' -target /"))
+        // Root copies the download out of the user's reach, checks the copy, and installs that copy.
+        #expect(command.contains("/bin/cp '/tmp/Black Hole'\\''s.pkg' \"$D/BlackHole.pkg\""))
+        #expect(command.contains("shasum -a 256 \"$D/BlackHole.pkg\" | /usr/bin/grep -q '^\(BlackHoleInstaller.sha256) '"))
+        #expect(command.contains("/usr/sbin/installer -pkg \"$D/BlackHole.pkg\" -target /"))
         #expect(command.contains("killall coreaudiod"))
     }
 
@@ -118,6 +121,17 @@ struct BlackHoleDirectInstallTests {
                                                            isInstalled: { false }, openInstaller: { opened = $0 })
         #expect(outcome == .openedInstaller)
         #expect(opened == package)
+    }
+
+    /// Installing restarts the audio service, so it waits until a recording stops.
+    @Test func doesNotInstallWhileRecording() async {
+        let store = TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: FileManager.default.temporaryDirectory
+                                        .appending(path: "EarshotTests-\(UUID().uuidString)")),
+                                    translator: FakeTranslator(), summarizer: FakeSummarizer())
+        store.status = .running
+        store.blackHoleInstaller = { Issue.record("shouldn't install while recording"); return .cancelled }
+        await store.installBlackHole()
+        #expect(store.blackHoleInstall == .idle)
     }
 
     @Test func theStoreFollowsTheOutcome() async {
