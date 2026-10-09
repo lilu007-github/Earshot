@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- **Backlog: what the second code review left open**: the product decisions (earshot:// consent, Codex's sandbox), the structural refactors, and the small items are written up in docs/BACKLOG.en.md.
+
 - **Fix: undoing a speaker rename left the new name in the voice library**: undo now puts the voice library back too, and redo restores it.
 
 - **Failures on the audio path are no longer silent**: a speaker-separation error, a recording file that can't be written, or a failed format conversion used to be swallowed, with the run shown as recording while nothing arrived; each is now logged once (visible in Export Diagnostics), as is a commit point that fell behind the two minutes of kept audio.
