@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- **The voice menu offers three choices**: natural woman's voice, natural man's voice, and the system voice (the best one installed), instead of listing every system voice on the Mac; the natural voices say when they haven't been downloaded yet. A friend heard one voice whatever they picked (Kokoro hadn't finished downloading, so everything fell back to the same compact voice) while the menu promised forty.
+
 ## 0.8 (2026-10-08)
 
 - **Version 0.8**: What's New lists installing BlackHole without a VPN.

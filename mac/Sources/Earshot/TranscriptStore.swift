@@ -333,8 +333,7 @@ final class TranscriptStore {
     var spokenLanguage: TranscriptionLanguage {
         didSet {
             defaults.set(spokenLanguage.rawValue, forKey: "spokenLanguage")
-            if oldValue != spokenLanguage { speechVoiceID = nil }   // voices are per language
-            if speechVoiceID == nil, KokoroSynthesizer.supports(spokenLanguage) {
+            if !useSystemVoice, KokoroSynthesizer.supports(spokenLanguage) {
                 speechOutput?.prepareNaturalVoice(for: spokenLanguage)
             }
         }
@@ -349,11 +348,12 @@ final class TranscriptStore {
             startSpeechOutput()
         }
     }
-    /// A system voice by identifier, for `spokenLanguage`; nil uses the natural voice (`naturalVoice`).
-    var speechVoiceID: String? {
+    /// The best installed system voice instead of the natural voice (`naturalVoice`).
+    var useSystemVoice: Bool {
         didSet {
-            defaults.set(speechVoiceID, forKey: "speechVoiceID")
-            speechOutput?.voiceIdentifiers = speechVoiceID.map { [spokenLanguage: $0] } ?? [:]
+            defaults.set(useSystemVoice, forKey: "useSystemVoice")
+            speechOutput?.useSystemVoice = useSystemVoice
+            if !useSystemVoice, KokoroSynthesizer.supports(spokenLanguage) { speechOutput?.prepareNaturalVoice(for: spokenLanguage) }
         }
     }
     /// A woman's or a man's natural voice, so the other side hears a voice like the speaker's.
@@ -537,7 +537,9 @@ final class TranscriptStore {
         self.speakTranslation = defaults.bool(forKey: "speakTranslation")
         self.spokenLanguage = TranscriptionLanguage(rawValue: defaults.string(forKey: "spokenLanguage") ?? "") ?? .english
         self.speechOutputUID = defaults.string(forKey: "speechOutputUID")
-        self.speechVoiceID = defaults.string(forKey: "speechVoiceID")
+        // Before 0.9 a chosen system voice was stored by identifier; any such choice means "the system voice".
+        self.useSystemVoice = defaults.bool(forKey: "useSystemVoice") || defaults.string(forKey: "speechVoiceID") != nil
+        defaults.removeObject(forKey: "speechVoiceID")
         self.naturalVoice = NaturalVoice(rawValue: defaults.string(forKey: "naturalVoice") ?? "") ?? .female
         self.sendOriginalVoice = defaults.bool(forKey: "sendOriginalVoice")
         self.readOtherSideAloud = defaults.bool(forKey: "readOtherSideAloud")

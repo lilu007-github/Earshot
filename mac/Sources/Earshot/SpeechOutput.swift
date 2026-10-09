@@ -47,8 +47,12 @@ final class SpeechOutput: Speaking, @unchecked Sendable {
     private let format = AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 1)!
     /// Converts the user's own voice on the capture thread (converters are not thread-safe).
     private let originalConverter: PCMConverter
-    /// Voice per language, by identifier; missing languages use the best installed voice.
-    var voiceIdentifiers: [TranscriptionLanguage: String] = [:]
+    /// Speak with the best installed system voice instead of the natural one.
+    private var _useSystemVoice = false
+    var useSystemVoice: Bool {
+        get { chainLock.withLock { _useSystemVoice } }
+        set { chainLock.withLock { _useSystemVoice = newValue } }
+    }
 
     /// How loud the user's own voice is mixed in, 0…1.
     var originalVolume: Float {
@@ -174,11 +178,12 @@ final class SpeechOutput: Speaking, @unchecked Sendable {
     /// `played` is called once the sentence has finished playing, or as soon as it is known it won't (stopped, or
     /// nothing could be rendered), so the caller's bookkeeping is never left waiting.
     func speak(_ text: String, in language: TranscriptionLanguage, played: @escaping @Sendable () -> Void) {
-        let picked = voiceIdentifiers[language]
-        let system = SystemVoiceSynthesizer(voiceIdentifier: picked)
+        let system = SystemVoiceSynthesizer()
         let voice = naturalVoice
-        let ready = chainLock.withLock { naturalReady.contains(NaturalKey(language: language, voice: voice)) }
-        let natural = (picked == nil && ready) ? self.natural : nil
+        let (ready, systemOnly) = chainLock.withLock {
+            (naturalReady.contains(NaturalKey(language: language, voice: voice)), _useSystemVoice)
+        }
+        let natural = (!systemOnly && ready) ? self.natural : nil
         let queued: Bool = chainLock.withLock {
             guard !_stopped else { return false }
             let previous = chain

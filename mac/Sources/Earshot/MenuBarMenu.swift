@@ -145,20 +145,23 @@ struct SpokenTranslationMenu: View {
             }
         }
         Picker("Voice", selection: $store.spokenVoice) {
-            Text("Natural Voice, Female").tag(SpokenVoice.natural(.female))
-            Text("Natural Voice, Male").tag(SpokenVoice.natural(.male))
+            if store.naturalVoiceReady {
+                Text("Natural Voice, Female").tag(SpokenVoice.natural(.female))
+                Text("Natural Voice, Male").tag(SpokenVoice.natural(.male))
+            } else {
+                // Until Kokoro is downloaded (700 MB, the first time Speak to Meeting runs) the system voice
+                // speaks whatever is picked; say so instead of offering a choice that changes nothing yet.
+                Text("Natural Voice, Female (not downloaded yet)").tag(SpokenVoice.natural(.female))
+                Text("Natural Voice, Male (not downloaded yet)").tag(SpokenVoice.natural(.male))
+            }
             Divider()
-            ForEach(SpeechOutput.voices(for: store.spokenLanguage), id: \.identifier) { voice in
-                Group {
-                    switch voice.quality {
-                    case .premium: Text("\(voice.name) (Premium)")
-                    case .enhanced: Text("\(voice.name) (Enhanced)")
-                    default: Text(verbatim: voice.name)
-                    }
-                }
-                .tag(SpokenVoice.system(voice.identifier))
+            if let voice = SpeechOutput.voices(for: store.spokenLanguage).first {
+                Text("System Voice (\(voice.name))").tag(SpokenVoice.system)
+            } else {
+                Text("System Voice").tag(SpokenVoice.system)
             }
         }
+        .help("The natural voice is Kokoro, running on this Mac. The system voice is the best one installed for the language; macOS ships compact ones, and better ones can be downloaded in System Settings → Accessibility → Spoken Content.")
         Picker("Send To", selection: $store.speechOutputUID) {
             AutomaticLabel(detail: AudioOutputDevices.choose(from: devices, preferredUID: nil)?.name).tag(String?.none)
             ForEach(devices) { device in

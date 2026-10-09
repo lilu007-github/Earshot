@@ -263,12 +263,14 @@ struct SpokenTranslationTests {
         #expect(speaker.said.isEmpty)
     }
 
-    @Test func changingTheSpokenLanguageResetsTheVoice() throws {
-        defer { try? FileManager.default.removeItem(at: directory) }
-        let (store, _) = try makeStore()
-        store.speechVoiceID = "some.voice"
-        store.spokenLanguage = .japanese
-        #expect(store.speechVoiceID == nil)
+    /// A system voice chosen by identifier in an earlier version means "the system voice" now.
+    @Test func anOldSystemVoiceChoiceStillMeansTheSystemVoice() {
+        let defaults = MemoryDefaults()
+        defaults.set("com.apple.voice.compact.en-US.Samantha", forKey: "speechVoiceID")
+        let store = TranscriptStore(defaults: defaults, library: SessionLibrary(directory: directory.appending(path: "library")),
+                                    translator: FakeTranslator(), summarizer: FakeSummarizer())
+        #expect(store.spokenVoice == .system)
+        #expect(defaults.string(forKey: "speechVoiceID") == nil)
     }
 }
 
@@ -411,13 +413,28 @@ struct NaturalVoiceTests {
         #expect(store.spokenVoice == .natural(.female))
 
         store.spokenVoice = .natural(.male)
-        #expect(store.naturalVoice == .male && store.speechVoiceID == nil)
+        #expect(store.naturalVoice == .male && !store.useSystemVoice)
         #expect(make().spokenVoice == .natural(.male))
 
-        store.spokenVoice = .system("com.apple.voice.compact.en-US.Samantha")
-        #expect(store.spokenVoice == .system("com.apple.voice.compact.en-US.Samantha"))
+        store.spokenVoice = .system
+        #expect(store.spokenVoice == .system && make().spokenVoice == .system)
         store.spokenVoice = .natural(.male)
-        #expect(store.speechVoiceID == nil)
+        #expect(!store.useSystemVoice && store.naturalVoice == .male)
+    }
+
+    /// The picker can tell whether the natural voice is on disk; a language Kokoro doesn't speak is never "ready".
+    @Test func knowsWhetherTheNaturalVoiceIsDownloaded() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let folder = directory.appending(path: "kokoro")
+        #expect(!Storage.hasKokoro(in: folder))
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try Data("model".utf8).write(to: folder.appending(path: "weights.bin"))
+        #expect(Storage.hasKokoro(in: folder))
+        let store = TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: directory.appending(path: "library")),
+                                    translator: FakeTranslator(), summarizer: FakeSummarizer())
+        store.spokenLanguage = .korean   // Kokoro has no Korean: never "ready"
+        #expect(!store.naturalVoiceReady)
     }
 }
 

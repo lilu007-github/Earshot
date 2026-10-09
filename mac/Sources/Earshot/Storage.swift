@@ -23,6 +23,15 @@ enum Storage {
         }
     }
 
+    /// Where FluidAudio keeps the Kokoro natural voice (not under `modelsDirectory`).
+    static let kokoroDirectory = URL.homeDirectory
+        .appending(path: ".cache/fluidaudio/Models/kokoro-82m-coreml", directoryHint: .isDirectory)
+
+    /// Whether the natural voice has been downloaded, so the picker can say when it hasn't.
+    static func hasKokoro(in directory: URL = kokoroDirectory) -> Bool {
+        size(of: directory) > 0
+    }
+
     /// Downloaded models, largest first.
     static func models(in directory: URL = modelsDirectory) -> [Model] {
         let folders = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: [.isDirectoryKey])) ?? []

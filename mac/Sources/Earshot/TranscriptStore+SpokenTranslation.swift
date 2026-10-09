@@ -28,12 +28,12 @@ extension TranscriptStore {
         }
         do {
             let output = try SpeechOutput(deviceID: device.id, originalVolume: sendOriginalVoice ? Self.originalVoiceVolume : 0)
-            if let speechVoiceID { output.voiceIdentifiers[spokenLanguage] = speechVoiceID }
+            output.useSystemVoice = useSystemVoice
             output.naturalVoice = naturalVoice
             speechOutput = output
             passThroughSlot.set(output)
             speaker = output
-            if speechVoiceID == nil, KokoroSynthesizer.supports(spokenLanguage) {
+            if !useSystemVoice, KokoroSynthesizer.supports(spokenLanguage) {
                 output.prepareNaturalVoice(for: spokenLanguage)
             }
             if switchSystemMicrophone { engageSystemMicrophone() }
@@ -43,18 +43,26 @@ extension TranscriptStore {
         }
     }
 
-    /// The voice picker's choice: a natural voice (woman's or man's) or one of the system voices.
+    /// The voice picker's choice: a natural voice (woman's or man's) or the system voice.
     var spokenVoice: SpokenVoice {
-        get { speechVoiceID.map(SpokenVoice.system) ?? .natural(naturalVoice) }
+        get { useSystemVoice ? .system : .natural(naturalVoice) }
         set {
             switch newValue {
             case .natural(let voice):
-                speechVoiceID = nil
+                useSystemVoice = false
                 naturalVoice = voice
-            case .system(let identifier):
-                speechVoiceID = identifier
+            case .system:
+                useSystemVoice = true
             }
         }
+    }
+
+    /// Whether the natural voice can speak `spokenLanguage` right now: while the output runs, whether Kokoro has
+    /// loaded it; otherwise whether the model is on disk at all. The picker says so next to the natural voices.
+    var naturalVoiceReady: Bool {
+        guard KokoroSynthesizer.supports(spokenLanguage) else { return false }
+        if let speechOutput { return speechOutput.naturalVoiceIsReady(for: spokenLanguage) }
+        return Storage.hasKokoro()
     }
 
     /// Downloads BlackHole's installer and opens it (`BlackHoleInstaller`); one download at a time.
@@ -197,9 +205,12 @@ extension TranscriptStore {
 }
 
 /// What speaks the translation: the natural voice, or a system voice by identifier.
+/// What the picker offers: a natural voice (woman's or man's) or the best installed system voice. It used to list
+/// every system voice for the language, forty-odd in English including novelty ones; a friend whose Kokoro
+/// download hadn't finished heard the same compact voice whatever they picked, and saw a list promising forty.
 enum SpokenVoice: Hashable {
     case natural(NaturalVoice)
-    case system(String)
+    case system
 }
 
 /// A translation started before the utterance was known to be finished.

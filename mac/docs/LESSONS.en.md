@@ -405,6 +405,14 @@ A second code review (four subagents, one per area, finding bugs only and writin
 
 **Lesson**: a "find the next cut" function called in a loop must guarantee progress, or it is a variant of an infinite loop (here, "cutting in place"). Tests for such functions should feed each result back in as the next input for a few steps, not only check the first step. And budget for reviewing again after a burst of features: this round found a dozen problems across the four areas of the kind "every feature has tests, but together they are wrong".
 
+## 44. The menu listed forty voices; a friend heard one
+
+A friend testing the app said: "the speech output has one voice, so you shouldn't list that many." The voice menu offered the natural woman's and man's voices plus every system voice for the language (41 in English, novelty ones like Bells and Organ included). He is in mainland China, the 700 MB Kokoro download hadn't finished, and every choice fell back to the same compact system voice: the menu promised forty and delivered one.
+
+**Fix**: three entries (natural woman's voice, natural man's voice, system voice, the last picking the best installed one), and the natural voices say "not downloaded yet" until Kokoro is on disk (`Storage.hasKokoro`).
+
+**Lesson**: every item offered must actually differ in the current state, or don't offer it; when a feature's download isn't done, the interface should say so rather than fall back quietly. Related cases: Automatic mode before its models are downloaded, and summaries with Apple Intelligence off (both already say so).
+
 ## Still unresolved
 
 - Echo removal looks only at text. When the echo is recognized too poorly, it gets missed; during shadowing, your own words get wrongly deleted (it can be turned off).

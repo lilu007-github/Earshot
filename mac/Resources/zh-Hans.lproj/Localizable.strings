@@ -553,6 +553,11 @@
 "Translating… %lld/%lld" = "正在翻译… %1$lld/%2$lld";
 "Natural Voice, Female" = "自然语音，女声";
 "Natural Voice, Male" = "自然语音，男声";
+"Natural Voice, Female (not downloaded yet)" = "自然语音，女声（还没下载）";
+"Natural Voice, Male (not downloaded yet)" = "自然语音，男声（还没下载）";
+"System Voice (%@)" = "系统语音（%@）";
+"System Voice" = "系统语音";
+"The natural voice is Kokoro, running on this Mac. The system voice is the best one installed for the language; macOS ships compact ones, and better ones can be downloaded in System Settings → Accessibility → Spoken Content." = "自然语音是本机运行的 Kokoro。系统语音取这种语言已安装的最好的一个；macOS 自带的是精简版，更好的可以在“系统设置 → 辅助功能 → 朗读内容”里下载。";
 "Make It the System Microphone" = "设为系统麦克风";
 "For apps with no microphone setting, such as WeChat: while speaking into a meeting, the system microphone is the virtual device, and yours comes back afterwards." = "给微信这类没有麦克风设置的程序用：说给会议听期间，系统麦克风换成虚拟设备，结束后换回你原来的麦克风。";
 
