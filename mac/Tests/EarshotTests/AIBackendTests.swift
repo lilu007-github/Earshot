@@ -217,6 +217,7 @@ struct ReplyModelTests {
                                         .appending(path: "EarshotTests-\(UUID().uuidString)")),
                                     translator: FakeTranslator(), summarizer: FakeSummarizer())
         store.findTool = { _ in URL(fileURLWithPath: "/usr/bin/true") }
+        store.codexModelList = { [CodexModels.fastReplyModel, "gpt-6-astra"] }
         return store
     }
 
@@ -255,6 +256,22 @@ struct ReplyModelTests {
         if case .claudeCode(let model)? = tool(store.aiClientForReplies) {
             #expect(model == ClaudeClient.Model.opus.claudeCodeAlias)
         } else { Issue.record("expected Claude Code") }
+    }
+
+    /// A quick model Codex no longer lists falls back to the model above rather than failing every suggestion;
+    /// an unreadable list keeps the choice.
+    @Test func aRetiredQuickModelFallsBack() {
+        let store = makeStore()
+        store.useClaudeForAI = true
+        store.aiBackend = .codex
+        store.codexModelList = { ["gpt-7"] }
+        if case .codex(let model, let effort)? = tool(store.aiClientForReplies) {
+            #expect(model == nil && effort == nil)
+        } else { Issue.record("expected Codex") }
+        store.codexModelList = { [] }
+        if case .codex(let model, _)? = tool(store.aiClientForReplies) {
+            #expect(model == CodexModels.fastReplyModel)
+        } else { Issue.record("expected Codex") }
     }
 
     @Test func needsTheConsentSwitch() {

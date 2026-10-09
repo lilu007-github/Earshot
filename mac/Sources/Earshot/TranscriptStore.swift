@@ -107,10 +107,12 @@ final class TranscriptStore {
         case .claudeCode:
             return findTool(.claudeCode).map { CommandLineCompleter(tool: .claudeCode(model: claude.claudeCodeAlias), executable: $0) }
         case .codex:
-            let model = replyCodexModel.isEmpty ? (codexModel.isEmpty ? nil : codexModel) : replyCodexModel
-            return findTool(.codex).map {
-                CommandLineCompleter(tool: .codex(model: model, effort: replyCodexModel.isEmpty ? nil : "low"), executable: $0)
-            }
+            // A chosen model Codex no longer lists (OpenAI retires names) would fail every suggestion: then use the
+            // model above instead. An empty or unreadable list proves nothing, so the choice stands.
+            let listed = codexModelList()
+            let quick = replyCodexModel.isEmpty || (!listed.isEmpty && !listed.contains(replyCodexModel)) ? nil : replyCodexModel
+            let model = quick ?? (codexModel.isEmpty ? nil : codexModel)
+            return findTool(.codex).map { CommandLineCompleter(tool: .codex(model: model, effort: quick == nil ? nil : "low"), executable: $0) }
         }
     }
     /// Where questions, summaries, and coaching are processed right now.
@@ -178,6 +180,8 @@ final class TranscriptStore {
     var replyCodexModel: String {
         didSet { defaults.set(replyCodexModel, forKey: "replyCodexModel") }
     }
+    /// The models the user's Codex lists; replaced in tests.
+    @ObservationIgnored var codexModelList: () -> [String] = { CodexModels.available() }
     /// The Anthropic API key (kept in the keychain by Settings); nil when none is set.
     var claudeAPIKey: String?
     /// Makes the polisher; replaced in tests.
