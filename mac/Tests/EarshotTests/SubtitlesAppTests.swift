@@ -83,6 +83,24 @@ struct SubtitleFileMakingTests {
         return store
     }
 
+    /// Translation that stalls without an error writes no files, instead of subtitles half in the original.
+    @Test func writesNothingWhenTranslationStalls() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: folder.appending(path: "lib")),
+                                    translator: StalledTranslator(), summarizer: FakeSummarizer(),
+                                    fileTranscriber: FakeFileTranscriber(pieces: [.init(speaker: 0, text: "もしもし。", start: 0.5, language: .japanese)]))
+        SubtitlesApp.configure(store)
+        let video = folder.appending(path: "Clip.mp4")
+        #expect(await store.makeSubtitleFiles(for: video, fallback: folder, patience: .milliseconds(300)) == nil)
+        guard case .failed(let message) = store.status else { Issue.record("expected a failure, got \(store.status)"); return }
+        #expect(message.contains("1 of 1 lines untranslated"))
+        #expect(!SubtitleFiles.urls(for: video, from: .japanese, to: .chinese).all.contains {
+            FileManager.default.fileExists(atPath: $0.path(percentEncoded: false))
+        })
+    }
+
     @Test func writesChineseAndBilingualFilesNextToTheVideo() async throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -150,5 +168,13 @@ struct SubtitleFileIntegrationTests {
         let chinese = try String(contentsOf: files.translated, encoding: .utf8)
         #expect(chinese.contains("会议") || chinese.contains("星期三") || chinese.contains("周三"), "\(chinese)")
         print("Chinese subtitles:\n", chinese.prefix(400))
+    }
+}
+
+/// Never finishes a translation, like a stalled session.
+actor StalledTranslator: Translating {
+    func translate(_ text: String, from source: TranscriptionLanguage, to target: TranscriptionLanguage) async throws -> String {
+        try await Task.sleep(for: .seconds(3600))
+        return text
     }
 }

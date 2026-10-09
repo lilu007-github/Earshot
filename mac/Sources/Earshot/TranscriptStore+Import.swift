@@ -139,7 +139,9 @@ extension TranscriptStore {
     // MARK: - Subtitle files
 
     /// Waits until every paragraph is translated, or translation fails, or nothing has moved for `patience`.
-    func waitForTranslations(patience: Duration = .seconds(60)) async {
+    /// Returns how many paragraphs are still untranslated.
+    @discardableResult
+    func waitForTranslations(patience: Duration = .seconds(60)) async -> Int {
         let target = translationTarget
         var remaining = session.entries.filter { $0.needsTranslation(into: target) }.count
         var lastProgress = ContinuousClock.now
@@ -151,17 +153,24 @@ extension TranscriptStore {
             let done = session.entries.count - remaining
             status = .preparing(String(localized: "Translating… \(done)/\(session.entries.count)"))
         }
+        return remaining
     }
 
     /// Transcribes a video file, translates every line into the translation target, and writes subtitle files
     /// next to it (or into Downloads). Returns the files, or nil if it failed.
-    func makeSubtitleFiles(for video: URL,
-                           fallback: URL = URL.downloadsDirectory) async -> SubtitleFiles.Written? {
+    func makeSubtitleFiles(for video: URL, fallback: URL = URL.downloadsDirectory,
+                           patience: Duration = .seconds(60)) async -> SubtitleFiles.Written? {
         guard await importFile(video), !session.entries.isEmpty else { return nil }
-        await waitForTranslations()
+        let untranslated = await waitForTranslations(patience: patience)
         status = .idle
         if let translationError {
             status = .failed(translationError)
+            return nil
+        }
+        // Translation that stalls without an error used to write the files anyway, untranslated lines falling
+        // back to the original: subtitles in two languages that looked finished (Codex review).
+        if untranslated > 0 {
+            status = .failed(String(localized: "Translation stopped before finishing (\(untranslated) of \(session.entries.count) lines untranslated), so no subtitle files were written. Try again."))
             return nil
         }
         do {
