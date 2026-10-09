@@ -682,3 +682,6 @@
 "Suggest Now" = "现在给建议";
 "Right-click your name in the transcript and choose This Is Me, so Earshot knows whose turns to answer." = "请在转写里右键点你的说话人名字，选“这是我”，Earshot 才知道该帮你回答谁的话。";
 "A suggestion appears when the other side finishes speaking." = "对方说完一段后，这里会出现建议。";
+"Codex Setting" = "Codex 自己的设置";
+"Same as Above" = "和上面相同";
+"Suggestions need to arrive while the other side waits, so they use a quick model of their own: Claude Haiku, or for Codex a fast model at low effort (about 3.5 s instead of 5–7 s). \"Same as Above\" uses the model chosen above. Some Codex models aren't available with a ChatGPT account; then the suggestion panel shows Codex's message." = "建议要在对方等你开口之前出来，所以单独用一个快的模型：Claude 用 Haiku，Codex 用一个快速模型、低推理强度（约 3.5 秒，默认模型要 5–7 秒）。“和上面相同”用上面选的模型。有些 Codex 模型用 ChatGPT 账号用不了，这时建议面板里会显示 Codex 的提示。";

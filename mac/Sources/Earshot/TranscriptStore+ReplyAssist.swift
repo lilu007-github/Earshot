@@ -22,7 +22,7 @@ extension TranscriptStore {
     /// What answers: the user's AI backend when "Summaries and Questions" may use it, otherwise Apple's model.
     var activeReplyAssistant: any ReplyAssisting {
         if let replyAssistant { return replyAssistant }
-        if let client = aiClientForAnswers { return AIReplyAssistant(client: client) }
+        if let client = aiClientForReplies { return AIReplyAssistant(client: client) }
         return OnDeviceReplyAssistant()
     }
 

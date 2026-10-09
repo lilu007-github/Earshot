@@ -30,7 +30,7 @@ struct CommandLineCompleterTests {
             for a in "$@"; do [ "$prev" = "--output-last-message" ] && out="$a"; prev="$a"; done
             cat > "$out"; echo "tokens used 15,000"
             """#)
-        let completer = CommandLineCompleter(tool: .codex, executable: tool)
+        let completer = CommandLineCompleter(tool: .codex(model: nil, effort: nil), executable: tool)
         let reply = try await completer.complete(system: "Translate.", prompt: "Hi", maxTokens: 10)
         #expect(reply == "Instructions:\nTranslate.\n\nHi")
     }
@@ -159,7 +159,7 @@ struct SubscriptionToolIntegrationTests {
     @Test(.timeLimit(.minutes(3)))
     func codexAnswers() async throws {
         guard let tool = CommandLineCompleter.find("codex") else { return }
-        let reply = try await CommandLineCompleter(tool: .codex, executable: tool)
+        let reply = try await CommandLineCompleter(tool: .codex(model: nil, effort: nil), executable: tool)
             .complete(system: "Translate into Simplified Chinese. Output only the translation.",
                       prompt: "Let's move the review to Wednesday.", maxTokens: 100)
         #expect(reply.contains("周三") || reply.contains("星期三"), "reply: \(reply)")
@@ -181,5 +181,86 @@ struct AIPlaceTests {
         #expect(store.aiPlace == .cloud(.codex))
         #expect(store.aiPlace.note.contains("ChatGPT") && store.aiPlace.note.contains("leave this Mac"))
         #expect(AIPlace.onDevice.note.contains("nothing is sent"))
+    }
+}
+
+/// Codex's model and effort can be chosen; nothing chosen leaves the user's own Codex settings in charge.
+struct CodexModelTests {
+    private let folder = URL(fileURLWithPath: "/tmp/w"), out = URL(fileURLWithPath: "/tmp/o.txt")
+
+    @Test func passesTheModelAndEffortOnlyWhenChosen() {
+        let plain = CommandLineCompleter(tool: .codex(model: nil, effort: nil), executable: URL(fileURLWithPath: "/x"))
+            .arguments(system: "", workingDirectory: folder, outputFile: out)
+        #expect(!plain.contains("-m") && !plain.contains("-c"))
+        let quick = CommandLineCompleter(tool: .codex(model: "gpt-5.6-luna", effort: "low"), executable: URL(fileURLWithPath: "/x"))
+            .arguments(system: "", workingDirectory: folder, outputFile: out)
+        #expect(quick.contains("-m") && quick.contains("gpt-5.6-luna"))
+        #expect(quick.contains("model_reasoning_effort=\"low\""))
+        #expect(quick.last == "-")
+    }
+
+    @Test func readsTheModelsCodexLists() throws {
+        let file = FileManager.default.temporaryDirectory.appending(path: "codex-models-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        try #"{"models": [{"slug": "gpt-a", "visibility": "list"}, {"slug": "hidden", "visibility": "hide"}, {"slug": "gpt-b"}]}"#
+            .write(to: file, atomically: true, encoding: .utf8)
+        #expect(CodexModels.available(from: file) == ["gpt-a", "gpt-b"])
+        #expect(CodexModels.available(from: URL(fileURLWithPath: "/nonexistent.json")).isEmpty)
+    }
+}
+
+/// Reply suggestions use their own quick model, behind the same consent switch as other answers.
+@MainActor
+struct ReplyModelTests {
+    private func makeStore() -> TranscriptStore {
+        let store = TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: FileManager.default.temporaryDirectory
+                                        .appending(path: "EarshotTests-\(UUID().uuidString)")),
+                                    translator: FakeTranslator(), summarizer: FakeSummarizer())
+        store.findTool = { _ in URL(fileURLWithPath: "/usr/bin/true") }
+        return store
+    }
+
+    private func tool(_ client: (any TextCompleting)?) -> CommandLineCompleter.Tool? {
+        (client as? CommandLineCompleter)?.tool
+    }
+
+    @Test func defaultsToTheQuickModels() {
+        let store = makeStore()
+        store.useClaudeForAI = true
+        store.aiBackend = .codex
+        if case .codex(let model, let effort)? = tool(store.aiClientForReplies) {
+            #expect(model == CodexModels.fastReplyModel && effort == "low")
+        } else { Issue.record("expected Codex") }
+        if case .codex(let model, let effort)? = tool(store.aiClient) {
+            #expect(model == nil && effort == nil)   // everything else follows the user's Codex settings
+        } else { Issue.record("expected Codex") }
+        store.aiBackend = .claudeCode
+        if case .claudeCode(let model)? = tool(store.aiClientForReplies) {
+            #expect(model == ClaudeClient.Model.haiku.claudeCodeAlias)
+        } else { Issue.record("expected Claude Code") }
+    }
+
+    @Test func sameAsAboveFollowsTheMainChoice() {
+        let store = makeStore()
+        store.useClaudeForAI = true
+        store.aiBackend = .codex
+        store.codexModel = "gpt-6-astra"
+        store.replyCodexModel = ""
+        if case .codex(let model, let effort)? = tool(store.aiClientForReplies) {
+            #expect(model == "gpt-6-astra" && effort == nil)
+        } else { Issue.record("expected Codex") }
+        store.aiBackend = .claudeCode
+        store.claudeModel = .opus
+        store.replyClaudeModel = nil
+        if case .claudeCode(let model)? = tool(store.aiClientForReplies) {
+            #expect(model == ClaudeClient.Model.opus.claudeCodeAlias)
+        } else { Issue.record("expected Claude Code") }
+    }
+
+    @Test func needsTheConsentSwitch() {
+        let store = makeStore()
+        store.aiBackend = .codex
+        store.useClaudeForAI = false
+        #expect(store.aiClientForReplies == nil)
     }
 }

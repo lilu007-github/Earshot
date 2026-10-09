@@ -160,6 +160,12 @@ struct ClaudeSettings: View {
     @State private var testResult: String?
     @State private var isTesting = false
 
+    /// The models the user's Codex lists, plus the one chosen if it isn't among them (typed by hand, or since removed).
+    private func codexModels(including chosen: String) -> [String] {
+        let listed = CodexModels.available()
+        return chosen.isEmpty || listed.contains(chosen) ? listed : [chosen] + listed
+    }
+
     private var isReady: Bool { store.aiClient != nil }
 
     var body: some View {
@@ -171,6 +177,11 @@ struct ClaudeSettings: View {
                 if store.aiBackend != .codex {
                     Picker("Model", selection: $store.claudeModel) {
                         ForEach(ClaudeClient.Model.allCases) { Text(verbatim: $0.title).tag($0) }
+                    }
+                } else {
+                    Picker("Model", selection: $store.codexModel) {
+                        Text("Codex Setting").tag("")
+                        ForEach(codexModels(including: store.codexModel), id: \.self) { Text(verbatim: $0).tag($0) }
                     }
                 }
                 switch store.aiBackend {
@@ -186,6 +197,25 @@ struct ClaudeSettings: View {
             } footer: {
                 Text(footer).foregroundStyle(.secondary)
             }
+            Section {
+                if store.aiBackend == .codex {
+                    Picker("Model", selection: $store.replyCodexModel) {
+                        Text("Same as Above").tag("")
+                        ForEach(codexModels(including: store.replyCodexModel), id: \.self) { Text(verbatim: $0).tag($0) }
+                    }
+                } else {
+                    Picker("Model", selection: $store.replyClaudeModel) {
+                        Text("Same as Above").tag(ClaudeClient.Model?.none)
+                        ForEach(ClaudeClient.Model.allCases) { Text(verbatim: $0.title).tag(ClaudeClient.Model?.some($0)) }
+                    }
+                }
+            } header: {
+                Text("Reply Suggestions")
+            } footer: {
+                Text("Suggestions need to arrive while the other side waits, so they use a quick model of their own: Claude Haiku, or for Codex a fast model at low effort (about 3.5 s instead of 5–7 s). \"Same as Above\" uses the model chosen above. Some Codex models aren't available with a ChatGPT account; then the suggestion panel shows Codex's message.")
+                    .foregroundStyle(.secondary)
+            }
+            .disabled(!isReady)
             Section {
                 Toggle("Polish Translations", isOn: $store.polishWithClaude)
                 Toggle("Summaries and Questions", isOn: $store.useClaudeForAI)

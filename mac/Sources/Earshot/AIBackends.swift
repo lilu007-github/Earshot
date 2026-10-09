@@ -56,7 +56,9 @@ enum AIBackend: String, CaseIterable, Identifiable {
 struct CommandLineCompleter: TextCompleting {
     enum Tool: Sendable {
         case claudeCode(model: String)
-        case codex
+        /// `model` nil uses the model in the user's own Codex settings (~/.codex/config.toml); `effort` likewise
+        /// overrides its reasoning effort ("low" answers sooner).
+        case codex(model: String?, effort: String?)
 
         var executableName: String {
             switch self {
@@ -97,9 +99,11 @@ struct CommandLineCompleter: TextCompleting {
             // No tools, no MCP servers, no settings or CLAUDE.md: just the model answering the prompt.
             ["-p", "--system-prompt", system, "--model", model, "--tools", "", "--no-session-persistence",
              "--strict-mcp-config", "--setting-sources", ""]
-        case .codex:
-            ["exec", "--skip-git-repo-check", "--sandbox", "read-only", "--ephemeral", "--color", "never",
-             "--cd", workingDirectory.path(percentEncoded: false), "--output-last-message", outputFile.path(percentEncoded: false), "-"]
+        case .codex(let model, let effort):
+            ["exec", "--skip-git-repo-check", "--sandbox", "read-only", "--ephemeral", "--color", "never"]
+                + (model.map { ["-m", $0] } ?? [])
+                + (effort.map { ["-c", "model_reasoning_effort=\"\($0)\""] } ?? [])
+                + ["--cd", workingDirectory.path(percentEncoded: false), "--output-last-message", outputFile.path(percentEncoded: false), "-"]
         }
     }
 
@@ -170,6 +174,25 @@ extension ClaudeClient.Model {
         case .sonnet: "sonnet"
         case .haiku: "haiku"
         case .opus: "opus"
+        }
+    }
+}
+
+/// The models the user's Codex offers, from the list Codex itself keeps (~/.codex/models_cache.json). Some may
+/// not be available with a ChatGPT account; Settings → AI → Test says so.
+enum CodexModels {
+    static let cache = URL.homeDirectory.appending(path: ".codex/models_cache.json")
+    /// The quickest model a ChatGPT account could use when measured (2026-10-09: about 3.4 s a reply, against
+    /// 4–7 s for the default); reply suggestions use it unless the user picks another.
+    static let fastReplyModel = "gpt-5.6-luna"
+
+    static func available(from file: URL = cache) -> [String] {
+        guard let data = try? Data(contentsOf: file),
+              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let models = object["models"] as? [[String: Any]] else { return [] }
+        return models.compactMap { model in
+            guard let slug = model["slug"] as? String, (model["visibility"] as? String ?? "list") == "list" else { return nil }
+            return slug
         }
     }
 }

@@ -120,6 +120,15 @@ struct ReplyAssistIntegrationTests {
         #expect(suggestion.meaning?.contains("堪培拉") == true, "\(suggestion)")
     }
 
+    /// The quick Codex model the reply suggestions use by default works with the user's ChatGPT account.
+    @Test(.timeLimit(.minutes(3)))
+    func codexQuickModelSuggestsACorrectReply() async throws {
+        guard let tool = CommandLineCompleter.find("codex") else { return }
+        let client = CommandLineCompleter(tool: .codex(model: CodexModels.fastReplyModel, effort: "low"), executable: tool)
+        let suggestion = try await AIReplyAssistant(client: client).suggest(lines: lines, language: .english, gloss: .chinese)
+        #expect(suggestion.reply.lowercased().contains("canberra"), "\(suggestion)")
+    }
+
     @Test(.timeLimit(.minutes(2)))
     func appleIntelligenceSuggestsAReply() async throws {
         guard AppleIntelligenceUnavailable.current == nil else { return }

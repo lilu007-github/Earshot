@@ -146,7 +146,9 @@ Only the Command Line Tools are installed (no Xcode): use SwiftPM, not `xcodebui
 - `TextCleaner`: the "Clean" reading mode (drops fillers, collapses stutters). Saved text stays verbatim.
 - Reply suggestions (`ReplyAssistant`, `TranscriptStore+ReplyAssist`): after the other side's turn ends (a quiet
   period plus `SourcePipeline.isSpeaking`), the last lines as Me/Them go to `aiClientForAnswers` or Apple's model;
-  "This Is Me" sets `Speaker.isMe`. Shown under the transcript and as text in the subtitles.
+  "This Is Me" sets `Speaker.isMe`. Shown under the transcript and as text in the subtitles. They use
+  `aiClientForReplies`: the same backend with a quick model (`replyClaudeModel`, `replyCodexModel`); `codexModel`
+  empty leaves Codex on the user's own config.
 - Optional AI (`AIBackends`, `ClaudePolish`): everything goes through `TextCompleting` — `ClaudeClient`
   (API key in the keychain) or `CommandLineCompleter` (Claude Code / Codex signed in with the user's
   subscription, run once per request in an empty folder; Claude Code has no tools, but Codex's read-only sandbox can still read files, see DESIGN). Used for polishing translations (`polishWithClaude`) and,

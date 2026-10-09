@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- **A quick model for reply suggestions, and a choice of Codex model**: reply suggestions use a quick model of their own (Claude Haiku; for a ChatGPT subscription gpt-5.6-luna at low effort), taking ChatGPT from 5–7 s to about 3.5 s; Settings → AI can switch it to "Same as Above" or another model. For other AI features the Codex model still defaults to your own Codex settings, and can be picked from Codex's model list.
 - **AI reply suggestions**: on a call, turn on "Reply Suggestions" in the toolbar and mark your speaker "This Is Me"; each time the other side finishes speaking, AI suggests what you could say next (in the conversation's language, with the meaning in Chinese), at the bottom of the window and in the floating subtitles. It uses your Claude or ChatGPT subscription or API key, or the on-device model; your own names and numbers are left as blanks.
 - **Automatic chooses only among your languages, no more stray Japanese**: a friend's "哈喽哈喽" at the start of a recording came out as Japanese "ハのーハの". Automatic now chooses by default between the system language and English (Chinese and English on a Chinese system), and a sentence guessed as another language is read again in yours (measured: "哈喽哈喽" became "hello哈喽", and "嗯嗯" no longer becomes "うんうん"). "Automatic Detects" in the language menu, Settings, and the setup assistant picks the languages; Hibiki still detects all of them.
 ## 0.9 (2026-10-08)
