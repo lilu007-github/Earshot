@@ -281,3 +281,56 @@ struct ReplyModelTests {
         #expect(store.aiClientForReplies == nil)
     }
 }
+
+/// Tool failures read as a sentence the user can act on, never as the raw error output with the prompt in it.
+struct ToolFailureMessageTests {
+    @Test func explainsAModelTheChatGPTAccountCantUse() {
+        let codex = """
+        user
+        Them: my account number is 12345
+        warning: Model metadata for `gpt-6.1-sol` not found. Defaulting to fallback metadata; this can degrade performance and cause issues.
+        ERROR: {"type":"error","status":400,"error":{"type":"invalid_request_error","message":"The 'gpt-6.1-sol' model is not supported when using Codex with a ChatGPT account."}}
+        """
+        let message = CommandLineCompleter.failureMessage(tool: "codex", errors: codex)
+        #expect(message.contains("ChatGPT account") && message.contains("Settings → AI"))
+        #expect(!message.contains("12345") && !message.contains("{"))
+    }
+
+    @Test func showsTheServersMessageOnly() {
+        let message = CommandLineCompleter.failureMessage(tool: "codex", errors: """
+        user
+        Them: secret transcript line
+        ERROR: {"type":"error","status":429,"error":{"message":"Rate limit reached, try again later."}}
+        """)
+        #expect(message == "codex failed: Rate limit reached, try again later.")
+    }
+
+    @Test func otherwiseOnlyTheLastLine() {
+        let message = CommandLineCompleter.failureMessage(tool: "claude", errors: "Them: secret transcript line\nNot logged in. Run claude login.\n")
+        #expect(message == "claude failed: Not logged in. Run claude login.")
+        #expect(CommandLineCompleter.failureMessage(tool: "claude", errors: "").contains("no details"))
+    }
+}
+
+/// A chosen main Codex model the account can no longer use falls back to Codex's own setting.
+@MainActor
+struct UnavailableCodexModelTests {
+    @Test func theMainModelFallsBackToCodexsOwnSetting() {
+        let store = TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: FileManager.default.temporaryDirectory
+                                        .appending(path: "EarshotTests-\(UUID().uuidString)")),
+                                    translator: FakeTranslator(), summarizer: FakeSummarizer())
+        store.findTool = { _ in URL(fileURLWithPath: "/usr/bin/true") }
+        store.codexModelList = { ["gpt-6-astra", "gpt-5.6-luna"] }
+        store.aiBackend = .codex
+        store.useClaudeForAI = true
+        store.codexModel = "gpt-6.1-sol"
+        store.replyCodexModel = "gpt-6.1-sol"
+        #expect(!store.isCodexModelUsable("gpt-6.1-sol") && store.usableCodexModel == nil)
+        if case .codex(let model, _)? = (store.aiClient as? CommandLineCompleter)?.tool { #expect(model == nil) } else { Issue.record("expected Codex") }
+        if case .codex(let model, let effort)? = (store.aiClientForReplies as? CommandLineCompleter)?.tool {
+            #expect(model == nil && effort == nil)
+        } else { Issue.record("expected Codex") }
+        store.codexModel = "gpt-6-astra"
+        #expect(store.usableCodexModel == "gpt-6-astra")
+    }
+}

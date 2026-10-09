@@ -68,7 +68,7 @@ final class TranscriptStore {
                 CommandLineCompleter(tool: .claudeCode(model: claudeModel.claudeCodeAlias), executable: $0)
             }
         case .codex:
-            return findTool(.codex).map { CommandLineCompleter(tool: .codex(model: codexModel.isEmpty ? nil : codexModel, effort: nil), executable: $0) }
+            return findTool(.codex).map { CommandLineCompleter(tool: .codex(model: usableCodexModel, effort: nil), executable: $0) }
         }
     }
     /// The AI backend for everything but polishing (summaries, chapter titles, questions, Ask All Transcripts, the
@@ -109,9 +109,8 @@ final class TranscriptStore {
         case .codex:
             // A chosen model Codex no longer lists (OpenAI retires names) would fail every suggestion: then use the
             // model above instead. An empty or unreadable list proves nothing, so the choice stands.
-            let listed = codexModelList()
-            let quick = replyCodexModel.isEmpty || (!listed.isEmpty && !listed.contains(replyCodexModel)) ? nil : replyCodexModel
-            let model = quick ?? (codexModel.isEmpty ? nil : codexModel)
+            let quick = isCodexModelUsable(replyCodexModel) ? replyCodexModel : nil
+            let model = quick ?? usableCodexModel
             return findTool(.codex).map { CommandLineCompleter(tool: .codex(model: model, effort: quick == nil ? nil : "low"), executable: $0) }
         }
     }
@@ -182,6 +181,16 @@ final class TranscriptStore {
     }
     /// The models the user's Codex lists; replaced in tests.
     @ObservationIgnored var codexModelList: () -> [String] = { CodexModels.available() }
+    /// Whether a chosen Codex model can be asked for: set, and in Codex's list (which Codex keeps to what the
+    /// account can use; a user picked gpt-6.1-sol from an older list and every request was refused). An empty or
+    /// unreadable list proves nothing, so the choice stands.
+    func isCodexModelUsable(_ model: String) -> Bool {
+        guard !model.isEmpty else { return false }
+        let listed = codexModelList()
+        return listed.isEmpty || listed.contains(model)
+    }
+    /// The Codex model for AI features: the one chosen if usable, otherwise Codex's own setting (nil).
+    var usableCodexModel: String? { isCodexModelUsable(codexModel) ? codexModel : nil }
     /// The Anthropic API key (kept in the keychain by Settings); nil when none is set.
     var claudeAPIKey: String?
     /// Makes the polisher; replaced in tests.

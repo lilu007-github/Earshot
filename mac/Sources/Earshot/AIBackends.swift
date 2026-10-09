@@ -107,6 +107,21 @@ struct CommandLineCompleter: TextCompleting {
         }
     }
 
+    /// What to tell the user when the tool fails: the server's own message when its output carries one (Codex
+    /// prints `ERROR: {"error": {"message": …}}` after warnings, which used to be cut off mid-JSON), and plain
+    /// words for a model the ChatGPT account can't use. Never the whole error output: Codex echoes the prompt
+    /// (the transcript) into it, so otherwise only its last line goes into the message.
+    static func failureMessage(tool: String, errors: String) -> String {
+        if errors.contains("not supported when using Codex with a ChatGPT account") {
+            return String(localized: "This model isn't available with your ChatGPT account. Choose another in Settings → AI; \"Codex Setting\" always works.")
+        }
+        let quoted = errors.range(of: #""message":"((?:[^"\\]|\\.)*)""#, options: .regularExpression)
+            .map { String(errors[$0].dropFirst(11).dropLast()) }
+        let lastLine = errors.split(whereSeparator: \.isNewline).last.map { String($0.prefix(200)) } ?? ""
+        let detail = (quoted ?? lastLine).trimmingCharacters(in: .whitespacesAndNewlines)
+        return String(localized: "\(tool) failed: \(detail.isEmpty ? String(localized: "no details") : detail)")
+    }
+
     /// Codex has no system prompt option, so the instructions go first in the prompt.
     func input(system: String, prompt: String) -> String {
         switch tool {
@@ -156,8 +171,7 @@ struct CommandLineCompleter: TextCompleting {
         process.waitUntilExit()
 
         guard process.terminationReason == .exit, process.terminationStatus == 0 else {
-            let detail = String(decoding: errors.suffix(400), as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
-            throw Failure(message: String(localized: "\(tool.executableName) failed: \(detail.isEmpty ? String(localized: "no details") : detail)"))
+            throw Failure(message: Self.failureMessage(tool: tool.executableName, errors: String(decoding: errors, as: UTF8.self)))
         }
         let answer = switch tool {
         case .claudeCode: String(decoding: output, as: UTF8.self)

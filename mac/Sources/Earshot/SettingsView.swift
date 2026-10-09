@@ -160,6 +160,11 @@ struct ClaudeSettings: View {
     @State private var testResult: String?
     @State private var isTesting = false
 
+    /// A model Codex no longer lists is marked: requests fall back to Codex's own setting.
+    private func codexModelLabel(_ model: String) -> Text {
+        store.isCodexModelUsable(model) ? Text(verbatim: model) : Text("\(model) (not available)")
+    }
+
     /// The models the user's Codex lists, plus the one chosen if it isn't among them (typed by hand, or since removed).
     private func codexModels(including chosen: String) -> [String] {
         let listed = CodexModels.available()
@@ -181,7 +186,7 @@ struct ClaudeSettings: View {
                 } else {
                     Picker("Model", selection: $store.codexModel) {
                         Text("Codex Setting").tag("")
-                        ForEach(codexModels(including: store.codexModel), id: \.self) { Text(verbatim: $0).tag($0) }
+                        ForEach(codexModels(including: store.codexModel), id: \.self) { codexModelLabel($0).tag($0) }
                     }
                 }
                 switch store.aiBackend {
@@ -201,7 +206,7 @@ struct ClaudeSettings: View {
                 if store.aiBackend == .codex {
                     Picker("Model", selection: $store.replyCodexModel) {
                         Text("Same as Above").tag("")
-                        ForEach(codexModels(including: store.replyCodexModel), id: \.self) { Text(verbatim: $0).tag($0) }
+                        ForEach(codexModels(including: store.replyCodexModel), id: \.self) { codexModelLabel($0).tag($0) }
                     }
                 } else {
                     Picker("Model", selection: $store.replyClaudeModel) {
