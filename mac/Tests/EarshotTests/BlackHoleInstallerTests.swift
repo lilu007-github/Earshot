@@ -58,7 +58,7 @@ struct BlackHoleInstallProgressTests {
         #expect(store.blackHoleInstall == .failed(BlackHoleInstaller.Failure.checksum.localizedDescription))
         #expect(store.blackHoleInstallError?.contains("existential.audio") == true)
 
-        store.blackHoleInstaller = {}
+        store.blackHoleInstaller = { .openedInstaller }
         await store.installBlackHole()
         #expect(store.blackHoleInstall == .opened)
         #expect(store.blackHoleInstallError == nil)
@@ -67,7 +67,10 @@ struct BlackHoleInstallProgressTests {
     @Test func onlyOneDownloadAtATime() async {
         let store = makeStore()
         let gate = GatedTranslator()   // anything that waits until released
-        store.blackHoleInstaller = { _ = try await gate.translate("", from: .english, to: .chinese) }
+        store.blackHoleInstaller = {
+            _ = try await gate.translate("", from: .english, to: .chinese)
+            return .openedInstaller
+        }
         let first = Task { await store.installBlackHole() }
         for _ in 0..<50 where await gate.calls.isEmpty { try? await Task.sleep(for: .milliseconds(5)) }
         #expect(store.blackHoleInstall == .downloading)
@@ -77,6 +80,65 @@ struct BlackHoleInstallProgressTests {
         await first.value
         #expect(store.blackHoleInstall == .opened)
     }
+}
+
+/// Installing directly: one password prompt, then BlackHole is there; cancelling changes nothing; a failure
+/// falls back to Apple's Installer window.
+@MainActor
+struct BlackHoleDirectInstallTests {
+    private let package = URL(fileURLWithPath: "/tmp/Black Hole's.pkg")
+
+    @Test func installsWithThePackageAndRestartsAudio() async throws {
+        let commands = CommandLog()
+        var appeared = false
+        let outcome = try await BlackHoleInstaller.install(download: { package }, runAsAdmin: { command in
+            commands.add(command)
+        }, isInstalled: {
+            defer { appeared = true }   // shows up a moment after the audio service restarts
+            return appeared
+        }, openInstaller: { _ in Issue.record("the Installer shouldn't open") })
+        #expect(outcome == .installed(appeared: true))
+        let command = try #require(commands.all.first)
+        #expect(command.hasPrefix("/usr/sbin/installer -pkg '/tmp/Black Hole'\\''s.pkg' -target /"))
+        #expect(command.contains("killall coreaudiod"))
+    }
+
+    @Test func cancellingThePasswordPromptChangesNothing() async throws {
+        let outcome = try await BlackHoleInstaller.install(download: { package },
+                                                           runAsAdmin: { _ in throw BlackHoleInstaller.AdminFailure.cancelled },
+                                                           isInstalled: { false },
+                                                           openInstaller: { _ in Issue.record("the Installer shouldn't open") })
+        #expect(outcome == .cancelled)
+    }
+
+    @Test func aFailedDirectInstallOpensTheInstaller() async throws {
+        var opened: URL?
+        let outcome = try await BlackHoleInstaller.install(download: { package },
+                                                           runAsAdmin: { _ in throw BlackHoleInstaller.AdminFailure.failed("no") },
+                                                           isInstalled: { false }, openInstaller: { opened = $0 })
+        #expect(outcome == .openedInstaller)
+        #expect(opened == package)
+    }
+
+    @Test func theStoreFollowsTheOutcome() async {
+        let store = TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: FileManager.default.temporaryDirectory
+                                        .appending(path: "EarshotTests-\(UUID().uuidString)")),
+                                    translator: FakeTranslator(), summarizer: FakeSummarizer())
+        for (outcome, progress) in [(BlackHoleInstaller.Outcome.installed(appeared: true), TranscriptStore.BlackHoleInstallProgress.installed),
+                                    (.installed(appeared: false), .needsRestart), (.cancelled, .idle), (.openedInstaller, .opened)] {
+            store.blackHoleInstall = .idle
+            store.blackHoleInstaller = { outcome }
+            await store.installBlackHole()
+            #expect(store.blackHoleInstall == progress)
+        }
+    }
+}
+
+private final class CommandLog: @unchecked Sendable {
+    private let lock = NSLock()
+    private var commands: [String] = []
+    func add(_ command: String) { lock.withLock { commands.append(command) } }
+    var all: [String] { lock.withLock { commands } }
 }
 
 /// Downloads the real installer and checks it, without opening it.

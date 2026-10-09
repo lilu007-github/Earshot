@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- **One-click BlackHole: click, password, ready**: no more stepping through the Installer wizard; Earshot downloads, installs, and restarts the audio service, so you only enter your password once in macOS's prompt and no restart is needed; the setup assistant can install it too.
 - **The voice menu offers three choices**: natural woman's voice, natural man's voice, and the system voice (the best one installed), instead of listing every system voice on the Mac; the natural voices say when they haven't been downloaded yet. A friend heard one voice whatever they picked (Kokoro hadn't finished downloading, so everything fell back to the same compact voice) while the menu promised forty.
 
 ## 0.8 (2026-10-08)

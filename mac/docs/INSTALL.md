@@ -51,8 +51,8 @@ Earshot 和 Hibiki 共用同一份模型，两个都装也只下载一次。翻�
 
 想让通话或会议里的对方听到你的话的翻译，需要另外装一个免费的虚拟麦克风 BlackHole：
 
-1. 安装：在 Earshot 的"说给会议听"菜单里点"安装 BlackHole（说给会议听需要）…"，Earshot 下载官方安装包（先从 Earshot 的发布页，国内不用翻墙；不行再从开发者官网）并打开安装程序，按提示输入电脑密码装完。也可以自己运行 `brew install blackhole-2ch`，或从 https://existential.audio/blackhole/ 下载 2ch 版本。
-2. 装完如果在设备列表里看不到 BlackHole，**重启 Mac**。
+1. 安装：在 Earshot 的"说给会议听"菜单里点"安装 BlackHole（说给会议听需要）…"，Earshot 下载官方安装包（先从 Earshot 的发布页，国内不用翻墙；不行再从开发者官网）并直接安装，你只需要在 macOS 弹出的密码框里输一次电脑密码，装完马上能用。设置向导里也有这一步。也可以自己运行 `brew install blackhole-2ch`，或从 https://existential.audio/blackhole/ 下载 2ch 版本。
+2. 极少数情况下装完在设备列表里还看不到 BlackHole，**重启 Mac**。
 3. 在 Earshot 菜单栏图标的"说给会议听"里打开"翻译并说出我的话"；会议软件里把麦克风选成 BlackHole，或者打开"设为系统麦克风"。
 
 ## 卸载

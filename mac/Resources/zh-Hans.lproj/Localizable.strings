@@ -628,8 +628,6 @@
 "Couldn't download the models (%@). Check the internet connection, or choose another download source in Settings → Models & Storage." = "模型下载失败（%@）。请检查网络，或在“设置 → 模型与存储”里换一个下载来源。";
 "Spoken translation needs a virtual audio device that the meeting app can use as its microphone. Choose Install BlackHole in the Speak to Meeting menu, then choose BlackHole as the microphone in the meeting app." = "说给会议听需要一个虚拟音频设备，让会议软件把它当麦克风。请在“说给会议听”菜单里点“安装 BlackHole”，再在会议软件里把麦克风选成 BlackHole。";
 "Install BlackHole (Needed to Speak to Meetings)…" = "安装 BlackHole（说给会议听需要）…";
-"Downloads the free BlackHole virtual microphone from its developer and opens the installer. Meeting apps then use BlackHole as their microphone to hear your translated words." = "从开发者官网下载免费的 BlackHole 虚拟麦克风并打开安装程序。之后会议软件把 BlackHole 当麦克风，就能听到你翻译后的话。";
-"Downloading BlackHole…" = "正在下载 BlackHole…";
 "Finish in the Installer window. If BlackHole doesn't appear afterwards, restart the Mac." = "请在“安装器”窗口里完成安装。装完如果看不到 BlackHole，请重启 Mac。";
 "Try Again" = "再试一次";
 "Couldn't download BlackHole (%@). Check the internet connection, or install it from existential.audio." = "BlackHole 下载失败（%@）。请检查网络，或到 existential.audio 下载安装。";
@@ -663,3 +661,10 @@
 "Turning it off stops the sentence being translated, and a reconnected microphone that fails to restart is reported instead of going silent." = "关掉后正在翻译的那句不再说出去；麦克风重新连接后启动失败会提示，不再悄悄没声音。";
 "Install BlackHole without a VPN" = "安装 BlackHole 不用翻墙";
 "Install BlackHole in the Speak to Meeting menu now downloads an unmodified copy from Earshot's releases page first, so it works where the developer's site is slow or blocked, such as mainland China." = "说给会议听菜单里的“安装 BlackHole”现在先从 Earshot 的发布页下载原样的安装包，开发者官网慢或打不开的地方（比如中国大陆）也能装。";
+"Downloads the free BlackHole virtual microphone and installs it; macOS asks for your password. Meeting apps then use BlackHole as their microphone to hear your translated words." = "下载免费的 BlackHole 虚拟麦克风并直接安装，macOS 会要你输入一次密码。之后会议软件把 BlackHole 当麦克风，就能听到你翻译后的话。";
+"Installing BlackHole… Enter your password if macOS asks." = "正在安装 BlackHole…如果 macOS 要密码，请输入。";
+"BlackHole is installed. Choose it as the microphone in your meeting app." = "BlackHole 已装好。请在会议软件里把麦克风选成它。";
+"BlackHole is installed. Restart the Mac if it doesn't appear in the device list." = "BlackHole 已装好。如果设备列表里还看不到，请重启 Mac。";
+"Virtual microphone for Speak to Meeting (optional)" = "说给会议听用的虚拟麦克风（可选）";
+"BlackHole lets meeting apps hear your translated words. Skip it if you only want transcripts and subtitles." = "有了 BlackHole，会议软件才能听到你翻译后的话。只要转写和字幕的话可以跳过。";
+"Install…" = "安装…";

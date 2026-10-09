@@ -153,8 +153,9 @@ Only the Command Line Tools are installed (no Xcode): use SwiftPM, not `xcodebui
   then it is imported like a file.
 - `LibraryQA` / `LibraryChatView`: Ask All Transcripts — `LibraryContext` picks the most relevant lines across all
   transcripts by shared terms, then the AI backend or the on-device model answers with sources.
-- `BlackHoleInstaller`: downloads the pinned official BlackHole package, checks its SHA-256, opens Apple's
-  Installer (Speak to Meeting menu when no virtual device is found).
+- `BlackHoleInstaller`: downloads the pinned BlackHole package (Earshot-releases mirror, then the developer),
+  checks its SHA-256, installs it with one administrator prompt (`osascript`, `installer`, restart `coreaudiod`),
+  falling back to Apple's Installer (Speak to Meeting menu and setup assistant when no virtual device is found).
 - `ModelLibrary` (in `SourcePipeline.swift`): every model load goes through `LoadOnce`, so concurrent requests share one load.
 - `ModelSource`: where FluidAudio downloads models (`ModelRegistry.baseURL`: Hugging Face, or hf-mirror.com in
   mainland China); `ModelLibrary.withFallback` retries a failed load once from the other host.

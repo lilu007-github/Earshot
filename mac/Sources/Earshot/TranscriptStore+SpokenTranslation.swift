@@ -65,13 +65,17 @@ extension TranscriptStore {
         return Storage.hasKokoro()
     }
 
-    /// Downloads BlackHole's installer and opens it (`BlackHoleInstaller`); one download at a time.
+    /// Downloads and installs BlackHole (`BlackHoleInstaller`): one click and the password; one at a time.
     func installBlackHole() async {
         guard blackHoleInstall != .downloading else { return }
         blackHoleInstall = .downloading
         do {
-            try await blackHoleInstaller()
-            blackHoleInstall = .opened
+            switch try await blackHoleInstaller() {
+            case .installed(appeared: true): blackHoleInstall = .installed
+            case .installed(appeared: false): blackHoleInstall = .needsRestart
+            case .openedInstaller: blackHoleInstall = .opened
+            case .cancelled: blackHoleInstall = .idle
+            }
         } catch {
             Log.audio.error("BlackHole install: \(error.localizedDescription, privacy: .public)")
             blackHoleInstall = .failed(error.localizedDescription)

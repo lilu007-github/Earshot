@@ -136,7 +136,7 @@ struct SetupAssistantView: View {
             Group {
                 switch step {
                 case .language: LanguageStep(store: store)
-                case .permissions: PermissionsStep()
+                case .permissions: PermissionsStep(store: store)
                 case .translation: TranslationStep(store: store)
                 case .models: ModelsStep(store: store)
                 case .appleIntelligence: AppleIntelligenceStep(store: store)
@@ -250,6 +250,7 @@ private struct LanguageStep: View {
 // MARK: - 2. Permissions
 
 private struct PermissionsStep: View {
+    let store: TranscriptStore
     @State private var microphone = AVCaptureDevice.authorizationStatus(for: .audio)
     @AppStorage("setupAskedSystemAudio") private var askedSystemAudio = false
     @State private var asking = false
@@ -284,6 +285,16 @@ private struct PermissionsStep: View {
                 } else {
                     Button("Allow…") { askForSystemAudio() }.disabled(asking)
                 }
+            }
+            CheckRow(state: BlackHoleInstaller.isInstalled || store.blackHoleInstall == .installed ? .done : .needed,
+                     title: String(localized: "Virtual microphone for Speak to Meeting (optional)"),
+                     detail: String(localized: "BlackHole lets meeting apps hear your translated words. Skip it if you only want transcripts and subtitles.")) {
+                if !BlackHoleInstaller.isInstalled, store.blackHoleInstall == .idle {
+                    Button("Install…") { Task { await store.installBlackHole() } }
+                }
+            }
+            if !BlackHoleInstaller.isInstalled, store.blackHoleInstall != .idle {
+                InstallBlackHoleButton(store: store).font(.caption)
             }
         }
     }

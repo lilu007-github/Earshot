@@ -201,9 +201,13 @@ struct InstallBlackHoleButton: View {
         switch store.blackHoleInstall {
         case .idle:
             Button("Install BlackHole (Needed to Speak to Meetings)…") { Task { await store.installBlackHole() } }
-                .help("Downloads the free BlackHole virtual microphone from its developer and opens the installer. Meeting apps then use BlackHole as their microphone to hear your translated words.")
+                .help("Downloads the free BlackHole virtual microphone and installs it; macOS asks for your password. Meeting apps then use BlackHole as their microphone to hear your translated words.")
         case .downloading:
-            Text("Downloading BlackHole…")
+            Text("Installing BlackHole… Enter your password if macOS asks.")
+        case .installed:
+            Text("BlackHole is installed. Choose it as the microphone in your meeting app.")
+        case .needsRestart:
+            Text("BlackHole is installed. Restart the Mac if it doesn't appear in the device list.")
         case .opened:
             Text("Finish in the Installer window. If BlackHole doesn't appear afterwards, restart the Mac.")
         case .failed(let message):

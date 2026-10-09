@@ -76,9 +76,69 @@ enum BlackHoleInstaller {
         throw failure
     }
 
-    /// Downloads the installer and opens it in Apple's Installer.
-    @MainActor static func install() async throws {
+    /// How an install ended.
+    enum Outcome: Equatable {
+        /// Installed, and BlackHole is in the device list (`appeared`), or not yet (then a restart helps).
+        case installed(appeared: Bool)
+        /// Installing directly failed, so Apple's Installer window was opened to finish there.
+        case openedInstaller
+        /// The user closed the password prompt.
+        case cancelled
+    }
+
+    /// Why the direct install didn't happen.
+    enum AdminFailure: Error, Equatable {
+        case cancelled
+        case failed(String)
+    }
+
+    /// Runs a shell command as an administrator, after macOS's own password prompt.
+    typealias RunAsAdmin = @Sendable (String) async throws -> Void
+
+    /// `osascript`'s `with administrator privileges`, in a separate process so Earshot keeps drawing while the
+    /// prompt is up. Closing the prompt is error -128.
+    static let osascriptRunAsAdmin: RunAsAdmin = { command in
+        let escaped = command.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
+        process.arguments = ["-e", "do shell script \"\(escaped)\" with administrator privileges"]
+        let errors = Pipe()
+        process.standardError = errors
+        process.standardOutput = FileHandle.nullDevice
+        try process.run()
+        let message = String(decoding: errors.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+        process.waitUntilExit()
+        guard process.terminationStatus == 0 else {
+            throw message.contains("-128") ? AdminFailure.cancelled : AdminFailure.failed(message.trimmingCharacters(in: .whitespacesAndNewlines))
+        }
+    }
+
+    /// The command that installs the package and restarts the audio service, so BlackHole shows up at once
+    /// instead of after a restart. Audio pauses for a moment while the service restarts.
+    static func installCommand(for package: URL) -> String {
+        let path = package.path(percentEncoded: false).replacingOccurrences(of: "'", with: "'\\''")
+        return "/usr/sbin/installer -pkg '\(path)' -target / && (/usr/bin/killall coreaudiod || true)"
+    }
+
+    /// Downloads the installer and installs it directly: the user only enters their password in macOS's prompt
+    /// (installing a system audio driver always needs it; no app can skip that). If that doesn't work, Apple's
+    /// Installer window opens instead, as before.
+    @MainActor static func install(download: () async throws -> URL = { try await download() },
+                                   runAsAdmin: RunAsAdmin = osascriptRunAsAdmin,
+                                   isInstalled: @escaping @MainActor () -> Bool = { BlackHoleInstaller.isInstalled },
+                                   openInstaller: (URL) -> Void = { NSWorkspace.shared.open($0) }) async throws -> Outcome {
         let file = try await download()
-        NSWorkspace.shared.open(file)
+        do {
+            try await runAsAdmin(installCommand(for: file))
+        } catch AdminFailure.cancelled {
+            return .cancelled
+        } catch {
+            Log.audio.error("BlackHole direct install failed: \(String(describing: error), privacy: .public); opening the Installer")
+            openInstaller(file)
+            return .openedInstaller
+        }
+        // The audio service takes a moment to come back with the new device.
+        for _ in 0..<40 where !isInstalled() { try? await Task.sleep(for: .milliseconds(250)) }
+        return .installed(appeared: isInstalled())
     }
 }
