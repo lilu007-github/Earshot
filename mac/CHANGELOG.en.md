@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- **Backlog: a floating recording bar**: like Otter's, always on top, showing the recording state and time, with pause, resume, and stop, never taking focus.
 - **Fix: a Codex model the ChatGPT account can't use failed every request**: a chosen model missing from Codex's list (Codex keeps it to what the account can use) now gives way to Codex's own setting and is marked "(not available)" in Settings; the error reads as a sentence ("this model isn't available with your ChatGPT account; choose another") instead of cut-off JSON, and never carries transcript text.
 - **Reply suggestions fall back when the quick model is retired**: a chosen Codex quick model no longer in your Codex model list gives way to your default model instead of failing every suggestion.
 - **A quick model for reply suggestions, and a choice of Codex model**: reply suggestions use a quick model of their own (Claude Haiku; for a ChatGPT subscription gpt-5.6-luna at low effort), taking ChatGPT from 5–7 s to about 3.5 s; Settings → AI can switch it to "Same as Above" or another model. For other AI features the Codex model still defaults to your own Codex settings, and can be picked from Codex's model list.

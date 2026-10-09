@@ -196,6 +196,17 @@ Why it is easy: the installer brings its own virtual audio device (the "Transync
 - Developer ID signing and notarization (the scripts are ready; waiting for a developer account).
 - Low latency: a speech model that translates while listening (none suitable on-device yet), or optional cloud recognition (see "Cloud recognition" above).
 
+## A floating recording bar (like Otter's; asked for 2026-10-09)
+
+On a call, pausing or stopping means switching back to Earshot's window, and it isn't obvious whether Earshot is recording at all (in the user's screenshot Otter was recording and Earshot was stopped). Otter has a small bar that stays on top: a stop button, the time, resume.
+
+**The goal**:
+- Appears when recording starts and goes away when it stops; can be turned off in Settings.
+- Shows the recording state and time, with Pause/Resume, Stop, and Open Earshot; while paused it says so and the time stops.
+- Floats above all windows, can be dragged and remembers where; like the floating subtitles it is a panel that never takes focus (`canBecomeKey == false`), so clicking it doesn't interrupt the app in use (such as the call window).
+
+**Already there**: Pause/Resume (`togglePause`, toolbar and menu bar) and stopping after 15 minutes without speech (Settings → Audio). Silence is still recorded; it just produces no text.
+
 ## Subtitles when casting to a TV (AirPlay)
 
 Current state (analysed 2026-10-01, **not tested**):
