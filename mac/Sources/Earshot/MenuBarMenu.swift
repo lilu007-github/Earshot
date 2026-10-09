@@ -55,6 +55,7 @@ struct MenuBarMenu: View {
             }
         }
         Toggle("Subtitles", isOn: $store.showSubtitles)
+        Toggle("Reply Suggestions", isOn: $store.replyAssist)
             .keyboardShortcut(GlobalHotKey.Action.toggleSubtitles.shortcut().keyboardShortcut)
         Toggle("Save Audio for Playback", isOn: $store.saveAudio)
 

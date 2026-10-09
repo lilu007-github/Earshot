@@ -144,6 +144,9 @@ Only the Command Line Tools are installed (no Xcode): use SwiftPM, not `xcodebui
 - `MeetingDetector` (pure state) + `AudioProcesses` (Core Audio process objects): prompts to start/stop when a
   meeting app starts/stops using the microphone. `TranscriptStore.presentMeetingPrompt` replaces the window in tests.
 - `TextCleaner`: the "Clean" reading mode (drops fillers, collapses stutters). Saved text stays verbatim.
+- Reply suggestions (`ReplyAssistant`, `TranscriptStore+ReplyAssist`): after the other side's turn ends (a quiet
+  period plus `SourcePipeline.isSpeaking`), the last lines as Me/Them go to `aiClientForAnswers` or Apple's model;
+  "This Is Me" sets `Speaker.isMe`. Shown under the transcript and as text in the subtitles.
 - Optional AI (`AIBackends`, `ClaudePolish`): everything goes through `TextCompleting` — `ClaudeClient`
   (API key in the keychain) or `CommandLineCompleter` (Claude Code / Codex signed in with the user's
   subscription, run once per request in an empty folder; Claude Code has no tools, but Codex's read-only sandbox can still read files, see DESIGN). Used for polishing translations (`polishWithClaude`) and,

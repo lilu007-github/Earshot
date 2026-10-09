@@ -76,6 +76,25 @@ final class TranscriptStore {
     /// `aiClient` directly, so a key entered only for polishing sent excerpts of every transcript off-device
     /// without that opt-in.
     var aiClientForAnswers: (any TextCompleting)? { useClaudeForAI ? aiClient : nil }
+    /// Suggest what to say next when the other side of a call finishes speaking (`TranscriptStore+ReplyAssist`).
+    var replyAssist: Bool {
+        didSet {
+            defaults.set(replyAssist, forKey: "replyAssist")
+            if !replyAssist {
+                replyWait?.cancel()
+                replySuggestion = nil
+                replyAssistError = nil
+            }
+        }
+    }
+    var replySuggestion: ReplySuggestion?
+    var isSuggestingReply = false
+    var replyAssistError: String?
+    @ObservationIgnored var replyWait: Task<Void, Never>?
+    /// The other side's paragraph, as it read, when the last suggestion was asked for.
+    @ObservationIgnored var repliedTo: (id: TranscriptEntry.ID, text: String)?
+    /// Replaced in tests.
+    @ObservationIgnored var replyAssistant: (any ReplyAssisting)?
     /// Where questions, summaries, and coaching are processed right now.
     var aiPlace: AIPlace { aiClientForAnswers == nil ? .onDevice : .cloud(aiBackend) }
     var activeSummarizer: any Summarizing {
@@ -542,6 +561,7 @@ final class TranscriptStore {
         self.saveAudioWhenSpeaking = defaults.object(forKey: "saveAudioWhenSpeaking") as? Bool ?? true
         self.keepRecordingsDays = defaults.integer(forKey: "keepRecordingsDays")
         self.checkForUpdates = defaults.object(forKey: "checkForUpdates") as? Bool ?? true
+        self.replyAssist = defaults.bool(forKey: "replyAssist")
         let modelSource = ModelSource(rawValue: defaults.string(forKey: ModelSource.key) ?? "") ?? .automatic
         self.modelSource = modelSource
         ModelSource.apply(modelSource)

@@ -51,6 +51,15 @@ struct SnapshotRender {
         try render(ContentView(store: store), size: CGSize(width: 1000, height: 700), name: "language-packs")
     }
 
+    @Test func replySuggestion() throws {
+        let store = sampleStore()
+        store.replyAssist = true
+        store.markAsMe(store.session.entries[0].speaker)
+        store.replySuggestion = ReplySuggestion(reply: "The capital of Australia is Canberra, not Sydney. Which dates are you considering?",
+                                                meaning: "澳大利亚的首都是堪培拉，不是悉尼。您打算什么时候去？")
+        try render(ContentView(store: store), size: CGSize(width: 1000, height: 900), name: "reply-suggestion")
+    }
+
     @Test func whatsNew() throws {
         try render(WhatsNewView(version: "0.6"), size: CGSize(width: 520, height: 720), name: "whats-new")
     }

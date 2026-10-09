@@ -190,7 +190,7 @@ struct ClaudeSettings: View {
                 Toggle("Polish Translations", isOn: $store.polishWithClaude)
                 Toggle("Summaries and Questions", isOn: $store.useClaudeForAI)
             } footer: {
-                Text("Optional and off by default. Polishing: Apple's on-device translation still appears first; once a paragraph is finished, it and the paragraphs before it are sent to the AI, and its better translation replaces Apple's. Summaries and questions (also chapter titles, Ask All Transcripts, and the speaking coach): the transcript is sent to the AI instead of Apple's on-device model.")
+                Text("Optional and off by default. Polishing: Apple's on-device translation still appears first; once a paragraph is finished, it and the paragraphs before it are sent to the AI, and its better translation replaces Apple's. Summaries and questions (also chapter titles, Ask All Transcripts, the speaking coach, and reply suggestions): the transcript is sent to the AI instead of Apple's on-device model.")
                     .foregroundStyle(.secondary)
             }
             .disabled(!isReady)

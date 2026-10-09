@@ -384,6 +384,7 @@ extension TranscriptStore {
         }
         if source == .microphone, let entry = session.entries.last { speakTranslation(of: piece, in: entry.id) }
         if source == .system { readAloud(piece) }
+        if let entry = session.entries.last { noteTurn(by: key, entry: entry.id) }
         recognizeWhileRecording(key)
     }
 }
