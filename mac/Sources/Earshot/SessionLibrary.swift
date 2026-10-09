@@ -61,7 +61,12 @@ final class SessionLibrary {
         for var session in sessions where session.id != keep {
             guard let recordings = session.recordings, !recordings.isEmpty,
                   let latest = recordings.map(\.startedAt).max(), latest < cutoff else { continue }
-            try? FileManager.default.removeItem(at: audioDirectory(for: session.id))
+            // Only forget recordings that are really gone, or their audio would stay on disk unlisted.
+            if let error = Self.remove(audioDirectory(for: session.id)) {
+                lastError = String(localized: "Could not delete old recordings: \(error.localizedDescription)")
+                Log.storage.error("Deleting old recordings failed: \(error.localizedDescription, privacy: .public)")
+                continue
+            }
             session.recordings = nil
             save(session)
             count += 1
@@ -70,10 +75,36 @@ final class SessionLibrary {
         return count
     }
 
-    func delete(_ id: UUID) {
-        try? FileManager.default.removeItem(at: fileURL(for: id))
-        try? FileManager.default.removeItem(at: audioDirectory(for: id))
+    /// Deletes a transcript and its recordings. If its file can't be removed it stays in the list (and the
+    /// status bar says why) instead of vanishing now and coming back at the next launch. Returns whether it
+    /// was deleted.
+    @discardableResult
+    func delete(_ id: UUID) -> Bool {
+        if let error = Self.remove(fileURL(for: id)) {
+            lastError = String(localized: "Could not delete transcript: \(error.localizedDescription)")
+            Log.storage.error("Delete failed: \(error.localizedDescription, privacy: .public)")
+            return false
+        }
         sessions.removeAll { $0.id == id }
+        if let error = Self.remove(audioDirectory(for: id)) {
+            lastError = String(localized: "The transcript was deleted, but not its recordings: \(error.localizedDescription)")
+            Log.storage.error("Deleting recordings failed: \(error.localizedDescription, privacy: .public)")
+        } else {
+            lastError = nil
+        }
+        return true
+    }
+
+    /// Removes a file or folder; one that is already gone counts as removed. Returns the error otherwise.
+    private static func remove(_ url: URL) -> Error? {
+        do {
+            try FileManager.default.removeItem(at: url)
+            return nil
+        } catch let error as CocoaError where error.code == .fileNoSuchFile {
+            return nil
+        } catch {
+            return error
+        }
     }
 
     private func load() {

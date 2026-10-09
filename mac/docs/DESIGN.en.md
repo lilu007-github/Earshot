@@ -179,6 +179,7 @@ Right-clicking a paragraph and choosing "Always Correct a Word…" adds one righ
 
 - While recording, each source is also saved to an AAC file (16 kHz mono, 24 kbps, about 14 MB per hour). `SourcePipeline` hands converted samples to `AudioFileRecorder`, which writes them on a background queue. Files are named "run-source", and `TranscriptSession.recordings` records each file's run, source, and start time (an optional field; old files still load).
 - Playback: a paragraph plays the file of its run and source, at offset = paragraph start time − file start time (`PlaybackLocator`). Imported transcripts play the original file. `PlaybackController` uses `AVPlayer` and updates the position every 0.2 seconds, using it to find, highlight, and scroll to the paragraph being played.
+- A failed delete is no longer treated as success: a transcript whose file can't be removed stays in the list and the status bar says why (it used to vanish and come back at the next launch); when old recordings are cleaned up, ones that can't be removed stay listed in their transcript (the record used to be cleared while the audio stayed on disk). A file already gone counts as removed.
 - Deleting a transcript also deletes its recordings folder.
 
 ### Speak to Meeting (spoken translation)

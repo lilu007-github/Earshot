@@ -27,15 +27,14 @@ extension TranscriptStore {
     func delete(_ id: UUID) {
         guard isIdle else { return }
         let fileName = (id == session.id ? session : library.sessions.first { $0.id == id })?.notesFileName
+        if id == session.id { pendingSave?.cancel() }
+        // Nothing else changes unless the transcript's file is really gone (the status bar says why not).
+        guard library.delete(id) else { return }
         // An older name may be shared with another transcript's copy; that copy stays.
         if let fileName, let notesFolder, !notesFileNames(except: id).contains(fileName) {
             NotesFolderSync.remove(fileName, from: URL(fileURLWithPath: notesFolder))
         }
-        if id == session.id {
-            pendingSave?.cancel()
-            session = TranscriptSession()
-        }
-        library.delete(id)
+        if id == session.id { session = TranscriptSession() }
     }
 
     func scheduleSave() {

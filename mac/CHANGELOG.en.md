@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- **Fix: failed deletes looked like they worked**: a transcript that couldn't be deleted used to vanish from the list and return at the next launch, and old recordings that couldn't be removed were forgotten while their audio stayed on disk. Now they stay, and the status bar says why.
 - **Fix: transcripts overwrote each other in the notes folder**: two transcripts from the same minute (files imported together) wrote one Markdown file, and deleting one removed the other's copy. File names now include the start of the transcript's ID, so each has its own.
 - **Backlog: what the second code review left open**: the product decisions (earshot:// consent, Codex's sandbox), the structural refactors, and the small items are written up in docs/BACKLOG.en.md.
 

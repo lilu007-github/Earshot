@@ -639,3 +639,6 @@
 "Models download from a mirror in mainland China, BlackHole installs from the Speak to Meeting menu, and Earshot tells you when a new version is out." = "在中国大陆从镜像下载模型；在说给会议听菜单里一键安装 BlackHole；有新版本时 Earshot 会提醒你。";
 "Fix a word everywhere" = "一个词改到底";
 "Right-click a paragraph, choose Always Correct a Word, and a misheard name is corrected now and in later transcripts. Microphones can also be switched while recording." = "右键一段，选“总是改正一个词”，识别错的名字现在和以后都会改对。录音中也能换麦克风。";
+"Could not delete old recordings: %@" = "无法删除旧录音：%@";
+"Could not delete transcript: %@" = "无法删除转写：%@";
+"The transcript was deleted, but not its recordings: %@" = "转写已删除，但录音没能删掉：%@";
