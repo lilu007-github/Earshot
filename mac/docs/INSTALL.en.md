@@ -51,7 +51,7 @@ Earshot and Hibiki share the same models, so with both installed they download o
 
 For the other side of a call or meeting to hear your words translated, install the free virtual microphone BlackHole:
 
-1. Install it: in Earshot's Speak to Meeting menu choose "Install BlackHole (Needed to Speak to Meetings)…"; Earshot downloads it from the developer and opens the installer, where you enter your password. Or run `brew install blackhole-2ch` yourself, or download the 2ch version from https://existential.audio/blackhole/.
+1. Install it: in Earshot's Speak to Meeting menu choose "Install BlackHole (Needed to Speak to Meetings)…"; Earshot downloads the official installer (first from Earshot's releases page, reachable from mainland China, then from the developer's site) and opens it, where you enter your password. Or run `brew install blackhole-2ch` yourself, or download the 2ch version from https://existential.audio/blackhole/.
 2. If BlackHole doesn't appear in the device list afterwards, **restart your Mac**.
 3. In the Speak to Meeting menu of Earshot's menu bar icon, turn on Speak My Words Translated; choose BlackHole as the microphone in your meeting app, or turn on Make It the System Microphone.
 

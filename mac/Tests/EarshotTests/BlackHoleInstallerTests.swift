@@ -8,10 +8,35 @@ struct BlackHoleInstallerTests {
                 == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
     }
 
-    /// The pinned installer is the developer's own package for the pinned version.
-    @Test func pinsTheOfficialPackage() {
-        #expect(BlackHoleInstaller.url.host() == "existential.audio")
-        #expect(BlackHoleInstaller.url.lastPathComponent == "BlackHole2ch-\(BlackHoleInstaller.version).pkg")
+    /// The mirror in Earshot's releases comes first, the developer's site second, both for the pinned version.
+    @Test func triesTheMirrorThenTheDeveloper() {
+        #expect(BlackHoleInstaller.sources == [BlackHoleInstaller.mirrorURL, BlackHoleInstaller.officialURL])
+        #expect(BlackHoleInstaller.mirrorURL.absoluteString.contains("Earshot-releases/releases/download/blackhole-0.7.1/"))
+        #expect(BlackHoleInstaller.officialURL.host() == "existential.audio")
+        for url in BlackHoleInstaller.sources {
+            #expect(url.lastPathComponent == "BlackHole2ch-\(BlackHoleInstaller.version).pkg")
+        }
+    }
+
+    /// A source that fails or sends another file is skipped for the next; when none delivers the expected file,
+    /// a wrong file is reported as such, and only network failures as a download problem.
+    @Test func fallsBackWhenASourceFailsOrSendsAnotherFile() async throws {
+        let first = URL(string: "https://mirror.example/a.pkg")!, second = URL(string: "https://official.example/a.pkg")!
+        do {
+            _ = try await BlackHoleInstaller.download(from: [first, second]) { url in
+                if url == first { throw URLError(.timedOut) }
+                return (Data("not the installer".utf8), 200)
+            }
+            Issue.record("expected a failure")
+        } catch let failure as BlackHoleInstaller.Failure {
+            if case .checksum = failure {} else { Issue.record("expected a checksum failure, got \(failure)") }
+        }
+        do {
+            _ = try await BlackHoleInstaller.download(from: [first]) { _ in throw URLError(.notConnectedToInternet) }
+            Issue.record("expected a failure")
+        } catch let failure as BlackHoleInstaller.Failure {
+            if case .download = failure {} else { Issue.record("expected a download failure, got \(failure)") }
+        }
         #expect(BlackHoleInstaller.sha256.count == 64)
     }
 }
@@ -57,9 +82,10 @@ struct BlackHoleInstallProgressTests {
 /// Downloads the real installer and checks it, without opening it.
 @Suite(.enabled(if: ProcessInfo.processInfo.environment["EARSHOT_INTEGRATION"] == "1"))
 struct BlackHoleDownloadTests {
-    @Test(.timeLimit(.minutes(2)))
-    func downloadsTheInstallerAndChecksIt() async throws {
-        let file = try await BlackHoleInstaller.download()
+    /// Each source, the mirror and the developer's site, serves the same checked file.
+    @Test(.timeLimit(.minutes(2)), arguments: BlackHoleInstaller.sources)
+    func downloadsTheInstallerAndChecksIt(_ source: URL) async throws {
+        let file = try await BlackHoleInstaller.download(from: [source])
         defer { try? FileManager.default.removeItem(at: file) }
         let data = try Data(contentsOf: file)
         #expect(BlackHoleInstaller.hexDigest(of: data) == BlackHoleInstaller.sha256)

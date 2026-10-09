@@ -62,6 +62,9 @@ SEPARATE PROGRAMS (not included; installed by the user when wanted)
 ========================================================================================================
 
 BlackHole (virtual audio device for Speak to Meeting) — Existential Audio. GPL-3.0. https://existential.audio/blackhole/
+  Not part of Earshot. "Install BlackHole" downloads the unmodified 0.7.1 installer from a mirror in Earshot's
+  releases (https://github.com/lilu007-github/Earshot-releases/releases/tag/blackhole-0.7.1, which also carries
+  the GPL-3.0 license text) or from the developer. Source code: https://github.com/ExistentialAudio/BlackHole
 yt-dlp (Transcribe from Link) — Unlicense. https://github.com/yt-dlp/yt-dlp
 
 ========================================================================================================
