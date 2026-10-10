@@ -286,6 +286,9 @@ final class TranscriptStore {
     /// Rough Chinese for the grey live text, replaced by the paragraph's translation once it is committed.
     var previewTranslations: [AudioSource: String] = [:]
     var previewsTranslating: Set<AudioSource> = []
+    /// The rough translation of live text that was just committed, kept until its paragraph's own translation
+    /// arrives (or `heldTranslationLimit` passes), so the newest sentence of the subtitles is never without one.
+    var heldTranslations: [AudioSource: HeldTranslation] = [:]
     var captureMicrophone = true
     /// The microphone the user picked, by device UID; nil picks automatically (see `AudioInputDevices.choose`).
     var microphoneUID: String? {
@@ -527,6 +530,7 @@ final class TranscriptStore {
         didSet {
             defaults.set(translationTarget.rawValue, forKey: "translationTarget")
             previewTranslations.removeAll()
+            heldTranslations.removeAll()
             translationPausedUntil = .distantPast
             translatePending()
             translatePreviews()
@@ -745,4 +749,10 @@ final class PauseFlag: @unchecked Sendable {
         get { lock.withLock { value } }
         set { lock.withLock { value = newValue } }
     }
+}
+
+/// A committed sentence's rough translation, standing in until its paragraph is translated.
+struct HeldTranslation: Equatable {
+    var text: String
+    var since: Date
 }

@@ -27,7 +27,7 @@ struct Caption: Equatable {
 
     @MainActor
     static func make(session: TranscriptSession, previews: [AudioSource: String],
-                     previewTranslations: [AudioSource: String] = [:], clean: Bool,
+                     previewTranslations: [AudioSource: String] = [:], heldTranslations: [AudioSource: String] = [:], clean: Bool,
                      translate: Bool, language: TranscriptionLanguage, target: TranscriptionLanguage = .chinese,
                      historyCount: Int = 0) -> Caption? {
         let latest = session.entries.last { !$0.displayText(clean: clean).isEmpty }
@@ -46,10 +46,12 @@ struct Caption: Equatable {
         // piled up on the screen, lagging further behind the video with every sentence.
         let latestText = latest.map { recentSentences($0.displayText(clean: clean), language: $0.language) }
         let original = ([latestText].compactMap { $0 } + live).joined(separator: separator)
-        let translation = translate
-            ? session.entries.reversed().lazy.compactMap { $0.translation(in: target) }.first(where: { !$0.isEmpty })
+        // Until the newest paragraph's translation catches up, its newest sentence shows the rough translation it had
+        // as live text, instead of the paragraph's previous sentence or nothing.
+        let held = AudioSource.allCases.compactMap { heldTranslations[$0] }.filter { !$0.isEmpty }.joined()
+        let translation = !translate ? nil : !held.isEmpty ? held
+            : session.entries.reversed().lazy.compactMap { $0.translation(in: target) }.first(where: { !$0.isEmpty })
                 .map { recentSentences($0, language: target) }
-            : nil
         // Only sources whose live text is shown (an echoed microphone preview is hidden, so is its translation).
         let liveTranslation = translate
             ? AudioSource.allCases.filter { previews[$0]?.isEmpty == false }
@@ -187,6 +189,7 @@ struct SubtitleView: View {
 
     private var caption: Caption? {
         Caption.make(session: store.session, previews: store.visiblePreviews, previewTranslations: store.previewTranslations,
+                     heldTranslations: store.heldTranslations.mapValues(\.text),
                      clean: clean, translate: store.showTranslation, language: store.language, target: store.translationTarget,
                      historyCount: SubtitleStyle.history(historyCount))
     }

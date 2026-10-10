@@ -274,6 +274,43 @@ struct PreviewTranslationTests {
         #expect(store.previewTranslations[.system] == "zh(水曜日)")
     }
 
+    /// On commit the live text's rough translation is held for the subtitles until the paragraph is translated.
+    @Test func holdsTheRoughTranslationOfCommittedTextUntilTheParagraphIsTranslated() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let translator = GatedTranslator()
+        let store = makeStore(translator)
+        store.previews[.system] = "水曜日の"
+        try await settle { false }
+        await translator.releaseAll()
+        try await settle { store.previewTranslations[.system] != nil }
+
+        store.handle(.committed([.init(speaker: 0, text: "水曜日の会議です。", start: 0, language: .japanese)]), from: .system)
+        store.handle(.preview(""), from: .system)
+        #expect(store.heldTranslations[.system]?.text == "zh(水曜日の)")
+        #expect(store.previewTranslations[.system] == nil)   // not shown twice
+
+        try await settle { false }   // the paragraph translation is waiting in the translator
+        #expect(store.heldTranslations[.system] != nil)
+        await translator.releaseAll()
+        try await settle { store.heldTranslations[.system] == nil }
+        #expect(store.heldTranslations[.system] == nil)
+        #expect(store.session.entries.first?.translation == "zh(水曜日の会議です。)")
+    }
+
+    /// A paragraph translation asked for before the commit lacks the new sentence: the stand-in stays.
+    @Test func anOlderParagraphTranslationDoesNotReleaseTheHeldOne() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = makeStore(FakeTranslator())
+        store.previews[.system] = "水曜日の"
+        try await settle { store.previewTranslations[.system] != nil }
+        let before = Date.now
+        store.handle(.committed([.init(speaker: 0, text: "水曜日の会議です。", start: 0, language: .japanese)]), from: .system)
+        store.releaseHeldTranslation(of: .system, translatedFrom: before.addingTimeInterval(-1))
+        #expect(store.heldTranslations[.system] != nil)
+        store.showTranslation = false
+        #expect(store.heldTranslations.isEmpty)
+    }
+
     @Test func doesNothingWhenTranslationIsOff() async throws {
         defer { try? FileManager.default.removeItem(at: directory) }
         let translator = FakeTranslator()

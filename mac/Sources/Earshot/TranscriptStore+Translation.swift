@@ -14,6 +14,7 @@ extension TranscriptStore {
         for entry in session.entries where entry.needsTranslation(into: target) && !translating.contains(entry.id) {
             translating.insert(entry.id)
             let (id, source, language, sessionID) = (entry.id, entry.textToTranslate, entry.language, session.id)
+            let (audioSource, requested) = (entry.speaker.source, Date.now)
             Task {
                 do {
                     let translation = try await translator.translate(source, from: language, to: target)
@@ -24,7 +25,10 @@ extension TranscriptStore {
                         translationError = nil
                     }
                     guard session.id == sessionID, target == translationTarget else { translatePending(); return }
-                    if session.applyTranslation(translation, of: source, to: id, in: target) { scheduleSave() }
+                    if session.applyTranslation(translation, of: source, to: id, in: target) {
+                        releaseHeldTranslation(of: audioSource, translatedFrom: requested)
+                        scheduleSave()
+                    }
                     translatePending()
                     polishPending()
                 } catch {
@@ -98,6 +102,28 @@ extension TranscriptStore {
         }
     }
 
+    /// How long a committed sentence's rough translation may stand in for its paragraph's (a failed translation
+    /// pauses retries for `translationRetryPause`, and a stale line shouldn't sit there that long).
+    static let heldTranslationLimit: Duration = .seconds(8)
+
+    /// Called as `source`'s live text is committed: its rough translation moves from the live line to the stand-in.
+    func holdPreviewTranslation(of source: AudioSource) {
+        guard let translation = previewTranslations[source], showTranslation, language != translationTarget else { return }
+        previewTranslations[source] = nil
+        let held = HeldTranslation(text: translation, since: .now)
+        heldTranslations[source] = held
+        Task { [weak self] in
+            try? await Task.sleep(for: Self.heldTranslationLimit)
+            if self?.heldTranslations[source] == held { self?.heldTranslations[source] = nil }
+        }
+    }
+
+    /// A paragraph translation requested after the sentence was committed includes it: the stand-in can go. One
+    /// requested earlier doesn't (and is rejected anyway, the paragraph having grown since).
+    func releaseHeldTranslation(of source: AudioSource, translatedFrom requested: Date) {
+        if let held = heldTranslations[source], requested >= held.since { heldTranslations[source] = nil }
+    }
+
     /// Translates the live text of each source. While one translation is running, newer text waits and is
     /// translated as soon as it finishes, so requests never pile up behind fast-changing previews.
     func translatePreviews() {
@@ -105,16 +131,19 @@ extension TranscriptStore {
             let text = TextCleaner.clean(previews[source] ?? "", language: language)
             guard showTranslation, language != translationTarget, !text.isEmpty else {
                 if previewTranslations[source] != nil { previewTranslations[source] = nil }
+                if !showTranslation || language == translationTarget { heldTranslations.removeAll() }
                 continue
             }
             guard !previewsTranslating.contains(source) else { continue }
             previewsTranslating.insert(source)
-            let (language, target) = (language, translationTarget)
+            let (language, target, started) = (language, translationTarget, Date.now)
             Task {
                 let translation = try? await translator.translate(text, from: language, to: target)
                 previewsTranslating.remove(source)
                 let current = TextCleaner.clean(previews[source] ?? "", language: language)
-                if let translation, showTranslation, target == translationTarget, !current.isEmpty {
+                // Text committed meanwhile is the stand-in's now; the live line waits for the rest's translation.
+                let committedSince = heldTranslations[source].map { $0.since > started } ?? false
+                if let translation, showTranslation, target == translationTarget, !current.isEmpty, !committedSince {
                     previewTranslations[source] = translation
                 }
                 if current != text { translatePreviews() }

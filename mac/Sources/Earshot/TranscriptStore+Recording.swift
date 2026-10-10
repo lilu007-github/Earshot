@@ -303,7 +303,10 @@ extension TranscriptStore {
             heldMicrophonePieces += pieces.map { ($0, now) }
             scheduleEchoFlush()
         case .committed(let pieces):
-            if !pieces.isEmpty { lastActivity = .now }
+            if !pieces.isEmpty {
+                lastActivity = .now
+                holdPreviewTranslation(of: source)
+            }
             for piece in pieces {
                 add(piece, from: source)
             }

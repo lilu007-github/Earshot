@@ -88,6 +88,19 @@ struct CaptionTests {
         #expect(caption(session, translate: false)?.translation == nil)
     }
 
+    /// A sentence just committed keeps its rough translation until the paragraph's own translation catches up.
+    @Test func aHeldTranslationStandsInForTheNewestSentence() {
+        var session = session(["はい。水曜日です。"])
+        session.applyTranslation("是的。", of: "はい。", to: session.entries[0].id)   // translated before it grew
+        let result = Caption.make(session: session, previews: [:], heldTranslations: [.system: "是周三。"],
+                                  clean: false, translate: true, language: .japanese)
+        #expect(result?.original == "水曜日です。")
+        #expect(result?.translation == "是周三。")
+        let off = Caption.make(session: session, previews: [:], heldTranslations: [.system: "是周三。"],
+                               clean: false, translate: false, language: .japanese)
+        #expect(off?.translation == nil)
+    }
+
     @Test func liveTranslationFollowsTheParagraphTranslation() {
         var session = session(["はい。"])
         session.applyTranslation("是的。", of: "はい。", to: session.entries[0].id)
