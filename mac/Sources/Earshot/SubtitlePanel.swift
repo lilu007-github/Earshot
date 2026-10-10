@@ -4,11 +4,11 @@ import SwiftUI
 /// What the floating subtitles show, styled like a video's own captions: the latest speech in the
 /// original language and the most recent Chinese translation.
 struct Caption: Equatable {
-    /// The latest paragraph followed by whatever is still being recognized. Long text is cut from the
-    /// front when displayed, so the newest words are always visible.
+    /// The last sentence of the latest paragraph followed by whatever is still being recognized. Long text is
+    /// cut from the front when displayed, so the newest words are always visible.
     let original: String
-    /// The most recent paragraph translation available. It may trail the original by a sentence while
-    /// the newest text is being translated, which keeps the Chinese line from flickering.
+    /// The last sentence of the most recent paragraph translation available. It may trail the original by a
+    /// sentence while the newest text is being translated, which keeps the Chinese line from flickering.
     let translation: String?
     /// Rough translation of the live text, shown after `translation` until that text is committed.
     let liveTranslation: String?
@@ -42,9 +42,13 @@ struct Caption: Equatable {
             .filter { !$0.isEmpty }
 
         let separator = language.usesWordSpacing ? " " : ""
-        let original = ([latest?.displayText(clean: clean)].compactMap { $0 } + live).joined(separator: separator)
+        // Only the newest sentence of a paragraph: one speaker talking on is one paragraph, and the whole of it
+        // piled up on the screen, lagging further behind the video with every sentence.
+        let latestText = latest.map { recentSentences($0.displayText(clean: clean), language: $0.language) }
+        let original = ([latestText].compactMap { $0 } + live).joined(separator: separator)
         let translation = translate
-            ? session.entries.compactMap { $0.translation(in: target) }.last(where: { !$0.isEmpty })
+            ? session.entries.reversed().lazy.compactMap { $0.translation(in: target) }.first(where: { !$0.isEmpty })
+                .map { recentSentences($0, language: target) }
             : nil
         // Only sources whose live text is shown (an echoed microphone preview is hidden, so is its translation).
         let liveTranslation = translate
@@ -56,6 +60,18 @@ struct Caption: Equatable {
                        liveTranslation: liveTranslation.isEmpty ? nil : liveTranslation,
                        speakerNumber: latest.map { session.speaker(for: $0.speaker).number },
                        speakerName: latest.flatMap { session.speaker(for: $0.speaker).name }, history: history)
+    }
+}
+
+extension Caption {
+    /// The last sentence of `text`, with the one before it when the last is very short ("Yeah.", "是的。"), so a
+    /// caption is never just a word.
+    static func recentSentences(_ text: String, language: TranscriptionLanguage) -> String {
+        let sentences = TranscriptExporter.sentences(text, language: language)
+        guard let last = sentences.last else { return text }
+        let short = last.filter { $0.isLetter || $0.isNumber }.count < (language.usesWordSpacing ? 12 : 5)
+        guard short, sentences.count > 1 else { return last }
+        return sentences[sentences.count - 2] + (language.usesWordSpacing ? " " : "") + last
     }
 }
 

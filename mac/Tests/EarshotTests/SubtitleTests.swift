@@ -52,6 +52,26 @@ struct CaptionTests {
         #expect(SubtitleStyle.history(5) == 2)
     }
 
+    /// One speaker talking on is one paragraph; only its newest sentence is shown, not the whole pile.
+    @Test func showsOnlyTheNewestSentenceOfALongParagraph() {
+        var session = session(["It's so awkward. Yes, that would freak him out. It freaked me out. Again, Nikki will throw up."],
+                              language: .english)
+        session.applyTranslation("太尴尬了。是的，那会让他吓坏。这让我吓坏了。再说一遍，Nikki会呕吐。", of: session.entries[0].text,
+                                 to: session.entries[0].id, in: .chinese)
+        let result = Caption.make(session: session, previews: [.system: "You told me to"], previewTranslations: [.system: "你让我"],
+                                  clean: false, translate: true, language: .english)
+        #expect(result?.original == "Again, Nikki will throw up. You told me to")
+        #expect(result?.translation == "再说一遍，Nikki会呕吐。")
+        #expect(result?.liveTranslation == "你让我")
+    }
+
+    @Test(arguments: [("One. Two three four five six seven.", "Two three four five six seven."),
+                      ("We should go now. Yeah.", "We should go now. Yeah."),
+                      ("No sentence end", "No sentence end")])
+    func keepsAVeryShortLastSentenceWithTheOneBefore(_ text: String, expected: String) {
+        #expect(Caption.recentSentences(text, language: .english) == expected)
+    }
+
     @Test func joinsEnglishWithASpace() {
         let result = caption(session(["Hello there."], language: .english), previews: [.microphone: "how are"],
                              language: .english)
