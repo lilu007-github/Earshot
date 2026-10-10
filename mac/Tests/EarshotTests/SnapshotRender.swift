@@ -51,6 +51,21 @@ struct SnapshotRender {
         try render(ContentView(store: store), size: CGSize(width: 1000, height: 700), name: "language-packs")
     }
 
+    @Test func aiChat() throws {
+        let store = sampleStore()
+        store.session.chat = [ChatMessage(question: "Outline the timeline with dates.", answer: """
+            Here's the timeline **as stated in the call**:
+
+            | Date | What happened |
+            |---|---|
+            | September 15, 2025 | The escrow refund was sent by ACH; the bank returned it. |
+            | January 2026 | A stop payment was requested and a new check issued. |
+
+            - The dates conflict at (12:47), so treat them as unconfirmed.
+            """)]
+        try render(ChatView(store: store), size: CGSize(width: 360, height: 640), name: "ai-chat")
+    }
+
     @Test func whatsNew() throws {
         try render(WhatsNewView(version: "0.6"), size: CGSize(width: 520, height: 720), name: "whats-new")
     }

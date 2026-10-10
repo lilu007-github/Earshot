@@ -46,7 +46,7 @@ struct ContentView: View {
                 VStack(spacing: 0) {
                     Picker("Panel", selection: $inspectorPanel) {
                         Text("Notes").tag(InspectorPanel.notes)
-                        Text("Ask").tag(InspectorPanel.ask)
+                        Text("AI Chat").tag(InspectorPanel.ask)
                         Text("Coach").tag(InspectorPanel.coach)
                     }
                     .pickerStyle(.segmented)
@@ -347,9 +347,9 @@ struct ContentView: View {
 
         ToolbarItem(id: "ask") {
             Toggle(isOn: panelBinding(.ask)) {
-                Label("Ask", systemImage: "bubble.left.and.text.bubble.right")
+                Label("AI Chat", systemImage: "bubble.left.and.text.bubble.right")
             }
-            .help("Ask questions about this transcript")
+            .help("Chat with AI about this transcript: ask, follow up, get timelines and tables")
         }
 
         ToolbarItem(id: "summarize") {

@@ -153,6 +153,9 @@ Only the Command Line Tools are installed (no Xcode): use SwiftPM, not `xcodebui
   recognized while recording (`SpeakerTracker.audio(of:)`) and after stop/import (`RecordedSpeakerAudio`).
 - `LinkDownloader` (`YTDLPDownloader`): yt-dlp fetches a web video's audio into the new transcript's folder,
   then it is imported like a file.
+- AI Chat (`ChatView`, `TranscriptQA`, `ChatMarkdown`): questions about the open transcript with the earlier
+  exchanges (`ChatHistory`) through `TranscriptAnswering`; answers rendered from Markdown blocks; the model menu
+  (`chooseAI`) sets the same switch as "Summaries and Questions".
 - `LibraryQA` / `LibraryChatView`: Ask All Transcripts — `LibraryContext` picks the most relevant lines across all
   transcripts by shared terms, then the AI backend or the on-device model answers with sources.
 - `BlackHoleInstaller`: downloads the pinned BlackHole package (Earshot-releases mirror, then the developer),

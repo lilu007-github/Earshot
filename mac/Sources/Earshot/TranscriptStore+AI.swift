@@ -107,19 +107,55 @@ extension TranscriptStore {
         let question = question.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !question.isEmpty, !isAnswering, !session.entries.isEmpty else { return }
         let sessionID = session.id
+        let history = session.chat ?? []
         let message = ChatMessage(question: question, answer: "")
-        session.chat = (session.chat ?? []) + [message]
+        session.chat = history + [message]
         isAnswering = true
         defer { isAnswering = false }
         let answer: String
         do {
-            answer = try await activeAnswerer.answer(question, lines: lines ?? TranscriptContext.lines(for: session))
+            answer = try await activeAnswerer.answer(question, lines: lines ?? TranscriptContext.lines(for: session), history: history)
         } catch {
             answer = "⚠️ " + error.localizedDescription
         }
         guard session.id == sessionID, let index = session.chat?.firstIndex(where: { $0.id == message.id }) else { return }
         session.chat?[index].answer = answer
         saveNow()
+    }
+
+    /// Removes one question and its answer.
+    func deleteChatMessage(_ id: ChatMessage.ID) {
+        guard !isAnswering else { return }
+        session.chat?.removeAll { $0.id == id }
+        if session.chat?.isEmpty == true { session.chat = nil }
+        scheduleSave()
+    }
+
+    /// Asks a question again, replacing its answer (after switching to a better model, say).
+    func askAgain(_ id: ChatMessage.ID) async {
+        guard !isAnswering, let index = session.chat?.firstIndex(where: { $0.id == id }), let question = session.chat?[index].question
+        else { return }
+        session.chat?.removeSubrange(index...)
+        if session.chat?.isEmpty == true { session.chat = nil }
+        await ask(question)
+    }
+
+    // MARK: - Choosing the AI
+
+    /// Whether `backend` can answer now: a key entered, or the command-line tool installed.
+    func isAIBackendReady(_ backend: AIBackend) -> Bool {
+        switch backend {
+        case .apiKey: claudeAPIKey?.isEmpty == false
+        case .claudeCode, .codex: findTool(backend) != nil
+        }
+    }
+
+    /// The AI chat's model menu: nil is Apple's on-device model. The same setting as "Summaries and Questions",
+    /// so summaries, the coach and Ask All Transcripts follow it too.
+    func chooseAI(_ backend: AIBackend?) {
+        guard let backend else { useClaudeForAI = false; return }
+        aiBackend = backend
+        useClaudeForAI = true
     }
 
     func clearChat() {

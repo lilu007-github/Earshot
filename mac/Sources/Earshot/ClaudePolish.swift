@@ -191,14 +191,24 @@ struct ClaudeAnswerer: TranscriptAnswering {
     let client: any TextCompleting
 
     static let system = """
-        You answer the user's question about a transcript of a spoken conversation. Use only the transcript; \
-        if it doesn't say, say you don't know. Each line starts with [minutes:seconds] and the speaker's name; \
-        text in brackets is a machine translation; lines marked [我的笔记] are the user's own notes. \
-        Answer briefly in the language of the question, citing times like (3:15) where helpful.
+        You are the AI chat beside a transcript of a spoken conversation, answering the user's questions about it. \
+        Use only the transcript; if it doesn't say, say so. Each line starts with [minutes:seconds] and the speaker's \
+        name; text in brackets is a machine translation; lines marked [我的笔记] are the user's own notes. Speech \
+        recognition makes mistakes: where the transcript contradicts itself or is unclear, say so rather than pick one. \
+        Answer in the language of the user's question, citing times like (3:15). Format with Markdown: short \
+        paragraphs, bullet lists, **bold** for key facts, and a table when listing several dated or comparable items. \
+        The user may follow up on earlier answers in this chat.
         """
 
-    func answer(_ question: String, lines: [String]) async throws -> String {
-        try await client.complete(system: Self.system, prompt: "Transcript:\n\(lines.joined(separator: "\n"))\n\nQuestion: \(question)",
-                                  maxTokens: 1_500).trimmingCharacters(in: .whitespacesAndNewlines)
+    /// Earlier exchanges sent along with each question.
+    static let historyLimit = 6
+
+    func answer(_ question: String, lines: [String], history: [ChatMessage]) async throws -> String {
+        var prompt = "Transcript:\n\(lines.joined(separator: "\n"))\n\n"
+        let earlier = ChatHistory.text(history, limit: Self.historyLimit, answerCharacters: 1_500)
+        if !earlier.isEmpty { prompt += "Earlier in this chat:\n\(earlier)\n\n" }
+        prompt += "Question: \(question)"
+        return try await client.complete(system: Self.system, prompt: prompt, maxTokens: 3_000)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }
