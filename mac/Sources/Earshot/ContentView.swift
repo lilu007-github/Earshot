@@ -10,13 +10,14 @@ struct ContentView: View {
     @State private var playback = PlaybackController()
     @State private var renaming: TranscriptSession?
     @State private var showHighlightsOnly = false
-    @State private var showInspector = false
-    @State private var inspectorPanel = InspectorPanel.notes
+    /// Open on AI Chat at first, as in Otter, so it is found; then as the user left it.
+    @AppStorage("inspectorShown") private var showInspector = true
+    @AppStorage("inspectorPanel") private var inspectorPanel = InspectorPanel.ask
     @Environment(\.undoManager) private var undoManager
     @State private var renameDraft = ""
     @State private var linkDraft = ""
 
-    enum InspectorPanel { case notes, ask, coach }
+    enum InspectorPanel: String { case notes, ask, coach }
 
     /// On when the inspector shows `panel`; turning it on switches to that panel.
     private func panelBinding(_ panel: InspectorPanel) -> Binding<Bool> {
@@ -1024,18 +1025,31 @@ private struct PreviewView: View {
 }
 
 /// The Chinese summary at the top of a transcript.
-private struct SummaryCard: View {
+struct SummaryCard: View {
     let summary: TranscriptSummary
     let isOutdated: Bool
     let isSummarizing: Bool
     var chapters: [(id: TranscriptEntry.ID, time: String, title: String)] = []
     var onJump: (TranscriptEntry.ID) -> Void = { _ in }
     let onRegenerate: () -> Void
+    /// Folded to its first lines by default, as in Otter, so the transcript comes first; remembered.
+    @AppStorage("summaryExpanded") private var isExpanded = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Label("Summary", systemImage: "sparkles").font(.headline)
+                Button { withAnimation(.easeInOut(duration: 0.2)) { isExpanded.toggle() } } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "chevron.right")
+                            .font(.caption.weight(.semibold))
+                            .rotationEffect(.degrees(isExpanded ? 90 : 0))
+                            .foregroundStyle(.secondary)
+                        Label("Summary", systemImage: "sparkles").font(.headline)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help(isExpanded ? "Hide the summary" : "Show the whole summary")
                 Spacer()
                 if isOutdated {
                     Text("New content since this summary").font(.caption).foregroundStyle(.orange)
@@ -1053,6 +1067,20 @@ private struct SummaryCard: View {
                 .buttonStyle(.borderless)
             }
 
+            if !isExpanded {
+                if !summary.overview.isEmpty {
+                    Text(summary.overview).lineLimit(2).foregroundStyle(.secondary)
+                        .onTapGesture { withAnimation(.easeInOut(duration: 0.2)) { isExpanded = true } }
+                }
+            } else {
+                details
+            }
+        }
+        .padding(14)
+        .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 10))
+    }
+
+    @ViewBuilder private var details: some View {
             if !summary.overview.isEmpty {
                 Text(summary.overview).textSelection(.enabled)
             }
@@ -1099,9 +1127,6 @@ private struct SummaryCard: View {
                     }
                 }
             }
-        }
-        .padding(14)
-        .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 10))
     }
 
     private var plainText: String {

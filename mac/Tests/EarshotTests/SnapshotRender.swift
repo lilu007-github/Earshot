@@ -66,6 +66,19 @@ struct SnapshotRender {
         try render(ChatView(store: store), size: CGSize(width: 360, height: 640), name: "ai-chat")
     }
 
+    /// The summary starts folded to its first lines and opens with a click.
+    @Test func summaryCard() throws {
+        let summary = TranscriptSummary(overview: "The team moved the design review to Wednesday at three, in the big room, and agreed to bring the budget numbers.",
+                                        keyPoints: ["Design review moves to Wednesday 3 pm", "Big room booked"],
+                                        actionItems: ["Kim sends the invite"], vocabulary: [.init(term: "design review", meaning: "设计评审")], createdAt: .now, entryCount: 3)
+        let card = { SummaryCard(summary: summary, isOutdated: false, isSummarizing: false, onRegenerate: {}).padding().frame(width: 700) }
+        defer { UserDefaults.standard.removeObject(forKey: "summaryExpanded") }
+        UserDefaults.standard.set(false, forKey: "summaryExpanded")
+        try render(card(), size: CGSize(width: 700, height: 140), name: "summary-folded")
+        UserDefaults.standard.set(true, forKey: "summaryExpanded")
+        try render(card(), size: CGSize(width: 700, height: 360), name: "summary-open")
+    }
+
     @Test func whatsNew() throws {
         try render(WhatsNewView(version: "0.6"), size: CGSize(width: 520, height: 720), name: "whats-new")
     }

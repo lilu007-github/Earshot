@@ -690,3 +690,5 @@
 "Ask Again" = "重新回答";
 "Ask this again, for example after choosing another model" = "重新问一遍，比如换了模型之后";
 "Clear Questions" = "清除提问";
+"Hide the summary" = "收起摘要";
+"Show the whole summary" = "展开完整摘要";
