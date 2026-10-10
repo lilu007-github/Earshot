@@ -203,29 +203,10 @@ struct ClaudeSettings: View {
                 Text(footer).foregroundStyle(.secondary)
             }
             Section {
-                if store.aiBackend == .codex {
-                    Picker("Model", selection: $store.replyCodexModel) {
-                        Text("Same as Above").tag("")
-                        ForEach(codexModels(including: store.replyCodexModel), id: \.self) { codexModelLabel($0).tag($0) }
-                    }
-                } else {
-                    Picker("Model", selection: $store.replyClaudeModel) {
-                        Text("Same as Above").tag(ClaudeClient.Model?.none)
-                        ForEach(ClaudeClient.Model.allCases) { Text(verbatim: $0.title).tag(ClaudeClient.Model?.some($0)) }
-                    }
-                }
-            } header: {
-                Text("Reply Suggestions")
-            } footer: {
-                Text("Suggestions need to arrive while the other side waits, so they use a quick model of their own: Claude Haiku, or for Codex a fast model at low effort (about 3.5 s instead of 5–7 s). \"Same as Above\" uses the model chosen above. Some Codex models aren't available with a ChatGPT account; then the suggestion panel shows Codex's message.")
-                    .foregroundStyle(.secondary)
-            }
-            .disabled(!isReady)
-            Section {
                 Toggle("Polish Translations", isOn: $store.polishWithClaude)
                 Toggle("Summaries and Questions", isOn: $store.useClaudeForAI)
             } footer: {
-                Text("Optional and off by default. Polishing: Apple's on-device translation still appears first; once a paragraph is finished, it and the paragraphs before it are sent to the AI, and its better translation replaces Apple's. Summaries and questions (also chapter titles, Ask All Transcripts, the speaking coach, and reply suggestions): the transcript is sent to the AI instead of Apple's on-device model.")
+                Text("Optional and off by default. Polishing: Apple's on-device translation still appears first; once a paragraph is finished, it and the paragraphs before it are sent to the AI, and its better translation replaces Apple's. Summaries and questions (also chapter titles, Ask All Transcripts, and the speaking coach): the transcript is sent to the AI instead of Apple's on-device model.")
                     .foregroundStyle(.secondary)
             }
             .disabled(!isReady)

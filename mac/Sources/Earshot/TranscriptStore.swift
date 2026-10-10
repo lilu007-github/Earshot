@@ -76,44 +76,6 @@ final class TranscriptStore {
     /// `aiClient` directly, so a key entered only for polishing sent excerpts of every transcript off-device
     /// without that opt-in.
     var aiClientForAnswers: (any TextCompleting)? { useClaudeForAI ? aiClient : nil }
-    /// Suggest what to say next when the other side of a call finishes speaking (`TranscriptStore+ReplyAssist`).
-    var replyAssist: Bool {
-        didSet {
-            defaults.set(replyAssist, forKey: "replyAssist")
-            if !replyAssist {
-                replyWait?.cancel()
-                replySuggestion = nil
-                replyAssistError = nil
-            }
-        }
-    }
-    var replySuggestion: ReplySuggestion?
-    var isSuggestingReply = false
-    var replyAssistError: String?
-    @ObservationIgnored var replyWait: Task<Void, Never>?
-    /// The other side's paragraph, as it read, when the last suggestion was asked for.
-    @ObservationIgnored var repliedTo: (id: TranscriptEntry.ID, text: String)?
-    /// Replaced in tests.
-    @ObservationIgnored var replyAssistant: (any ReplyAssisting)?
-    /// The AI backend for reply suggestions: the same backend and consent switch as `aiClientForAnswers`, with
-    /// the quick reply model.
-    var aiClientForReplies: (any TextCompleting)? {
-        guard useClaudeForAI else { return nil }
-        let claude = replyClaudeModel ?? claudeModel
-        switch aiBackend {
-        case .apiKey:
-            guard let key = claudeAPIKey, !key.isEmpty else { return nil }
-            return ClaudeClient(apiKey: key, model: claude, session: claudeSession)
-        case .claudeCode:
-            return findTool(.claudeCode).map { CommandLineCompleter(tool: .claudeCode(model: claude.claudeCodeAlias), executable: $0) }
-        case .codex:
-            // A chosen model Codex no longer lists (OpenAI retires names) would fail every suggestion: then use the
-            // model above instead. An empty or unreadable list proves nothing, so the choice stands.
-            let quick = isCodexModelUsable(replyCodexModel) ? replyCodexModel : nil
-            let model = quick ?? usableCodexModel
-            return findTool(.codex).map { CommandLineCompleter(tool: .codex(model: model, effort: quick == nil ? nil : "low"), executable: $0) }
-        }
-    }
     /// Where questions, summaries, and coaching are processed right now.
     var aiPlace: AIPlace { aiClientForAnswers == nil ? .onDevice : .cloud(aiBackend) }
     var activeSummarizer: any Summarizing {
@@ -170,14 +132,6 @@ final class TranscriptStore {
     /// The Codex model for AI features; empty uses the user's own Codex settings.
     var codexModel: String {
         didSet { defaults.set(codexModel, forKey: "codexModel") }
-    }
-    /// Reply suggestions must come quickly, mid-call, so they have their own model: by default the fastest
-    /// (Claude Haiku; for Codex `CodexModels.fastReplyModel` at low effort); nil / empty means the one above.
-    var replyClaudeModel: ClaudeClient.Model? {
-        didSet { defaults.set(replyClaudeModel?.rawValue ?? "same", forKey: "replyClaudeModel") }
-    }
-    var replyCodexModel: String {
-        didSet { defaults.set(replyCodexModel, forKey: "replyCodexModel") }
     }
     /// The models the user's Codex lists; replaced in tests.
     @ObservationIgnored var codexModelList: () -> [String] = { CodexModels.available() }
@@ -608,11 +562,7 @@ final class TranscriptStore {
         self.saveAudioWhenSpeaking = defaults.object(forKey: "saveAudioWhenSpeaking") as? Bool ?? true
         self.keepRecordingsDays = defaults.integer(forKey: "keepRecordingsDays")
         self.checkForUpdates = defaults.object(forKey: "checkForUpdates") as? Bool ?? true
-        self.replyAssist = defaults.bool(forKey: "replyAssist")
         self.codexModel = defaults.string(forKey: "codexModel") ?? ""
-        let savedReplyClaude = defaults.string(forKey: "replyClaudeModel")
-        self.replyClaudeModel = savedReplyClaude == "same" ? nil : savedReplyClaude.flatMap(ClaudeClient.Model.init(rawValue:)) ?? .haiku
-        self.replyCodexModel = defaults.string(forKey: "replyCodexModel") ?? CodexModels.fastReplyModel
         let modelSource = ModelSource(rawValue: defaults.string(forKey: ModelSource.key) ?? "") ?? .automatic
         self.modelSource = modelSource
         ModelSource.apply(modelSource)

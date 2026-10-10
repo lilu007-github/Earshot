@@ -6,6 +6,12 @@ extension TranscriptStore {
 
     // MARK: - Voices
 
+    /// "This Is Me" on a speaker: they become the user, and no one else is (the same flag the voice profile sets).
+    func markAsMe(_ key: SpeakerKey) {
+        for other in session.speakers.keys { session.speakers[other]?.isMe = other == key ? true : nil }
+        scheduleSave()
+    }
+
     /// A voiceprint of what `key` said in the open transcript, if there is enough saved audio.
     private func voiceprint(of key: SpeakerKey, in session: TranscriptSession) async -> [Float]? {
         guard let samples = await speakerAudio.samples(of: key, in: session, audioDirectory: library.audioDirectory(for: session.id),

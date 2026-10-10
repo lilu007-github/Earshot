@@ -15,7 +15,6 @@ Earshot turns English, Japanese, Chinese, Korean, and Cantonese conversations in
 - **Speaker separation**: speakers are labeled Speaker 1, 2, … by their voice. You can rename and merge them. After you register your own voice, everything you say is always labeled "Me".
 - **Recognize people by voice**: rename a speaker once, and Earshot will recognize that person in later recordings (it stores only a voiceprint, not audio).
 - **Who talked how much**: above the transcript you see each person's share of speaking time and a timeline (who spoke when; click to jump there). Click the share bar to see **Speaking Stats**: number of turns, word count, longest turn, number of questions, and how often filler words (um, えーと, 嗯) were used. Useful for speaking practice.
-- **AI reply suggestions**: on a call, turn on "Reply Suggestions" (the light bulb) in the toolbar and right-click your name in the transcript to choose "This Is Me"; each time the other side finishes speaking, AI suggests what you could say next (in the conversation's language, with its meaning in Chinese), at the bottom of the window and in the floating subtitles, leaving your own details such as names and numbers as blanks to fill. It uses the AI chosen in Settings (your Claude or ChatGPT subscription, or the API), or the on-device model, which knows less, if none is set.
 - **Speaking coach**: the **Coach** tab in the right panel reviews how one person (you, by default) spoke: how to fix grammar mistakes, more natural ways to say things, and which words may have been misheard because of pronunciation (for example sink → think) and how to pronounce them. Click the speaker icon to hear the standard pronunciation. It uses the AI chosen in Settings (Claude Code, Codex, or the API), or the on-device model if none is set.
 - **Pause / Resume**: nothing is transcribed or recorded while paused, and speaker numbers stay the same after you resume.
 - **Custom Words**: names and terms that are always misrecognized ("lou lee" → "Lu Li") are fixed automatically when text is finalized. You can also fix existing transcripts in one click. Right-click a paragraph and choose "Always Correct a Word…" to add one right there, without going to Settings.
@@ -137,7 +136,6 @@ Installed copies check once a day (reading the release's `latest.json`) and offe
 |---|---|
 | Magic wand (Clean) | Switch between original and clean text |
 | Translate button | Click to show or hide translations. The small arrow menu lets you translate into Chinese, English, or Japanese, and "Read Translations Aloud" reads what others say, translated, in your headphones |
-| 💡 Reply Suggestions | After the other side finishes speaking, suggests what you could say, with its meaning; first mark your speaker "This Is Me" (right-click the name) |
 | Subtitles button (⌃⌥S from any app) | Floating subtitles. Drag the subtitles to move them. Hover to adjust width and font size, or show only the translation. Change the look in Settings → Subtitles |
 | ⭐ Highlights Only | Show only highlighted paragraphs |
 | Paragraph timestamp ▶ | Play the original audio from here. The playback bar at the bottom can pause, skip back or forward 5 seconds, scrub, and set speed from 1× to 2× |
@@ -217,8 +215,6 @@ Sources/Earshot/
   TranscriptStore+Import.swift             Importing files and links
   TranscriptStore+Meetings.swift           Meeting prompts, calendar naming
   TranscriptStore+SpokenTranslation.swift  Speak to Meeting
-  TranscriptStore+ReplyAssist.swift        AI reply suggestions: waiting for the other side, asking for a suggestion
-  ReplyAssistant.swift                     Reply suggestion prompt and parsing, AI subscription or on-device model
   TranscriptStore+ReadingAloud.swift       Reads the other side, translated, to you
   Transcript.swift, SessionLibrary.swift   Data model, saving and loading
   TranscriptionLanguage.swift              Supported languages and their models

@@ -38,10 +38,6 @@ struct ContentView: View {
                     Divider()
                     PlayerBar(playback: playback)
                 }
-                if store.replyAssist {
-                    Divider()
-                    ReplySuggestionPanel(store: store)
-                }
                 Divider()
                 statusBar
             }
@@ -290,13 +286,6 @@ struct ContentView: View {
                 Label("Speak to Meeting", systemImage: store.speakTranslation ? "person.wave.2.fill" : "person.wave.2")
             }
             .help("Say your words, translated, into a meeting app's microphone (Zoom hears the translation); can be turned on or off while recording")
-        }
-
-        ToolbarItem(id: "reply-assist") {
-            Toggle(isOn: $store.replyAssist) {
-                Label("Reply Suggestions", systemImage: "lightbulb")
-            }
-            .help("When the other side finishes speaking, AI suggests what you could say next, with its meaning")
         }
 
         ToolbarItem(id: "subtitles") {
@@ -1219,7 +1208,7 @@ struct EntryActions {
     /// Names to offer when renaming a speaker, such as people invited to the meeting.
     var suggestedNames: [String] = []
     var toggleHighlight: () -> Void
-    /// "This Is Me": this paragraph's speaker is the user (for reply suggestions and the coach).
+    /// "This Is Me": this paragraph's speaker is the user (the coach reviews them by default).
     var markAsMe: () -> Void = {}
     /// Always correct a misheard word (a custom word); returns how many paragraphs changed.
     var addCorrection: (String, String) -> Int = { _, _ in 0 }
@@ -1332,38 +1321,3 @@ private struct ToolbarLabelsByDefault: NSViewRepresentable {
     func updateNSView(_ nsView: NSView, context: Context) {}
 }
 
-/// At the bottom of the transcript while reply suggestions are on: what to say next, its meaning, and where the
-/// suggestion comes from.
-struct ReplySuggestionPanel: View {
-    let store: TranscriptStore
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 6) {
-                Label("Suggested reply", systemImage: "lightbulb").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-                if store.isSuggestingReply { ProgressView().controlSize(.mini) }
-                Spacer()
-                Button("Suggest Now") { Task { await store.suggestReply() } }
-                    .controlSize(.small)
-                    .disabled(store.isSuggestingReply || store.session.entries.isEmpty)
-            }
-            if store.replyAssistNeedsMe {
-                Text("Right-click your name in the transcript and choose This Is Me, so Earshot knows whose turns to answer.")
-                    .font(.callout).foregroundStyle(.secondary)
-            } else if let suggestion = store.replySuggestion {
-                Text(suggestion.reply).font(.title3).textSelection(.enabled)
-                if let meaning = suggestion.meaning {
-                    Text(meaning).foregroundStyle(.secondary).textSelection(.enabled)
-                }
-            } else if let error = store.replyAssistError {
-                Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange).font(.callout)
-            } else {
-                Text("A suggestion appears when the other side finishes speaking.").font(.callout).foregroundStyle(.secondary)
-            }
-            AIPlaceNote(place: store.aiClientForAnswers == nil ? .onDevice : store.aiPlace)
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 8)
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}

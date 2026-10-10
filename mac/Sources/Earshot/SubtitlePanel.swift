@@ -244,17 +244,10 @@ struct SubtitleView: View {
                     CaptionText(text: caption.translation ?? "", live: caption.liveTranslation,
                                 size: fontSize, opacity: 1, accent: nil)
                 }
-            } else if store.replySuggestion == nil {
+            } else {
                 // Always leave something visible to grab.
                 CaptionText(text: store.isRunning ? String(localized: "Listening…") : String(localized: "Earshot subtitles · press Start"),
                             size: fontSize * 0.6, opacity: 0.7, accent: nil)
-            }
-            // Reply suggestions, as text only: the panel never takes focus, so nothing here is a control.
-            if store.replyAssist, let suggestion = store.replySuggestion {
-                CaptionText(text: "💡 " + suggestion.reply, size: fontSize * 0.75, opacity: 1, accent: nil)
-                if let meaning = suggestion.meaning {
-                    CaptionText(text: meaning, size: fontSize * 0.55, opacity: 0.8, accent: nil)
-                }
             }
         }
         .frame(maxWidth: .infinity)

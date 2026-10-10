@@ -83,3 +83,19 @@ struct RecognizeMeTests {
         #expect(VoiceProfileStore(directory: directory.appending(path: "voice")).load() == nil)
     }
 }
+
+@MainActor
+struct ThisIsMeTests {
+    /// "This Is Me" makes one speaker the user and takes the mark off whoever had it.
+    @Test func marksOneSpeakerAsTheUser() {
+        let store = TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: FileManager.default.temporaryDirectory
+                                        .appending(path: "EarshotTests-\(UUID().uuidString)")),
+                                    translator: FakeTranslator(), summarizer: FakeSummarizer())
+        let (a, b) = (SpeakerKey(run: 1, source: .microphone, slot: 0), SpeakerKey(run: 1, source: .system, slot: 0))
+        store.session.speakers = [a: Speaker(number: 1), b: Speaker(number: 2)]
+        store.markAsMe(a)
+        #expect(store.session.speakers[a]?.isMe == true && store.session.speakers[b]?.isMe == nil)
+        store.markAsMe(b)
+        #expect(store.session.speakers[a]?.isMe == nil && store.session.speakers[b]?.isMe == true)
+    }
+}

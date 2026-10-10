@@ -480,7 +480,7 @@
 "“%@” isn't installed. Install it and sign in once in Terminal, then come back." = "没有安装“%@”。请先安装，并在终端里登录一次，再回来。";
 "Polish Translations" = "润色翻译";
 "Summaries and Questions" = "写摘要和回答问题";
-"Optional and off by default. Polishing: Apple's on-device translation still appears first; once a paragraph is finished, it and the paragraphs before it are sent to the AI, and its better translation replaces Apple's. Summaries and questions (also chapter titles, Ask All Transcripts, the speaking coach, and reply suggestions): the transcript is sent to the AI instead of Apple's on-device model." = "可选，默认关闭。润色：苹果本机翻译照常先出来；一段话说完后，这段和前面几段会发给 AI，用更好的译文替换苹果的。摘要和提问（也包括章节标题、问所有转写、口语教练和回答建议）：把转写发给 AI，代替苹果本机模型。";
+"Optional and off by default. Polishing: Apple's on-device translation still appears first; once a paragraph is finished, it and the paragraphs before it are sent to the AI, and its better translation replaces Apple's. Summaries and questions (also chapter titles, Ask All Transcripts, and the speaking coach): the transcript is sent to the AI instead of Apple's on-device model." = "可选，默认关闭。润色：苹果本机翻译照常先出来；一段话说完后，这段和前面几段会发给 AI，用更好的译文替换苹果的。摘要和提问（也包括章节标题、问所有转写、和口语教练）：把转写发给 AI，代替苹果本机模型。";
 "Uses your own API key from console.anthropic.com, which Anthropic bills per use." = "使用你自己在 console.anthropic.com 申请的 API 密钥，Anthropic 按用量收费。";
 "Runs the Claude Code tool on this Mac, signed in with your Claude subscription: no API key and no extra cost, but each request takes a few seconds and counts against your plan's usage limits." = "在本机运行已用你的 Claude 订阅登录的 Claude Code：不需要 API 密钥，也不额外收费，但每次请求要几秒钟，并且占用订阅的使用额度。";
 "Runs the Codex tool on this Mac, signed in with your ChatGPT subscription: no API key and no extra cost, but each request takes several seconds and counts against your plan's usage limits." = "在本机运行已用你的 ChatGPT 订阅登录的 Codex：不需要 API 密钥，也不额外收费，但每次请求要好几秒，并且占用订阅的使用额度。";
@@ -674,16 +674,7 @@
 "A simpler voice menu" = "语音菜单更简单";
 "Speak to Meeting offers three voices: the natural woman's or man's voice, or the best system voice installed." = "说给会议听只列三种语音：自然女声、自然男声，或系统里装好的最好的语音。";
 "Automatic Detects" = "自动识别的语言";
-"The AI gave no suggestion." = "AI 没有给出建议。";
-"Reply Suggestions" = "AI 回答建议";
-"When the other side finishes speaking, AI suggests what you could say next, with its meaning" = "对方说完一段后，AI 建议你接下来可以怎么说，并附上中文意思";
 "This Is Me" = "这是我";
-"Suggested reply" = "建议回答";
-"Suggest Now" = "现在给建议";
-"Right-click your name in the transcript and choose This Is Me, so Earshot knows whose turns to answer." = "请在转写里右键点你的说话人名字，选“这是我”，Earshot 才知道该帮你回答谁的话。";
-"A suggestion appears when the other side finishes speaking." = "对方说完一段后，这里会出现建议。";
 "Codex Setting" = "Codex 自己的设置";
-"Same as Above" = "和上面相同";
-"Suggestions need to arrive while the other side waits, so they use a quick model of their own: Claude Haiku, or for Codex a fast model at low effort (about 3.5 s instead of 5–7 s). \"Same as Above\" uses the model chosen above. Some Codex models aren't available with a ChatGPT account; then the suggestion panel shows Codex's message." = "建议要在对方等你开口之前出来，所以单独用一个快的模型：Claude 用 Haiku，Codex 用一个快速模型、低推理强度（约 3.5 秒，默认模型要 5–7 秒）。“和上面相同”用上面选的模型。有些 Codex 模型用 ChatGPT 账号用不了，这时建议面板里会显示 Codex 的提示。";
 "This model isn't available with your ChatGPT account. Choose another in Settings → AI; \"Codex Setting\" always works." = "这个模型用你的 ChatGPT 账号用不了。请在“设置 → AI”里换一个；选“Codex 自己的设置”一定能用。";
 "%@ (not available)" = "%@（不可用）";

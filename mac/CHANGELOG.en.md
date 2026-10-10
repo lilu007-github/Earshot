@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- **AI reply suggestions removed**: on live calls the suggestions were mostly courtesies or came too late to be of use (see LESSONS #45). The light bulb, the menu item, and the reply model in Settings are gone; "This Is Me" stays. The menu bar's ⌃⌥S shortcut, wrongly attached to Reply Suggestions, is back on Subtitles.
 - **The newest subtitle sentence keeps its Chinese**: in the second or two between a sentence being recognized and its proper translation, the subtitles show that sentence's rough translation, replaced as soon as the proper one arrives, instead of falling back to the previous sentence's Chinese.
 - **Floating subtitles show only the newest sentence**: when one person talked on, the subtitles piled up the whole paragraph and its translation, falling ever further behind the picture; now they show the newest sentence (with the one before if it is very short) and what is being recognized.
 - **Backlog: a floating recording bar**: like Otter's, always on top, showing the recording state and time, with pause, resume, and stop, never taking focus.

@@ -196,10 +196,6 @@ extension ClaudeClient.Model {
 /// not be available with a ChatGPT account; Settings → AI → Test says so.
 enum CodexModels {
     static let cache = URL.homeDirectory.appending(path: ".codex/models_cache.json")
-    /// The quickest model a ChatGPT account could use when measured (2026-10-09: about 3.4 s a reply, against
-    /// 4–7 s for the default); reply suggestions use it unless the user picks another.
-    static let fastReplyModel = "gpt-5.6-luna"
-
     static func available(from file: URL = cache) -> [String] {
         guard let data = try? Data(contentsOf: file),
               let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],

@@ -209,79 +209,6 @@ struct CodexModelTests {
     }
 }
 
-/// Reply suggestions use their own quick model, behind the same consent switch as other answers.
-@MainActor
-struct ReplyModelTests {
-    private func makeStore() -> TranscriptStore {
-        let store = TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: FileManager.default.temporaryDirectory
-                                        .appending(path: "EarshotTests-\(UUID().uuidString)")),
-                                    translator: FakeTranslator(), summarizer: FakeSummarizer())
-        store.findTool = { _ in URL(fileURLWithPath: "/usr/bin/true") }
-        store.codexModelList = { [CodexModels.fastReplyModel, "gpt-6-astra"] }
-        return store
-    }
-
-    private func tool(_ client: (any TextCompleting)?) -> CommandLineCompleter.Tool? {
-        (client as? CommandLineCompleter)?.tool
-    }
-
-    @Test func defaultsToTheQuickModels() {
-        let store = makeStore()
-        store.useClaudeForAI = true
-        store.aiBackend = .codex
-        if case .codex(let model, let effort)? = tool(store.aiClientForReplies) {
-            #expect(model == CodexModels.fastReplyModel && effort == "low")
-        } else { Issue.record("expected Codex") }
-        if case .codex(let model, let effort)? = tool(store.aiClient) {
-            #expect(model == nil && effort == nil)   // everything else follows the user's Codex settings
-        } else { Issue.record("expected Codex") }
-        store.aiBackend = .claudeCode
-        if case .claudeCode(let model)? = tool(store.aiClientForReplies) {
-            #expect(model == ClaudeClient.Model.haiku.claudeCodeAlias)
-        } else { Issue.record("expected Claude Code") }
-    }
-
-    @Test func sameAsAboveFollowsTheMainChoice() {
-        let store = makeStore()
-        store.useClaudeForAI = true
-        store.aiBackend = .codex
-        store.codexModel = "gpt-6-astra"
-        store.replyCodexModel = ""
-        if case .codex(let model, let effort)? = tool(store.aiClientForReplies) {
-            #expect(model == "gpt-6-astra" && effort == nil)
-        } else { Issue.record("expected Codex") }
-        store.aiBackend = .claudeCode
-        store.claudeModel = .opus
-        store.replyClaudeModel = nil
-        if case .claudeCode(let model)? = tool(store.aiClientForReplies) {
-            #expect(model == ClaudeClient.Model.opus.claudeCodeAlias)
-        } else { Issue.record("expected Claude Code") }
-    }
-
-    /// A quick model Codex no longer lists falls back to the model above rather than failing every suggestion;
-    /// an unreadable list keeps the choice.
-    @Test func aRetiredQuickModelFallsBack() {
-        let store = makeStore()
-        store.useClaudeForAI = true
-        store.aiBackend = .codex
-        store.codexModelList = { ["gpt-7"] }
-        if case .codex(let model, let effort)? = tool(store.aiClientForReplies) {
-            #expect(model == nil && effort == nil)
-        } else { Issue.record("expected Codex") }
-        store.codexModelList = { [] }
-        if case .codex(let model, _)? = tool(store.aiClientForReplies) {
-            #expect(model == CodexModels.fastReplyModel)
-        } else { Issue.record("expected Codex") }
-    }
-
-    @Test func needsTheConsentSwitch() {
-        let store = makeStore()
-        store.aiBackend = .codex
-        store.useClaudeForAI = false
-        #expect(store.aiClientForReplies == nil)
-    }
-}
-
 /// Tool failures read as a sentence the user can act on, never as the raw error output with the prompt in it.
 struct ToolFailureMessageTests {
     @Test func explainsAModelTheChatGPTAccountCantUse() {
@@ -324,12 +251,8 @@ struct UnavailableCodexModelTests {
         store.aiBackend = .codex
         store.useClaudeForAI = true
         store.codexModel = "gpt-6.1-sol"
-        store.replyCodexModel = "gpt-6.1-sol"
         #expect(!store.isCodexModelUsable("gpt-6.1-sol") && store.usableCodexModel == nil)
         if case .codex(let model, _)? = (store.aiClient as? CommandLineCompleter)?.tool { #expect(model == nil) } else { Issue.record("expected Codex") }
-        if case .codex(let model, let effort)? = (store.aiClientForReplies as? CommandLineCompleter)?.tool {
-            #expect(model == nil && effort == nil)
-        } else { Issue.record("expected Codex") }
         store.codexModel = "gpt-6-astra"
         #expect(store.usableCodexModel == "gpt-6-astra")
     }
