@@ -264,10 +264,13 @@
 
 /* Questions */
 "Ask" = "提问";
+"Ask questions about this transcript" = "就这份转写提问";
 "Ask about this transcript" = "就这份转写提问";
+"Ask anything about this transcript. Answers come from Apple's on-device model and only use what was said." = "可以就这份转写问任何问题。回答由苹果本机模型生成，只依据转写里说过的内容。";
 "What was this conversation about?" = "这段对话讲了什么？";
 "What are the action items?" = "有哪些待办事项？";
 "What did each person want?" = "每个人想要什么？";
+"Clear Questions" = "清除提问";
 "Export Diagnostics…" = "导出诊断信息…";
 "Open at Login" = "登录时打开";
 "Show in Dock" = "在程序坞中显示";
@@ -675,20 +678,5 @@
 "Codex Setting" = "Codex 自己的设置";
 "This model isn't available with your ChatGPT account. Choose another in Settings → AI; \"Codex Setting\" always works." = "这个模型用你的 ChatGPT 账号用不了。请在“设置 → AI”里换一个；选“Codex 自己的设置”一定能用。";
 "%@ (not available)" = "%@（不可用）";
-"AI Chat" = "AI 对话";
-"Chat with AI about this transcript: ask, follow up, get timelines and tables" = "就这份转写和 AI 对话：提问、追问，整理时间线和表格";
-"New Chat" = "新对话";
-"Start a new chat about this transcript (clears this one)" = "就这份转写开始新对话（清掉当前对话）";
-"Ask anything about this transcript, then follow up. Answers only use what was said." = "可以就这份转写问任何问题，还能接着追问。回答只依据转写里说过的内容。";
-"Outline the timeline with dates." = "按日期列出时间线。";
-"Ask a follow-up" = "接着追问";
-"Apple Intelligence (this Mac)" = "Apple 智能（本机）";
-"Your AI" = "你的 AI";
-"%@ (set up in Settings)" = "%@（去设置里设置）";
-"AI Settings…" = "AI 设置…";
-"The model that answers. Also used for summaries, the coach and Ask All Transcripts." = "回答问题的模型。摘要、口语教练和“问所有转写”也用它。";
-"Ask Again" = "重新回答";
-"Ask this again, for example after choosing another model" = "重新问一遍，比如换了模型之后";
-"Clear Questions" = "清除提问";
 "Hide the summary" = "收起摘要";
 "Show the whole summary" = "展开完整摘要";

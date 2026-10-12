@@ -417,7 +417,7 @@ A friend testing the app said: "the speech output has one voice, so you shouldn'
 
 When the other side of a call finished speaking, AI suggested what to say next ("AI reply suggestions", added in 0.8). Tried on a real customer-service call, the suggestions were either courtesies anyone would say ("Sure, I'll transfer you.") or too late: even a quick model takes 2–3.5 s, by which time the other side has moved on; and what a call really needs answered (account, dates, the user's own situation) the AI cannot know, so it leaves blanks. The on-device model was worse. The user's verdict: "live, it's hard to get any substantive suggestion." The feature was removed.
 
-**Lesson**: AI helps with a conversation afterwards and when there's no hurry: asking what was said, putting together a timeline (see AI Chat). Live suggestions must be fast, right, and know the user's own facts at once, and today at most one of the three is possible. Before building a "live AI assistant" again, try it offline on recorded real calls and check that any suggestion would have been usable, before writing the interface.
+**Lesson**: AI helps with a conversation afterwards and when there's no hurry: asking what was said, putting together a timeline (see Ask in the right panel). Live suggestions must be fast, right, and know the user's own facts at once, and today at most one of the three is possible. Before building a "live AI assistant" again, try it offline on recorded real calls and check that any suggestion would have been usable, before writing the interface.
 
 ## Still unresolved
 

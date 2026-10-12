@@ -10,14 +10,13 @@ struct ContentView: View {
     @State private var playback = PlaybackController()
     @State private var renaming: TranscriptSession?
     @State private var showHighlightsOnly = false
-    /// Open on AI Chat at first, as in Otter, so it is found; then as the user left it.
-    @AppStorage("inspectorShown") private var showInspector = true
-    @AppStorage("inspectorPanel") private var inspectorPanel = InspectorPanel.ask
+    @State private var showInspector = false
+    @State private var inspectorPanel = InspectorPanel.notes
     @Environment(\.undoManager) private var undoManager
     @State private var renameDraft = ""
     @State private var linkDraft = ""
 
-    enum InspectorPanel: String { case notes, ask, coach }
+    enum InspectorPanel { case notes, ask, coach }
 
     /// On when the inspector shows `panel`; turning it on switches to that panel.
     private func panelBinding(_ panel: InspectorPanel) -> Binding<Bool> {
@@ -47,7 +46,7 @@ struct ContentView: View {
                 VStack(spacing: 0) {
                     Picker("Panel", selection: $inspectorPanel) {
                         Text("Notes").tag(InspectorPanel.notes)
-                        Text("AI Chat").tag(InspectorPanel.ask)
+                        Text("Ask").tag(InspectorPanel.ask)
                         Text("Coach").tag(InspectorPanel.coach)
                     }
                     .pickerStyle(.segmented)
@@ -348,9 +347,9 @@ struct ContentView: View {
 
         ToolbarItem(id: "ask") {
             Toggle(isOn: panelBinding(.ask)) {
-                Label("AI Chat", systemImage: "bubble.left.and.text.bubble.right")
+                Label("Ask", systemImage: "bubble.left.and.text.bubble.right")
             }
-            .help("Chat with AI about this transcript: ask, follow up, get timelines and tables")
+            .help("Ask questions about this transcript")
         }
 
         ToolbarItem(id: "summarize") {

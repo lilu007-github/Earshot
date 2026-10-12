@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// AI Chat about the open transcript: follow-up questions see the chat so far, answers are laid out from Markdown
-/// (lists, tables), and the menu at the top picks the model.
+/// Ask questions about the open transcript; answers come from the on-device model.
 struct ChatView: View {
     let store: TranscriptStore
     @State private var question = ""
@@ -12,32 +11,17 @@ struct ChatView: View {
     /// Suggested questions, as keys into the interface strings.
     private static let suggestions = [
         "What was this conversation about?",
-        "Outline the timeline with dates.",
         "What are the action items?",
         "What did each person want?",
     ]
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack {
-                AIChoiceMenu(store: store)
-                Spacer()
-                if !messages.isEmpty {
-                    Button("New Chat", systemImage: "square.and.pencil") { store.clearChat() }
-                        .labelStyle(.iconOnly)
-                        .buttonStyle(.borderless)
-                        .help("Start a new chat about this transcript (clears this one)")
-                        .disabled(store.isAnswering)
-                }
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 6)
-            Divider()
             ScrollViewReader { proxy in
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 16) {
+                    VStack(alignment: .leading, spacing: 14) {
                         if messages.isEmpty {
-                            Text("Ask anything about this transcript, then follow up. Answers only use what was said.")
+                            Text("Ask anything about this transcript. Answers come from Apple's on-device model and only use what was said.")
                                 .foregroundStyle(.secondary)
                                 .fixedSize(horizontal: false, vertical: true)
                             ForEach(Self.suggestions, id: \.self) { key in
@@ -49,8 +33,7 @@ struct ChatView: View {
                             }
                         }
                         ForEach(messages) { message in
-                            MessageView(message: message, isAnswering: store.isAnswering && message.answer.isEmpty,
-                                        isLast: message.id == messages.last?.id, store: store)
+                            MessageView(message: message, isAnswering: store.isAnswering && message.answer.isEmpty)
                                 .id(message.id)
                         }
                     }
@@ -71,9 +54,9 @@ struct ChatView: View {
             .padding(.horizontal, 10)
             .padding(.top, 8)
             HStack {
-                TextField(messages.isEmpty ? "Ask about this transcript" : "Ask a follow-up", text: $question, axis: .vertical)
+                TextField("Ask about this transcript", text: $question, axis: .vertical)
                     .textFieldStyle(.roundedBorder)
-                    .lineLimit(1...6)
+                    .lineLimit(1...4)
                     .focused($focused)
                     .onSubmit { submit() }
                 Button("Ask", systemImage: "arrow.up.circle.fill") { submit() }
@@ -87,6 +70,12 @@ struct ChatView: View {
             AIPlaceNote(place: store.aiPlace)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding([.horizontal, .bottom], 10)
+        }
+        .toolbar {
+            if !messages.isEmpty {
+                Button("Clear Questions", systemImage: "trash") { store.clearChat() }
+                    .disabled(store.isAnswering)
+            }
         }
         .onAppear { focused = true }
     }
@@ -102,54 +91,12 @@ struct ChatView: View {
     }
 }
 
-/// Which AI answers: Apple's on-device model or one of the user's AI backends. Backends not set up yet open
-/// Settings instead.
-struct AIChoiceMenu: View {
-    let store: TranscriptStore
-
-    private var current: String {
-        store.aiClientForAnswers == nil ? String(localized: "Apple Intelligence (this Mac)") : store.aiBackend.title
-    }
-
-    var body: some View {
-        Menu {
-            Button { store.chooseAI(nil) } label: {
-                choice("Apple Intelligence (this Mac)", selected: store.aiClientForAnswers == nil)
-            }
-            Section("Your AI") {
-                ForEach(AIBackend.allCases) { backend in
-                    if store.isAIBackendReady(backend) {
-                        Button { store.chooseAI(backend) } label: {
-                            choice(LocalizedStringKey(backend.title), selected: store.aiClientForAnswers != nil && store.aiBackend == backend)
-                        }
-                    } else {
-                        SettingsLink { Text("\(backend.title) (set up in Settings)") }
-                    }
-                }
-            }
-            Divider()
-            SettingsLink { Text("AI Settings…") }
-        } label: {
-            Label(current, systemImage: store.aiPlace.icon)
-        }
-        .menuStyle(.borderlessButton)
-        .fixedSize()
-        .help("The model that answers. Also used for summaries, the coach and Ask All Transcripts.")
-    }
-
-    @ViewBuilder private func choice(_ title: LocalizedStringKey, selected: Bool) -> some View {
-        if selected { Label(title, systemImage: "checkmark") } else { Text(title) }
-    }
-}
-
 private struct MessageView: View {
     let message: ChatMessage
     let isAnswering: Bool
-    let isLast: Bool
-    let store: TranscriptStore
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 6) {
             Text(message.question)
                 .fontWeight(.medium)
                 .padding(.horizontal, 10)
@@ -160,22 +107,9 @@ private struct MessageView: View {
             if isAnswering {
                 ProgressView().controlSize(.small)
             } else {
-                ChatMarkdownView(text: message.answer)
-                HStack(spacing: 12) {
-                    Button("Copy", systemImage: "doc.on.doc") {
-                        NSPasteboard.general.clearContents()
-                        NSPasteboard.general.setString(message.answer, forType: .string)
-                    }
-                    if isLast {
-                        Button("Ask Again", systemImage: "arrow.clockwise") { Task { await store.askAgain(message.id) } }
-                            .help("Ask this again, for example after choosing another model")
-                    }
-                    Button("Delete", systemImage: "trash") { store.deleteChatMessage(message.id) }
-                }
-                .labelStyle(.iconOnly)
-                .buttonStyle(.borderless)
-                .foregroundStyle(.secondary)
-                .disabled(store.isAnswering)
+                Text(message.answer)
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
     }

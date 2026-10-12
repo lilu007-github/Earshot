@@ -11,22 +11,8 @@ struct ChatMessage: Identifiable, Codable, Equatable {
 
 /// Answers questions about a transcript.
 protocol TranscriptAnswering: Sendable {
-    /// `lines` are "[m:ss] Speaker: text（translation）", in order. `history` is the chat so far, oldest first, so a
-    /// follow-up ("and after that?") can be understood.
-    func answer(_ question: String, lines: [String], history: [ChatMessage]) async throws -> String
-}
-
-/// The earlier questions and answers of an AI chat, as text for the next request.
-enum ChatHistory {
-    /// The last `limit` answered exchanges, each answer cut to `answerCharacters`; empty when there are none.
-    static func text(_ history: [ChatMessage], limit: Int, answerCharacters: Int) -> String {
-        let answered = history.filter { !$0.answer.isEmpty && !$0.answer.hasPrefix("⚠️") }.suffix(limit)
-        guard !answered.isEmpty else { return "" }
-        return answered.map { message in
-            let answer = message.answer.count > answerCharacters ? message.answer.prefix(answerCharacters) + "…" : Substring(message.answer)
-            return "Q: \(message.question)\nA: \(answer)"
-        }.joined(separator: "\n\n")
-    }
+    /// `lines` are "[m:ss] Speaker: text（translation）", in order.
+    func answer(_ question: String, lines: [String]) async throws -> String
 }
 
 enum TranscriptContext {
@@ -94,15 +80,11 @@ struct OnDeviceAnswerer: TranscriptAnswering {
         用和问题相同的语言回答，简洁，必要时注明时间，例如“（3:15）”。
         """
 
-    func answer(_ question: String, lines: [String], history: [ChatMessage]) async throws -> String {
+    func answer(_ question: String, lines: [String]) async throws -> String {
         if let reason = AppleIntelligenceUnavailable.current { throw SummarizerError.modelUnavailable(reason) }
-        // The small context has room for only the last exchange, shortened; the rest goes to the transcript.
-        let earlier = ChatHistory.text(history, limit: 1, answerCharacters: 200)
-        let context = TranscriptContext.relevant(lines, to: question + " " + earlier, budget: Self.contextCharacters - earlier.count)
+        let context = TranscriptContext.relevant(lines, to: question, budget: Self.contextCharacters)
         let session = LanguageModelSession(instructions: Self.instructions)
-        var prompt = "对话记录：\n\(context.joined(separator: "\n"))\n\n"
-        if !earlier.isEmpty { prompt += "之前的问答：\n\(earlier)\n\n" }
-        prompt += "问题：\(question)"
+        let prompt = "对话记录：\n\(context.joined(separator: "\n"))\n\n问题：\(question)"
         let response = try await session.respond(to: prompt, options: GenerationOptions(temperature: 0.2))
         return response.content.trimmingCharacters(in: .whitespacesAndNewlines)
     }

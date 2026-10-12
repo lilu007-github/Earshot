@@ -35,7 +35,7 @@ struct TranscriptContextTests {
 
 /// Answers with the number of lines it was given.
 struct FakeAnswerer: TranscriptAnswering {
-    func answer(_ question: String, lines: [String], history: [ChatMessage]) async throws -> String {
+    func answer(_ question: String, lines: [String]) async throws -> String {
         "\(question) → \(lines.count) lines"
     }
 }
@@ -76,7 +76,7 @@ struct OnDeviceAnswererIntegrationTests {
             "[0:13] Speaker 1: 水曜日の午後はどうでしょう。（周三下午怎么样？）",
             "[0:16] Speaker 2: 水曜日の午後3時なら空いています。（周三下午3点的话有空。）",
         ]
-        let answer = try await OnDeviceAnswerer().answer("会议改到什么时候？", lines: lines, history: [])
+        let answer = try await OnDeviceAnswerer().answer("会议改到什么时候？", lines: lines)
         #expect(answer.contains("三") || answer.contains("3"), "\(answer)")
     }
 }
@@ -114,7 +114,7 @@ struct CatchUpTests {
 
 private actor RecordingAnswerer: TranscriptAnswering {
     var lastLines: [String] = []
-    func answer(_ question: String, lines: [String], history: [ChatMessage]) async throws -> String {
+    func answer(_ question: String, lines: [String]) async throws -> String {
         lastLines = lines
         return "ok"
     }
