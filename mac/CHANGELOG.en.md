@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- **Fix: after system audio dropped out for a while, every later time was early**: system audio can stop for a few seconds (as a call connects, say), and every later sentence used to be dated early (12 s in one test), so the other side's words came before yours and playback from a timestamp was off. Missing time is now filled with silence, so both sources' times and recordings match the clock.
 - **Speak to Meeting no longer takes its own voice for new speech**: with the other side's phone or computer in the same room playing aloud, the microphone heard the English Earshot said to them, wrote it in the transcript as a new speaker, and mixed it into your next sentence, which was said to them again ("所以工作了" was said as "So I worked. Hello, my second."). Now microphone text nearly the same as a translation or the introduction said in the last 15 s is neither transcribed nor translated, and its gray preview isn't shown.
 
 ## 0.10 (2026-10-12)

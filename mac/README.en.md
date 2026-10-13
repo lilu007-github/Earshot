@@ -219,6 +219,7 @@ Sources/Earshot/
   Transcript.swift, SessionLibrary.swift   Data model, saving and loading
   TranscriptionLanguage.swift              Supported languages and their models
   MicrophoneCapture.swift, SystemAudioCapture.swift, AudioDevices.swift   Audio capture, devices
+  CaptureTimeline.swift                    Fills dropped capture with silence so times match the clock
   SourcePipeline.swift                     Processing pipeline for each audio source
   LiveTranscriber.swift                    Apple SpeechAnalyzer, live preview
   SpeakerTracker.swift                     Sortformer speaker separation

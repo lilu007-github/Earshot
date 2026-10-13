@@ -81,6 +81,8 @@ Only the Command Line Tools are installed (no Xcode): use SwiftPM, not `xcodebui
   (`TranscriptStore.prepareToQuit`).
 - `MicrophoneCapture` / `SystemAudioCapture` (Core Audio process tap) deliver `AVAudioPCMBuffer`s.
   `SystemAudioCapture` rebuilds itself when the default output device changes (`AudioDeviceObserver`).
+  Both pass each buffer's capture host time; `CaptureTimeline` fills audio that never arrived with silence so
+  times stay on the clock (LESSONS #47).
   `MicrophoneCapture` records from `AudioInputDevices.choose` (built-in mic instead of a Bluetooth or virtual default,
   so AirPods do not drop to call quality) and restarts on `AVAudioEngineConfigurationChange` or when the input
   unit's real device drifts off the chosen one (no notification when a call app starts voice processing);

@@ -219,6 +219,7 @@ Sources/Earshot/
   Transcript.swift, SessionLibrary.swift   数据模型、保存与读取
   TranscriptionLanguage.swift              支持的语言及各自的模型
   MicrophoneCapture.swift, SystemAudioCapture.swift, AudioDevices.swift   采集声音、设备
+  CaptureTimeline.swift                    采集中断时补静音，让时间对得上
   SourcePipeline.swift                     每路声音的处理流程
   LiveTranscriber.swift                    苹果 SpeechAnalyzer，实时预览
   SpeakerTracker.swift                     Sortformer 区分说话人

@@ -425,6 +425,12 @@ The user tested Speak to Meeting with two devices in the same room: speaking Chi
 
 **Lesson**: when the user says "quality got worse," look first at which channel and when each line came from in the raw record, before suspecting the model. Every sound Earshot sends out (to the other side, to the user) can come back through the microphone; with each new output, ask who stops its echo. In real calls the other side isn't in the same room; testing this way magnifies the echo.
 
+## 47. System audio lost 12 s, and nobody noticed
+
+Checking the recording behind #46: a 101 s run, a 100.8 s microphone file, and an 88.9 s system audio file. Both sources count time in samples received; system audio stopped for a while (as the call connected and the output device was reconfigured), so every later sentence was dated 7–12 s early: the other side's words came before the user's, playback didn't line up, and echo removal, which matches within an 8 s window, couldn't match. By luck, that is also why the user's own words weren't deleted as echo when testing in one room (#48). Each buffer now carries the host time it was captured at, and missing time becomes silence (`CaptureTimeline`).
+
+**Lesson**: audio time must come from the clock, not from how much has arrived; any capture that can be interrupted (a rebuilt device, a restarted engine) can quietly lose a stretch. When checking a recording, compare each source's file length with the run's duration; a few seconds' difference means something is wrong.
+
 ## Still unresolved
 
 - Echo removal looks only at text. When the echo is recognized too poorly, it gets missed; during shadowing, your own words get wrongly deleted (it can be turned off).

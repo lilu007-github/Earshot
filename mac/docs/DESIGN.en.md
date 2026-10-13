@@ -50,6 +50,8 @@ The microphone and the system audio each have a full pipeline: their own Apple r
 - `source`: slot 0 on the microphone and slot 0 on system audio are two different people.
 - `run`: every Start redoes speaker separation, so slot 0 from the last run and slot 0 from this run are not necessarily the same person.
 
+Both sources count time in samples received, so when one stops delivering for a while, everything after it is dated too early. On a FaceTime test call system audio lost 12 s (89 s recorded in a 101 s run), the other side's words came before the user's, and echo removal, which matches by time, stopped working (LESSONS #47). Each audio buffer now carries the host time it was captured at (the microphone's from `installTap`'s `AVAudioTime`, system audio's from the IO callback's `inInputTime`). `CaptureTimeline` compares it with the run's start: when the audio received falls more than 0.25 s behind the time passed, the same length of silence (in pieces of at most 1 s) goes first into recognition, speaker separation and the recording. Less than 0.25 s is the capture thread running late and isn't filled; more than 10 minutes means the clock can't be trusted, and counting starts afresh there. A source that starts late is filled from the start of the run. Audio dropped while paused is not filled (see "Pausing"); on resuming, counting carries on from what was passed on.
+
 ### Two-stage recognition: fast preview + accurate final text
 
 | Stage | Model | Role | Latency |

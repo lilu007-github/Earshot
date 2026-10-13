@@ -35,7 +35,8 @@ final class SystemAudioCapture {
     private var aggregateID = AudioObjectID(kAudioObjectUnknown)
     private var procID: AudioDeviceIOProcID?
     private let queue = DispatchQueue(label: "Earshot.SystemAudio", qos: .userInitiated)
-    private var onBuffer: ((AVAudioPCMBuffer) -> Void)?
+    /// Each buffer with the host time it was captured at.
+    private var onBuffer: ((AVAudioPCMBuffer, UInt64) -> Void)?
     /// Capture only this app (and its helper processes); nil captures every app except Earshot.
     private var appBundleID: String?
     private var outputObserver: AudioDeviceObserver?
@@ -45,6 +46,11 @@ final class SystemAudioCapture {
     var onFailure: ((Error) -> Void)?
 
     func start(app bundleID: String? = nil, onBuffer: @escaping (AVAudioPCMBuffer) -> Void) throws {
+        try start(app: bundleID, onTimedBuffer: { buffer, _ in onBuffer(buffer) })
+    }
+
+    /// Like `start(app:onBuffer:)`, with the host time each buffer was captured at.
+    func start(app bundleID: String? = nil, onTimedBuffer onBuffer: @escaping (AVAudioPCMBuffer, UInt64) -> Void) throws {
         self.onBuffer = onBuffer
         appBundleID = bundleID
         try connect()
@@ -130,9 +136,10 @@ final class SystemAudioCapture {
             throw CoreAudioError(step: "read tap format", status: -1)
         }
 
-        try check("create IO proc", AudioDeviceCreateIOProcIDWithBlock(&procID, aggregateID, queue) { _, inputData, _, _, _ in
+        try check("create IO proc", AudioDeviceCreateIOProcIDWithBlock(&procID, aggregateID, queue) { _, inputData, inputTime, _, _ in
             guard let buffer = AVAudioPCMBuffer(pcmFormat: format, bufferListNoCopy: inputData, deallocator: nil) else { return }
-            onBuffer(buffer)
+            let time = inputTime.pointee
+            onBuffer(buffer, time.mFlags.contains(.hostTimeValid) ? time.mHostTime : mach_absolute_time())
         })
         try check("start device", AudioDeviceStart(aggregateID, procID))
     }

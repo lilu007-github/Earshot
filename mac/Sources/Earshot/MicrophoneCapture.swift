@@ -21,7 +21,8 @@ enum MicrophoneError: LocalizedError {
 final class MicrophoneCapture {
     private let engine = AVAudioEngine()
     private var chooseDevice: (() -> AudioObjectID?)?
-    private var onBuffer: ((AVAudioPCMBuffer) -> Void)?
+    /// Each buffer with the host time it was captured at.
+    private var onBuffer: ((AVAudioPCMBuffer, UInt64) -> Void)?
     private var configurationObserver: NSObjectProtocol?
     /// The microphone currently recording.
     private(set) var deviceID: AudioObjectID?
@@ -43,6 +44,11 @@ final class MicrophoneCapture {
 
     /// `device` is asked for the microphone each time capture (re)starts; nil means the system default.
     func start(device: @escaping () -> AudioObjectID?, onBuffer: @escaping (AVAudioPCMBuffer) -> Void) throws {
+        try start(device: device, onTimedBuffer: { buffer, _ in onBuffer(buffer) })
+    }
+
+    /// Like `start(device:onBuffer:)`, with the host time each buffer was captured at.
+    func start(device: @escaping () -> AudioObjectID?, onTimedBuffer onBuffer: @escaping (AVAudioPCMBuffer, UInt64) -> Void) throws {
         chooseDevice = device
         self.onBuffer = onBuffer
         try startEngine()
@@ -154,8 +160,8 @@ final class MicrophoneCapture {
 
         let format = input.outputFormat(forBus: 0)
         guard format.sampleRate > 0, format.channelCount > 0 else { throw MicrophoneError.noInput }
-        input.installTap(onBus: 0, bufferSize: 4096, format: format) { buffer, _ in
-            onBuffer(buffer)
+        input.installTap(onBus: 0, bufferSize: 4096, format: format) { buffer, time in
+            onBuffer(buffer, time.isHostTimeValid ? time.hostTime : mach_absolute_time())
         }
         engine.prepare()
         try engine.start()

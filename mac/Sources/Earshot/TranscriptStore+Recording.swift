@@ -166,6 +166,7 @@ extension TranscriptStore {
             session.runs += 1
             run = session.runs
             pipelineStart = .now
+            let origin = mach_absolute_time()
             // The files start with the first captured buffer, which is about now.
             session.recordings = (session.recordings ?? []) + recordings.map {
                 Recording(run: $0.run, source: $0.source, fileName: $0.fileName, startedAt: pipelineStart)
@@ -179,23 +180,25 @@ extension TranscriptStore {
                 microphone = capture
                 capture.onFailure = { [weak self] error in self?.captureFailed(.microphone, error) }
                 let output = passThroughSlot
+                let timeline = CaptureTimeline(origin: origin)
                 try capture.start(device: { [weak self] in
                     AudioInputDevices.current(preferredUID: self?.microphoneUID)?.id
-                }) { [pauseFlag] buffer in
-                    guard !pauseFlag.isOn else { return }
-                    pipeline.append(buffer)
+                }, onTimedBuffer: { [pauseFlag] buffer, time in
+                    let buffers = timeline.buffers(for: buffer, at: time, paused: pauseFlag.isOn)
+                    guard !buffers.isEmpty else { return }
+                    buffers.forEach(pipeline.append)
                     output.passThrough(buffer)
-                }
+                })
             }
             systemAudioActive = pipelines[.system] != nil
             if let pipeline = pipelines[.system] {
                 let capture = SystemAudioCapture()
                 systemAudio = capture
                 capture.onFailure = { [weak self] error in self?.captureFailed(.system, error) }
-                try capture.start(app: systemAudioApp) { [pauseFlag] buffer in
-                    guard !pauseFlag.isOn else { return }
-                    pipeline.append(buffer)
-                }
+                let timeline = CaptureTimeline(origin: origin)
+                try capture.start(app: systemAudioApp, onTimedBuffer: { [pauseFlag] buffer, time in
+                    timeline.buffers(for: buffer, at: time, paused: pauseFlag.isOn).forEach(pipeline.append)
+                })
             }
 
             if session.startedAt == nil {
