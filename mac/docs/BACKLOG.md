@@ -25,7 +25,7 @@
 7. 模型下载源自动换源后（`ModelLibrary.withFallback` 改了全局 `ModelRegistry.baseURL`），设置页仍显示用户原来选的来源；"中国大陆"按系统地区判断，不按位置。至少在设置说明里写一句。
 8. `CommandLineCompleter` 超时只 `terminate()` 直接子进程；Codex 的 npm 启动器会再起一个原生子进程占着 stdout 管道，`readDataToEndOfFile` 可能等过超时。应当终止整个进程组，超时错误里写明是超时。
 9. 旧转写文件解析失败时静默消失（`SessionLibrary.load` 用 `try?`），也没有 schema 版本号；嵌套类型（摘要、教练反馈、章节）再加任何必填字段，所有带摘要的老文件都会不见。至少记日志并保留文件，最好加版本号和一条"读老 JSON"的测试。
-10. **集成测试在负载下脆弱**：BlackHole 套件和管线套件一起跑会争抢模型超时，`OnDevicePolisherIntegrationTests` 的 5 秒上限在整轮里变成 25 秒；单独跑都过。单元测试里也有：`LongTranscriptPerformanceTests`（50 毫秒、100 毫秒的上限）机器忙时跑到 0.24–0.28 秒，`AudioDeviceObserverTests` 的合并计时也偶尔失败，单独重跑都过。`test.sh --integration` 应当把这几个套件串行，或者把时间断言换成"相对基线"。
+10. **集成测试在负载下脆弱**：BlackHole 套件和管线套件一起跑会争抢模型超时，`OnDevicePolisherIntegrationTests` 的 5 秒上限在整轮里变成 25 秒；单独跑都过。单元测试里也有：`LongTranscriptPerformanceTests`（50 毫秒、100 毫秒的上限）机器忙时跑到 0.24–0.28 秒，`AudioDeviceObserverTests` 的合并计时也偶尔失败，单独重跑都过。2026-10-12 整轮集成测试里又见到 `WaitTests.givesUpOnATaskThatNeverEnds`（2 秒上限跑到 5 秒）和 `OnDeviceSummarizerIntegrationTests`（摘要漏了"周三"），单独跑也都过。`test.sh --integration` 应当把这几个套件串行，或者把时间断言换成"相对基线"。
 
 ## 跨平台
 
