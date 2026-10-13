@@ -198,6 +198,41 @@ struct EchoRemovalTests {
                                                       "I sleep more in the winter."])
     }
 
+    private func waitForHeldText(_ store: TranscriptStore) async throws {
+        for _ in 0..<200 where !store.heldMicrophonePieces.isEmpty { try await Task.sleep(for: .milliseconds(10)) }
+    }
+
+    /// On a call, the other side's microphone hears the user (same room, or their speaker loud) and sends the
+    /// words back a few tenths of a second later: the user's own words stay, the copy from system audio goes,
+    /// whichever commits first.
+    @Test func keepsTheUsersWordsWhenTheOtherSideSendsThemBack() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = makeStore()
+        store.handle(.committed([.init(speaker: 0, text: "我叫李璐。", start: 10, language: .chinese)]), from: .microphone)
+        store.handle(.committed([.init(speaker: 0, text: "我叫李璐。", start: 10.4, language: .chinese)]), from: .system)
+        try await waitForHeldText(store)
+        #expect(store.session.entries.map(\.speaker.source) == [.microphone])
+
+        store.handle(.committed([.init(speaker: 0, text: "你今天过得好吗？", start: 20, language: .chinese)]), from: .microphone)
+        try await waitForHeldText(store)
+        store.handle(.committed([.init(speaker: 0, text: "你今天过得好吗？", start: 20.6, language: .chinese)]), from: .system)
+        store.handle(.committed([.init(speaker: 0, text: "Good, thanks.", start: 23)]), from: .system)
+        #expect(store.session.entries.map(\.text) == ["我叫李璐。", "你今天过得好吗？", "Good, thanks."])
+    }
+
+    /// With a voice profile, only the user's words count: someone else on the microphone heard back is left to
+    /// the ordinary echo rule.
+    @Test func withAVoiceProfileOnlyTheUsersWordsAreKeptOverTheirCopy() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = makeStore()
+        store.voiceProfile = VoiceProfile(name: "我", samples: [0.1])
+        store.microphoneMeSlot = 1
+        store.handle(.committed([.init(speaker: 0, text: "Wednesday works.", start: 10)]), from: .microphone)
+        store.handle(.committed([.init(speaker: 0, text: "Wednesday works.", start: 10.5)]), from: .system)
+        try await waitForHeldText(store)
+        #expect(store.session.entries.map(\.speaker.source) == [.system])
+    }
+
     @Test func keepsEverythingWhenTurnedOff() {
         defer { try? FileManager.default.removeItem(at: directory) }
         let store = makeStore()

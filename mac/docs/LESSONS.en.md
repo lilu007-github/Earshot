@@ -431,6 +431,12 @@ Checking the recording behind #46: a 101 s run, a 100.8 s microphone file, and a
 
 **Lesson**: audio time must come from the clock, not from how much has arrived; any capture that can be interrupted (a rebuilt device, a restarted engine) can quietly lose a stretch. When checking a recording, compare each source's file length with the run's duration; a few seconds' difference means something is wrong.
 
+## 48. Echo runs both ways, and only order tells them apart
+
+In the #46 test, the other device's microphone also heard the user, and the words came back on system audio: every Chinese sentence appeared twice. Echo removal only considered one direction: system audio is the original and the microphone's copy is the speakers picked up, so on a match the microphone's copy went. Here that would delete the user's own words, and Speak to Meeting would not say them. It didn't happen in the test only because system audio had lost 12 s (#47), putting the copies outside the 8 s matching window; fixing the times would have brought it out at once, so the two had to go together. Now the start times are compared: when system audio's copy is 0.15 s or more later, the microphone's is the original, kept, and the system copy goes.
+
+**Lesson**: when removing duplicates, ask which copy is the original rather than assuming one side. When fixing a bug, ask what else only works because of it: once the times were right, the reverse echo would have deleted the user's words.
+
 ## Still unresolved
 
 - Echo removal looks only at text. When the echo is recognized too poorly, it gets missed; during shadowing, your own words get wrongly deleted (it can be turned off).

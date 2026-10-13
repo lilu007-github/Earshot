@@ -332,24 +332,65 @@ extension TranscriptStore {
         }
     }
 
-    /// Adds held microphone pieces that have waited long enough, dropping those that system audio also heard.
+    /// Adds held microphone pieces that have waited long enough, dropping those that system audio also heard,
+    /// unless system audio heard them later: then the microphone's are the user's own words and the system
+    /// copy is the other side's microphone picking them up, which goes instead.
     func flushHeldMicrophonePieces(all: Bool) {
-        let cutoff = Date.now.addingTimeInterval(-echoHoldSeconds)
+        let now = Date.now
+        let cutoff = now.addingTimeInterval(-echoHoldSeconds)
         var added = false
         heldMicrophonePieces.removeAll { held in
             guard all || held.time <= cutoff else { return false }
             let time = pipelineStart.addingTimeInterval(held.piece.start)
-            let system = recentSystemText(around: time) + " " + (previews[.system] ?? "")
-            if !EchoFilter.isEcho(held.piece.text, of: system) {
-                add(held.piece, from: .microphone)
-                added = true
+            if EchoFilter.isEcho(held.piece.text, of: recentSystemText(around: time)) {
+                guard isUser(held.piece.speaker), let copy = farEndCopy(of: held.piece.text, saidAt: time) else { return true }
+                session.entries.remove(at: copy)
+            } else if EchoFilter.isEcho(held.piece.text, of: previews[.system] ?? "") {
+                // System audio is still finishing the same words; wait to see which came first.
+                if !all, held.time > now.addingTimeInterval(-3 * echoHoldSeconds) { return false }
+                return true
             }
+            add(held.piece, from: .microphone)
+            added = true
             return true
         }
         if added {
             scheduleSave()
             translatePending()
         }
+    }
+
+    /// How much later system audio must start the same words for the microphone's to be the original. The
+    /// speakers reach the microphone within a few hundredths of a second; the user's voice coming back from
+    /// the other side has crossed their microphone, the network and their jitter buffer, a few tenths.
+    static let farEndEchoDelay: TimeInterval = 0.15
+
+    /// The system-audio paragraph that is only `text`, said at `time` into the microphone, heard back from the
+    /// other side: it started at least `farEndEchoDelay` later.
+    func farEndCopy(of text: String, saidAt time: Date) -> Int? {
+        session.entries.indices.last { index in
+            let entry = session.entries[index]
+            guard entry.speaker.source == .system, EchoFilter.isEcho(entry.text, of: text) else { return false }
+            let delay = entry.lastUpdate.timeIntervalSince(time)
+            Log.audio.info("Same words on both sources; system audio \(delay, format: .fixed(precision: 2), privacy: .public) s later")
+            return delay >= Self.farEndEchoDelay && delay <= EchoFilter.window
+        }
+    }
+
+    /// True when system-audio text is the user's own words heard back from the other side: the microphone
+    /// already has them, from at least `farEndEchoDelay` earlier.
+    func isFarEndEcho(_ text: String, heardAt time: Date) -> Bool {
+        session.entries.contains { entry in
+            guard entry.speaker.source == .microphone, entry.speaker.run == run, isUser(entry.speaker.slot) else { return false }
+            let delay = time.timeIntervalSince(entry.lastUpdate)
+            return delay >= Self.farEndEchoDelay && delay <= EchoFilter.window && EchoFilter.isEcho(text, of: entry.text)
+        }
+    }
+
+    /// Whether a microphone speaker may be the user. With a voice profile only the recognized user is, so the
+    /// other side repeating someone else in the room ("so he said Wednesday?") isn't taken for an echo.
+    private func isUser(_ slot: Int) -> Bool {
+        voiceProfile == nil || slot == microphoneMeSlot
     }
 
     /// What system audio said within `EchoFilter.window` of a moment.
@@ -370,6 +411,10 @@ extension TranscriptStore {
         guard !piece.text.isEmpty else { return }
         if source == .microphone, isSpokenEcho(piece.text) {
             Log.audio.info("Dropped the microphone hearing our own spoken translation")
+            return
+        }
+        if source == .system, isFilteringEcho, isFarEndEcho(piece.text, heardAt: pipelineStart.addingTimeInterval(piece.start)) {
+            Log.audio.info("Dropped system audio repeating the user's own words")
             return
         }
         let key = SpeakerKey(run: run, source: source, slot: piece.speaker)
