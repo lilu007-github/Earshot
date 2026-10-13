@@ -107,22 +107,13 @@ extension TranscriptStore {
         spokenRecently.removeAll()
     }
 
-    /// How long something said to the other side counts as recent when checking the microphone for its echo,
-    /// measured from when it finished playing: their side adds network delay, and their speaker may play it late.
-    static let spokenEchoWindow: TimeInterval = 15
-
     /// Says `text` to the other side, noting it (when queued and again when it has played) so the microphone
-    /// picking it back up is recognized as an echo.
+    /// picking it back up is recognized as an echo. Their side adds network delay, and their speaker may play it
+    /// late, so the window counts from when it finished playing.
     func say(_ text: String, in language: TranscriptionLanguage, with speaker: any Speaking) {
-        let cutoff = Date.now.addingTimeInterval(-Self.spokenEchoWindow)
-        spokenRecently.removeAll { $0.time < cutoff }
-        spokenRecently.append((text, .now))
+        spokenRecently.queued(text)
         speaker.speak(text, in: language) { [weak self] in
-            Task { @MainActor in
-                guard let self else { return }
-                self.spokenRecently.removeAll { $0.text == text }
-                self.spokenRecently.append((text, .now))
-            }
+            Task { @MainActor in self?.spokenRecently.played(text) }
         }
     }
 
@@ -130,12 +121,7 @@ extension TranscriptStore {
     /// the same room plays the translation aloud and the microphone hears it. It is neither transcribed nor
     /// translated, which used to start a loop: the echo, misheard, joined the user's next sentence and was said
     /// to the other side as well (LESSONS #46).
-    func isSpokenEcho(_ text: String) -> Bool {
-        let cutoff = Date.now.addingTimeInterval(-Self.spokenEchoWindow)
-        let recent = spokenRecently.filter { $0.time >= cutoff }
-        guard !recent.isEmpty else { return false }
-        return EchoFilter.isEcho(text, of: recent.map(\.text).joined(separator: " "))
-    }
+    func isSpokenEcho(_ text: String) -> Bool { spokenRecently.isEcho(text) }
 
     /// Tells the other side, in their language, that a real person is speaking through a live translator, so the
     /// silence while the user speaks and the wait after each sentence don't sound like a dropped line or a robot,

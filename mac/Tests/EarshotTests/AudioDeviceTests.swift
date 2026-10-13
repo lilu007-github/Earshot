@@ -137,6 +137,35 @@ struct EchoFilterTests {
     }
 }
 
+/// What Earshot said aloud lately, shared by reading aloud and Speak to Meeting.
+struct RecentSpeechTests {
+    @Test func countsTheWindowFromTheEndOfPlayback() {
+        let start = Date(timeIntervalSinceReferenceDate: 1_000)
+        var recent = RecentSpeech()
+        recent.queued("Who am I speaking with?", at: start)
+        #expect(recent.isEcho("who am I speaking with", at: start.addingTimeInterval(3)))
+        // Queued 20 s ago and still playing: the window measured from queueing has closed.
+        #expect(!recent.isEcho("who am I speaking with", at: start.addingTimeInterval(20)))
+        recent.played("Who am I speaking with?", at: start.addingTimeInterval(20))
+        #expect(recent.items.count == 1)
+        #expect(recent.isEcho("who am I speaking with", at: start.addingTimeInterval(34)))
+        #expect(!recent.isEcho("who am I speaking with", at: start.addingTimeInterval(36)))
+        #expect(!recent.isEcho("我的名字是李路。", at: start.addingTimeInterval(21)))
+    }
+
+    @Test func forgetsWhatIsOutOfTheWindowAndEverythingOnRemoveAll() {
+        let start = Date(timeIntervalSinceReferenceDate: 1_000)
+        var recent = RecentSpeech()
+        recent.queued("First sentence here.", at: start)
+        recent.queued("Second sentence here.", at: start.addingTimeInterval(16))
+        #expect(recent.items.map(\.text) == ["Second sentence here."])
+        #expect(!recent.isEcho("anything at all", at: start.addingTimeInterval(16)))
+        recent.removeAll()
+        #expect(recent.items.isEmpty)
+        #expect(!recent.isEcho("Second sentence here.", at: start.addingTimeInterval(16)))
+    }
+}
+
 @MainActor
 struct EchoRemovalTests {
     private let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")

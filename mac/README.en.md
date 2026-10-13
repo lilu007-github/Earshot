@@ -224,7 +224,7 @@ Sources/Earshot/
   SpeakerTracker.swift                     Sortformer speaker separation
   SpeechRecognizers.swift                  Final recognition: Parakeet, SenseVoice, automatic language detection
   SentenceAligner.swift                    Sentence splitting and alignment (pure functions)
-  TextCleaner.swift, EchoFilter.swift      Clean mode, echo removal
+  TextCleaner.swift, EchoFilter.swift      Clean mode, echo removal (and RecentSpeech: what Earshot itself just said)
   SpeakerStats.swift                       Speaking Stats
   WordReplacements.swift                   Custom Words
   BlackHoleInstaller.swift                 One-click BlackHole install (downloads the official package, checks it, installs it after one password prompt)

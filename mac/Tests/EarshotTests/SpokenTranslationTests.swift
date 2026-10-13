@@ -104,7 +104,7 @@ struct SpokenTranslationTests {
         speaker.holdsPlayback = true
         store.sayIntroduction()
         let said = try #require(speaker.said.first)
-        store.spokenRecently = store.spokenRecently.map { ($0.text, $0.time.addingTimeInterval(-20)) }
+        store.spokenRecently.items = store.spokenRecently.items.map { ($0.text, $0.time.addingTimeInterval(-20)) }
         #expect(!store.isSpokenEcho(said))
         speaker.finishPlaying()
         try await settle { store.isSpokenEcho(said) }

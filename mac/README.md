@@ -224,7 +224,7 @@ Sources/Earshot/
   SpeakerTracker.swift                     Sortformer 区分说话人
   SpeechRecognizers.swift                  定稿识别：Parakeet、SenseVoice、自动识别语言
   SentenceAligner.swift                    切句和对齐（纯函数）
-  TextCleaner.swift, EchoFilter.swift      精简模式、去回声
+  TextCleaner.swift, EchoFilter.swift      精简模式、去回声（含 RecentSpeech：自己刚念过的话）
   SpeakerStats.swift                       说话统计
   WordReplacements.swift                   自定义词汇
   BlackHoleInstaller.swift                 一键安装 BlackHole（下载官方安装包、校验、输一次密码直接装好）

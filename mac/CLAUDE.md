@@ -121,6 +121,8 @@ Only the Command Line Tools are installed (no Xcode): use SwiftPM, not `xcodebui
   plus highlighting for the sidebar and transcript.
 - `EchoFilter`: without headphones the microphone hears the speakers; microphone pieces are held 2.5 s and
   dropped if they approximately match (edit distance) what system audio said nearby. Toggle: Remove Speaker Echo.
+  `RecentSpeech` (same file): what Earshot itself said aloud in the last 15 s, counted from the end of playback;
+  reading aloud and Speak to Meeting each keep one to recognize the microphone hearing it back.
 - `VoiceProfile` / `VoiceSetupView`: the user's voice sample (local only). Each run enrolls it in the microphone's
   `SpeakerTracker` (Sortformer `enrollSpeaker`); that slot's speaker is named after the user (`Speaker.isMe`).
 - `SpeechOutput` (behind `Speaking`): spoken translation of the user's microphone words into a virtual device

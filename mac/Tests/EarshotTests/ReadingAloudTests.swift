@@ -89,7 +89,7 @@ struct ReadingAloudTests {
         let heard = try #require(listener.said.first)
 
         // Queued 20 s ago and only now played: measured from queueing, the window would have closed.
-        store.readAloudRecently = store.readAloudRecently.map { ($0.text, $0.time.addingTimeInterval(-20)) }
+        store.readAloudRecently.items = store.readAloudRecently.items.map { ($0.text, $0.time.addingTimeInterval(-20)) }
         #expect(!store.isReadAloudEcho(heard))
         listener.finishPlaying()
         try await settle { store.isReadAloudEcho(heard) }

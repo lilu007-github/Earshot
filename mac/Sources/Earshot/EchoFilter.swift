@@ -45,3 +45,34 @@ enum EchoFilter {
         return previous.min() ?? pattern.count
     }
 }
+
+/// What Earshot itself said aloud lately, read to the user or spoken to the other side, so the microphone hearing
+/// it back is recognized as an echo. A text counts as recent for `window` after it **finished playing** (the
+/// `played` callback of `Speaking.speak(_:in:played:)`); it is noted when queued too, since the microphone hears
+/// it while it plays. Measured from queueing, the fifth of five queued sentences played long after its window
+/// had closed, and its echo went back to the other side as the user's words.
+struct RecentSpeech {
+    static let window: TimeInterval = 15
+    var items: [(text: String, time: Date)] = []
+
+    /// Notes `text` as it is queued to play.
+    mutating func queued(_ text: String, at now: Date = .now) {
+        items.removeAll { $0.time < now.addingTimeInterval(-Self.window) }
+        items.append((text, now))
+    }
+
+    /// Restarts the window for `text`, which has just finished playing.
+    mutating func played(_ text: String, at now: Date = .now) {
+        items.removeAll { $0.text == text }
+        items.append((text, now))
+    }
+
+    mutating func removeAll() { items.removeAll() }
+
+    /// True when microphone `text` approximately matches something said within the window (`EchoFilter.isEcho`).
+    func isEcho(_ text: String, at now: Date = .now) -> Bool {
+        let recent = items.filter { $0.time >= now.addingTimeInterval(-Self.window) }
+        guard !recent.isEmpty else { return false }
+        return EchoFilter.isEcho(text, of: recent.map(\.text).joined(separator: " "))
+    }
+}

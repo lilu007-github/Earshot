@@ -460,14 +460,14 @@ final class TranscriptStore {
     var speakingChain: Task<Void, Never>?
     /// What was recently said to the other side, so the microphone hearing it back (their phone's speaker in the
     /// same room, say) isn't transcribed as someone talking and translated again.
-    @ObservationIgnored var spokenRecently: [(text: String, time: Date)] = []
+    @ObservationIgnored var spokenRecently = RecentSpeech()
     /// Reads the other side's translated words to the user while recording; set in tests to observe it.
     var listener: (any Speaking)?
     @ObservationIgnored var listenerOutput: SpeechOutput?
     /// Keeps what is read to the user in order.
     @ObservationIgnored var readingChain: Task<Void, Never>?
     /// What was recently read to the user, so the microphone picking it up from the speakers isn't sent on.
-    @ObservationIgnored var readAloudRecently: [(text: String, time: Date)] = []
+    @ObservationIgnored var readAloudRecently = RecentSpeech()
     var pipelineStart = Date.now
     var run = 0
     var microphone: MicrophoneCapture?
