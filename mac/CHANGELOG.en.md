@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+## 0.10 (2026-10-12)
+
+- **Version 0.10**: What's New lists the folded summary and calmer floating subtitles.
 - **Summary folded by default** (as in Otter): the summary card starts with its title and first two lines and opens with a click, remembering the choice.
 - **"This Is Me" on a speaker**: right-click a speaker's name and choose "This Is Me" to mark them as you (and no one else); the speaking coach reviews that speaker by default.
 - **The newest subtitle sentence keeps its Chinese**: in the second or two between a sentence being recognized and its proper translation, the subtitles show that sentence's rough translation, replaced as soon as the proper one arrives, instead of falling back to the previous sentence's Chinese.

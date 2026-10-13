@@ -74,6 +74,13 @@ enum WhatsNew {
                 Item(icon: "person.wave.2", title: "A simpler voice menu",
                      detail: "Speak to Meeting offers three voices: the natural woman's or man's voice, or the best system voice installed."),
             ]
+        case "0.10":
+            [
+                Item(icon: "rectangle.compress.vertical", title: "The summary starts folded",
+                     detail: "A transcript opens on what was said; the summary shows its first two lines and opens with a click."),
+                Item(icon: "captions.bubble", title: "Subtitles keep up",
+                     detail: "Floating subtitles show only the newest sentence, and its Chinese appears right away instead of the previous sentence's."),
+            ]
         default: []
         }
     }

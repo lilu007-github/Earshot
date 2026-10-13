@@ -680,3 +680,7 @@
 "%@ (not available)" = "%@（不可用）";
 "Hide the summary" = "收起摘要";
 "Show the whole summary" = "展开完整摘要";
+"The summary starts folded" = "摘要默认折叠";
+"A transcript opens on what was said; the summary shows its first two lines and opens with a click." = "打开转写先看到说了什么；摘要只显示前两行，点一下展开。";
+"Subtitles keep up" = "浮动字幕更跟得上";
+"Floating subtitles show only the newest sentence, and its Chinese appears right away instead of the previous sentence's." = "浮动字幕只显示最新一句，这句的中文马上出来，不再先显示上一句的中文。";
