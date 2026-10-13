@@ -365,6 +365,10 @@ extension TranscriptStore {
                                          start: raw.start, language: raw.language)
         let language = piece.language
         guard !piece.text.isEmpty else { return }
+        if source == .microphone, isSpokenEcho(piece.text) {
+            Log.audio.info("Dropped the microphone hearing our own spoken translation")
+            return
+        }
         let key = SpeakerKey(run: run, source: source, slot: piece.speaker)
         if session.speakers[key] == nil {
             let isMe = source == .microphone && piece.speaker == microphoneMeSlot && voiceProfile != nil

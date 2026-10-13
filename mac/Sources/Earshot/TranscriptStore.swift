@@ -230,7 +230,13 @@ final class TranscriptStore {
 
     /// Live previews, minus microphone text that is just the speakers' sound.
     var visiblePreviews: [AudioSource: String] {
-        guard isFilteringEcho, let microphone = previews[.microphone], !microphone.isEmpty else { return previews }
+        guard let microphone = previews[.microphone], !microphone.isEmpty else { return previews }
+        if isSpokenEcho(microphone) {
+            var visible = previews
+            visible[.microphone] = nil
+            return visible
+        }
+        guard isFilteringEcho else { return previews }
         let system = recentSystemText(around: .now) + " " + (previews[.system] ?? "")
         guard EchoFilter.isEcho(microphone, of: system) else { return previews }
         var visible = previews
@@ -452,6 +458,9 @@ final class TranscriptStore {
     @ObservationIgnored let passThroughSlot = PassThroughSlot()
     /// Keeps spoken translations in order even when translations finish out of order.
     var speakingChain: Task<Void, Never>?
+    /// What was recently said to the other side, so the microphone hearing it back (their phone's speaker in the
+    /// same room, say) isn't transcribed as someone talking and translated again.
+    @ObservationIgnored var spokenRecently: [(text: String, time: Date)] = []
     /// Reads the other side's translated words to the user while recording; set in tests to observe it.
     var listener: (any Speaking)?
     @ObservationIgnored var listenerOutput: SpeechOutput?

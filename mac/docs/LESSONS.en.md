@@ -419,6 +419,12 @@ When the other side of a call finished speaking, AI suggested what to say next (
 
 **Lesson**: AI helps with a conversation afterwards and when there's no hurry: asking what was said, putting together a timeline (see Ask in the right panel). Live suggestions must be fast, right, and know the user's own facts at once, and today at most one of the three is possible. Before building a "live AI assistant" again, try it offline on recorded real calls and check that any suggestion would have been usable, before writing the interface.
 
+## 46. Two devices tested in one room: the echo went round
+
+The user tested Speak to Meeting with two devices in the same room: speaking Chinese at the Mac, the other device playing aloud. The transcript was a mess and the user felt "translation quality is clearly worse than before." The record showed the translation itself was fine ("我叫李璐" → "My name is Li Lu."); the sound went round: the Mac's microphone heard the English translation played by the other device and wrote it as a new speaker; worse, it joined the utterance waiting to be spoken, so "所以工作了" was said as "So I worked. Hello, my second.", the second half being the previous translation's echo, misheard. Echo removal compared only against system audio, and this sound came back through the room, so it got through. Now what is said to the other side is noted for 15 s, and microphone text close to it is dropped.
+
+**Lesson**: when the user says "quality got worse," look first at which channel and when each line came from in the raw record, before suspecting the model. Every sound Earshot sends out (to the other side, to the user) can come back through the microphone; with each new output, ask who stops its echo. In real calls the other side isn't in the same room; testing this way magnifies the echo.
+
 ## Still unresolved
 
 - Echo removal looks only at text. When the echo is recognized too poorly, it gets missed; during shadowing, your own words get wrongly deleted (it can be turned off).

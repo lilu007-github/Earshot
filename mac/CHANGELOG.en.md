@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- **Speak to Meeting no longer takes its own voice for new speech**: with the other side's phone or computer in the same room playing aloud, the microphone heard the English Earshot said to them, wrote it in the transcript as a new speaker, and mixed it into your next sentence, which was said to them again ("所以工作了" was said as "So I worked. Hello, my second."). Now microphone text nearly the same as a translation or the introduction said in the last 15 s is neither transcribed nor translated, and its gray preview isn't shown.
+
 ## 0.10 (2026-10-12)
 
 - **Version 0.10**: What's New lists the folded summary and calmer floating subtitles.

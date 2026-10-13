@@ -73,6 +73,45 @@ struct SpokenTranslationTests {
         #expect(store.session.entries.first?.spokenTranslation == "[zh→en] 我想改时间。星期三可以吗？")
     }
 
+    /// Without headphones on their side, the other side's speaker plays the translation into the user's room; the
+    /// microphone hearing it must not become a speaker in the transcript, nor be said to the other side again.
+    @Test func ignoresTheMicrophoneHearingOurOwnTranslation() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (store, speaker) = try makeStore()
+        store.handle(.committed([.init(speaker: 0, text: "我叫李璐。", start: 0, language: .chinese)]), from: .microphone)
+        try await settle { !speaker.said.isEmpty }
+        let said = try #require(speaker.said.first)
+
+        // Heard back a little later, misheard, with a filler in front.
+        store.handle(.committed([.init(speaker: 1, text: "Hmm? " + said.replacingOccurrences(of: "→", with: " "), start: 4,
+                                       language: .english)]), from: .microphone)
+        store.previews[.microphone] = said
+        #expect(store.visiblePreviews[.microphone] == nil)
+        store.previews[.microphone] = nil
+        store.handle(.committed([.init(speaker: 0, text: "延迟还是挺大的。", start: 20, language: .chinese)]), from: .microphone)
+        try await settle { speaker.said.count > 1 }
+        try await Task.sleep(for: .milliseconds(300))
+
+        #expect(speaker.said == [said, "[zh→en] 延迟还是挺大的。"])
+        #expect(store.session.entries.map(\.text) == ["我叫李璐。", "延迟还是挺大的。"])
+        #expect(store.session.speakers.count == 1)
+    }
+
+    /// The echo window counts from the end of playback, and once it closes the same words count as speech again.
+    @Test func ourOwnTranslationIsAnEchoOnlyForAWhileAfterItPlays() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (store, speaker) = try makeStore()
+        speaker.holdsPlayback = true
+        store.sayIntroduction()
+        let said = try #require(speaker.said.first)
+        store.spokenRecently = store.spokenRecently.map { ($0.text, $0.time.addingTimeInterval(-20)) }
+        #expect(!store.isSpokenEcho(said))
+        speaker.finishPlaying()
+        try await settle { store.isSpokenEcho(said) }
+        #expect(store.isSpokenEcho(said))
+        #expect(!store.isSpokenEcho("我的名字是李路。"))
+    }
+
     /// Turning Speak to Meeting off mid-recording stops it at once; while not recording, the switch only saves.
     @Test func turningItOffWhileRecordingStopsSpeaking() throws {
         defer { try? FileManager.default.removeItem(at: directory) }

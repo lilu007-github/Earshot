@@ -104,6 +104,37 @@ extension TranscriptStore {
         speechOutput = nil
         passThroughSlot.set(nil)
         speaker = nil
+        spokenRecently.removeAll()
+    }
+
+    /// How long something said to the other side counts as recent when checking the microphone for its echo,
+    /// measured from when it finished playing: their side adds network delay, and their speaker may play it late.
+    static let spokenEchoWindow: TimeInterval = 15
+
+    /// Says `text` to the other side, noting it (when queued and again when it has played) so the microphone
+    /// picking it back up is recognized as an echo.
+    func say(_ text: String, in language: TranscriptionLanguage, with speaker: any Speaking) {
+        let cutoff = Date.now.addingTimeInterval(-Self.spokenEchoWindow)
+        spokenRecently.removeAll { $0.time < cutoff }
+        spokenRecently.append((text, .now))
+        speaker.speak(text, in: language) { [weak self] in
+            Task { @MainActor in
+                guard let self else { return }
+                self.spokenRecently.removeAll { $0.text == text }
+                self.spokenRecently.append((text, .now))
+            }
+        }
+    }
+
+    /// True when microphone text is only Earshot's own voice coming back: the other side's phone or computer in
+    /// the same room plays the translation aloud and the microphone hears it. It is neither transcribed nor
+    /// translated, which used to start a loop: the echo, misheard, joined the user's next sentence and was said
+    /// to the other side as well (LESSONS #46).
+    func isSpokenEcho(_ text: String) -> Bool {
+        let cutoff = Date.now.addingTimeInterval(-Self.spokenEchoWindow)
+        let recent = spokenRecently.filter { $0.time >= cutoff }
+        guard !recent.isEmpty else { return false }
+        return EchoFilter.isEcho(text, of: recent.map(\.text).joined(separator: " "))
     }
 
     /// Tells the other side, in their language, that a real person is speaking through a live translator, so the
@@ -111,7 +142,8 @@ extension TranscriptStore {
     /// and that the call is transcribed (and recorded, when audio is being saved): in all-party-consent places such
     /// as Washington and California everyone must know. Does nothing unless Speak to Meeting is running.
     func sayIntroduction() {
-        speaker?.speak(Self.introduction(in: spokenLanguage, recording: isSavingAudio), in: spokenLanguage)
+        guard let speaker else { return }
+        say(Self.introduction(in: spokenLanguage, recording: isSavingAudio), in: spokenLanguage, with: speaker)
     }
 
     /// The introduction in the language the other side hears; `recording` adds that audio is recorded too.
@@ -198,7 +230,7 @@ extension TranscriptStore {
             // taken its place; either way the other side must not hear it now.
             guard !Task.isCancelled, self.speaker === speaker else { return }
             guard let translation, !translation.isEmpty else { return }
-            speaker.speak(translation, in: target)
+            say(translation, in: target, with: speaker)
             if let index = session.entries.firstIndex(where: { $0.id == entryID }) {
                 let existing = session.entries[index].spokenTranslation
                 session.entries[index].spokenTranslation = existing.map { $0 + (target.usesWordSpacing ? " " : "") + translation }
