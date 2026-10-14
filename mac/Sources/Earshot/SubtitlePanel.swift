@@ -29,7 +29,7 @@ struct Caption: Equatable {
     static func make(session: TranscriptSession, previews: [AudioSource: String],
                      previewTranslations: [AudioSource: String] = [:], heldTranslations: [AudioSource: String] = [:], clean: Bool,
                      translate: Bool, language: TranscriptionLanguage, target: TranscriptionLanguage = .chinese,
-                     historyCount: Int = 0) -> Caption? {
+                     historyCount: Int = 0, now: Date = .now) -> Caption? {
         let latest = session.entries.last { !$0.displayText(clean: clean).isEmpty }
         let latestIndex = latest.flatMap { entry in session.entries.lastIndex { $0.id == entry.id } } ?? session.entries.count
         let history = session.entries[..<latestIndex]
@@ -58,6 +58,13 @@ struct Caption: Equatable {
                 .compactMap { previewTranslations[$0] }.filter { !$0.isEmpty }.joined()
             : ""
         guard !original.isEmpty || translation != nil || !liveTranslation.isEmpty else { return nil }
+        // Once everyone has stopped talking, the last sentence goes after time to read it, instead of staying up
+        // through a long silence as if it had just been said.
+        if live.isEmpty, held.isEmpty, liveTranslation.isEmpty, let latest {
+            let shown = translation ?? latestText ?? ""
+            let readIn = lingerSeconds(for: shown, language: translation == nil ? latest.language : target)
+            if now.timeIntervalSince(latest.lastUpdate) > readIn { return nil }
+        }
         return Caption(original: original, translation: translation,
                        liveTranslation: liveTranslation.isEmpty ? nil : liveTranslation,
                        speakerNumber: latest.map { session.speaker(for: $0.speaker).number },
@@ -66,6 +73,16 @@ struct Caption: Equatable {
 }
 
 extension Caption {
+    /// How long a caption stays after its last word with nobody speaking: a few seconds plus time to read it
+    /// (about 15 letters a second in English, 6 characters in Chinese), never more than `longestLinger`.
+    static let shortestLinger: TimeInterval = 3
+    static let longestLinger: TimeInterval = 10
+
+    static func lingerSeconds(for text: String, language: TranscriptionLanguage) -> TimeInterval {
+        let characters = Double(text.filter { $0.isLetter || $0.isNumber }.count)
+        return min(longestLinger, shortestLinger + characters / (language.usesWordSpacing ? 15 : 6))
+    }
+
     /// The last sentence of `text`, with the one before it when the last is very short ("Yeah.", "是的。"), so a
     /// caption is never just a word.
     static func recentSentences(_ text: String, language: TranscriptionLanguage) -> String {
@@ -187,11 +204,11 @@ struct SubtitleView: View {
     @State private var showsControls = false
     @State private var hideControls: Task<Void, Never>?
 
-    private var caption: Caption? {
+    private func caption(at now: Date) -> Caption? {
         Caption.make(session: store.session, previews: store.visiblePreviews, previewTranslations: store.previewTranslations,
                      heldTranslations: store.heldTranslations.mapValues(\.text),
                      clean: clean, translate: store.showTranslation, language: store.language, target: store.translationTarget,
-                     historyCount: SubtitleStyle.history(historyCount))
+                     historyCount: SubtitleStyle.history(historyCount), now: now)
     }
 
     var body: some View {
@@ -228,7 +245,14 @@ struct SubtitleView: View {
         }
     }
 
+    /// Redrawn every second so a caption clears in silence, when nothing in the store changes.
     private var captionStack: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+            captionLines(caption(at: context.date))
+        }
+    }
+
+    private func captionLines(_ caption: Caption?) -> some View {
         VStack(spacing: 4) {
             if let caption {
                 let translated = caption.hasTranslation

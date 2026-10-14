@@ -121,6 +121,33 @@ struct CaptionTests {
         #expect(result?.original == "会議です。水曜日")
     }
 
+    /// The last sentence stays long enough to read, then clears while nobody speaks, instead of sitting there
+    /// through the silence until the next one.
+    @Test func clearsInSilenceAfterTimeToReadIt() {
+        let said = session(["水曜日です。"])
+        let at = { (seconds: TimeInterval) in
+            Caption.make(session: said, previews: [:], clean: false, translate: false, language: .japanese,
+                         now: said.entries[0].lastUpdate.addingTimeInterval(seconds))
+        }
+        let linger = Caption.lingerSeconds(for: "水曜日です", language: .japanese)
+        #expect(linger > Caption.shortestLinger && linger < Caption.longestLinger)
+        #expect(at(linger - 0.5)?.original == "水曜日です。")
+        #expect(at(linger + 0.5) == nil)
+        #expect(Caption.lingerSeconds(for: String(repeating: "word ", count: 200), language: .english) == Caption.longestLinger)
+    }
+
+    /// Someone still talking, or a translation still on its way, keeps the caption up however long it has been.
+    @Test func staysWhileSomeoneIsStillTalking() {
+        let said = session(["水曜日です。"])
+        let later = said.entries[0].lastUpdate.addingTimeInterval(60)
+        let talking = Caption.make(session: said, previews: [.system: "木曜"], clean: false, translate: false,
+                                   language: .japanese, now: later)
+        #expect(talking?.original == "水曜日です。木曜")
+        let held = Caption.make(session: said, previews: [:], heldTranslations: [.system: "是周三。"], clean: false,
+                                translate: true, language: .japanese, now: later)
+        #expect(held?.translation == "是周三。")
+    }
+
     @Test func nothingToShowGivesNoCaption() {
         #expect(caption(session([])) == nil)
         #expect(caption(session([]), previews: [.system: ""]) == nil)
