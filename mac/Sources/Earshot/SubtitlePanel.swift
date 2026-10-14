@@ -29,7 +29,7 @@ struct Caption: Equatable {
     static func make(session: TranscriptSession, previews: [AudioSource: String],
                      previewTranslations: [AudioSource: String] = [:], heldTranslations: [AudioSource: String] = [:], clean: Bool,
                      translate: Bool, language: TranscriptionLanguage, target: TranscriptionLanguage = .chinese,
-                     historyCount: Int = 0, now: Date = .now) -> Caption? {
+                     historyCount: Int = 0, shownSince: Date? = nil, now: Date = .now) -> Caption? {
         let latest = session.entries.last { !$0.displayText(clean: clean).isEmpty }
         let latestIndex = latest.flatMap { entry in session.entries.lastIndex { $0.id == entry.id } } ?? session.entries.count
         let history = session.entries[..<latestIndex]
@@ -59,11 +59,13 @@ struct Caption: Equatable {
             : ""
         guard !original.isEmpty || translation != nil || !liveTranslation.isEmpty else { return nil }
         // Once everyone has stopped talking, the last sentence goes after time to read it, instead of staying up
-        // through a long silence as if it had just been said.
-        if live.isEmpty, held.isEmpty, liveTranslation.isEmpty, let latest {
+        // through a long silence as if it had just been said. Timed from when the caption last changed on screen
+        // (`shownSince`), not the entry's `lastUpdate`: that is when its last piece *began*, so a long sentence
+        // would have cleared moments after it appeared.
+        if live.isEmpty, held.isEmpty, liveTranslation.isEmpty, let latest, let shownSince {
             let shown = translation ?? latestText ?? ""
             let readIn = lingerSeconds(for: shown, language: translation == nil ? latest.language : target)
-            if now.timeIntervalSince(latest.lastUpdate) > readIn { return nil }
+            if now.timeIntervalSince(shownSince) > readIn { return nil }
         }
         return Caption(original: original, translation: translation,
                        liveTranslation: liveTranslation.isEmpty ? nil : liveTranslation,
@@ -203,12 +205,23 @@ struct SubtitleView: View {
     @State private var isHovering = false
     @State private var showsControls = false
     @State private var hideControls: Task<Void, Never>?
+    /// When what the caption says last changed, so it clears a reading time after that (`Caption.make`).
+    @State private var shownSince = Date.now
+
+    /// Everything that changes the caption's words: the newest paragraph and its translation, live text and its
+    /// rough translation, and held translations.
+    private var captionContent: [String] {
+        let latest = store.session.entries.last
+        return [latest?.id.uuidString ?? "", latest?.text ?? "", latest?.translation ?? ""]
+            + AudioSource.allCases.flatMap { [store.visiblePreviews[$0] ?? "", store.previewTranslations[$0] ?? "",
+                                               store.heldTranslations[$0]?.text ?? ""] }
+    }
 
     private func caption(at now: Date) -> Caption? {
         Caption.make(session: store.session, previews: store.visiblePreviews, previewTranslations: store.previewTranslations,
                      heldTranslations: store.heldTranslations.mapValues(\.text),
                      clean: clean, translate: store.showTranslation, language: store.language, target: store.translationTarget,
-                     historyCount: SubtitleStyle.history(historyCount), now: now)
+                     historyCount: SubtitleStyle.history(historyCount), shownSince: shownSince, now: now)
     }
 
     var body: some View {
@@ -250,6 +263,7 @@ struct SubtitleView: View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
             captionLines(caption(at: context.date))
         }
+        .onChange(of: captionContent) { shownSince = .now }
     }
 
     private func captionLines(_ caption: Caption?) -> some View {
