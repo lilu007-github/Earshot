@@ -27,7 +27,8 @@ extension TranscriptStore {
             return
         }
         do {
-            let output = try SpeechOutput(deviceID: device.id, originalVolume: sendOriginalVoice ? Self.originalVoiceVolume : 0)
+            passingOwnVoice = speaksSpokenLanguageOnly
+            let output = try SpeechOutput(deviceID: device.id, originalVolume: originalVoiceLevel)
             output.useSystemVoice = useSystemVoice
             output.naturalVoice = naturalVoice
             speechOutput = output
@@ -105,6 +106,23 @@ extension TranscriptStore {
         passThroughSlot.set(nil)
         speaker = nil
         spokenRecently.removeAll()
+        passingOwnVoice = false
+    }
+
+    /// How loud the user's own voice goes to the other side: in full while it is all they need to hear
+    /// (`passingOwnVoice`), quietly under the translation with Also Send My Own Voice, otherwise not at all.
+    var originalVoiceLevel: Float {
+        passingOwnVoice ? Self.ownVoiceVolume : sendOriginalVoice ? Self.originalVoiceVolume : 0
+    }
+
+    func applyOriginalVoiceLevel() {
+        speechOutput?.originalVolume = originalVoiceLevel
+    }
+
+    /// The recognition language is fixed to the one the other side hears, and Polish is off: the user's voice goes
+    /// through from the start, rather than after their first sentence is recognized.
+    var speaksSpokenLanguageOnly: Bool {
+        !polishSpeech && languageChoice == spokenLanguage
     }
 
     /// Says `text` to the other side, noting it (when queued and again when it has played) so the microphone
@@ -152,14 +170,39 @@ extension TranscriptStore {
     /// polishes it, if already in that language and `polishSpeech` is on) and says it. With a voice profile,
     /// only the recognized user is spoken; without one, everything the microphone hears.
     func speakTranslation(of piece: SourcePipeline.Piece, in entryID: TranscriptEntry.ID) {
-        guard speakTranslation, speaker != nil, piece.language != spokenLanguage || polishSpeech else { return }
+        guard speakTranslation, speaker != nil else { return }
         if voiceProfile != nil, piece.speaker != microphoneMeSlot { return }
         if isReadAloudEcho(piece.text) { return }
+        if piece.language == spokenLanguage, !polishSpeech {
+            passOwnVoice(starting: piece.text)
+            return
+        }
+        if passingOwnVoice {
+            // Back to a language that needs translating: their voice would be heard under its translation.
+            passingOwnVoice = false
+            Log.audio.info("Spoken translation: translating again; own voice off")
+        }
         if let earlier = utterance.add(piece.text, language: piece.language, entryID: entryID, at: .now) {
             speak(earlier.text, from: earlier.language, noting: earlier.entryID)
         }
         translateEarly()
         watchUtterance()
+    }
+
+    /// The user switched to the other side's language: from now on their own voice goes through. The words that
+    /// told us so were spoken before it did, so they are said once in the speaking voice, in turn with any
+    /// translation still on its way (unless Also Send My Own Voice already let them through).
+    private func passOwnVoice(starting text: String) {
+        guard !passingOwnVoice, let speaker else { return }
+        passingOwnVoice = true
+        Log.audio.info("Spoken translation: the user speaks \(self.spokenLanguage.rawValue, privacy: .public); own voice on")
+        guard !sendOriginalVoice else { return }
+        let (language, previous) = (spokenLanguage, speakingChain)
+        speakingChain = Task {
+            await previous?.value
+            guard !Task.isCancelled, self.speaker === speaker else { return }
+            say(text, in: language, with: speaker)
+        }
     }
 
     /// Starts translating the utterance as it stands, during the short wait to be sure the user has finished.

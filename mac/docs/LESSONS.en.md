@@ -437,6 +437,12 @@ In the #46 test, the other device's microphone also heard the user, and the word
 
 **Lesson**: when removing duplicates, ask which copy is the original rather than assuming one side. When fixing a bug, ask what else only works because of it: once the times were right, the reverse echo would have deleted the user's words.
 
+## 49. Settings that combined into silence
+
+On an English call to a clinic the receptionist kept saying "I can't hear you", though the transcript had every word the user said. Three settings stacked up: Speak to Meeting had made BlackHole the system microphone, Also Send My Own Voice was off, and the user's English was the language the other side hears, so the rule "don't synthesize what is already in the target language" sent nothing when Polish was off. Each was reasonable alone; together they were silence, with nothing on screen to say so. Now speaking their language passes the user's own voice (`passingOwnVoice`), and the menu says so.
+
+**Lesson**: for a rule that skips doing something, ask what the other side gets instead; any branch that can turn the output into silence needs a substitute or a notice.
+
 ## Still unresolved
 
 - Echo removal looks only at text. When the echo is recognized too poorly, it gets missed; during shadowing, your own words get wrongly deleted (it can be turned off).

@@ -53,12 +53,15 @@ struct SpeechPolishingTests {
         #expect(speaker.said == ["[zh→en] 我想改时间。"])
     }
 
-    @Test func withPolishingOffEnglishIsNotSaid() async throws {
+    /// Polishing off: their own voice goes through instead, so English isn't polished (only the first sentence,
+    /// spoken before the voice went through, is said as recognized; see SpokenTranslationTests).
+    @Test func withPolishingOffEnglishIsNotPolished() async throws {
         defer { try? FileManager.default.removeItem(at: directory) }
         let (store, speaker) = makeStore(polish: false)
         store.handle(.committed([.init(speaker: 0, text: "Already English.", start: 0, language: .english)]), from: .microphone)
         try await Task.sleep(for: .milliseconds(1_200))
-        #expect(speaker.said.isEmpty)
+        #expect(speaker.said == ["Already English."])
+        #expect(store.passingOwnVoice)
     }
 
     /// Apple Intelligence off: the words still reach the meeting, as recognized.

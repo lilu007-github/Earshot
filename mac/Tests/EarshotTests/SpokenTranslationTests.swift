@@ -273,13 +273,60 @@ struct SpokenTranslationTests {
         #expect(speaker.said == ["[zh→en] 我想改时间，星期三可以吗？"])
     }
 
-    @Test func doesNotSpeakSystemAudioOrWordsAlreadyInTheSpokenLanguage() async throws {
+    @Test func doesNotSpeakSystemAudio() async throws {
         defer { try? FileManager.default.removeItem(at: directory) }
         let (store, speaker) = try makeStore()
         store.handle(.committed([.init(speaker: 0, text: "From Zoom.", start: 0, language: .chinese)]), from: .system)
-        store.handle(.committed([.init(speaker: 0, text: "Already English.", start: 1, language: .english)]), from: .microphone)
         try await Task.sleep(for: .milliseconds(100))
         #expect(speaker.said.isEmpty)
+    }
+
+    /// Speaking the other side's language with Polish off used to send nothing at all: on an English call to a
+    /// clinic, the receptionist heard silence. Now the user's own voice goes through; the sentence that showed it
+    /// is said once, since it was spoken before the voice went through. Back in Chinese, translation takes over.
+    @Test func speakingTheirLanguagePassesTheUsersOwnVoice() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (store, speaker) = try makeStore()
+        #expect(store.originalVoiceLevel == 0)
+        store.handle(.committed([.init(speaker: 0, text: "My date of birth is May 29.", start: 0, language: .english)]),
+                     from: .microphone)
+        #expect(store.passingOwnVoice)
+        #expect(store.originalVoiceLevel == TranscriptStore.ownVoiceVolume)
+        try await settle { !speaker.said.isEmpty }
+        #expect(speaker.said == ["My date of birth is May 29."])
+
+        // Heard live from now on: not said again.
+        store.handle(.committed([.init(speaker: 0, text: "Can you hear me now?", start: 5, language: .english)]),
+                     from: .microphone)
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(speaker.said.count == 1)
+
+        store.handle(.committed([.init(speaker: 0, text: "我想改时间。", start: 20, language: .chinese)]), from: .microphone)
+        #expect(!store.passingOwnVoice)
+        #expect(store.originalVoiceLevel == 0)
+        try await settle { speaker.said.count > 1 }
+        #expect(speaker.said.last == "[zh→en] 我想改时间。")
+    }
+
+    @Test func ownVoiceFollowsTheSettings() throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (store, speaker) = try makeStore()
+        // Also Send My Own Voice already let the first sentence through: it isn't repeated.
+        store.sendOriginalVoice = true
+        #expect(store.originalVoiceLevel == TranscriptStore.originalVoiceVolume)
+        store.handle(.committed([.init(speaker: 0, text: "Hello there.", start: 0, language: .english)]), from: .microphone)
+        #expect(store.passingOwnVoice)
+        #expect(speaker.said.isEmpty)
+        // Polishing means the other side hears the corrected words instead.
+        store.polishSpeech = true
+        #expect(!store.passingOwnVoice)
+        #expect(store.originalVoiceLevel == TranscriptStore.originalVoiceVolume)
+        // Recognizing only the language they hear, the voice goes through from the start.
+        store.polishSpeech = false
+        store.languageChoice = .english
+        #expect(store.speaksSpokenLanguageOnly)
+        store.languageChoice = .chinese
+        #expect(!store.speaksSpokenLanguageOnly)
     }
 
     @Test func withAVoiceProfileOnlyTheUserIsSpoken() async throws {

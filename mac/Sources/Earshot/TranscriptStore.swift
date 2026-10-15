@@ -265,7 +265,10 @@ final class TranscriptStore {
     }
     /// The language picked in the menu; nil detects it automatically, sentence by sentence.
     var languageChoice: TranscriptionLanguage? {
-        didSet { defaults.set(languageChoice?.rawValue ?? "automatic", forKey: "language") }
+        didSet {
+            defaults.set(languageChoice?.rawValue ?? "automatic", forKey: "language")
+            if speechOutput != nil, speaksSpokenLanguageOnly { passingOwnVoice = true }
+        }
     }
     /// The languages Automatic chooses among, in order of preference: a sentence guessed as another language is
     /// read again as one of these. Defaults to the system language and English.
@@ -366,6 +369,7 @@ final class TranscriptStore {
     var spokenLanguage: TranscriptionLanguage {
         didSet {
             defaults.set(spokenLanguage.rawValue, forKey: "spokenLanguage")
+            passingOwnVoice = speechOutput != nil && speaksSpokenLanguageOnly
             if !useSystemVoice, KokoroSynthesizer.supports(spokenLanguage) {
                 speechOutput?.prepareNaturalVoice(for: spokenLanguage)
             }
@@ -401,16 +405,21 @@ final class TranscriptStore {
     /// When the user already speaks `spokenLanguage`, say it corrected and more natural (`speechPolisher`) instead
     /// of not at all.
     var polishSpeech: Bool {
-        didSet { defaults.set(polishSpeech, forKey: "polishSpeech") }
+        didSet {
+            defaults.set(polishSpeech, forKey: "polishSpeech")
+            if polishSpeech { passingOwnVoice = false }
+        }
     }
     /// Also send the user's own voice, so words already in `spokenLanguage` get through too.
     var sendOriginalVoice: Bool {
         didSet {
             defaults.set(sendOriginalVoice, forKey: "sendOriginalVoice")
-            speechOutput?.originalVolume = sendOriginalVoice ? Self.originalVoiceVolume : 0
+            applyOriginalVoiceLevel()
         }
     }
     static let originalVoiceVolume: Float = 0.35
+    /// The user's own voice at full volume, while they speak the language the other side hears (`passingOwnVoice`).
+    static let ownVoiceVolume: Float = 1
     /// Read what the other side says (system audio), translated into `translationTarget`, aloud to the user, for
     /// calls where they aren't looking at the screen. Off by default: reading the subtitles is about 3 s faster.
     var readOtherSideAloud: Bool {
@@ -454,6 +463,12 @@ final class TranscriptStore {
     /// The pending utterance, already being translated while Earshot waits to be sure the user has finished.
     @ObservationIgnored var earlyTranslation: EarlyTranslation?
     var speechOutput: SpeechOutput?
+    /// True while the user speaks the language the other side hears, with Polish off: there is nothing to
+    /// translate, so their own voice goes through as it is. Without this the other side heard silence: on a
+    /// clinic call in English the receptionist kept saying "I can't hear you" (LESSONS #49).
+    var passingOwnVoice = false {
+        didSet { if passingOwnVoice != oldValue { applyOriginalVoiceLevel() } }
+    }
     /// Where the microphone's audio is mixed into the speech output, read on the capture thread.
     @ObservationIgnored let passThroughSlot = PassThroughSlot()
     /// Keeps spoken translations in order even when translations finish out of order.

@@ -192,8 +192,12 @@ struct SpokenTranslationMenu: View {
             }
         }
         Toggle("Polish What I Say in \(store.spokenLanguage.displayName)", isOn: $store.polishSpeech)
-            .help("When you already speak the language the other side hears, they hear it corrected and more natural instead of nothing. Uses Apple Intelligence on this Mac.")
+            .help("When you already speak the language the other side hears, they hear it said again, corrected and more natural, instead of your own voice. Uses Apple Intelligence on this Mac.")
         Toggle("Also Send My Own Voice", isOn: $store.sendOriginalVoice)
+            .help("Your voice goes quietly under the translation, so the other side knows you're talking. When you speak the language they hear, your voice goes through in full anyway.")
+        if store.passingOwnVoice {
+            Text("Sending your own voice: you're speaking \(store.spokenLanguage.displayName)")
+        }
         Toggle("Read the Other Side to Me in \(store.translationTarget.displayName)", isOn: $store.readOtherSideAloud)
             .help("Reads what the other side says, translated, in your headphones or speakers, for calls when you aren't looking at the screen. The subtitles come about 3 seconds sooner. Wear headphones if you can.")
         Toggle("Save Audio of Calls", isOn: $store.saveAudioWhenSpeaking)

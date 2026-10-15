@@ -140,6 +140,8 @@
 "%@ (Enhanced)" = "%@（增强）";
 "Send To" = "送到";
 "Also Send My Own Voice" = "同时送出我的原声";
+"Your voice goes quietly under the translation, so the other side knows you're talking. When you speak the language they hear, your voice goes through in full anyway." = "在译文下面小声送出你的原声，让对方知道你在说话。你说的就是对方听的语言时，不管这里开没开，对方都会听到你本人的声音。";
+"Sending your own voice: you're speaking %@" = "正在送出你本人的声音：你说的是%@";
 "Say Introduction" = "播放开场说明";
 "Open Translation Languages" = "打开翻译语言设置";
 "Stop recording to change the language" = "录音中不能更改，先点停止再换语言";
@@ -563,7 +565,7 @@
 
 /* Speak to Meeting: polishing the user's own language */
 "Polish What I Say in %@" = "润色我说的%@";
-"When you already speak the language the other side hears, they hear it corrected and more natural instead of nothing. Uses Apple Intelligence on this Mac." = "你说的已经是对方听的语言时，不再什么都不念，而是把它改得更正确、更地道再念给对方。使用这台 Mac 上的 Apple 智能。";
+"When you already speak the language the other side hears, they hear it said again, corrected and more natural, instead of your own voice. Uses Apple Intelligence on this Mac." = "你说的已经是对方听的语言时，对方听到的不是你本人的声音，而是改得更正确、更地道后再念出来的话。使用这台 Mac 上的 Apple 智能。";
 
 /* Exporting the recording */
 "Recording (Audio)…" = "录音（音频）…";
