@@ -290,6 +290,36 @@ struct URLCommandTests {
         #expect(URLCommand(URL(string: "https://start")!) == nil)
     }
 
+    /// Any web page can open earshot:// links. Until the user allows it, they can't turn on the microphone, stop
+    /// or pause a recording, or write notes; the status bar says how to allow it. Highlight and subtitles work.
+    @Test func linksCantControlRecordingUntilAllowed() async {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: directory),
+                                    translator: FakeTranslator(), summarizer: FakeSummarizer())
+        #expect(!store.allowLinkControl)
+        await store.perform(.note("from a web page"))
+        #expect(store.session.notes == nil)
+        #expect(store.blockedLinkCommand)
+        await store.perform(.start)
+        #expect(store.isIdle)
+        await store.perform(.subtitles)
+        #expect(store.showSubtitles)
+        store.showSubtitles = false
+
+        store.allowLinkControl = true
+        #expect(!store.blockedLinkCommand)
+        await store.perform(.note("from Shortcuts"))
+        #expect(store.session.notes == "from Shortcuts")
+        #expect(URLCommand.start.needsPermission && URLCommand.note("x").needsPermission)
+        #expect(!URLCommand.highlight.needsPermission && !URLCommand.subtitles.needsPermission)
+    }
+
+    @Test func capsNoteText() {
+        let long = String(repeating: "a", count: 5000)
+        #expect(URLCommand(URL(string: "earshot://note?text=\(long)")!) == .note(String(repeating: "a", count: URLCommand.longestNote)))
+    }
+
     /// The log names the command only; a note's text stays out of it.
     @Test func logsTheCommandNameWithoutTheNoteText() {
         #expect(URLCommand.start.name == "start")
@@ -300,6 +330,7 @@ struct URLCommandTests {
         let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
         let store = TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: directory),
                                     translator: FakeTranslator(), summarizer: FakeSummarizer())
+        store.allowLinkControl = true
         await store.perform(.note("First"))
         await store.perform(.note("Second"))
         #expect(store.session.notes == "First\nSecond")

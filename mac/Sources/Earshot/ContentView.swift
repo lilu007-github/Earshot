@@ -651,6 +651,9 @@ struct ContentView: View {
                     Text("\(store.library.unreadable.count) transcripts couldn't be opened. Their files are kept.").lineLimit(2)
                     Button("Show Files") { NSWorkspace.shared.activateFileViewerSelecting(store.library.unreadable) }
                         .controlSize(.small)
+                } else if store.blockedLinkCommand {
+                    Image(systemName: "hand.raised.fill").foregroundStyle(.orange)
+                    Text("Blocked a link that tried to control recording. To allow such links, turn on Allow Links to Control Recording in Settings.").lineLimit(2)
                 } else if let message = store.updateCheckMessage {
                     Image(systemName: "checkmark.circle").foregroundStyle(.secondary)
                     Text(verbatim: message)

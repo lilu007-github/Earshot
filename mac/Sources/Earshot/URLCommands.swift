@@ -4,9 +4,25 @@ import Foundation
 /// Commands other apps can send with an earshot:// link, for Shortcuts, Raycast, Alfred, or a Stream Deck:
 /// earshot://start, earshot://stop, earshot://toggle, earshot://pause (or resume), earshot://highlight, earshot://subtitles,
 /// and earshot://note?text=… to add a line to the open transcript's notes.
+///
+/// Any web page can open these links too, silently once the browser has been told to always allow them: a page
+/// could turn on the microphone, cut off a meeting being transcribed, or write into the notes. So the commands that
+/// do that need Allow Links to Control Recording (`TranscriptStore.allowLinkControl`, off by default).
 enum URLCommand: Equatable {
     case start, stop, toggle, pause, highlight, subtitles
     case note(String)
+
+    /// Longer note text is cut: a link is for a line, not for filling the notes.
+    static let longestNote = 1000
+
+    /// Whether the command needs `allowLinkControl`. Marking a highlight or showing subtitles changes nothing
+    /// a page could use.
+    var needsPermission: Bool {
+        switch self {
+        case .start, .stop, .toggle, .pause, .note: true
+        case .highlight, .subtitles: false
+        }
+    }
 
     init?(_ url: URL) {
         guard url.scheme?.lowercased() == "earshot" else { return nil }
@@ -23,7 +39,7 @@ enum URLCommand: Equatable {
             let text = URLComponents(url: url, resolvingAgainstBaseURL: false)?
                 .queryItems?.first { $0.name == "text" }?.value?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             guard !text.isEmpty else { return nil }
-            self = .note(text)
+            self = .note(String(text.prefix(Self.longestNote)))
         default: return nil
         }
     }
@@ -36,6 +52,11 @@ enum URLCommand: Equatable {
 
 extension TranscriptStore {
     func perform(_ command: URLCommand) async {
+        guard !command.needsPermission || allowLinkControl else {
+            Log.recording.info("URL command blocked (links can't control recording): \(command.name, privacy: .public)")
+            blockedLinkCommand = true
+            return
+        }
         Log.recording.info("URL command: \(command.name, privacy: .public)")
         switch command {
         case .start: if isIdle { await start() }

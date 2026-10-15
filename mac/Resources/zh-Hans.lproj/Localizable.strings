@@ -688,3 +688,6 @@
 "Floating subtitles show only the newest sentence, and its Chinese appears right away instead of the previous sentence's." = "浮动字幕只显示最新一句，这句的中文马上出来，不再先显示上一句的中文。";
 "%lld transcripts couldn't be opened. Their files are kept." = "有 %lld 份转写打不开，文件都还在。";
 "Show Files" = "显示文件";
+"Allow Links to Control Recording" = "允许链接控制录音";
+"Lets earshot://start, stop, toggle, pause and note links (from Shortcuts, Raycast, Alfred, a Stream Deck or Terminal) control recording. Off by default, because any web page can open these links too. Highlight and subtitles links always work." = "允许 earshot://start、stop、toggle、pause 和 note 链接（来自快捷指令、Raycast、Alfred、Stream Deck 或终端）控制录音。默认关闭，因为任何网页也能打开这些链接。标记重点和字幕的链接一直可用。";
+"Blocked a link that tried to control recording. To allow such links, turn on Allow Links to Control Recording in Settings." = "已拦截一个想控制录音的链接。要允许这类链接，请在设置里打开“允许链接控制录音”。";

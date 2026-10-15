@@ -98,6 +98,8 @@ private struct GeneralSettings: View {
             }
             Toggle("Offer to Transcribe Meetings", isOn: $store.detectMeetings)
                 .help("When Zoom, Teams, FaceTime, or another meeting app starts using the microphone, offer to start transcribing")
+            Toggle("Allow Links to Control Recording", isOn: $store.allowLinkControl)
+                .help("Lets earshot://start, stop, toggle, pause and note links (from Shortcuts, Raycast, Alfred, a Stream Deck or Terminal) control recording. Off by default, because any web page can open these links too. Highlight and subtitles links always work.")
             Section("Shortcuts from Any App") {
                 ForEach(GlobalHotKey.Action.allCases) { action in
                     LabeledContent { ShortcutRecorder(action: action) } label: { Text(action.title) }

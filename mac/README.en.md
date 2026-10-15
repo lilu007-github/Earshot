@@ -32,7 +32,7 @@ Earshot turns English, Japanese, Chinese, Korean, and Cantonese conversations in
 - **Auto stop**: the status bar shows the recording time and level meters for the microphone and computer audio (so you can see whether sound is coming in). After 15 minutes with no speech, recording stops and is saved automatically (you can change this to 5–60 minutes or never), so it's fine if you forget to stop after a meeting.
 - **Global shortcuts** (all can be changed): ⌃⌥E start/stop, ⌃⌥S subtitles, ⌃⌥H highlight the paragraph just spoken.
 - **Menu bar**: start, stop, change language, and turn translation and subtitles on or off without switching back to Earshot. You can hide the Dock icon and open at login.
-- **Link control**: `earshot://start`, `stop`, `toggle`, `pause`, `highlight`, `subtitles`, `note?text=…`, for use in Shortcuts, Raycast, Alfred, Stream Deck, or Terminal (`open earshot://start`).
+- **Link control**: `earshot://start`, `stop`, `toggle`, `pause`, `highlight`, `subtitles`, `note?text=…`, for use in Shortcuts, Raycast, Alfred, Stream Deck, or Terminal (`open earshot://start`). start, stop, toggle, pause and note control recording, so they need "Allow Links to Control Recording" in Settings → General (off by default, since any web page can open these links too); note text is capped at 1000 characters.
 
 **Organize and review**
 - **Playback and read aloud**: click the timestamp of any paragraph to play the original audio from there. Right-click to have the system voice read the original or the translation aloud (a bit slower, good for shadowing). "Recording" in the Export menu mixes the microphone and computer audio (both sides of a call, say) into one .m4a file to keep or send.

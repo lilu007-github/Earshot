@@ -331,6 +331,16 @@ final class TranscriptStore {
         }
     }
     var meetingDetector = MeetingDetector()
+    /// Let earshot:// links start, stop and pause recording, and add notes. Off by default: any web page can open
+    /// such a link, and once the browser was told to always allow it, nothing asks again (`URLCommand`).
+    var allowLinkControl: Bool {
+        didSet {
+            defaults.set(allowLinkControl, forKey: "allowLinkControl")
+            if allowLinkControl { blockedLinkCommand = false }
+        }
+    }
+    /// A link tried to control recording while `allowLinkControl` was off; the status bar says how to allow it.
+    var blockedLinkCommand = false
     var meetingWatch: Task<Void, Never>?
 
     /// Shows the welcome sheet: on first launch, or from the Help menu.
@@ -594,6 +604,7 @@ final class TranscriptStore {
         self.modelSource = modelSource
         ModelSource.apply(modelSource)
         self.detectMeetings = defaults.object(forKey: "detectMeetings") as? Bool ?? true
+        self.allowLinkControl = defaults.bool(forKey: "allowLinkControl")
         self.speakTranslation = defaults.bool(forKey: "speakTranslation")
         self.spokenLanguage = TranscriptionLanguage(rawValue: defaults.string(forKey: "spokenLanguage") ?? "") ?? .english
         self.speechOutputUID = defaults.string(forKey: "speechOutputUID")

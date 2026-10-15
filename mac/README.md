@@ -32,7 +32,7 @@
 - **自动停止**：状态栏显示已录时长和麦克风、电脑声音的音量条（看得出有没有在收音）；15 分钟没人说话就自动停止并保存（可以改成 5–60 分钟或从不），会后忘了停也不怕。
 - **全局快捷键**（都可以改）：⌃⌥E 开始/停止，⌃⌥S 字幕，⌃⌥H 把刚说的那段标为重点。
 - **菜单栏**：不用切回 Earshot 就能开始、停止、换语言、开关翻译和字幕。可以隐藏程序坞图标、登录时自动打开。
-- **链接控制**：`earshot://start`、`stop`、`toggle`、`pause`、`highlight`、`subtitles`、`note?text=…`，可以在快捷指令、Raycast、Alfred、Stream Deck 或终端（`open earshot://start`）里用。
+- **链接控制**：`earshot://start`、`stop`、`toggle`、`pause`、`highlight`、`subtitles`、`note?text=…`，可以在快捷指令、Raycast、Alfred、Stream Deck 或终端（`open earshot://start`）里用。控制录音的 start、stop、toggle、pause、note 要先在设置 → 通用里打开"允许链接控制录音"（默认关，因为任何网页也能打开这些链接）；note 最多 1000 字。
 
 **整理和回顾**
 - **回放和朗读**：点任意一段的时间戳，从那里播放当时的原声；右键可以用系统语音朗读原文或译文（稍慢，适合跟读）。导出菜单里的"录音"把麦克风和电脑声音（比如电话的两边）混成一个 .m4a 文件，方便留档或发给别人。

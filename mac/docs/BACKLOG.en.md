@@ -10,7 +10,7 @@ Of what the review with one bug-hunting subagent per area found (LESSONS #43), e
 
 **Product decisions**
 
-1. **Any web page can trigger `earshot://` links**: `earshot://start` turns on the microphone and system-audio capture, `earshot://stop` ends a meeting transcript in progress, `earshot://note?text=…` injects notes, all silently once the browser's "always allow" is set. Options: an "Allow links to control recording" setting, off by default; or a non-focus-stealing confirmation strip for start/stop (reusing `SubtitlePanel`); and a length limit on `note`. Which one depends on whether Shortcuts / Raycast users need zero confirmations.
+1. (Done 2026-10-15: an "Allow Links to Control Recording" setting, off by default, a status-bar notice when blocked, note text capped at 1000) **Any web page can trigger `earshot://` links**: `earshot://start` turns on the microphone and system-audio capture, `earshot://stop` ends a meeting transcript in progress, `earshot://note?text=…` injects notes, all silently once the browser's "always allow" is set. Options: an "Allow links to control recording" setting, off by default; or a non-focus-stealing confirmation strip for start/stop (reusing `SubtitlePanel`); and a length limit on `note`. Which one depends on whether Shortcuts / Raycast users need zero confirmations.
 2. **The Codex backend's sandbox**: `--sandbox read-only` still runs commands and reads the whole disk, and transcript text in prompts is an injection channel (now stated in the design doc). Really tightening it means finding out whether Codex's config can turn off command execution, or keeping API keys only in a commercial version (see "What commercialization requires", item 4).
 
 **Structural refactors (each worth its own series of commits)**
