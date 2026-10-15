@@ -329,6 +329,24 @@ struct SpokenTranslationTests {
         #expect(!store.speaksSpokenLanguageOnly)
     }
 
+    /// Choosing a fixed language mid-call turns the voice on or off at once, rather than letting one sentence of
+    /// the other language through at full volume before its translation.
+    @Test func choosingAFixedLanguageDecidesAtOnce() throws {
+        let store = TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: directory.appending(path: "library")),
+                                    translator: FakeTranslator(), summarizer: FakeSummarizer())
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.spokenLanguage = .english
+        store.speechOutput = try SpeechOutput(deviceID: nil)
+        store.languageChoice = .english
+        #expect(store.passingOwnVoice)
+        store.languageChoice = .chinese
+        #expect(!store.passingOwnVoice)
+        store.languageChoice = .english
+        store.languageChoice = nil   // Automatic: left as it is until the next sentence
+        #expect(store.passingOwnVoice)
+        store.speechOutput?.stop()
+    }
+
     @Test func withAVoiceProfileOnlyTheUserIsSpoken() async throws {
         defer { try? FileManager.default.removeItem(at: directory) }
         let (store, speaker) = try makeStore(profile: true)

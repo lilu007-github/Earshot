@@ -267,7 +267,10 @@ final class TranscriptStore {
     var languageChoice: TranscriptionLanguage? {
         didSet {
             defaults.set(languageChoice?.rawValue ?? "automatic", forKey: "language")
-            if speechOutput != nil, speaksSpokenLanguageOnly { passingOwnVoice = true }
+            // A fixed language decides at once, either way; Automatic waits for the next sentence.
+            if speechOutput != nil, let languageChoice {
+                passingOwnVoice = !polishSpeech && languageChoice == spokenLanguage
+            }
         }
     }
     /// The languages Automatic chooses among, in order of preference: a sentence guessed as another language is
