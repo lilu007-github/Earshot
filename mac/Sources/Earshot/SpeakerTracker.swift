@@ -106,11 +106,13 @@ final class SpeakerTracker: @unchecked Sendable {
         }
     }
 
-    /// True if diarization, tentative labels included, hears anyone speaking after `time`.
-    func hasSpeech(after time: Double) -> Bool {
+    /// True if diarization, tentative labels included, hears anyone speaking after `time`; only `speakers`,
+    /// when given.
+    func hasSpeech(after time: Double, by speakers: Set<Int>? = nil) -> Bool {
         queue.sync {
-            diarizer.timeline.speakers.values.contains { speaker in
-                (speaker.finalizedSegments + speaker.tentativeSegments).contains { Double($0.endTime) > time }
+            diarizer.timeline.speakers.contains { index, speaker in
+                (speakers?.contains(index) ?? true)
+                    && (speaker.finalizedSegments + speaker.tentativeSegments).contains { Double($0.endTime) > time }
             }
         }
     }

@@ -347,6 +347,21 @@ struct SpokenTranslationTests {
         store.speechOutput?.stop()
     }
 
+    /// Without headphones the microphone also hears the other side and Earshot reading aloud. Only the speaker
+    /// whose words are waiting (or the recognized user) still talking holds the utterance back.
+    @Test func waitsOnlyForTheSpeakerWhoseWordsAreWaiting() {
+        var utterance = UtteranceCollector()
+        let id = UUID()
+        _ = utterance.add("我想改时间。", language: .chinese, entryID: id, speaker: 2, at: .now)
+        _ = utterance.add("星期三可以吗？", language: .chinese, entryID: id, speaker: 2, at: .now)
+        #expect(utterance.speakers == [2])
+        #expect(TranscriptStore.speakersToWaitFor(utterance: utterance.speakers, me: nil) == [2])
+        #expect(TranscriptStore.speakersToWaitFor(utterance: utterance.speakers, me: 0) == [0])
+        // A new utterance starts with nobody.
+        _ = utterance.take()
+        #expect(utterance.speakers.isEmpty)
+    }
+
     @Test func withAVoiceProfileOnlyTheUserIsSpoken() async throws {
         defer { try? FileManager.default.removeItem(at: directory) }
         let (store, speaker) = try makeStore(profile: true)

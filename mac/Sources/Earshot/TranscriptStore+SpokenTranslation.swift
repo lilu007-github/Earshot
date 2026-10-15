@@ -182,7 +182,7 @@ extension TranscriptStore {
             passingOwnVoice = false
             Log.audio.info("Spoken translation: translating again; own voice off")
         }
-        if let earlier = utterance.add(piece.text, language: piece.language, entryID: entryID, at: .now) {
+        if let earlier = utterance.add(piece.text, language: piece.language, entryID: entryID, speaker: piece.speaker, at: .now) {
             speak(earlier.text, from: earlier.language, noting: earlier.entryID)
         }
         translateEarly()
@@ -228,6 +228,25 @@ extension TranscriptStore {
         }
     }
 
+    /// Whether the user is still talking, for the utterance waiting to be spoken: only the speaker it came from
+    /// (the recognized user, with a voice profile) counts. Anyone on the microphone used to: without headphones
+    /// the other side's voice from the speakers, or Earshot reading their words aloud, kept the user's sentence
+    /// waiting until it reached `maxCharacters` or the room went quiet.
+    func userIsSpeaking(on pipeline: SourcePipeline) -> Bool {
+        let speakers = Self.speakersToWaitFor(utterance: utterance.speakers, me: voiceProfile == nil ? nil : microphoneMeSlot)
+        let speaking = pipeline.isSpeaking(by: speakers)
+        if !speaking, !utterance.notedOthers, pipeline.isSpeaking {
+            utterance.notedOthers = true
+            Log.audio.info("Spoken translation: not waiting for someone else heard on the microphone")
+        }
+        return speaking
+    }
+
+    /// The speakers whose talking holds an utterance back: the recognized user, or else whoever said it.
+    static func speakersToWaitFor(utterance: Set<Int>, me: Int?) -> Set<Int> {
+        me.map { [$0] } ?? utterance
+    }
+
     /// Checks a few times a second whether the user has finished the utterance.
     private func watchUtterance() {
         guard utteranceWatch == nil else { return }
@@ -235,7 +254,7 @@ extension TranscriptStore {
             while let self, !Task.isCancelled, !self.utterance.isEmpty {
                 // Diarization says whether the user is still talking. Without a pipeline (tests), words in the
                 // live text do; a punctuation mark Apple left behind doesn't (LESSONS #37).
-                let stillSpeaking = self.pipelines[.microphone]?.isSpeaking
+                let stillSpeaking = self.pipelines[.microphone].map(self.userIsSpeaking)
                     ?? (self.previews[.microphone] ?? "").contains { $0.isLetter || $0.isNumber }
                 if self.utterance.isReady(at: .now, stillSpeaking: stillSpeaking), let ready = self.utterance.take() {
                     self.speak(ready.text, from: ready.language, noting: ready.entryID)

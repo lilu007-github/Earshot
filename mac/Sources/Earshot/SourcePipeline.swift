@@ -178,8 +178,11 @@ final class SourcePipeline: @unchecked Sendable {
     /// True while someone is talking after the last committed sentence. Diarization, not Apple's live text:
     /// Apple gives a whole phrase one time range ending about half a second late, so its last words linger in
     /// the preview after the sentence is committed and held spoken translations back (LESSONS #37).
-    var isSpeaking: Bool {
-        tracker.hasSpeech(after: lock.withLock { committedUntil } + Self.speakingMargin)
+    var isSpeaking: Bool { isSpeaking(by: nil) }
+
+    /// The same, counting only `speakers` (diarization slots) when given.
+    func isSpeaking(by speakers: Set<Int>?) -> Bool {
+        tracker.hasSpeech(after: lock.withLock { committedUntil } + Self.speakingMargin, by: speakers)
     }
 
     /// How far past the committed cut a speaker turn must reach to count as new speech; the turn that was just

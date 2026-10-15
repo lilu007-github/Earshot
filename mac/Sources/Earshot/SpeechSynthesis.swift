@@ -151,11 +151,16 @@ struct UtteranceCollector {
     /// The paragraph the utterance's first piece went into, to note what was said aloud.
     private(set) var entryID: TranscriptEntry.ID?
     private(set) var lastAdded: Date?
+    /// The microphone speakers (diarization slots) whose words make up the utterance. Only they still talking
+    /// holds it back: the other side's voice or Earshot reading aloud, heard from the speakers, is someone else.
+    private(set) var speakers: Set<Int> = []
+    /// Set once the log has said someone else was ignored while waiting for this utterance.
+    var notedOthers = false
 
     var isEmpty: Bool { text.isEmpty }
 
     /// Adds a finished piece. Returns what was pending when the language changed, to be spoken first.
-    mutating func add(_ piece: String, language: TranscriptionLanguage, entryID: TranscriptEntry.ID,
+    mutating func add(_ piece: String, language: TranscriptionLanguage, entryID: TranscriptEntry.ID, speaker: Int = 0,
                       at now: Date) -> (text: String, language: TranscriptionLanguage, entryID: TranscriptEntry.ID)? {
         let earlier = self.language != nil && self.language != language ? take() : nil
         let piece = piece.trimmingCharacters(in: .whitespaces)
@@ -163,6 +168,7 @@ struct UtteranceCollector {
         text += text.isEmpty ? piece : (language.usesWordSpacing ? " " : "") + piece
         self.language = language
         if self.entryID == nil { self.entryID = entryID }
+        speakers.insert(speaker)
         lastAdded = now
         return earlier
     }
