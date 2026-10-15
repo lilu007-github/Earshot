@@ -8,6 +8,16 @@ final class SessionLibrary {
     /// Newest first.
     private(set) var sessions: [TranscriptSession] = []
     private(set) var lastError: String?
+    /// Transcript files that could not be read, left on disk as they are; the status bar says so. Their sessions
+    /// used to vanish without a word (`try?`), and with them, as far as the user could tell, the transcript.
+    private(set) var unreadable: [URL] = []
+    /// Read with parts dropped (a summary or paragraph that no longer decodes); the original file is copied to
+    /// `originalsDirectory` before the first save overwrites it.
+    private var readInPart: Set<UUID> = []
+
+    /// The file format written now. A file with a higher number comes from a newer Earshot and is left alone, so
+    /// an older one never overwrites what it doesn't understand.
+    nonisolated static let formatVersion = 1
 
     let directory: URL
 
@@ -37,7 +47,13 @@ final class SessionLibrary {
         else { return }
         do {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-            try Self.encoder().encode(session).write(to: fileURL(for: session.id), options: .atomic)
+            if readInPart.contains(session.id) {
+                try keepOriginal(of: session.id)
+                readInPart.remove(session.id)
+            }
+            var written = session
+            written.formatVersion = Self.formatVersion
+            try Self.encoder().encode(written).write(to: fileURL(for: session.id), options: .atomic)
             lastError = nil
         } catch {
             lastError = String(localized: "Could not save transcript: \(error.localizedDescription)")
@@ -107,13 +123,43 @@ final class SessionLibrary {
         }
     }
 
+    /// Where the original of a file read in part is kept, untouched.
+    var originalsDirectory: URL { directory.appending(path: "Originals", directoryHint: .isDirectory) }
+
+    private func keepOriginal(of id: UUID) throws {
+        let copy = originalsDirectory.appending(path: "\(id.uuidString).json")
+        guard !FileManager.default.fileExists(atPath: copy.path) else { return }
+        try FileManager.default.createDirectory(at: originalsDirectory, withIntermediateDirectories: true)
+        try FileManager.default.copyItem(at: fileURL(for: id), to: copy)
+        Log.storage.info("Kept the original of \(id.uuidString, privacy: .public) before saving over it")
+    }
+
     private func load() {
         let files = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
-        let decoder = Self.decoder()
-        sessions = files
-            .filter { $0.pathExtension == "json" }
-            .compactMap { try? decoder.decode(TranscriptSession.self, from: Data(contentsOf: $0)) }
-            .sorted { $0.createdAt > $1.createdAt }
+        var loaded: [TranscriptSession] = []
+        for file in files where file.pathExtension == "json" {
+            let decoder = Self.decoder()
+            let report = LoadReport()
+            decoder.userInfo[LoadReport.key] = report
+            do {
+                let session = try decoder.decode(TranscriptSession.self, from: Data(contentsOf: file))
+                if let version = session.formatVersion, version > Self.formatVersion {
+                    Log.storage.error("\(file.lastPathComponent, privacy: .public) is from a newer Earshot (format \(version)); left as it is")
+                    unreadable.append(file)
+                    continue
+                }
+                if !report.dropped.isEmpty {
+                    Log.storage.error("\(file.lastPathComponent, privacy: .public) read in part; dropped: \(report.dropped.joined(separator: "; "), privacy: .public)")
+                    readInPart.insert(session.id)
+                }
+                loaded.append(session)
+            } catch {
+                Log.storage.error("Could not read \(file.lastPathComponent, privacy: .public): \(String(describing: error), privacy: .public)")
+                unreadable.append(file)
+            }
+        }
+        sessions = loaded.sorted { $0.createdAt > $1.createdAt }
+        unreadable.sort { $0.lastPathComponent < $1.lastPathComponent }
     }
 
     // MARK: - Dates
@@ -149,4 +195,10 @@ final class SessionLibrary {
         }
         return decoder
     }
+}
+
+/// What was left out while reading a transcript leniently, passed to the decoder in `userInfo`.
+final class LoadReport: @unchecked Sendable {
+    nonisolated(unsafe) static let key = CodingUserInfoKey(rawValue: "earshotLoadReport")!
+    var dropped: [String] = []
 }

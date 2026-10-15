@@ -169,7 +169,7 @@ You don't need headphones: when audio plays through the speakers, the microphone
 
 AirPods work fine too: computer audio is captured before it is sent to the headphones, and if you put on or take off your headphones while recording, it reconnects automatically. The Mac's built-in microphone is used by default, because as soon as a Bluetooth headset's microphone is turned on, the headset switches to call mode and the sound becomes muffled; the same goes when the system default input is a virtual device such as BlackHole.
 
-Transcripts are saved in `~/Library/Application Support/Earshot/Transcripts/` (JSON), and recordings under `Audio/<transcript ID>/` in the same folder (about 14 MB per source per hour; you can turn off saving recordings, or set how long to keep them in Settings).
+Transcripts are saved in `~/Library/Application Support/Earshot/Transcripts/` (JSON), and recordings under `Audio/<transcript ID>/` in the same folder (about 14 MB per source per hour; you can turn off saving recordings, or set how long to keep them in Settings). A transcript file that can't be opened is never deleted; the status bar says so and shows you the file.
 
 ### Apps that work with Speak to Meeting
 

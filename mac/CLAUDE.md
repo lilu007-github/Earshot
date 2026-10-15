@@ -181,7 +181,9 @@ Only the Command Line Tools are installed (no Xcode): use SwiftPM, not `xcodebui
   stored state is declared in `TranscriptStore.swift`; behaviour lives in `TranscriptStore+<Area>.swift`
   extensions (Recording, Translation, AI, Voices, Editing, Import, Meetings, SpokenTranslation, ReadingAloud). Members the
   extensions share are internal rather than private; keep helpers used by one file `private` there. →
-  `TranscriptSession` (model) → `SessionLibrary` (JSON files in `~/Library/Application Support/Earshot/Transcripts`).
+  `TranscriptSession` (model; its `init(from:)` skips parts that no longer decode, LESSONS #50) → `SessionLibrary` (JSON files in
+  `~/Library/Application Support/Earshot/Transcripts`; unreadable files are kept and listed in `unreadable`, originals of files read in
+  part go to `Originals/` before their first save, and files carry `formatVersion`).
 
 Models are cached in `~/Library/Application Support/FluidAudio` (about 1.8 GB with every language). Without the local signing
 identity the app is ad-hoc signed, and macOS asks for microphone and system-audio permission after each rebuild.

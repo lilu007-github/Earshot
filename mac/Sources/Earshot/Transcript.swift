@@ -123,6 +123,8 @@ struct TranscriptSession: Identifiable, Codable {
     var coaching: SpeakingFeedback?
     /// What the user typed during the conversation; summaries and answers take it into account.
     var notes: String?
+    /// The file format this was written in (`SessionLibrary.formatVersion`); nil in files from before it existed.
+    var formatVersion: Int?
 
     /// The notes without surrounding blank space, or nil when there are none.
     var trimmedNotes: String? {
@@ -295,5 +297,56 @@ struct TranscriptSession: Identifiable, Codable {
         entries[index].translationLanguage = target
         entries[index].translationPolished = nil
         return true
+    }
+}
+
+/// One element of a list that is skipped, not fatal, when it doesn't decode.
+private struct Lenient<Value: Decodable>: Decodable {
+    let value: Value?
+
+    init(from decoder: any Decoder) throws {
+        do {
+            value = try decoder.singleValueContainer().decode(Value.self)
+        } catch {
+            (decoder.userInfo[LoadReport.key] as? LoadReport)?.dropped.append("\(Value.self): \(error)")
+            value = nil
+        }
+    }
+}
+
+/// Reads a transcript as fully as it can. Only its identity is essential; a part added later (summary, coaching,
+/// chat…) that no longer decodes, or a damaged paragraph, is left out and noted, rather than the whole file
+/// disappearing from the list (LESSONS #50).
+extension TranscriptSession {
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let report = decoder.userInfo[LoadReport.key] as? LoadReport
+        func optional<T: Decodable>(_ key: CodingKeys) -> T? {
+            do {
+                return try container.decodeIfPresent(T.self, forKey: key)
+            } catch {
+                report?.dropped.append("\(key.stringValue): \(error)")
+                return nil
+            }
+        }
+        self.init()
+        id = try container.decode(UUID.self, forKey: .id)
+        createdAt = try container.decode(Date.self, forKey: .createdAt)
+        startedAt = optional(.startedAt)
+        entries = (optional(.entries) as [Lenient<TranscriptEntry>]?)?.compactMap(\.value) ?? []
+        speakers = optional(.speakers) ?? [:]
+        runs = optional(.runs) ?? 0
+        summary = optional(.summary)
+        chat = optional(.chat)
+        name = optional(.name)
+        sourceFile = optional(.sourceFile)
+        sourceLink = optional(.sourceLink)
+        notesFileName = optional(.notesFileName)
+        recordings = optional(.recordings)
+        isStarred = optional(.isStarred)
+        attendees = optional(.attendees)
+        coaching = optional(.coaching)
+        notes = optional(.notes)
+        formatVersion = optional(.formatVersion)
     }
 }

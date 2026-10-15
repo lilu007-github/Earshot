@@ -169,7 +169,7 @@ gh repo create lilu007-github/Earshot-releases --public   # 只需一次
 
 戴 AirPods 也没问题：电脑声音在送到耳机之前就被抓取，录音中途戴上或摘下耳机会自动重连。麦克风默认用 Mac 自带的，因为蓝牙耳机的麦克风一启用，耳机就会切到通话模式，声音变闷；系统默认输入是 BlackHole 这类虚拟设备时也一样。
 
-转写保存在 `~/Library/Application Support/Earshot/Transcripts/`（JSON），录音在同一目录的 `Audio/<转写 ID>/` 下（每路每小时约 14 MB；可以关闭保存录音，或在设置里设定保留时间）。
+转写保存在 `~/Library/Application Support/Earshot/Transcripts/`（JSON），录音在同一目录的 `Audio/<转写 ID>/` 下（每路每小时约 14 MB；可以关闭保存录音，或在设置里设定保留时间）。打不开的转写文件不会被删，状态栏会提示并能直接打开所在文件夹。
 
 ### 说给会议听支持的程序
 

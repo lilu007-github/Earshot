@@ -443,6 +443,12 @@ On an English call to a clinic the receptionist kept saying "I can't hear you", 
 
 **Lesson**: for a rule that skips doing something, ask what the other side gets instead; any branch that can turn the output into silence needs a substitute or a notice.
 
+## 50. One try? could make a transcript "vanish"
+
+`SessionLibrary.load` read each file with `try?`, skipping what failed with no log and nothing on screen. The file was still on disk, but to the user the transcript was gone; they had said the Oct 9 recordings must never be deleted, and one required field added to summaries would have made every old transcript with a summary disappear together. Now a part that can't be read is skipped, a file that can't be read at all is listed in the status bar, a file read leniently has its original copied before its first save, and files record a format version.
+
+**Lesson**: reading user data, `try?` means "if it fails, pretend it doesn't exist". When user data fails to read, keep the file, log it, and let the user see it; read as much as possible rather than losing everything over one optional part.
+
 ## Still unresolved
 
 - Echo removal looks only at text. When the echo is recognized too poorly, it gets missed; during shadowing, your own words get wrongly deleted (it can be turned off).

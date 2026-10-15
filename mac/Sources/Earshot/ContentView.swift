@@ -646,6 +646,11 @@ struct ContentView: View {
                 if let error = store.library.lastError {
                     Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow)
                     Text(error).lineLimit(2)
+                } else if !store.library.unreadable.isEmpty {
+                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow)
+                    Text("\(store.library.unreadable.count) transcripts couldn't be opened. Their files are kept.").lineLimit(2)
+                    Button("Show Files") { NSWorkspace.shared.activateFileViewerSelecting(store.library.unreadable) }
+                        .controlSize(.small)
                 } else if let message = store.updateCheckMessage {
                     Image(systemName: "checkmark.circle").foregroundStyle(.secondary)
                     Text(verbatim: message)
