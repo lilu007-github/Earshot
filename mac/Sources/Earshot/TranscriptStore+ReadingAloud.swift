@@ -27,18 +27,39 @@ extension TranscriptStore {
 
     /// Translates a piece of what the other side said into `translationTarget` on the speech channel and reads
     /// it to the user, in order. Words already in the user's language aren't read: they heard them.
-    func readAloud(_ piece: SourcePipeline.Piece) {
+    func readAloud(_ piece: SourcePipeline.Piece, in entryID: TranscriptEntry.ID) {
         guard readOtherSideAloud, let listener, piece.language != translationTarget else { return }
+        if isUsersOwnWordsSentBack(piece) {
+            Log.audio.info("Reading aloud: skipped the user's own words sent back by the other side")
+            return
+        }
         let (target, previous) = (translationTarget, readingChain)
         readingChain = Task {
             let translation = try? await speechTranslator.translate(piece.text, from: piece.language, to: target)
             await previous?.value
             guard let translation, !translation.isEmpty, !Task.isCancelled else { return }
+            // Removed meanwhile, as the far-end copy of the user's words (`farEndCopy`) or by the user: not read.
+            guard session.entries.contains(where: { $0.id == entryID }) else {
+                Log.audio.info("Reading aloud: the paragraph was removed as an echo; not read")
+                return
+            }
             // Noted now and again when it has finished playing: the echo window counts from the end of playback.
             readAloudRecently.queued(translation)
             listener.speak(translation, in: target) { [weak self] in
                 Task { @MainActor in self?.readAloudRecently.played(translation) }
             }
+        }
+    }
+
+    /// True when system audio is the user's own words coming back from the other side while the microphone's
+    /// copy is still held (`heldMicrophonePieces`): it started at least `farEndEchoDelay` before. Read aloud, the
+    /// user would hear their own sentence translated back to them before echo removal dropped it (BACKLOG 11c).
+    /// Started at the same moment it is the other way round: the microphone hearing the speakers.
+    func isUsersOwnWordsSentBack(_ piece: SourcePipeline.Piece) -> Bool {
+        guard isFilteringEcho else { return false }
+        return heldMicrophonePieces.contains { held in
+            isUser(held.piece.speaker) && piece.start - held.piece.start >= Self.farEndEchoDelay
+                && piece.start - held.piece.start <= EchoFilter.window && EchoFilter.isEcho(piece.text, of: held.piece.text)
         }
     }
 

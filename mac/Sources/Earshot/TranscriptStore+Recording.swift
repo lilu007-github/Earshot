@@ -389,7 +389,7 @@ extension TranscriptStore {
 
     /// Whether a microphone speaker may be the user. With a voice profile only the recognized user is, so the
     /// other side repeating someone else in the room ("so he said Wednesday?") isn't taken for an echo.
-    private func isUser(_ slot: Int) -> Bool {
+    func isUser(_ slot: Int) -> Bool {
         voiceProfile == nil || slot == microphoneMeSlot
     }
 
@@ -438,7 +438,7 @@ extension TranscriptStore {
                                                    spokenLanguage: language))
         }
         if source == .microphone, let entry = session.entries.last { speakTranslation(of: piece, in: entry.id) }
-        if source == .system { readAloud(piece) }
+        if source == .system, let entry = session.entries.last { readAloud(piece, in: entry.id) }
         recognizeWhileRecording(key)
     }
 }

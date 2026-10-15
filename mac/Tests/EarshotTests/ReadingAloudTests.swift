@@ -52,6 +52,48 @@ struct ReadingAloudTests {
         #expect(listener.said.isEmpty)
     }
 
+    /// In the same room, or with the other side's speaker loud, their microphone sends the user's words back: that
+    /// copy must not be read to the user as if the other side had said it, while what the other side really says
+    /// still is (BACKLOG 11c).
+    @Test func doesNotReadTheUsersOwnWordsSentBack() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (store, listener, _) = makeStore()
+        store.removeSpeakerEcho = true
+        store.systemAudioActive = true
+        store.speakTranslation = false
+        store.handle(.committed([.init(speaker: 0, text: "Can you hear me now?", start: 10, language: .english)]), from: .microphone)
+        store.handle(.committed([.init(speaker: 0, text: "Can you hear me now?", start: 10.4, language: .english)]), from: .system)
+        store.handle(.committed([.init(speaker: 1, text: "Yes, I can.", start: 13, language: .english)]), from: .system)
+        try await settle { !listener.said.isEmpty }
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(listener.said == ["[en→zh] Yes, I can."])
+    }
+
+    /// A paragraph removed before its turn to be read (echo removal's `farEndCopy` taking out the system copy,
+    /// or the user deleting it) isn't read.
+    @Test func aParagraphRemovedBeforeItsTurnIsNotRead() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (store, listener, _) = makeStore()
+        store.handle(.committed([.init(speaker: 0, text: "Can you hear me now?", start: 10, language: .english)]), from: .system)
+        store.session.entries.removeAll()
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(listener.said.isEmpty)
+    }
+
+    /// The microphone hearing the speakers starts at the same moment as system audio: the other side's words are
+    /// still read, not taken for the user's.
+    @Test func stillReadsTheOtherSideHeardByTheMicrophone() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (store, listener, _) = makeStore()
+        store.removeSpeakerEcho = true
+        store.systemAudioActive = true
+        store.speakTranslation = false
+        store.handle(.committed([.init(speaker: 0, text: "Thank you for calling.", start: 5.02, language: .english)]), from: .microphone)
+        store.handle(.committed([.init(speaker: 0, text: "Thank you for calling.", start: 5, language: .english)]), from: .system)
+        try await settle { !listener.said.isEmpty }
+        #expect(listener.said == ["[en→zh] Thank you for calling."])
+    }
+
     /// The user understands their own language, and their own words are never read back to them.
     @Test func skipsTheUsersLanguageAndTheMicrophone() async throws {
         defer { try? FileManager.default.removeItem(at: directory) }
