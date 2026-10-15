@@ -60,6 +60,9 @@ struct SessionLoadingTests {
         // A later save leaves the original alone.
         library.save(session)
         #expect(try String(contentsOf: original, encoding: .utf8) == text)
+        // Deleting the transcript deletes the copy as well.
+        #expect(library.delete(id))
+        #expect(!FileManager.default.fileExists(atPath: original.path))
     }
 
     @Test func aDamagedParagraphIsLeftOutAndTheRestKept() throws {

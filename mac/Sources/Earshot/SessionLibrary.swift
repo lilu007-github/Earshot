@@ -102,6 +102,9 @@ final class SessionLibrary {
             return false
         }
         sessions.removeAll { $0.id == id }
+        readInPart.remove(id)
+        // The user deleted it: the copy kept from reading it in part goes too.
+        _ = Self.remove(originalsDirectory.appending(path: "\(id.uuidString).json"))
         if let error = Self.remove(audioDirectory(for: id)) {
             lastError = String(localized: "The transcript was deleted, but not its recordings: \(error.localizedDescription)")
             Log.storage.error("Deleting recordings failed: \(error.localizedDescription, privacy: .public)")
