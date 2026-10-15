@@ -449,6 +449,12 @@ On an English call to a clinic the receptionist kept saying "I can't hear you", 
 
 **Lesson**: reading user data, `try?` means "if it fails, pretend it doesn't exist". When user data fails to read, keep the file, log it, and let the user see it; read as much as possible rather than losing everything over one optional part.
 
+## 51. Tests failing under load, made aware of where they run
+
+Every full integration run had 4–5 failures that passed alone: the BlackHole suite recorded back missing words, timing checks ran 2–5 times over their limits, and the summary sometimes left out "Wednesday". None was a code bug: the integration run loads several models at once, and finished tests leave background work still using the CPU. Running everything serially took over 5 minutes and still failed a timing check (the background work was still there). In the end: the BlackHole suite runs on its own last; timing limits loosen five-fold in the integration run (`TestLoad.factor`) and stay strict in the unit run; polishing speed is compared with a short sentence in the same test; checks on model output content get a second try. Two full runs in a row passed.
+
+**Lesson**: with tests that "always fail anyway", a real failure hides among them. A timing assertion should say what load it holds under; when checking model output, tell "wrong every time" (a broken prompt) from "worded differently now and then".
+
 ## Still unresolved
 
 - Echo removal looks only at text. When the echo is recognized too poorly, it gets missed; during shadowing, your own words get wrongly deleted (it can be turned off).

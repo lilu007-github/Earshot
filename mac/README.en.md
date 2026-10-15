@@ -189,7 +189,7 @@ What doesn't work: calls answered on the iPhone itself (the Mac can't get their 
 
 ```sh
 ./scripts/test.sh                # unit tests, a few seconds
-./scripts/test.sh --integration  # plus integration tests with real models, about 1 minute
+./scripts/test.sh --integration  # plus integration tests with real models, about 3 minutes (the BlackHole suite runs on its own last)
 ```
 
 Interface screenshots (no screen needed, for example to check layout on an unattended machine): `EARSHOT_SNAPSHOTS=<folder> ./scripts/test.sh --filter SnapshotRender` saves the main window, Settings, Vocabulary Notebook, Speaking Stats, and more as PNG files.

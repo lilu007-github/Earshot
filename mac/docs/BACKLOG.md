@@ -25,7 +25,7 @@
 7. 模型下载源自动换源后（`ModelLibrary.withFallback` 改了全局 `ModelRegistry.baseURL`），设置页仍显示用户原来选的来源；"中国大陆"按系统地区判断，不按位置。至少在设置说明里写一句。
 8. `CommandLineCompleter` 超时只 `terminate()` 直接子进程；Codex 的 npm 启动器会再起一个原生子进程占着 stdout 管道，`readDataToEndOfFile` 可能等过超时。应当终止整个进程组，超时错误里写明是超时。
 9. （已做，2026-10-15：宽松读取、原文件备份、打不开的列在状态栏、格式版本，见设计文档"读不出的转写不会消失"）旧转写文件解析失败时静默消失（`SessionLibrary.load` 用 `try?`），也没有 schema 版本号；嵌套类型（摘要、教练反馈、章节）再加任何必填字段，所有带摘要的老文件都会不见。至少记日志并保留文件，最好加版本号和一条"读老 JSON"的测试。
-10. **集成测试在负载下脆弱**：BlackHole 套件和管线套件一起跑会争抢模型超时，`OnDevicePolisherIntegrationTests` 的 5 秒上限在整轮里变成 25 秒；单独跑都过。单元测试里也有：`LongTranscriptPerformanceTests`（50 毫秒、100 毫秒的上限）机器忙时跑到 0.24–0.28 秒，`AudioDeviceObserverTests` 的合并计时也偶尔失败，单独重跑都过。2026-10-12 整轮集成测试里又见到 `WaitTests.givesUpOnATaskThatNeverEnds`（2 秒上限跑到 5 秒）和 `OnDeviceSummarizerIntegrationTests`（摘要漏了"周三"），单独跑也都过。`test.sh --integration` 应当把这几个套件串行，或者把时间断言换成"相对基线"。
+10. （已做，2026-10-15：BlackHole 套件单独跑，计时检查在集成测试里放宽 `TestLoad.factor` 倍，润色按同一测试里的短句定上限，摘要内容检查多试一次；整轮集成测试连续两次全过）**集成测试在负载下脆弱**：BlackHole 套件和管线套件一起跑会争抢模型超时，`OnDevicePolisherIntegrationTests` 的 5 秒上限在整轮里变成 25 秒；单独跑都过。单元测试里也有：`LongTranscriptPerformanceTests`（50 毫秒、100 毫秒的上限）机器忙时跑到 0.24–0.28 秒，`AudioDeviceObserverTests` 的合并计时也偶尔失败，单独重跑都过。2026-10-12 整轮集成测试里又见到 `WaitTests.givesUpOnATaskThatNeverEnds`（2 秒上限跑到 5 秒）和 `OnDeviceSummarizerIntegrationTests`（摘要漏了"周三"），单独跑也都过。`test.sh --integration` 应当把这几个套件串行，或者把时间断言换成"相对基线"。
 11. **对方传回的回声（`farEndCopy`）还要看实测再调**：日志里记了每次两路对上的时间差。(a) 删掉已写进转写的电脑声音段落代价大（判断错了就是删了对方的话），如果时间差常落在 0.15 秒附近，删段落时要求更大的余量，比不写新来的一句更谨慎。(b) 比对用的是段落的 `lastUpdate`（最后一句的开始），多句段落里前面某句被传回来时时间差算错，应改成用匹配到的那句自己的开始时间。(c)（已做，2026-10-15）电脑声音那份先定稿时已经排进"把对方的话念给我听"，删段落时应同时取消这次朗读，否则开着朗读的人会先听到自己的话被翻译回来。
 
 ## 跨平台

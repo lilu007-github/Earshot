@@ -2,6 +2,14 @@ import Foundation
 import Testing
 @testable import Earshot
 
+/// How much slower the machine may be while tests run: the integration run loads speech, translation and
+/// language models alongside (and they keep working in the background after their own tests end), and timing
+/// checks failed there at two to five times their limits while passing alone (BACKLOG 10). The unit run keeps the
+/// strict limits, so a real slowdown still shows.
+enum TestLoad {
+    static let factor: Double = ProcessInfo.processInfo.environment["EARSHOT_INTEGRATION"] == "1" ? 5 : 1
+}
+
 /// A three-hour recording: everyday operations must stay fast as transcripts grow.
 @MainActor
 struct LongTranscriptPerformanceTests {
@@ -36,12 +44,12 @@ struct LongTranscriptPerformanceTests {
         let session = Self.bigSession()
         _ = session.entries.map(\.textToTranslate)   // warm the cleaning cache, as while recording
         // Run on every redraw while searching or when the stats popover opens.
-        #expect(seconds { _ = TranscriptSearch.matchingEntryIDs(in: session, for: "水曜日") } < 0.1)
+        #expect(seconds { _ = TranscriptSearch.matchingEntryIDs(in: session, for: "水曜日") } < 0.1 * TestLoad.factor)
         _ = SpeakerStats.compute(for: session)   // the first time counts fillers in every paragraph
-        #expect(seconds { _ = SpeakerStats.compute(for: session) } < 0.1)
-        #expect(seconds { _ = TranscriptContext.recentLines(for: session, minutes: 5) } < 0.1)
-        #expect(seconds { _ = SpeakerTimeline.segments(for: session) } < 0.1)
-        #expect(seconds { _ = WordReplacements.apply([WordReplacement(find: "会議", replace: "ミーティング")], to: session.entries[0].text) } < 0.01)
+        #expect(seconds { _ = SpeakerStats.compute(for: session) } < 0.1 * TestLoad.factor)
+        #expect(seconds { _ = TranscriptContext.recentLines(for: session, minutes: 5) } < 0.1 * TestLoad.factor)
+        #expect(seconds { _ = SpeakerTimeline.segments(for: session) } < 0.1 * TestLoad.factor)
+        #expect(seconds { _ = WordReplacements.apply([WordReplacement(find: "会議", replace: "ミーティング")], to: session.entries[0].text) } < 0.01 * TestLoad.factor)
 
         // A thousand transcripts in the sidebar, grouped on every redraw.
         let sessions = (0..<1_000).map { index -> TranscriptSession in
@@ -50,7 +58,7 @@ struct LongTranscriptPerformanceTests {
             item.isStarred = index % 50 == 0 ? true : nil
             return item
         }
-        #expect(seconds { _ = SidebarGroups.group(sessions) } < 0.1)
+        #expect(seconds { _ = SidebarGroups.group(sessions) } < 0.1 * TestLoad.factor)
     }
 
     @Test func everydayOperationsStayFast() throws {
@@ -74,7 +82,7 @@ struct LongTranscriptPerformanceTests {
             ("export markdown", seconds { _ = TranscriptExporter.markdown(session, clean: true) }, 0.1),
         ]
         for (name, elapsed, limit) in timings {
-            #expect(elapsed < limit, "\(name) took \(String(format: "%.3f", elapsed)) s (limit \(limit) s)")
+            #expect(elapsed < limit * TestLoad.factor, "\(name) took \(String(format: "%.3f", elapsed)) s (limit \(limit) s)")
         }
         print(timings.map { "\($0.0): \(String(format: "%.3f", $0.1))s" }.joined(separator: ", "))
     }

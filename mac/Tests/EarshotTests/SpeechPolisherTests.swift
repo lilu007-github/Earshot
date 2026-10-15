@@ -106,6 +106,11 @@ struct OnDevicePolisherIntegrationTests {
         guard case .available = SystemLanguageModel.default.availability else { return }
         let polisher = OnDevicePolisher()
         _ = try await polisher.polish("Hello.", in: .english)   // first use loads the model
+        // A short sentence once loaded sets the pace on this machine at this moment: other suites load models
+        // alongside, and a fixed limit failed at five times its value while passing alone (BACKLOG 10).
+        let warm = Date.now
+        _ = try await polisher.polish("Thanks a lot.", in: .english)
+        let baseline = Date.now.timeIntervalSince(warm)
         let cases: [(said: String, check: (String) -> Bool)] = [
             ("Yesterday I go to the customer and he say the price is too much high for him.",
              { $0.contains("went") && !$0.contains("too much high") }),
@@ -124,8 +129,9 @@ struct OnDevicePolisherIntegrationTests {
             #expect(check(polished), "\(said) → \(polished)")
             print("Polished:", said, "→", polished)
         }
-        // About 0.5 s on an idle Mac; generous because other suites load models alongside.
-        #expect(slowest < 5, "slowest sentence took \(slowest) s")
+        // About 0.5 s on an idle Mac, a little more than the short sentence.
+        let limit = max(3, baseline * 6)
+        #expect(slowest < limit, "slowest sentence took \(slowest) s (short one \(baseline) s, limit \(limit) s)")
         print("Slowest polish:", slowest)
     }
 }

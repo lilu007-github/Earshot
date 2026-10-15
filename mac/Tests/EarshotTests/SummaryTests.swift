@@ -151,9 +151,18 @@ struct OnDeviceSummarizerIntegrationTests {
 
     @Test(.timeLimit(.minutes(2)))
     func summarizesAShortConversationInChinese() async throws {
-        let draft = try await OnDeviceSummarizer().summarize(lines: lines, in: .chinese) { _, _ in }
-        let summary = TranscriptSummary.make(from: draft, source: lines.joined(), entryCount: lines.count)
-        let all = ([summary.overview] + summary.keyPoints).joined()
+        // The model words it differently each time and once in a while leaves the day out; one more try tells a
+        // bad prompt (fails every time) from that (BACKLOG 10).
+        var attempt: TranscriptSummary?
+        var all = ""
+        for _ in 0..<2 {
+            let draft = try await OnDeviceSummarizer().summarize(lines: lines, in: .chinese) { _, _ in }
+            let made = TranscriptSummary.make(from: draft, source: lines.joined(), entryCount: lines.count)
+            attempt = made
+            all = ([made.overview] + made.keyPoints).joined()
+            if all.contains("会议") && (all.contains("周三") || all.contains("星期三")) { break }
+        }
+        let summary = try #require(attempt)
         #expect(all.contains("会议"), "\(all)")
         #expect(all.contains("周三") || all.contains("星期三"), "\(all)")
         #expect(!summary.keyPoints.isEmpty)

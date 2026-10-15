@@ -649,14 +649,16 @@ struct StillSpeakingIntegrationTests {
 struct WaitTests {
     @Test func reportsATaskThatFinishesInTime() async {
         let task = Task<Void, Never> { try? await Task.sleep(for: .milliseconds(20)) }
-        #expect(await wait(for: task, atMost: 2))
+        // Generous: it returns as soon as the task ends, and model loading in the integration run can hold the
+        // task's 20 ms sleep up for seconds.
+        #expect(await wait(for: task, atMost: 30))
     }
 
     @Test func givesUpOnATaskThatNeverEnds() async {
         let task = Task<Void, Never> { try? await Task.sleep(for: .seconds(60)) }
         let start = Date.now
         #expect(!(await wait(for: task, atMost: 0.2)))
-        #expect(Date.now.timeIntervalSince(start) < 2)
+        #expect(Date.now.timeIntervalSince(start) < 2 * TestLoad.factor)
         task.cancel()
     }
 }

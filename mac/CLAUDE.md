@@ -66,7 +66,8 @@ transcript text or translations; mark device names, languages, and error message
   decisions), `docs/LESSONS.md` (dead ends), `docs/BACKLOG.md`, `CHANGELOG.md`. Kept in sync with the code by rule 4.
 - Screenshots without a screen: `EARSHOT_SNAPSHOTS=<folder> ./scripts/test.sh --filter SnapshotRender`.
 - Unit + integration tests: `./scripts/test.sh --integration` (real models over
-  `Tests/EarshotTests/Fixtures/conversation.wav`; downloads models on first run, about a minute)
+  `Tests/EarshotTests/Fixtures/conversation.wav`; downloads models on first run, about three minutes). A full run
+  goes in two passes, the BlackHole suite on its own last; timing limits there scale by `TestLoad.factor` (LESSONS #51).
 
 Only the Command Line Tools are installed (no Xcode): use SwiftPM, not `xcodebuild`. Tests use Swift Testing
 (`import Testing`), not XCTest; `scripts/test.sh` adds the framework search paths the CLT need.

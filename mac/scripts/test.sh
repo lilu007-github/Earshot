@@ -19,4 +19,11 @@ if ! xcode-select -p | grep -q Xcode.app; then
            -Xlinker -rpath -Xlinker $CLT/usr/lib)
 fi
 
-swift test "${FLAGS[@]}" "$@"
+# The BlackHole suite plays speech into the virtual device and records it back; with the model-loading suites
+# running alongside it missed words, so in a full integration run it goes on its own afterwards (BACKLOG 10).
+if [[ -n "${EARSHOT_INTEGRATION:-}" && $# -eq 0 ]]; then
+    swift test "${FLAGS[@]}" --skip BlackHoleIntegrationTests
+    swift test "${FLAGS[@]}" --filter BlackHoleIntegrationTests
+else
+    swift test "${FLAGS[@]}" "$@"
+fi
