@@ -691,3 +691,11 @@
 "Allow Links to Control Recording" = "允许链接控制录音";
 "Lets earshot://start, stop, toggle, pause and note links (from Shortcuts, Raycast, Alfred, a Stream Deck or Terminal) control recording. Off by default, because any web page can open these links too. Highlight and subtitles links always work." = "允许 earshot://start、stop、toggle、pause 和 note 链接（来自快捷指令、Raycast、Alfred、Stream Deck 或终端）控制录音。默认关闭，因为任何网页也能打开这些链接。标记重点和字幕的链接一直可用。";
 "Blocked a link that tried to control recording. To allow such links, turn on Allow Links to Control Recording in Settings." = "已拦截一个想控制录音的链接。要允许这类链接，请在设置里打开“允许链接控制录音”。";
+"They hear you on calls" = "通话时对方听得到你";
+"Speak to Meeting sends your own voice when you speak the other side's language, waits only for whoever is speaking, and no longer reads your own words back to you." = "说给会议听：你说对方的语言时直接送出你本人的声音，只等正在说的人说完，也不再把你自己的话念回给你。";
+"Subtitles clear by themselves" = "字幕会自己消失";
+"When nobody is talking, the last sentence stays long enough to read and then goes." = "没人说话时，最后一句留够读完的时间就清掉。";
+"No transcript goes missing" = "转写不会再不见";
+"A transcript with a part that can't be read still opens, and files that can't be opened at all are kept and shown in the status bar." = "有部分读不出的转写照常打开；完全打不开的文件原样保留，状态栏会提示。";
+"Links need your permission" = "链接控制录音要你允许";
+"earshot:// links can start or stop recording only after you allow it in Settings → General." = "要先在设置 → 通用里允许，earshot:// 链接才能开始或停止录音。";

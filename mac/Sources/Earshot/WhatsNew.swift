@@ -81,6 +81,17 @@ enum WhatsNew {
                 Item(icon: "captions.bubble", title: "Subtitles keep up",
                      detail: "Floating subtitles show only the newest sentence, and its Chinese appears right away instead of the previous sentence's."),
             ]
+        case "0.11":
+            [
+                Item(icon: "person.wave.2", title: "They hear you on calls",
+                     detail: "Speak to Meeting sends your own voice when you speak the other side's language, waits only for whoever is speaking, and no longer reads your own words back to you."),
+                Item(icon: "captions.bubble", title: "Subtitles clear by themselves",
+                     detail: "When nobody is talking, the last sentence stays long enough to read and then goes."),
+                Item(icon: "externaldrive.badge.checkmark", title: "No transcript goes missing",
+                     detail: "A transcript with a part that can't be read still opens, and files that can't be opened at all are kept and shown in the status bar."),
+                Item(icon: "lock.shield", title: "Links need your permission",
+                     detail: "earshot:// links can start or stop recording only after you allow it in Settings → General."),
+            ]
         default: []
         }
     }

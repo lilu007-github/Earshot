@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+## 0.11 (2026-10-16)
+
+- **Version 0.11**: What's New lists being heard on calls, subtitles that clear by themselves, no missing transcripts and links that need permission.
 - **Web pages can no longer turn on the microphone through earshot:// links**: any page could open `earshot://start` to start recording quietly, `stop` to cut off a meeting being transcribed, or `note` to write into the notes. These (start, stop, toggle, pause, note) now need "Allow Links to Control Recording" in Settings → General, off by default; turn it on to control recording from Shortcuts, Raycast or a Stream Deck. A blocked link shows in the status bar. highlight and subtitles work as before.
 - **Speak to Meeting: speaks on time without headphones too**: deciding whether you've finished used to count anyone the microphone heard, so the other side's voice from the speakers, or Earshot reading aloud, kept your words waiting. Now only whoever said the sentence counts; once they stop, it is spoken.
 - **Reading the other side aloud no longer reads your own words back**: when their microphone sends your words back, that copy shows up on system audio, and with "Read the Other Side to Me" on you used to hear your own sentence translated back to you before echo removal dropped it. Such a sentence is now not read, nor is a paragraph removed before its turn.
