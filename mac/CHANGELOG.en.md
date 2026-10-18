@@ -5,6 +5,7 @@
 ## Unreleased
 
 - **Toolbar buttons always show their names**: names under the icons used to show only on the first launch; from the second, only icons were left, and a tester couldn't tell what the Subtitles and Translate buttons do. Names now show every launch; choosing Icon Only or Text Only with a right-click on the toolbar is remembered.
+- **The floating subtitles say how to show only the translation**: a tester couldn't find how to hide the English. When the floating subtitles first appear, a hint above them reads "Point here to hide the original, change the size, or close"; it goes once the pointer has rested on them.
 ## 0.11 (2026-10-16)
 
 - **Version 0.11**: What's New lists being heard on calls, subtitles that clear by themselves, no missing transcripts and links that need permission.

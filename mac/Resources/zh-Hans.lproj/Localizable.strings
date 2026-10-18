@@ -699,3 +699,4 @@
 "A transcript with a part that can't be read still opens, and files that can't be opened at all are kept and shown in the status bar." = "有部分读不出的转写照常打开；完全打不开的文件原样保留，状态栏会提示。";
 "Links need your permission" = "链接控制录音要你允许";
 "earshot:// links can start or stop recording only after you allow it in Settings → General." = "要先在设置 → 通用里允许，earshot:// 链接才能开始或停止录音。";
+"Point here to hide the original, change the size, or close" = "鼠标移到这里：隐藏原文、调大小、关闭";

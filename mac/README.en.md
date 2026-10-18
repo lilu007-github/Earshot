@@ -136,7 +136,7 @@ Installed copies check once a day (reading the release's `latest.json`) and offe
 |---|---|
 | Magic wand (Clean) | Switch between original and clean text |
 | Translate button | Click to show or hide translations. The small arrow menu lets you translate into Chinese, English, or Japanese, and "Read Translations Aloud" reads what others say, translated, in your headphones |
-| Subtitles button (⌃⌥S from any app) | Floating subtitles. Drag the subtitles to move them. Hover to adjust width and font size, or show only the translation. Change the look in Settings → Subtitles |
+| Subtitles button (⌃⌥S from any app) | Floating subtitles. Drag the subtitles to move them. Hover to adjust width and font size, or show only the translation (a hint above the subtitles says so until you first hover). Change the look in Settings → Subtitles |
 | ⭐ Highlights Only | Show only highlighted paragraphs |
 | Paragraph timestamp ▶ | Play the original audio from here. The playback bar at the bottom can pause, skip back or forward 5 seconds, scrub, and set speed from 1× to 2× |
 | Click a speaker name | Rename (with calendar naming on, you can pick an invitee directly). Right-click to merge into another speaker |

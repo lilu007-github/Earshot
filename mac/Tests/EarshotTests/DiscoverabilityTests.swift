@@ -42,4 +42,10 @@ struct DiscoverabilityTests {
         try await settle()
         #expect(next.toolbar?.displayMode == .labelOnly)
     }
+
+    @Test func subtitleHintShowsUntilTheControlsAreFound() {
+        #expect(SubtitleHint.isShown(defaults: defaults))
+        defaults.set(true, forKey: SubtitleHint.key)
+        #expect(!SubtitleHint.isShown(defaults: defaults))
+    }
 }

@@ -207,6 +207,7 @@ struct SubtitleView: View {
     @State private var hideControls: Task<Void, Never>?
     /// When what the caption says last changed, so it clears a reading time after that (`Caption.make`).
     @State private var shownSince = Date.now
+    @AppStorage(SubtitleHint.key) private var controlsFound = false
 
     /// Everything that changes the caption's words: the newest paragraph and its translation, live text and its
     /// rough translation, and held translations.
@@ -228,7 +229,7 @@ struct SubtitleView: View {
         VStack(spacing: 0) {
             Spacer(minLength: 0)
             VStack(spacing: 6) {
-                if showsControls { controls }
+                if showsControls { controls } else if !controlsFound { hint }
                 captionStack
                     .gesture(DragGesture(minimumDistance: 2)
                         .onChanged { _ in window.drag(NSEvent.mouseLocation) }
@@ -250,12 +251,24 @@ struct SubtitleView: View {
         hideControls?.cancel()
         if inside {
             showsControls = true
+            controlsFound = true
         } else {
             hideControls = Task {
                 try? await Task.sleep(for: .seconds(1.2))
                 if !Task.isCancelled { showsControls = false }
             }
         }
+    }
+
+    /// Until the pointer first rests on the subtitles, say what's there: a tester couldn't find how to hide the
+    /// English. Outside the caption, so it never counts as new words for the reading time.
+    private var hint: some View {
+        Text("Point here to hide the original, change the size, or close")
+            .font(.system(size: max(11, fontSize * 0.45)))
+            .foregroundStyle(.white.opacity(0.9))
+            .padding(.horizontal, 10)
+            .padding(.vertical, 4)
+            .background(.black.opacity(0.6), in: Capsule())
     }
 
     /// Redrawn every second so a caption clears in silence, when nothing in the store changes.
@@ -309,6 +322,13 @@ struct SubtitleView: View {
         .padding(5)
         .background(.black.opacity(0.6), in: Capsule())
     }
+}
+
+/// The hint on the floating subtitles, shown until the pointer first rests on them and the controls appear.
+enum SubtitleHint {
+    static let key = "subtitleControlsFound"
+
+    static func isShown(defaults: UserDefaults = .standard) -> Bool { !defaults.bool(forKey: key) }
 }
 
 /// How the floating subtitles look, from Settings > Subtitles.
