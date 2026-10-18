@@ -1335,21 +1335,53 @@ struct SpeakerStatsView: View {
     }
 }
 
-/// Shows toolbar labels under the icons the first time, so every button says what it does. Afterwards the
-/// toolbar remembers whatever the user picks (right-click the toolbar: Icon and Text, Icon Only, Text Only).
-private struct ToolbarLabelsByDefault: NSViewRepresentable {
-    static let appliedKey = "toolbarLabelsShownByDefault"
+/// Labels under the toolbar icons, so every button says what it does, unless the user picks otherwise
+/// (right-click the toolbar: Icon and Text, Icon Only, Text Only). The toolbar doesn't keep that choice across
+/// launches by itself, and setting it only on the first launch left a tester with bare icons from the second.
+enum ToolbarDisplay {
+    static let key = "toolbarDisplayMode"
 
-    func makeNSView(context: Context) -> NSView {
-        let view = NSView()
-        DispatchQueue.main.async {
-            guard let toolbar = view.window?.toolbar, !UserDefaults.standard.bool(forKey: Self.appliedKey) else { return }
-            toolbar.displayMode = .iconAndLabel
-            UserDefaults.standard.set(true, forKey: Self.appliedKey)
-        }
-        return view
+    static func mode(defaults: UserDefaults = .standard) -> NSToolbar.DisplayMode {
+        guard let raw = defaults.object(forKey: key) as? Int, let mode = NSToolbar.DisplayMode(rawValue: UInt(raw)),
+              mode != .default else { return .iconAndLabel }
+        return mode
     }
 
+    static func save(_ mode: NSToolbar.DisplayMode, defaults: UserDefaults = .standard) {
+        defaults.set(Int(mode.rawValue), forKey: key)
+    }
+}
+
+private struct ToolbarLabelsByDefault: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSView { ToolbarDisplayView() }
     func updateNSView(_ nsView: NSView, context: Context) {}
+}
+
+/// Applies the saved display mode once the window has its toolbar, and saves the user's changes.
+final class ToolbarDisplayView: NSView {
+    private let defaults: UserDefaults
+    private var observation: NSKeyValueObservation?
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        super.init(frame: .zero)
+    }
+
+    required init?(coder: NSCoder) { fatalError("not used") }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        observation = nil
+        guard window != nil else { return }
+        // SwiftUI adds the toolbar after the view is in the window.
+        DispatchQueue.main.async { [weak self] in
+            guard let self, let toolbar = window?.toolbar else { return }
+            toolbar.displayMode = ToolbarDisplay.mode(defaults: defaults)
+            let defaults = defaults
+            observation = toolbar.observe(\.displayMode, options: [.new]) { toolbar, _ in
+                MainActor.assumeIsolated { ToolbarDisplay.save(toolbar.displayMode, defaults: defaults) }
+            }
+        }
+    }
 }
 

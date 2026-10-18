@@ -123,7 +123,7 @@ Installed copies check once a day (reading the release's `latest.json`) and offe
 | Action | Description |
 |---|---|
 | Start / Stop (the blue button at the left of the toolbar; Space; ⌃⌥E from any app) | Start or stop transcribing |
-| Toolbar | Buttons show their names underneath by default; those that don't fit go into "»"; right-click the toolbar to show icons only or rearrange the buttons |
+| Toolbar | Buttons show their names underneath by default (every launch, unless you change it with a right-click); those that don't fit go into "»"; right-click the toolbar to show icons only or rearrange the buttons |
 | Pause / Resume | Appears while recording. Nothing is transcribed or recorded while paused, and speaker numbers stay the same after you resume |
 | 🌐 Language | Automatic (detects each sentence; the status bar shows the detected language; "Automatic Detects" picks the languages to choose among, by default the system language and English), English, 日本語 (Japanese), 中文 (Chinese), 한국어 (Korean), 粵語 (Cantonese) |
 | 🎤 Microphone button | Click to turn on or off. The small arrow menu lets you choose a microphone (also while recording, such as putting on AirPods mid-call), Set Up My Voice, and Remove Speaker Echo |

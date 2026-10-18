@@ -455,6 +455,12 @@ Every full integration run had 4–5 failures that passed alone: the BlackHole s
 
 **Lesson**: with tests that "always fail anyway", a real failure hides among them. A timing assertion should say what load it holds under; when checking model output, tell "wrong every time" (a broken prompt) from "worded differently now and then".
 
+## 52. A default set only once was gone by the second launch
+
+Labels under the toolbar icons were set on the first launch, by switching `NSToolbar.displayMode` to icon and text and noting that it had been done. But SwiftUI's toolbar doesn't save the display mode, so the second launch went back to bare icons, and the note stopped it being set again. A tester only ever saw a row of icons and asked what the two subtitle buttons were for. Now every window applies the saved mode (icon and text by default), and the user's right-click choice is saved.
+
+**Lesson**: a default set only on the first launch needs the system to actually remember it; if unsure, save it yourself and apply it every time. A feature being "done" doesn't mean users see it: look on someone else's Mac, or after a second launch.
+
 ## Still unresolved
 
 - Echo removal looks only at text. When the echo is recognized too poorly, it gets missed; during shadowing, your own words get wrongly deleted (it can be turned off).
