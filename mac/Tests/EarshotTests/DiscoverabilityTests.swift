@@ -5,7 +5,7 @@ import Testing
 /// A tester couldn't tell what the toolbar buttons do or how to hide the English in the floating subtitles.
 @MainActor
 struct DiscoverabilityTests {
-    private let defaults = UserDefaults(suiteName: "EarshotTests-\(UUID().uuidString)")!
+    private let defaults = MemoryDefaults()
 
     private func windowWithToolbar() -> NSWindow {
         let window = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 400, height: 300), styleMask: [.titled],

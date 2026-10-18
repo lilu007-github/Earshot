@@ -93,7 +93,7 @@ struct ShortcutSettingsTests {
     }
 
     @Test func savesLoadsAndResetsAShortcut() throws {
-        let defaults = try #require(UserDefaults(suiteName: "EarshotTests-\(UUID().uuidString)"))
+        let defaults = MemoryDefaults()
         let action = GlobalHotKey.Action.highlight
         #expect(action.shortcut(in: defaults) == .highlight)
 

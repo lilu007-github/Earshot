@@ -58,7 +58,7 @@ struct LocalizationTests {
     }
 
     @Test func choosingAnInterfaceLanguageSetsAppleLanguages() throws {
-        let defaults = try #require(UserDefaults(suiteName: "EarshotTests-\(UUID().uuidString)"))
+        let defaults = MemoryDefaults()
         InterfaceLanguage.chinese.apply(to: defaults)
         #expect(defaults.array(forKey: "AppleLanguages") as? [String] == ["zh-Hans"])
         #expect(defaults.string(forKey: "interfaceLanguage") == "zh-Hans")
@@ -69,7 +69,7 @@ struct LocalizationTests {
 
 struct WelcomeTests {
     @Test func showsOnlyUntilSeen() throws {
-        let defaults = try #require(UserDefaults(suiteName: "EarshotTests-\(UUID().uuidString)"))
+        let defaults = MemoryDefaults()
         #expect(Welcome.shouldShow(defaults))
         Welcome.markShown(defaults)
         #expect(!Welcome.shouldShow(defaults))

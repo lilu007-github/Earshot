@@ -71,6 +71,8 @@ transcript text or translations; mark device names, languages, and error message
 
 Only the Command Line Tools are installed (no Xcode): use SwiftPM, not `xcodebuild`. Tests use Swift Testing
 (`import Testing`), not XCTest; `scripts/test.sh` adds the framework search paths the CLT need.
+Settings in tests go in `MemoryDefaults()`, never `UserDefaults(suiteName:)`: a suite named per test leaves a
+file in `~/Library/Preferences` on every run.
 
 ## Architecture
 

@@ -284,7 +284,7 @@ struct WordReplacementTests {
     }
 
     @Test func savesAndLoads() {
-        let defaults = UserDefaults(suiteName: "EarshotTests-\(UUID().uuidString)")!
+        let defaults = MemoryDefaults()
         let list = [WordReplacement(find: "a", replace: "b")]
         WordReplacements.save(list, to: defaults)
         #expect(WordReplacements.load(from: defaults) == list)
