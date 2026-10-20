@@ -74,7 +74,7 @@ struct MenuBarMenu: View {
 
     /// " · 12:34" while recording, else nothing; interpolated into the status so the sentence stays one key.
     private var elapsed: String {
-        store.recordingStartedAt.map { " · " + formatDuration(Date.now.timeIntervalSince($0)) } ?? ""
+        store.isRunning ? " · " + formatDuration(store.recordingClock.recorded()) : ""
     }
 
     private var statusText: String {

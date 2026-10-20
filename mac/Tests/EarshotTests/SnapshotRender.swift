@@ -42,6 +42,17 @@ struct SnapshotRender {
         try render(ContentView(store: store), size: CGSize(width: 1000, height: 700), name: "main")
     }
 
+    @Test func recordingBar() throws {
+        let store = sampleStore()
+        store.status = .running
+        store.recordingClock = RecordingClock(startedAt: .now.addingTimeInterval(-754))
+        try render(RecordingBarView(store: store, openEarshot: {}).padding(20).background(.gray),
+                   size: CGSize(width: 300, height: 90), name: "recording-bar")
+        store.togglePause()
+        try render(RecordingBarView(store: store, openEarshot: {}).padding(20).background(.gray),
+                   size: CGSize(width: 300, height: 90), name: "recording-bar-paused")
+    }
+
     /// Missing translation language packs come first in the status bar, with a button to System Settings.
     @Test func missingLanguagePacks() throws {
         let store = sampleStore()

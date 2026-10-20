@@ -57,7 +57,7 @@ extension TranscriptStore {
             while !Task.isCancelled {
                 guard let self else { return }
                 if !self.isPaused { self.levels = self.pipelines.mapValues(\.level) }
-                let elapsed = Int(Date.now.timeIntervalSince(self.pipelineStart))
+                let elapsed = Int(self.recordingClock.recorded())
                 if elapsed != self.elapsedSeconds { self.elapsedSeconds = elapsed }
                 try? await Task.sleep(for: .milliseconds(100))
             }

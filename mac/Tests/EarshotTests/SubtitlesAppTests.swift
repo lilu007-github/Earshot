@@ -18,6 +18,7 @@ struct SubtitlesAppTests {
         #expect(store.showTranslation && store.translationTarget == .chinese)
         #expect(!store.saveAudio && !store.summarizeWhenDone && !store.recognizeVoices && !store.detectMeetings)
         #expect(store.defaults.bool(forKey: SubtitleStyle.speakerDotKey) == false)
+        #expect(!store.showRecordingBar && store.recordingBar == nil)
     }
 
     /// The folder keeps the first name, Earshot Subtitles, so transcripts survive the rename to Hibiki.

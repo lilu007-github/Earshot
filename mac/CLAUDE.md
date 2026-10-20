@@ -116,6 +116,9 @@ file in `~/Library/Preferences` on every run.
   grey live text a rough translation, one request per source at a time.
 - `SubtitlePanel` / `SubtitlePanelController`: floating subtitles in a non-activating `NSPanel` that must never
   take focus (some video sites pause when the browser loses focus). Keep `canBecomeKey == false`.
+- `RecordingBar` (`RecordingBarController`, behind `RecordingBarPresenting`): a non-activating panel with the time,
+  Pause, Stop and Open Earshot while recording (`showRecordingBar`; nil presenter in Hibiki and tests). Times shown to
+  the user come from `RecordingClock`, which leaves out pauses; `pipelineStart` stays audio time.
 - `MenuBarMenu` and `GlobalHotKey` (Carbon `RegisterEventHotKey`, ⌃⌥E start/stop, ⌃⌥S subtitles): control
   recording without activating Earshot. The single `TranscriptStore` is created in `EarshotApp`.
 - `Summarizer` (`OnDeviceSummarizer` behind `Summarizing`): overview, key points, action items, and vocabulary

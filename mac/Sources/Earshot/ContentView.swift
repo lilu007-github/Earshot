@@ -13,6 +13,7 @@ struct ContentView: View {
     @State private var showInspector = false
     @State private var inspectorPanel = InspectorPanel.notes
     @Environment(\.undoManager) private var undoManager
+    @Environment(\.openWindow) private var openWindow
     @State private var renameDraft = ""
     @State private var linkDraft = ""
 
@@ -65,7 +66,10 @@ struct ContentView: View {
             .background(ToolbarLabelsByDefault())
         }
         .frame(minWidth: 640, minHeight: 400)
-        .onAppear { store.undoManager = undoManager }
+        .onAppear {
+            store.undoManager = undoManager
+            RecordingBarController.shared.openMainWindow = { [openWindow] in openWindow(id: EarshotApp.mainWindowID) }
+        }
         .onChange(of: undoManager) { store.undoManager = undoManager }
         .dropDestination(for: URL.self) { urls, _ in
             guard !urls.isEmpty, store.isIdle else { return false }
@@ -675,11 +679,9 @@ struct ContentView: View {
             case .running:
                 Image(systemName: "circle.fill").foregroundStyle(.red).font(.system(size: 8))
                 LevelMeters(store: store)
-                if let start = store.recordingStartedAt {
-                    Text(timerInterval: start...Date.distantFuture, countsDown: false)
-                        .monospacedDigit()
-                    Text(verbatim: "·")
-                }
+                Text(timerInterval: store.recordingClock.countingFrom...Date.distantFuture, countsDown: false)
+                    .monospacedDigit()
+                Text(verbatim: "·")
                 if store.languageChoice == nil {
                     Text("Listening · \(store.language.displayName) (detected)")
                 } else {

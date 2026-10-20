@@ -44,6 +44,7 @@ struct SubtitlesApp: App {
         store.speakTranslation = false
         store.nameFromCalendar = false
         store.removeSpeakerEcho = false
+        store.showRecordingBar = false   // the subtitles already show it's listening
         // One stream of dialogue: speaker colours would only distract.
         if store.defaults.object(forKey: SubtitleStyle.speakerDotKey) == nil {
             store.defaults.set(false, forKey: SubtitleStyle.speakerDotKey)

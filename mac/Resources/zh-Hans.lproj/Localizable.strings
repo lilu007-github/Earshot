@@ -706,3 +706,11 @@
 "Point at the floating subtitles and click the eye to hide the original; a hint shows the way the first time." = "鼠标移到浮动字幕上，点眼睛图标就能隐藏原文；第一次会有提示。";
 "%@ didn't answer within %lld seconds." = "%@ 在 %lld 秒内没有回答。";
 "Downloading from %@ until Earshot restarts: %@ didn't work." = "这次运行改从 %@ 下载，重启 Earshot 后恢复：%@ 没下载成功。";
+"Floating Recording Bar" = "浮动录音条";
+"While recording, a small bar over every window shows the time, with Pause, Stop and Open Earshot" = "录音时浮在所有窗口上面的小条，显示时长，可以暂停、停止、打开 Earshot";
+"Paused · %@" = "已暂停 · %@";
+"Resume recording" = "继续录音";
+"Stop recording and save the transcript" = "停止录音并保存转写";
+"Open Earshot" = "打开 Earshot";
+"Open the Earshot window" = "打开 Earshot 窗口";
+"Pause without ending the recording" = "暂停但不结束录音";

@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- **Floating recording bar** (as in Otter): while recording, a small bar at the top right shows a red dot and the time, with buttons to pause/resume, stop and open Earshot. On a call you needn't switch back to the Earshot window, and clicking the bar doesn't take focus from the call window; it shows over full-screen apps too and can be dragged elsewhere, keeping its place. Paused, it says so and the time stands still; the menu bar and status bar times now leave out paused time too. It can be turned off in Settings → General.
 - **Settings say where models actually download from**: after one download source failed and Earshot switched to the other, Settings → Models & Storage still showed the original choice; it now says in orange "Downloading from hf-mirror.com until Earshot restarts". The caption also says Automatic goes by this Mac's region setting, not where it is.
 - **Claude Code / Codex timeouts say so**: when an AI tool didn't answer within 4 minutes, the message used to be "codex failed:" plus the tool's last line of output, which didn't say it had timed out; it now reads "codex didn't answer within 240 seconds." A tool that ignores the request to quit is killed 5 seconds later along with the programs it started, so nothing waits forever.
 

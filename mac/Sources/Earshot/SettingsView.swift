@@ -80,6 +80,8 @@ private struct GeneralSettings: View {
                 Text(loginError).font(.caption).foregroundStyle(.orange)
             }
             Toggle("Recording Time in Menu Bar", isOn: $menuBarShowsTime)
+            Toggle("Floating Recording Bar", isOn: $store.showRecordingBar)
+                .help("While recording, a small bar over every window shows the time, with Pause, Stop and Open Earshot")
             Toggle("Show in Dock", isOn: $showInDock)
                 .onChange(of: showInDock) { AppPresence.applyDockPreference() }
                 .help("When off, Earshot lives in the menu bar only")

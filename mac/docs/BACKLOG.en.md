@@ -199,6 +199,8 @@ Why it is easy: the installer brings its own virtual audio device (the "Transync
 
 ## A floating recording bar (like Otter's; asked for 2026-10-09)
 
+(Done, 2026-10-19: see "Floating recording bar" under "Menu bar and global shortcuts" in the design doc)
+
 On a call, pausing or stopping means switching back to Earshot's window, and it isn't obvious whether Earshot is recording at all (in the user's screenshot Otter was recording and Earshot was stopped). Otter has a small bar that stays on top: a stop button, the time, resume.
 
 **The goal**:

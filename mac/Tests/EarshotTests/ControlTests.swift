@@ -148,10 +148,6 @@ struct SilenceStopTests {
         store.newSession()
         #expect(!store.stoppedForSilence)
     }
-
-    @Test func notRecordingHasNoStartTime() {
-        #expect(makeStore().recordingStartedAt == nil)
-    }
 }
 
 /// Stands in for a recognizer; only its identity matters.

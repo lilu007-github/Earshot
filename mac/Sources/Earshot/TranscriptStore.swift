@@ -23,7 +23,9 @@ final class TranscriptStore {
     static let saveDelay: Duration = .seconds(1)
 
     let library: SessionLibrary
-    var status: Status = .idle
+    var status: Status = .idle {
+        didSet { if status != oldValue { applyRecordingBarVisibility() } }
+    }
     var session = TranscriptSession() {
         didSet {
             // A note about the last recording stopping by itself belongs to that transcript only.
@@ -188,11 +190,22 @@ final class TranscriptStore {
     var levels: [AudioSource: Float] = [:]
     @ObservationIgnored var levelWatch: Task<Void, Never>?
 
-    /// Whole seconds recorded so far, for the menu bar; changes once a second while recording.
+    /// Whole seconds recorded so far, not counting pauses, for the menu bar; changes once a second while recording.
     var elapsedSeconds = 0
 
-    /// When the current recording started; nil when not recording.
-    var recordingStartedAt: Date? { isRunning ? pipelineStart : nil }
+    /// Recorded time not counting pauses, for the floating bar and the menu bar.
+    var recordingClock = RecordingClock(startedAt: .now)
+
+    /// The floating recording bar while recording (Settings → General).
+    var showRecordingBar: Bool {
+        didSet {
+            defaults.set(showRecordingBar, forKey: "showRecordingBar")
+            applyRecordingBarVisibility()
+        }
+    }
+    /// Shows the bar; nil in Hibiki and in tests that don't check it.
+    @ObservationIgnored var recordingBar: (any RecordingBarPresenting)?
+
 
     /// What summaries emphasize.
     var summaryStyle: SummaryStyle {
@@ -620,6 +633,7 @@ final class TranscriptStore {
         self.showTranslation = defaults.bool(forKey: "translateToChinese")
         self.translationTarget = TranscriptionLanguage(rawValue: defaults.string(forKey: "translationTarget") ?? "") ?? .chinese
         self.showSubtitles = defaults.bool(forKey: "showSubtitles")
+        self.showRecordingBar = defaults.object(forKey: "showRecordingBar") as? Bool ?? true
         self.library = library
         self.translator = translator
         self.speechTranslator = speechTranslator ?? (translator is AppleTranslator ? AppleTranslator() : translator)

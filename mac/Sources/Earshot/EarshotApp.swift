@@ -16,6 +16,7 @@ struct EarshotApp: App {
         store.claudeAPIKey = ClaudeKeychain.load()
         _store = State(initialValue: store)
         AppDelegate.store = store
+        store.recordingBar = RecordingBarController.shared
         HotKeys.register(for: store)
         // Windows can only be created once the app has finished launching.
         DispatchQueue.main.async {
