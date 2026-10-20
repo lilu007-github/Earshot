@@ -92,6 +92,13 @@ enum WhatsNew {
                 Item(icon: "lock.shield", title: "Links need your permission",
                      detail: "earshot:// links can start or stop recording only after you allow it in Settings → General."),
             ]
+        case "0.12":
+            [
+                Item(icon: "menubar.rectangle", title: "Toolbar buttons say what they do",
+                     detail: "Each button shows its name underneath, every time you open Earshot. Right-click the toolbar to show icons only."),
+                Item(icon: "captions.bubble", title: "Only the translation in subtitles",
+                     detail: "Point at the floating subtitles and click the eye to hide the original; a hint shows the way the first time."),
+            ]
         default: []
         }
     }

@@ -700,3 +700,7 @@
 "Links need your permission" = "链接控制录音要你允许";
 "earshot:// links can start or stop recording only after you allow it in Settings → General." = "要先在设置 → 通用里允许，earshot:// 链接才能开始或停止录音。";
 "Point here to hide the original, change the size, or close" = "鼠标移到这里：隐藏原文、调大小、关闭";
+"Toolbar buttons say what they do" = "工具栏按钮写明用途";
+"Each button shows its name underneath, every time you open Earshot. Right-click the toolbar to show icons only." = "每次打开 Earshot，按钮下面都显示名字。想只看图标，右键工具栏就能改。";
+"Only the translation in subtitles" = "字幕可以只看译文";
+"Point at the floating subtitles and click the eye to hide the original; a hint shows the way the first time." = "鼠标移到浮动字幕上，点眼睛图标就能隐藏原文；第一次会有提示。";
