@@ -133,7 +133,7 @@ struct ParagraphLengthTests {
             store.handle(.committed([.init(speaker: 0, text: sentence, start: Double(index) * 2)]), from: .system)
         }
         #expect(store.session.entries.count > 1)
-        #expect(store.session.entries.allSatisfy { $0.text.count < TranscriptStore.maxParagraphCharacters + 200 })
+        #expect(store.session.entries.allSatisfy { $0.text.count < TranscriptSession.maxParagraphCharacters + 200 })
     }
 
     @Test func aParagraphEndsAfterNinetySeconds() {

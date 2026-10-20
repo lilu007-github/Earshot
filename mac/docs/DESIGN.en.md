@@ -143,7 +143,7 @@ Uses yt-dlp (installed by the user, `brew install yt-dlp`) to download only the 
 
 ### Paragraphs
 
-Consecutive final text from the same speaker goes into one paragraph until: the speaker changes, the language changes, a pause exceeds 10 seconds, or the paragraph exceeds about 600 characters or 90 seconds. The last two are for readability, and also because translation works per paragraph: every new sentence means retranslating the whole paragraph, so long paragraphs make translation slower and slower.
+Consecutive final text from the same speaker goes into one paragraph until: the speaker changes, the language changes, a pause exceeds 10 seconds, or the paragraph exceeds about 600 characters or 90 seconds. The last two are for readability, and also because translation works per paragraph: every new sentence means retranslating the whole paragraph, so long paragraphs make translation slower and slower. Grouping and numbering new speakers happen in `TranscriptSession.append` (plain data, tested on its own); while recording, `TranscriptStore` does echo removal, speaking to the other side and reading aloud from the paragraph it returns.
 
 ### Speaking stats
 

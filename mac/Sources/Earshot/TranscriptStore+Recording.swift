@@ -418,7 +418,6 @@ extension TranscriptStore {
     func add(_ raw: SourcePipeline.Piece, from source: AudioSource) {
         let piece = SourcePipeline.Piece(speaker: raw.speaker, text: WordReplacements.apply(wordReplacements, to: raw.text),
                                          start: raw.start, language: raw.language)
-        let language = piece.language
         guard !piece.text.isEmpty else { return }
         if source == .microphone, isSpokenEcho(piece.text) {
             Log.audio.info("Dropped the microphone hearing our own spoken translation")
@@ -429,27 +428,11 @@ extension TranscriptStore {
             return
         }
         let key = SpeakerKey(run: run, source: source, slot: piece.speaker)
-        if session.speakers[key] == nil {
-            let isMe = source == .microphone && piece.speaker == microphoneMeSlot && voiceProfile != nil
-            session.speakers[key] = Speaker(number: session.nextSpeakerNumber,
-                                            name: isMe ? voiceProfile?.name : nil, isMe: isMe ? true : nil)
-        }
-
-        let time = pipelineStart.addingTimeInterval(piece.start)
-        if let last = session.entries.indices.last, session.entries[last].speaker == key,
-           session.entries[last].language == language,
-           time.timeIntervalSince(session.entries[last].lastUpdate) < Self.paragraphGap,
-           session.entries[last].text.count < Self.maxParagraphCharacters,
-           time.timeIntervalSince(session.entries[last].startedAt) < Self.maxParagraphDuration {
-            let separator = language.usesWordSpacing ? " " : ""
-            session.entries[last].text += separator + SentenceAligner.continuing(session.entries[last].text, with: piece.text)
-            session.entries[last].lastUpdate = max(time, session.entries[last].lastUpdate)
-        } else {
-            session.entries.append(TranscriptEntry(speaker: key, startedAt: time, text: piece.text, lastUpdate: time,
-                                                   spokenLanguage: language))
-        }
-        if source == .microphone, let entry = session.entries.last { speakTranslation(of: piece, in: entry.id) }
-        if source == .system, let entry = session.entries.last { readAloud(piece, in: entry.id) }
+        let isMe = source == .microphone && piece.speaker == microphoneMeSlot && voiceProfile != nil
+        let entryID = session.append(piece.text, language: piece.language, at: pipelineStart.addingTimeInterval(piece.start),
+                                     from: key, me: (isMe, voiceProfile?.name))
+        if source == .microphone { speakTranslation(of: piece, in: entryID) }
+        if source == .system { readAloud(piece, in: entryID) }
         recognizeWhileRecording(key)
     }
 }

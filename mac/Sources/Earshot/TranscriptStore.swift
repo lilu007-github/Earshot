@@ -13,13 +13,6 @@ final class TranscriptStore {
         case failed(String)
     }
 
-    /// The same speaker continues one paragraph unless they pause longer than this…
-    static let paragraphGap: TimeInterval = 10
-    /// …or the paragraph gets this long. Long paragraphs are hard to read, and every new sentence makes the
-    /// whole paragraph be translated again.
-    static let maxParagraphCharacters = 600
-    static let maxParagraphDuration: TimeInterval = 90
-
     static let saveDelay: Duration = .seconds(1)
 
     let library: SessionLibrary

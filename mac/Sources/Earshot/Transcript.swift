@@ -247,6 +247,37 @@ struct TranscriptSession: Identifiable, Codable {
         entries[index].speaker = speaker
     }
 
+    /// The same speaker continues one paragraph unless they pause longer than this…
+    static let paragraphGap: TimeInterval = 10
+    /// …or the paragraph gets this long. Long paragraphs are hard to read, and every new sentence makes the
+    /// whole paragraph be translated again.
+    static let maxParagraphCharacters = 600
+    static let maxParagraphDuration: TimeInterval = 90
+
+    /// Adds a committed piece of speech said at `time`: a speaker heard for the first time gets the next number
+    /// (named after the user when `me` says it is them), and the piece continues that speaker's last paragraph
+    /// when it is the newest one, in the same language, and neither the pause nor the paragraph is too long.
+    /// Returns the paragraph it went into.
+    @discardableResult
+    mutating func append(_ text: String, language: TranscriptionLanguage, at time: Date, from key: SpeakerKey,
+                         me: (isMe: Bool, name: String?) = (false, nil)) -> TranscriptEntry.ID {
+        if speakers[key] == nil {
+            speakers[key] = Speaker(number: nextSpeakerNumber, name: me.isMe ? me.name : nil, isMe: me.isMe ? true : nil)
+        }
+        if let last = entries.indices.last, entries[last].speaker == key, entries[last].language == language,
+           time.timeIntervalSince(entries[last].lastUpdate) < Self.paragraphGap,
+           entries[last].text.count < Self.maxParagraphCharacters,
+           time.timeIntervalSince(entries[last].startedAt) < Self.maxParagraphDuration {
+            let separator = language.usesWordSpacing ? " " : ""
+            entries[last].text += separator + SentenceAligner.continuing(entries[last].text, with: text)
+            entries[last].lastUpdate = max(time, entries[last].lastUpdate)
+            return entries[last].id
+        }
+        let entry = TranscriptEntry(speaker: key, startedAt: time, text: text, lastUpdate: time, spokenLanguage: language)
+        entries.append(entry)
+        return entry.id
+    }
+
     /// The number for the next new speaker: one past the highest in use, so a number freed by merging two
     /// speakers is never handed out again (counting speakers did, and two people shared a number and colour).
     var nextSpeakerNumber: Int {
