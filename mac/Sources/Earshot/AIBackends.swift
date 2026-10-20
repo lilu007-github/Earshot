@@ -51,8 +51,6 @@ enum AIBackend: String, CaseIterable, Identifiable {
     }
 }
 
-/// Runs the Claude Code or Codex command-line tool once per request. Each call starts the tool, which
-/// takes a few seconds, and counts against the subscription's usage limits.
 /// Set once by the watchdog when a command-line tool runs out of time.
 private final class TimeoutFlag: @unchecked Sendable {
     private let lock = NSLock()
@@ -61,6 +59,8 @@ private final class TimeoutFlag: @unchecked Sendable {
     var isSet: Bool { lock.withLock { value } }
 }
 
+/// Runs the Claude Code or Codex command-line tool once per request. Each call starts the tool, which
+/// takes a few seconds, and counts against the subscription's usage limits.
 struct CommandLineCompleter: TextCompleting {
     enum Tool: Sendable {
         case claudeCode(model: String)
