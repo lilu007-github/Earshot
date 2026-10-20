@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- **"Polish What I Say in English" is hidden for now**: it rewrites what you are about to say into a meeting with the on-device model and hasn't been tried on real calls, where a wrong rewrite is worse than an unpolished sentence. The toggle is gone from the Speak to Meeting menu, and it no longer takes effect if it was turned on earlier. To try it, run `defaults write com.luli.Earshot previewFeatures -bool YES` in Terminal and reopen Earshot.
 - **Fix: Claude Code saying it got no input on a busy Mac**: handing it the text could be held up by other work until Claude Code gave up; it now happens on its own thread.
 - **Queued sentences aren't said after stopping, and one stuck translation no longer holds up the rest**: turning off Speak to Meeting or Read the Other Side to Me, or stopping, used to cancel only the newest sentence, so ones queued before could still be said; now they all go. A sentence whose translation isn't ready after 30 seconds (stuck on a language pack download, say) used to hold up everything after it; it is now skipped.
 - **Fix: "Open Earshot" opened another window**: clicking "Open Earshot" on the floating recording bar while recording (or "Open Earshot Window" in the menu bar) opened a second, identical main window when one was already open. There is now one main window, which these bring forward; ⌘N no longer opens another. Hibiki likewise.

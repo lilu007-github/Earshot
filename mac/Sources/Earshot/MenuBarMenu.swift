@@ -203,8 +203,10 @@ struct SpokenTranslationMenu: View {
                 Text(verbatim: device.name).tag(String?.some(device.uid))
             }
         }
-        Toggle("Polish What I Say in \(store.spokenLanguage.displayName)", isOn: $store.polishSpeech)
-            .help("When you already speak the language the other side hears, they hear it said again, corrected and more natural, instead of your own voice. Uses Apple Intelligence on this Mac.")
+        if store.previewFeatures {   // hidden until tried on real calls (BACKLOG 13)
+            Toggle("Polish What I Say in \(store.spokenLanguage.displayName)", isOn: $store.polishSpeech)
+                .help("When you already speak the language the other side hears, they hear it said again, corrected and more natural, instead of your own voice. Uses Apple Intelligence on this Mac.")
+        }
         Toggle("Also Send My Own Voice", isOn: $store.sendOriginalVoice)
             .help("Your voice goes quietly under the translation, so the other side knows you're talking. When you speak the language they hear, your voice goes through in full anyway.")
         if store.passingOwnVoice {

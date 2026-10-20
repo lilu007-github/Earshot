@@ -423,7 +423,8 @@ final class TranscriptStore {
         }
     }
     /// When the user already speaks `spokenLanguage`, say it corrected and more natural (`speechPolisher`) instead
-    /// of not at all.
+    /// of not at all. A preview feature (`previewFeatures`): without the flag the toggle isn't shown and a saved
+    /// choice is ignored, until polishing has been tried on real calls.
     var polishSpeech: Bool {
         didSet {
             defaults.set(polishSpeech, forKey: "polishSpeech")
@@ -570,6 +571,10 @@ final class TranscriptStore {
 
     /// Where settings are kept; tests pass their own so they don't share settings.
     @ObservationIgnored let defaults: UserDefaults
+    /// Features kept out of the menus until they have been tried in real use (BACKLOG 13). Shown after
+    /// `defaults write com.luli.Earshot previewFeatures -bool YES`; tests set the key in their `MemoryDefaults`.
+    @ObservationIgnored let previewFeatures: Bool
+    static let previewFeaturesKey = "previewFeatures"
 
     init(defaults: UserDefaults = .standard, library: SessionLibrary, translator: any Translating = AppleTranslator(),
          speechTranslator: (any Translating)? = nil, speechPolisher: any SpeechPolishing = OnDevicePolisher(),
@@ -586,6 +591,8 @@ final class TranscriptStore {
         self.embedder = embedder
         self.speakerAudio = speakerAudio
         self.defaults = defaults
+        let previewFeatures = defaults.bool(forKey: Self.previewFeaturesKey)
+        self.previewFeatures = previewFeatures
         self.recognizeVoices = defaults.object(forKey: "recognizeVoices") as? Bool ?? true
         self.notesFolder = defaults.string(forKey: "notesFolder")
         self.polishWithClaude = defaults.bool(forKey: "polishWithClaude")
@@ -623,7 +630,7 @@ final class TranscriptStore {
         self.naturalVoice = NaturalVoice(rawValue: defaults.string(forKey: "naturalVoice") ?? "") ?? .female
         self.sendOriginalVoice = defaults.bool(forKey: "sendOriginalVoice")
         self.readOtherSideAloud = defaults.bool(forKey: "readOtherSideAloud")
-        self.polishSpeech = defaults.bool(forKey: "polishSpeech")
+        self.polishSpeech = previewFeatures && defaults.bool(forKey: "polishSpeech")   // a hidden switch mustn't act
         self.switchSystemMicrophone = defaults.bool(forKey: "switchSystemMicrophone")
         self.systemInput = SystemInputSwitcher(system: systemInputControl, defaults: defaults)
         self.showTranslation = defaults.bool(forKey: "translateToChinese")

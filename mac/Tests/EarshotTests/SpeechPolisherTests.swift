@@ -77,11 +77,28 @@ struct SpeechPolishingTests {
     @Test func theSettingIsRemembered() {
         defer { try? FileManager.default.removeItem(at: directory) }
         let defaults = MemoryDefaults()
+        defaults.set(true, forKey: TranscriptStore.previewFeaturesKey)
         let library = SessionLibrary(directory: directory.appending(path: "library"))
         let store = TranscriptStore(defaults: defaults, library: library, translator: FakeTranslator(), summarizer: FakeSummarizer())
         #expect(!store.polishSpeech)   // off until chosen
         store.polishSpeech = true
         #expect(TranscriptStore(defaults: defaults, library: library, translator: FakeTranslator(), summarizer: FakeSummarizer()).polishSpeech)
+    }
+
+    /// Hidden until it has been tried on real calls: without the preview flag the menu has no toggle, and a
+    /// choice saved earlier must not keep rewriting the user's words behind a switch they can no longer see.
+    @Test func staysOffWithoutThePreviewFlag() {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let defaults = MemoryDefaults()
+        defaults.set(true, forKey: "polishSpeech")
+        let library = SessionLibrary(directory: directory.appending(path: "library"))
+        let hidden = TranscriptStore(defaults: defaults, library: library, translator: FakeTranslator(), summarizer: FakeSummarizer())
+        #expect(!hidden.previewFeatures)
+        #expect(!hidden.polishSpeech)
+        defaults.set(true, forKey: TranscriptStore.previewFeaturesKey)
+        let shown = TranscriptStore(defaults: defaults, library: library, translator: FakeTranslator(), summarizer: FakeSummarizer())
+        #expect(shown.previewFeatures)
+        #expect(shown.polishSpeech)
     }
 }
 
