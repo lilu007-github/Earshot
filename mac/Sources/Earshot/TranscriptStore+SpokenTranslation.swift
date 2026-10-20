@@ -16,16 +16,6 @@ extension TranscriptStore {
         }
     }
 
-    /// Shows the floating recording bar while recording, when wanted.
-    func applyRecordingBarVisibility() {
-        guard let recordingBar else { return }
-        if showRecordingBar && isRunning {
-            recordingBar.show(store: self)
-        } else {
-            recordingBar.hide()
-        }
-    }
-
     // MARK: - Spoken translation
 
     func startSpeechOutput() {

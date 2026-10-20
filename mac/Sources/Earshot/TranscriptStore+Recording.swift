@@ -239,6 +239,16 @@ extension TranscriptStore {
     }
 
     /// Start if idle, stop if recording; ignored while starting or finishing.
+    /// Shows the floating recording bar while recording, when wanted.
+    func applyRecordingBarVisibility() {
+        guard let recordingBar else { return }
+        if showRecordingBar && isRunning {
+            recordingBar.show(store: self)
+        } else {
+            recordingBar.hide()
+        }
+    }
+
     func toggleRecording() async {
         if isRunning {
             await stop()
