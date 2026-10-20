@@ -70,6 +70,13 @@ extension TranscriptStore {
         library.save(session)
     }
 
+    /// Every transcript, with the open one as it is now.
+    var allSessions: [TranscriptSession] {
+        var sessions = library.sessions.map { $0.id == session.id ? session : $0 }
+        if !sessions.contains(where: { $0.id == session.id }) { sessions.append(session) }
+        return sessions
+    }
+
     // MARK: - Notes folder
 
     /// Writes `session`'s Markdown copy into the notes folder, if one is chosen, remembering its file name.
@@ -434,5 +441,66 @@ extension TranscriptStore {
         if source == .microphone { speakTranslation(of: piece, in: entryID) }
         if source == .system { readAloud(piece, in: entryID) }
         recognizeWhileRecording(key)
+    }
+
+    // MARK: - Pausing, levels and silence
+
+    func togglePause() {
+        guard isRunning else { return }
+        isPaused.toggle()
+        pauseFlag.isOn = isPaused
+        if isPaused {
+            recordingClock.pause()
+            previews.removeAll()
+            levels.removeAll()
+        } else {
+            recordingClock.resume()
+            lastActivity = .now   // the silence clock doesn't count the pause
+        }
+        Log.recording.info("Recording \(self.isPaused ? "paused" : "resumed", privacy: .public)")
+    }
+
+    /// Samples each pipeline's loudness ten times a second for the meters, and keeps the elapsed time.
+    func watchLevels() {
+        levelWatch?.cancel()
+        levelWatch = Task { [weak self] in
+            while !Task.isCancelled {
+                guard let self else { return }
+                if !self.isPaused { self.levels = self.pipelines.mapValues(\.level) }
+                let elapsed = Int(self.recordingClock.recorded())
+                if elapsed != self.elapsedSeconds { self.elapsedSeconds = elapsed }
+                try? await Task.sleep(for: .milliseconds(100))
+            }
+        }
+    }
+
+    /// True when nothing has been heard for `autoStopMinutes`.
+    func isSilentTooLong(now: Date = .now) -> Bool {
+        autoStopMinutes > 0 && now.timeIntervalSince(lastActivity) >= Double(autoStopMinutes) * 60
+    }
+
+    func markStoppedForSilence() { stoppedForSilence = true }
+
+    func watchForSilence() {
+        silenceWatch?.cancel()
+        silenceWatch = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(15))
+                guard let self, !Task.isCancelled, self.isRunning else { return }
+                if self.isPaused { self.lastActivity = .now; continue }
+                if self.isSilentTooLong() {
+                    Log.recording.info("Stopping after \(self.autoStopMinutes) minutes without speech")
+                    await self.stop()
+                    self.markStoppedForSilence()
+                    return
+                }
+            }
+        }
+    }
+
+    /// Applies `keepRecordingsDays`, sparing the open transcript.
+    func deleteOldRecordings(now: Date = .now) {
+        guard keepRecordingsDays > 0 else { return }
+        library.deleteRecordings(recordedBefore: now.addingTimeInterval(-Double(keepRecordingsDays) * 86_400), except: session.id)
     }
 }

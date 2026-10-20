@@ -208,7 +208,7 @@ Sources/Earshot/
   SubtitlesApp.swift, SubtitlesView.swift  The simple app (Hibiki)
   SubtitleFiles.swift                      Writing subtitle files next to a video
   TranscriptStore.swift                    UI state and settings (all mutable state lives here)
-  TranscriptStore+Recording.swift          Start/stop, committed text, echo removal, transcript library
+  TranscriptStore+Recording.swift          Start/stop, pause, committed text, echo removal, silence auto-stop, transcript library
   TranscriptStore+Translation.swift        Translating paragraphs and live text, AI polishing
   TranscriptStore+AI.swift                 Summaries, chapters, Ask, speaking coach
   TranscriptStore+Voices.swift             My voice, recognizing people by voice
@@ -217,6 +217,7 @@ Sources/Earshot/
   TranscriptStore+Meetings.swift           Meeting prompts, calendar naming
   TranscriptStore+SpokenTranslation.swift  Speak to Meeting
   TranscriptStore+ReadingAloud.swift       Reads the other side, translated, to you
+  TranscriptStore+Updates.swift            Checking for a new version
   Transcript.swift, SessionLibrary.swift   Data model, saving and loading
   TranscriptionLanguage.swift              Supported languages and their models
   MicrophoneCapture.swift, SystemAudioCapture.swift, AudioDevices.swift   Audio capture, devices

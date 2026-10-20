@@ -185,7 +185,7 @@ file in `~/Library/Preferences` on every run.
   (Markdown copies in a notes folder, written from `saveNow()` when not recording).
 - `TranscriptStore` (UI state; settings through an injected `UserDefaults`, so tests pass `MemoryDefaults`). All
   stored state is declared in `TranscriptStore.swift`; behaviour lives in `TranscriptStore+<Area>.swift`
-  extensions (Recording, Translation, AI, Voices, Editing, Import, Meetings, SpokenTranslation, ReadingAloud). Members the
+  extensions (Recording, Translation, AI, Voices, Editing, Import, Meetings, SpokenTranslation, ReadingAloud, Updates). Members the
   extensions share are internal rather than private; keep helpers used by one file `private` there. →
   `TranscriptSession` (model; `append` groups committed speech into paragraphs and numbers new speakers; its `init(from:)` skips parts that no longer decode, LESSONS #50) → `SessionLibrary` (JSON files in
   `~/Library/Application Support/Earshot/Transcripts`; unreadable files are kept and listed in `unreadable`, originals of files read in

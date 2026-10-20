@@ -104,19 +104,4 @@ extension TranscriptStore {
         voiceStore.delete()
         voiceProfile = nil
     }
-
-    func togglePause() {
-        guard isRunning else { return }
-        isPaused.toggle()
-        pauseFlag.isOn = isPaused
-        if isPaused {
-            recordingClock.pause()
-            previews.removeAll()
-            levels.removeAll()
-        } else {
-            recordingClock.resume()
-            lastActivity = .now   // the silence clock doesn't count the pause
-        }
-        Log.recording.info("Recording \(self.isPaused ? "paused" : "resumed", privacy: .public)")
-    }
 }

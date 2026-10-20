@@ -649,7 +649,6 @@ final class TranscriptStore {
     }
     // MARK: - Voices
 
-
     /// Seconds of a speaker's audio used for a voiceprint, and the least speech that gives a reliable one.
     static let voiceSampleSeconds = 30.0
     static let minimumVoiceSpeech = 3.0
@@ -658,8 +657,7 @@ final class TranscriptStore {
     /// later attempts have more audio to go on.
     static let liveRecognitionSteps = [60, 200, 500]
     @ObservationIgnored var liveRecognitionAttempts: [SpeakerKey: Int] = [:]
-    // MARK: - Calendar
-
+    // MARK: - Calendar and meetings
 
     let calendar: any MeetingCalendar
 
@@ -668,8 +666,6 @@ final class TranscriptStore {
         let used = Set(session.speakers.values.compactMap(\.name))
         return (session.attendees ?? []).filter { !used.contains($0) }
     }
-    // MARK: - Questions
-    // MARK: - Meetings
 
     /// Replaces the meeting prompt window, in tests.
     @ObservationIgnored var presentMeetingPrompt: ((MeetingDetector.Suggestion) -> Void)?
@@ -678,8 +674,6 @@ final class TranscriptStore {
     var meetingSuggestion: MeetingDetector.Suggestion?
     // MARK: - Importing files
 
-
-    /// Transcribes an audio or video file into a new transcript named after it.
     /// " (2 of 5)" while importing several files.
     var queueSuffix: String {
         importQueue.map { String(localized: " (\($0.position) of \($0.total))") } ?? ""
@@ -691,7 +685,7 @@ final class TranscriptStore {
     /// Files still to import after the current one, as (position, total), when importing several.
     var importQueue: (position: Int, total: Int)?
     @ObservationIgnored var autoSummary: Task<Void, Never>?
-    // MARK: - Voice profile
+    // MARK: - Recording state
 
     var isRunning: Bool { status == .running }
 
@@ -703,7 +697,6 @@ final class TranscriptStore {
     /// Switching or deleting transcripts is only allowed while nothing is recording.
     var isIdle: Bool { !isRunning && !isBusy }
     // MARK: - Editing
-
     //
     // Every edit can be undone with ⌘Z. Undo restores just the paragraphs and speakers the edit touched,
     // so paragraphs that arrived since (while recording) are kept.
@@ -717,12 +710,8 @@ final class TranscriptStore {
         let entries: [TranscriptEntry.ID: (index: Int, entry: TranscriptEntry)?]
         let speakers: [SpeakerKey: Speaker?]
     }
-    // MARK: - Transcripts
-    // MARK: - Speaker echo
     // MARK: - Summary
 
-
-    /// Summarizes the open transcript in Chinese and saves the summary with it.
     /// Transcripts shorter than this many characters are not summarized automatically.
     static let minimumCharactersToSummarize = 200
 
@@ -733,7 +722,6 @@ final class TranscriptStore {
     /// Paragraphs per Claude request, and earlier paragraphs sent along as context.
     static let polishBatch = 8
     static let polishContext = 6
-    // MARK: - Spoken translation
 }
 
 /// A switch the capture threads read to drop audio while paused.

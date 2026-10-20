@@ -208,7 +208,7 @@ Sources/Earshot/
   SubtitlesApp.swift, SubtitlesView.swift  简易版（Hibiki 同声字幕）
   SubtitleFiles.swift                      在视频旁边写字幕文件
   TranscriptStore.swift                    界面状态和设置（所有可变状态都在这里）
-  TranscriptStore+Recording.swift          开始/停止、定稿文字、去回声、转写库
+  TranscriptStore+Recording.swift          开始/停止、暂停、定稿文字、去回声、静音自动停止、转写库
   TranscriptStore+Translation.swift        翻译段落和灰字、AI 润色
   TranscriptStore+AI.swift                 摘要、章节、提问、口语教练
   TranscriptStore+Voices.swift             我的声音、按声音认人
@@ -217,6 +217,7 @@ Sources/Earshot/
   TranscriptStore+Meetings.swift           会议提醒、日历命名
   TranscriptStore+SpokenTranslation.swift  说给会议听
   TranscriptStore+ReadingAloud.swift       把对方的话翻译后念给你听
+  TranscriptStore+Updates.swift            检查新版本
   Transcript.swift, SessionLibrary.swift   数据模型、保存与读取
   TranscriptionLanguage.swift              支持的语言及各自的模型
   MicrophoneCapture.swift, SystemAudioCapture.swift, AudioDevices.swift   采集声音、设备
