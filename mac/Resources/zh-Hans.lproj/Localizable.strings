@@ -714,3 +714,7 @@
 "Open Earshot" = "打开 Earshot";
 "Open the Earshot window" = "打开 Earshot 窗口";
 "Pause without ending the recording" = "暂停但不结束录音";
+"A floating recording bar" = "浮动录音条";
+"While recording, a small bar shows the time, with Pause, Stop and Open Earshot, without switching away from your call." = "录音时有个小条显示时长，能暂停、停止、打开 Earshot，不用离开通话窗口。";
+"One Earshot window" = "只有一个 Earshot 窗口";
+"Open Earshot brings the window you have forward instead of opening a second one." = "点\"打开 Earshot\"会把已有的窗口拿到前面，不再多开一个。";

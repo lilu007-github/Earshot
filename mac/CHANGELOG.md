@@ -4,6 +4,9 @@
 
 ## 未发布
 
+## 0.13（2026-10-19）
+
+- **版本 0.13**：本版新功能页写上"浮动录音条"和"只有一个 Earshot 窗口"。
 - **口语教练先藏起来**：右侧面板不再有"教练"标签。它让本机模型按固定格式回答再解析，小模型常常答不对格式，看到的只是"unreadable answer"。已有转写里的点评还在文件里，没有丢。想试的话和上面一样运行 `defaults write com.luli.Earshot previewFeatures -bool YES`。
 - **"润色我说的英语"先藏起来**：它用本机模型改写你正要说给会议听的话，还没在真实通话里验证过，而会议里改错一句比说得不地道严重。开关先从说给会议听菜单里去掉，之前打开过的也不再生效。想试的话在终端运行 `defaults write com.luli.Earshot previewFeatures -bool YES`，再重开 Earshot。
 - **修复：电脑很忙时用 Claude Code 报"没有输入"**：给 Claude Code 传文字的那一步会被其他工作耽误，Claude Code 等不到就报错；现在改在独立线程上传。

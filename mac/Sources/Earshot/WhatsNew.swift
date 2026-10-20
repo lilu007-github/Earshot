@@ -99,6 +99,13 @@ enum WhatsNew {
                 Item(icon: "captions.bubble", title: "Only the translation in subtitles",
                      detail: "Point at the floating subtitles and click the eye to hide the original; a hint shows the way the first time."),
             ]
+        case "0.13":
+            [
+                Item(icon: "record.circle", title: "A floating recording bar",
+                     detail: "While recording, a small bar shows the time, with Pause, Stop and Open Earshot, without switching away from your call."),
+                Item(icon: "macwindow", title: "One Earshot window",
+                     detail: "Open Earshot brings the window you have forward instead of opening a second one."),
+            ]
         default: []
         }
     }

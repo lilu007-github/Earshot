@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+## 0.13 (2026-10-19)
+
+- **Version 0.13**: What's New lists the floating recording bar and one Earshot window.
 - **The speaking coach is hidden for now**: the right panel no longer has a Coach tab. It asks the on-device model to answer in a fixed format and parses that, and small models often get the format wrong, leaving only "unreadable answer". Feedback already saved in transcripts stays in the files. To try it, run `defaults write com.luli.Earshot previewFeatures -bool YES` as above.
 - **"Polish What I Say in English" is hidden for now**: it rewrites what you are about to say into a meeting with the on-device model and hasn't been tried on real calls, where a wrong rewrite is worse than an unpolished sentence. The toggle is gone from the Speak to Meeting menu, and it no longer takes effect if it was turned on earlier. To try it, run `defaults write com.luli.Earshot previewFeatures -bool YES` in Terminal and reopen Earshot.
 - **Fix: Claude Code saying it got no input on a busy Mac**: handing it the text could be held up by other work until Claude Code gave up; it now happens on its own thread.
