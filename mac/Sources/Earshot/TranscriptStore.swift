@@ -503,7 +503,9 @@ final class TranscriptStore {
     /// What was recently read to the user, so the microphone picking it up from the speakers isn't sent on.
     @ObservationIgnored var readAloudRecently = RecentSpeech()
     var pipelineStart = Date.now
-    var run = 0
+    /// The current recording's run number. Each start adds a run to the transcript, and the transcript can't
+    /// change while recording, so this is always the transcript's latest run (it used to be a second copy).
+    var run: Int { session.runs }
     var microphone: MicrophoneCapture?
     var systemAudio: SystemAudioCapture?
     var pendingSave: Task<Void, Never>?

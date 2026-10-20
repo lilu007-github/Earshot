@@ -28,7 +28,6 @@ extension TranscriptStore {
         translationError = nil
         translationNeedsLanguagePacks = false
         translationPausedUntil = .distantPast
-        run = 1
         pipelineStart = imported.startedAt ?? .now
         microphoneMeSlot = nil
         status = .preparing(String(localized: "Transcribing “\(name)”…\(queueSuffix)"))

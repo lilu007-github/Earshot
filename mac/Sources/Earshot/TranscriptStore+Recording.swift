@@ -171,7 +171,6 @@ extension TranscriptStore {
             }
 
             session.runs += 1
-            run = session.runs
             pipelineStart = .now
             recordingClock = RecordingClock(startedAt: pipelineStart)
             let origin = mach_absolute_time()

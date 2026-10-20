@@ -67,6 +67,19 @@ struct SessionAppendTests {
         #expect(reopened.speakers[later]?.number == 4)
     }
 
+    /// The store's run is the transcript's latest run, so committed speech is keyed to the run it was said in,
+    /// including in a transcript that already had runs.
+    @Test @MainActor func piecesGoToTheTranscriptsLatestRun() {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
+        let store = TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: directory),
+                                    translator: FakeTranslator(), summarizer: FakeSummarizer())
+        store.removeSpeakerEcho = false
+        store.session.runs = 3
+        #expect(store.run == 3)
+        store.handle(.committed([.init(speaker: 1, text: "Third run.", start: 0)]), from: .system)
+        #expect(store.session.entries.last?.speaker == SpeakerKey(run: 3, source: .system, slot: 1))
+    }
+
     @Test func theUsersVoiceIsNamedAfterThem() {
         var session = TranscriptSession()
         let me = SpeakerKey(run: 1, source: .microphone, slot: 2)
