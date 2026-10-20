@@ -50,7 +50,7 @@ struct SessionAppendTests {
 
     /// Numbers are handed out once per speaker and never twice, across runs and after a transcript is reopened
     /// (two people once shared a number and colour).
-    @Test func everySpeakerGetsItsOwnNumberOnce() {
+    @Test func everySpeakerGetsItsOwnNumberOnce() throws {
         var session = TranscriptSession()
         session.append("A.", language: .english, at: t0, from: alice)
         session.append("B.", language: .english, at: t0.addingTimeInterval(1), from: bob)
@@ -61,7 +61,7 @@ struct SessionAppendTests {
         #expect(session.speakers[nextRun]?.number == 3)
 
         session.merge(bob, into: alice)   // frees number 2, which is not given out again
-        var reopened = session
+        var reopened = try SessionLibrary.decoder().decode(TranscriptSession.self, from: SessionLibrary.encoder().encode(session))
         let later = SpeakerKey(run: 3, source: .microphone, slot: 0)
         reopened.append("Later.", language: .english, at: t0.addingTimeInterval(200), from: later)
         #expect(reopened.speakers[later]?.number == 4)
