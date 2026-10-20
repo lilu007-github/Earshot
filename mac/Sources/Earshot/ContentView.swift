@@ -608,84 +608,65 @@ struct ContentView: View {
 
     private var statusBar: some View {
         HStack(spacing: 6) {
-            switch store.status {
-            case _ where store.summaryProgress != nil:
+            switch StatusLine.make(StatusLine.State(store: store)) {
+            case .summarizing(let progress):
                 ProgressView().controlSize(.small)
-                Text("Summarizing \(store.summaryProgress ?? "")…")
-            // Missing language packs stop every translation, and only the user can fix it: it goes first. It used
-            // to sit under a summary error, so a friend never saw why nothing was translated.
-            case _ where store.translationNeedsLanguagePacks:
+                Text("Summarizing \(progress)…")
+            case .languagePacksMissing(let message):
                 Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow)
-                Text(store.translationError ?? "").lineLimit(2)
+                Text(message).lineLimit(2)
                 Button("Open Translation Languages") { SystemSettingsLink.openTranslationLanguages() }
                     .controlSize(.small)
-            case _ where store.summaryError != nil:
+            case .problem(let message):
                 Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow)
-                Text(store.summaryError ?? "").lineLimit(2)
-            case _ where store.captureError != nil:
+                Text(message).lineLimit(2)
+            case .blackHoleFailed(let message):
                 Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow)
-                Text(store.captureError ?? "").lineLimit(2)
-            case _ where store.blackHoleInstallError != nil:
-                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow)
-                Text(store.blackHoleInstallError ?? "").lineLimit(2)
+                Text(message).lineLimit(2)
                 Button("Try Again") { Task { await store.installBlackHole() } }.controlSize(.small)
-            case _ where store.speechError != nil:
-                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow)
-                Text(store.speechError ?? "").lineLimit(2)
-            case .idle where store.translationError != nil, .running where store.translationError != nil:
-                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow)
-                Text(store.translationError ?? "").lineLimit(2)
-            case .idle where store.availableUpdate != nil:
+            case .updateAvailable(let version, let url):
                 Image(systemName: "arrow.down.circle.fill").foregroundStyle(.tint)
-                Text("Earshot \(store.availableUpdate?.version ?? "") is available.")
-                Button("Download") {
-                    if let url = store.availableUpdate?.url { NSWorkspace.shared.open(url) }
-                }
-                .controlSize(.small)
-            case .idle:
-                if let error = store.library.lastError {
-                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow)
-                    Text(error).lineLimit(2)
-                } else if !store.library.unreadable.isEmpty {
-                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow)
-                    Text("\(store.library.unreadable.count) transcripts couldn't be opened. Their files are kept.").lineLimit(2)
-                    Button("Show Files") { NSWorkspace.shared.activateFileViewerSelecting(store.library.unreadable) }
-                        .controlSize(.small)
-                } else if store.blockedLinkCommand {
-                    Image(systemName: "hand.raised.fill").foregroundStyle(.orange)
-                    Text("Blocked a link that tried to control recording. To allow such links, turn on Allow Links to Control Recording in Settings.").lineLimit(2)
-                } else if let message = store.updateCheckMessage {
-                    Image(systemName: "checkmark.circle").foregroundStyle(.secondary)
-                    Text(verbatim: message)
-                } else if store.stoppedForSilence {
-                    Image(systemName: "pause.circle").foregroundStyle(.secondary)
-                    Text("Stopped after \(store.autoStopMinutes) minutes without speech · Saved")
-                } else {
-                    Text(store.session.entries.isEmpty ? LocalizedStringKey("Ready") : LocalizedStringKey("Saved"))
-                }
-            case .preparing(let message):
+                Text("Earshot \(version) is available.")
+                Button("Download") { NSWorkspace.shared.open(url) }
+                    .controlSize(.small)
+            case .unreadableTranscripts(let files):
+                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow)
+                Text("\(files.count) transcripts couldn't be opened. Their files are kept.").lineLimit(2)
+                Button("Show Files") { NSWorkspace.shared.activateFileViewerSelecting(files) }
+                    .controlSize(.small)
+            case .blockedLink:
+                Image(systemName: "hand.raised.fill").foregroundStyle(.orange)
+                Text("Blocked a link that tried to control recording. To allow such links, turn on Allow Links to Control Recording in Settings.").lineLimit(2)
+            case .updateChecked(let message):
+                Image(systemName: "checkmark.circle").foregroundStyle(.secondary)
+                Text(verbatim: message)
+            case .stoppedForSilence(let minutes):
+                Image(systemName: "pause.circle").foregroundStyle(.secondary)
+                Text("Stopped after \(minutes) minutes without speech · Saved")
+            case .ready:
+                Text("Ready")
+            case .saved:
+                Text("Saved")
+            case .preparing(let message, let cancellable):
                 ProgressView().controlSize(.small)
                 Text(message)
-                if store.isImporting {
+                if cancellable {
                     Button("Cancel") { store.cancelImport() }.controlSize(.small)
                 }
-            case .running where store.isPaused:
+            case .paused:
                 Image(systemName: "pause.circle.fill").foregroundStyle(.orange)
                 Text("Paused")
-            case .running:
+            case .listening(let language, let detected):
                 Image(systemName: "circle.fill").foregroundStyle(.red).font(.system(size: 8))
                 LevelMeters(store: store)
                 Text(timerInterval: store.recordingClock.countingFrom...Date.distantFuture, countsDown: false)
                     .monospacedDigit()
                 Text(verbatim: "·")
-                if store.languageChoice == nil {
-                    Text("Listening · \(store.language.displayName) (detected)")
+                if detected {
+                    Text("Listening · \(language.displayName) (detected)")
                 } else {
-                    Text("Listening · \(store.language.displayName)")
+                    Text("Listening · \(language.displayName)")
                 }
-            case .failed(let message):
-                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow)
-                Text(message).lineLimit(2)
             }
             Spacer()
             if isSearching {

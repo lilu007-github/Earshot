@@ -235,6 +235,7 @@ Sources/Earshot/
   Translator.swift                         Translation (Apple Translation framework)
   ClaudePolish.swift, AIBackends.swift    Optional AI: translation polishing, summaries, Q&A; API key or Claude Code / Codex subscription
   SubtitlePanel.swift                      Floating subtitles
+  StatusLine.swift                         Which message the main window's status bar shows (precedence)
   RecordingBar.swift                       Floating recording bar (time without pauses)
   SpeechOutput.swift, ReadAloud.swift      Speak to Meeting, reading paragraphs aloud
   SpeechPolisher.swift                     Polishes what you already say in the meeting's language (on-device model)

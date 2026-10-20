@@ -235,6 +235,7 @@ Sources/Earshot/
   Translator.swift                         翻译（苹果 Translation 框架）
   ClaudePolish.swift, AIBackends.swift    可选 AI：润色翻译、摘要、问答；API key 或 Claude Code / Codex 订阅
   SubtitlePanel.swift                      悬浮字幕
+  StatusLine.swift                         主窗口状态栏显示哪条消息（优先顺序）
   RecordingBar.swift                       浮动录音条（录音时长不算暂停）
   SpeechOutput.swift, ReadAloud.swift      说给会议听、朗读段落
   SpeechPolisher.swift                     说给会议听时润色你本来就说的语言（本机模型）

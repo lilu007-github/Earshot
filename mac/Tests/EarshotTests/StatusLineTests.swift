@@ -1,0 +1,75 @@
+import Foundation
+import Testing
+@testable import Earshot
+
+/// Which message the status bar shows when several want it.
+struct StatusLineTests {
+    private typealias State = StatusLine.State
+    private let file = URL(fileURLWithPath: "/tmp/a.json")
+    private let update = (version: "0.13", url: URL(string: "https://example.com/e.dmg")!)
+
+    @Test func idleSaysReadyOrSaved() {
+        #expect(StatusLine.make(State()) == .ready)
+        #expect(StatusLine.make(State(hasEntries: true)) == .saved)
+    }
+
+    /// Missing language packs come before any other problem; only a summary in progress is shown over them.
+    @Test func missingLanguagePacksComeFirst() {
+        let state = State(translationNeedsLanguagePacks: true, translationError: "packs", summaryError: "summary",
+                          captureError: "mic", speechError: "speech")
+        #expect(StatusLine.make(state) == .languagePacksMissing("packs"))
+        var summarizing = state
+        summarizing.summaryProgress = "1/3"
+        #expect(StatusLine.make(summarizing) == .summarizing("1/3"))
+    }
+
+    @Test func problemsComeInOrder() {
+        var state = State(status: .running, translationError: "translation", summaryError: "summary",
+                          captureError: "capture", blackHoleInstallError: "blackhole", speechError: "speech")
+        #expect(StatusLine.make(state) == .problem("summary"))
+        state.summaryError = nil
+        #expect(StatusLine.make(state) == .problem("capture"))
+        state.captureError = nil
+        #expect(StatusLine.make(state) == .blackHoleFailed("blackhole"))
+        state.blackHoleInstallError = nil
+        #expect(StatusLine.make(state) == .problem("speech"))
+        state.speechError = nil
+        #expect(StatusLine.make(state) == .problem("translation"))
+        state.translationError = nil
+        #expect(StatusLine.make(state) == .listening(.english, detected: false))
+    }
+
+    /// A translation error isn't shown over progress: preparing or importing says what it's doing.
+    @Test func translationErrorsWaitWhilePreparing() {
+        let state = State(status: .preparing("Loading…"), isImporting: true, translationError: "translation")
+        #expect(StatusLine.make(state) == .preparing("Loading…", cancellable: true))
+    }
+
+    @Test func idleNoticesComeInOrder() {
+        var state = State(availableUpdate: update, libraryError: "disk", unreadable: [file], blockedLinkCommand: true,
+                          updateCheckMessage: "Up to date", stoppedForSilence: true, autoStopMinutes: 15, hasEntries: true)
+        #expect(StatusLine.make(state) == .updateAvailable(version: "0.13", url: update.url))
+        state.availableUpdate = nil
+        #expect(StatusLine.make(state) == .problem("disk"))
+        state.libraryError = nil
+        #expect(StatusLine.make(state) == .unreadableTranscripts([file]))
+        state.unreadable = []
+        #expect(StatusLine.make(state) == .blockedLink)
+        state.blockedLinkCommand = false
+        #expect(StatusLine.make(state) == .updateChecked("Up to date"))
+        state.updateCheckMessage = nil
+        #expect(StatusLine.make(state) == .stoppedForSilence(minutes: 15))
+        state.stoppedForSilence = false
+        #expect(StatusLine.make(state) == .saved)
+    }
+
+    /// Notices for an idle window don't show while recording.
+    @Test func recordingShowsListeningOrPaused() {
+        var state = State(status: .running, availableUpdate: update, unreadable: [file], blockedLinkCommand: true,
+                          language: .japanese, languageDetected: true)
+        #expect(StatusLine.make(state) == .listening(.japanese, detected: true))
+        state.isPaused = true
+        #expect(StatusLine.make(state) == .paused)
+        #expect(StatusLine.make(State(status: .failed("No microphone"))) == .problem("No microphone"))
+    }
+}

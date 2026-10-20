@@ -180,7 +180,7 @@ file in `~/Library/Preferences` on every run.
   `Resources/Info.plist` and add its items for each build handed out (`WhatsNewTests`).
 - `ThirdPartyNotices`: opens `Resources/ThirdPartyNotices.txt` (Help menu of both apps; build.sh and make-dmg.sh copy
   it). Most libraries and models used require attribution: adding one means adding it there (`ThirdPartyNoticesTests`).
-- Other pure helpers with tests: `WordReplacements` (custom words), `SpeakerStats`, `SpeakerTimeline`,
+- Other pure helpers with tests: `StatusLine` (which message the status bar shows, in order), `WordReplacements` (custom words), `SpeakerStats`, `SpeakerTimeline`,
   `SidebarGroups`, `CalendarMatcher`, `VocabularyNotebook`, `URLCommand` (earshot:// links), `NotesFolderSync`
   (Markdown copies in a notes folder, written from `saveNow()` when not recording).
 - `TranscriptStore` (UI state; settings through an injected `UserDefaults`, so tests pass `MemoryDefaults`). All
