@@ -129,11 +129,7 @@ struct ContentView: View {
 
     /// Saved transcripts plus the open one, which is not in the library until it has text.
     private var sidebarSessions: [TranscriptSession] {
-        var sessions = store.library.sessions.map { $0.id == store.session.id ? store.session : $0 }
-        if !sessions.contains(where: { $0.id == store.session.id }) {
-            sessions.insert(store.session, at: 0)
-        }
-        return sessions
+        store.allSessions
     }
 
     /// The sidebar's sessions, narrowed to those matching the search, with their match details.

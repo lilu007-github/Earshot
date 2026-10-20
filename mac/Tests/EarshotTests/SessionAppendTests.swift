@@ -80,6 +80,24 @@ struct SessionAppendTests {
         #expect(store.session.entries.last?.speaker == SpeakerKey(run: 3, source: .system, slot: 1))
     }
 
+    /// The open transcript as it is now, in place of its saved copy, or first while it isn't saved yet.
+    @Test @MainActor func allTranscriptsIncludeTheOpenOneAsItIsNow() {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: directory),
+                                    translator: FakeTranslator(), summarizer: FakeSummarizer())
+        var saved = TranscriptSession()
+        saved.notes = "saved"
+        store.library.save(saved)
+        #expect(store.allSessions.first?.id == store.session.id)   // the new, empty one
+        #expect(store.allSessions.count == 2)
+
+        store.open(saved.id)
+        store.session.notes = "changed"
+        #expect(store.allSessions.count == 1)
+        #expect(store.allSessions.first?.notes == "changed")
+    }
+
     @Test func theUsersVoiceIsNamedAfterThem() {
         var session = TranscriptSession()
         let me = SpeakerKey(run: 1, source: .microphone, slot: 2)

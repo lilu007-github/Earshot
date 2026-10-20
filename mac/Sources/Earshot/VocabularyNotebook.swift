@@ -57,8 +57,7 @@ struct VocabularyView: View {
     @Environment(\.openWindow) private var openWindow
 
     private var items: [VocabularyNotebook.Item] {
-        let sessions = store.library.sessions.map { $0.id == store.session.id ? store.session : $0 }
-        return VocabularyNotebook.filter(VocabularyNotebook.collect(sessions), by: query)
+        VocabularyNotebook.filter(VocabularyNotebook.collect(store.allSessions), by: query)
     }
 
     var body: some View {

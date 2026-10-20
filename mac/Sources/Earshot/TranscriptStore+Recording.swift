@@ -70,10 +70,11 @@ extension TranscriptStore {
         library.save(session)
     }
 
-    /// Every transcript, with the open one as it is now.
+    /// Every transcript, with the open one as it is now (first, while it isn't saved because it has no text yet).
+    /// The sidebar, the vocabulary notebook and Ask All Transcripts each used to build this themselves.
     var allSessions: [TranscriptSession] {
         var sessions = library.sessions.map { $0.id == session.id ? session : $0 }
-        if !sessions.contains(where: { $0.id == session.id }) { sessions.append(session) }
+        if !sessions.contains(where: { $0.id == session.id }) { sessions.insert(session, at: 0) }
         return sessions
     }
 

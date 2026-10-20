@@ -310,7 +310,8 @@ final class TranscriptStore {
     var saveAudioWhenSpeaking: Bool {
         didSet { defaults.set(saveAudioWhenSpeaking, forKey: "saveAudioWhenSpeaking") }
     }
-    /// Whether this run's audio is being saved, which the introduction tells the other side.
+    /// Whether this run's audio files are actually being written, which the introduction tells the other side;
+    /// `savesAudioThisRun` is only whether to try (a recorder that fails to start leaves this false).
     var isSavingAudio = false
     /// Where models download from (Hugging Face, or its mirror for mainland China).
     var modelSource: ModelSource {
