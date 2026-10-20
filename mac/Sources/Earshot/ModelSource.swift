@@ -35,6 +35,19 @@ enum ModelSource: String, CaseIterable, Identifiable {
         url == mirrorURL ? huggingFaceURL : mirrorURL
     }
 
+    /// The host's name for people: "hf-mirror.com" or "Hugging Face".
+    static func name(of url: String) -> String {
+        url == mirrorURL ? "hf-mirror.com" : "Hugging Face"
+    }
+
+    /// When a failed download moved this run to the other host, Settings says so: it used to show only the
+    /// choice, which was no longer where models came from. Nil while the chosen host is in use.
+    func switchedNote(region: String? = Locale.current.region?.identifier, current: String = ModelRegistry.baseURL) -> String? {
+        let chosen = baseURL(region: region)
+        guard current != chosen else { return nil }
+        return String(localized: "Downloading from \(Self.name(of: current)) until Earshot restarts: \(Self.name(of: chosen)) didn't work.")
+    }
+
     /// Points FluidAudio's downloads at the chosen host.
     static func apply(_ source: ModelSource, region: String? = Locale.current.region?.identifier) {
         ModelRegistry.baseURL = source.baseURL(region: region)

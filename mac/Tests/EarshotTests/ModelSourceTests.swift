@@ -14,6 +14,15 @@ struct ModelSourceTests {
         #expect(ModelSource.mirror.baseURL(region: "US") == ModelSource.mirrorURL)
     }
 
+    /// Settings says when a failed download moved this run to the other host.
+    @Test func settingsSayWhenTheOtherHostIsInUse() {
+        #expect(ModelSource.automatic.switchedNote(region: "US", current: ModelSource.huggingFaceURL) == nil)
+        #expect(ModelSource.automatic.switchedNote(region: "CN", current: ModelSource.mirrorURL) == nil)
+        let note = ModelSource.automatic.switchedNote(region: "US", current: ModelSource.mirrorURL)
+        #expect(note == "Downloading from hf-mirror.com until Earshot restarts: Hugging Face didn't work.")
+        #expect(ModelSource.mirror.switchedNote(region: "CN", current: ModelSource.huggingFaceURL)?.hasPrefix("Downloading from Hugging Face") == true)
+    }
+
     @Test func fallsBackToTheOtherHost() {
         #expect(ModelSource.fallback(for: ModelSource.huggingFaceURL) == ModelSource.mirrorURL)
         #expect(ModelSource.fallback(for: ModelSource.mirrorURL) == ModelSource.huggingFaceURL)

@@ -626,7 +626,7 @@
 "Hugging Face" = "Hugging Face";
 "hf-mirror.com (mainland China)" = "hf-mirror.com（中国大陆）";
 "Download Models From" = "模型下载来源";
-"Automatic uses hf-mirror.com in mainland China, where Hugging Face is slow or blocked, and Hugging Face elsewhere. If a download fails, the other one is tried." = "“自动”在中国大陆用 hf-mirror.com（Hugging Face 在那里慢或打不开），其他地方用 Hugging Face。一个下载失败时会自动换另一个再试。";
+"Automatic uses hf-mirror.com when this Mac's region is mainland China (System Settings → General → Language & Region), where Hugging Face is slow or blocked, and Hugging Face elsewhere. If a download fails, the other one is tried." = "这台 Mac 的地区设为中国大陆时（系统设置 → 通用 → 语言与地区），“自动”用 hf-mirror.com（Hugging Face 在那里慢或打不开），其他地方用 Hugging Face。一个下载失败时会自动换另一个再试。";
 "Couldn't download the models (%@). Check the internet connection, or choose another download source in Settings → Models & Storage." = "模型下载失败（%@）。请检查网络，或在“设置 → 模型与存储”里换一个下载来源。";
 "Spoken translation needs a virtual audio device that the meeting app can use as its microphone. Choose Install BlackHole in the Speak to Meeting menu, then choose BlackHole as the microphone in the meeting app." = "说给会议听需要一个虚拟音频设备，让会议软件把它当麦克风。请在“说给会议听”菜单里点“安装 BlackHole”，再在会议软件里把麦克风选成 BlackHole。";
 "Install BlackHole (Needed to Speak to Meetings)…" = "安装 BlackHole（说给会议听需要）…";
@@ -705,3 +705,4 @@
 "Only the translation in subtitles" = "字幕可以只看译文";
 "Point at the floating subtitles and click the eye to hide the original; a hint shows the way the first time." = "鼠标移到浮动字幕上，点眼睛图标就能隐藏原文；第一次会有提示。";
 "%@ didn't answer within %lld seconds." = "%@ 在 %lld 秒内没有回答。";
+"Downloading from %@ until Earshot restarts: %@ didn't work." = "这次运行改从 %@ 下载，重启 Earshot 后恢复：%@ 没下载成功。";

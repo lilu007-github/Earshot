@@ -441,8 +441,11 @@ private struct StorageSettings: View {
                 Picker("Download Models From", selection: Bindable(store).modelSource) {
                     ForEach(ModelSource.allCases) { source in Text(source.label).tag(source) }
                 }
-                Text("Automatic uses hf-mirror.com in mainland China, where Hugging Face is slow or blocked, and Hugging Face elsewhere. If a download fails, the other one is tried.")
+                Text("Automatic uses hf-mirror.com when this Mac's region is mainland China (System Settings → General → Language & Region), where Hugging Face is slow or blocked, and Hugging Face elsewhere. If a download fails, the other one is tried.")
                     .font(.caption).foregroundStyle(.secondary)
+                if let note = store.modelSource.switchedNote() {
+                    Text(note).font(.caption).foregroundStyle(.orange)
+                }
             }
             Section("Recordings") {
                 Picker("Keep Recordings", selection: Bindable(store).keepRecordingsDays) {
