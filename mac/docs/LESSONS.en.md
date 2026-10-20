@@ -467,6 +467,12 @@ The main window was a SwiftUI `WindowGroup`, for which `openWindow(id:)` means "
 
 **Lesson**: declare a window that should exist once as existing once, rather than looking for the existing one wherever it's opened. When a new feature uses an old path more often, the old path's faults show up at once.
 
+## 54. Blocking work in a background task holds up every other task
+
+Calling Claude Code / Codex wrote standard input and read the output (`readDataToEndOfFile`) in `Task.detached`. Those block for the whole time the tool runs, each holding a task thread, and there are only as many task threads as CPU cores. On a busy Mac (that day a Bluetooth daemon pegged a core), the integration test process stalled 9–14 s at startup: timing tests ran over and the real Claude Code got no input, failing with "Input must be provided either through stdin". The version without that day's change failed the same way, so at first it looked like load, nothing to do with the code. With reading and writing on GCD threads (results awaited through a continuation) and GCD timers, the whole first pass of the integration run passed under the same load. `SpeechQueue`'s timeout was the same story: a sleeping task wakes far too late when every thread is busy.
+
+**Lesson**: blocking calls (reading or writing a pipe, waiting synchronously) don't belong in tasks; put them on GCD or a thread and come back through a continuation, and the same for timers that must be on time. "Tests are flaky under load" may be your own code holding the threads.
+
 ## Still unresolved
 
 - Echo removal looks only at text. When the echo is recognized too poorly, it gets missed; during shadowing, your own words get wrongly deleted (it can be turned off).
