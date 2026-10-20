@@ -141,7 +141,7 @@ struct SpokenTranslationTests {
         store.status = .running
 
         store.handle(.committed([.init(speaker: 0, text: "我想改时间。", start: 0, language: .chinese)]), from: .microphone)
-        try await settle { store.speakingChain != nil }   // the utterance is complete and waiting for its translation
+        try await settle { store.speakingQueue.hasQueued }   // the utterance is complete and waiting for its translation
         #expect(await !gate.calls.isEmpty)
 
         store.speakTranslation = false

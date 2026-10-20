@@ -59,7 +59,8 @@ struct SpeechPolishingTests {
         defer { try? FileManager.default.removeItem(at: directory) }
         let (store, speaker) = makeStore(polish: false)
         store.handle(.committed([.init(speaker: 0, text: "Already English.", start: 0, language: .english)]), from: .microphone)
-        try await Task.sleep(for: .milliseconds(1_200))
+        try await settle { !speaker.said.isEmpty }
+        try await Task.sleep(for: .milliseconds(200))   // and nothing else is said
         #expect(speaker.said == ["Already English."])
         #expect(store.passingOwnVoice)
     }

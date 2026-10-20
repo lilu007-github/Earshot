@@ -99,8 +99,7 @@ extension TranscriptStore {
         utterance = UtteranceCollector()
         earlyTranslation = nil
         // What is still being translated must not be said once the user has turned this off (or stopped).
-        speakingChain?.cancel()
-        speakingChain = nil
+        speakingQueue.cancelAll()
         speechOutput?.stop()
         speechOutput = nil
         passThroughSlot.set(nil)
@@ -197,10 +196,9 @@ extension TranscriptStore {
         passingOwnVoice = true
         Log.audio.info("Spoken translation: the user speaks \(self.spokenLanguage.rawValue, privacy: .public); own voice on")
         guard !sendOriginalVoice else { return }
-        let (language, previous) = (spokenLanguage, speakingChain)
-        speakingChain = Task {
-            await previous?.value
-            guard !Task.isCancelled, self.speaker === speaker else { return }
+        let language = spokenLanguage
+        speakingQueue.enqueue({ text }) { [weak self] text in
+            guard let self, self.speaker === speaker else { return }
             say(text, in: language, with: speaker)
         }
     }
@@ -268,16 +266,16 @@ extension TranscriptStore {
     /// Translates `text` and queues it to be spoken, in order, noting it under the paragraph.
     private func speak(_ text: String, from source: TranscriptionLanguage, noting entryID: TranscriptEntry.ID) {
         guard let speaker else { return }
-        let (target, previous) = (spokenLanguage, speakingChain)
+        let target = spokenLanguage
         let early = earlyTranslation?.key == EarlyTranslation.Key(text: text, source: source, target: target) ? earlyTranslation : nil
         earlyTranslation = nil
-        speakingChain = Task {
-            let translation = if let early { await early.task.value } else { await spokenVersion(of: text, from: source, to: target) }
-            await previous?.value
+        speakingQueue.enqueue({ [weak self] in
+            if let early { return await early.task.value }
+            return await self?.spokenVersion(of: text, from: source, to: target)
+        }) { [weak self] translation in
             // Turned off (or stopped) while this was being translated: the output is gone, or a new one has
             // taken its place; either way the other side must not hear it now.
-            guard !Task.isCancelled, self.speaker === speaker else { return }
-            guard let translation, !translation.isEmpty else { return }
+            guard let self, self.speaker === speaker else { return }
             say(translation, in: target, with: speaker)
             if let index = session.entries.firstIndex(where: { $0.id == entryID }) {
                 let existing = session.entries[index].spokenTranslation

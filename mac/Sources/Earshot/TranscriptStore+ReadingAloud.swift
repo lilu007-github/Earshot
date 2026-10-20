@@ -17,8 +17,7 @@ extension TranscriptStore {
     }
 
     func stopReadingAloud() {
-        readingChain?.cancel()
-        readingChain = nil
+        readingQueue.cancelAll()
         listenerOutput?.stop()
         listenerOutput = nil
         listener = nil
@@ -33,11 +32,11 @@ extension TranscriptStore {
             Log.audio.info("Reading aloud: skipped the user's own words sent back by the other side")
             return
         }
-        let (target, previous) = (translationTarget, readingChain)
-        readingChain = Task {
-            let translation = try? await speechTranslator.translate(piece.text, from: piece.language, to: target)
-            await previous?.value
-            guard let translation, !translation.isEmpty, !Task.isCancelled else { return }
+        let (target, translator) = (translationTarget, speechTranslator)
+        readingQueue.enqueue({
+            try? await translator.translate(piece.text, from: piece.language, to: target)
+        }) { [weak self] translation in
+            guard let self else { return }
             // Removed meanwhile, as the far-end copy of the user's words (`farEndCopy`) or by the user: not read.
             guard session.entries.contains(where: { $0.id == entryID }) else {
                 Log.audio.info("Reading aloud: the paragraph was removed as an echo; not read")

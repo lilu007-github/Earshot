@@ -492,7 +492,7 @@ final class TranscriptStore {
     /// Where the microphone's audio is mixed into the speech output, read on the capture thread.
     @ObservationIgnored let passThroughSlot = PassThroughSlot()
     /// Keeps spoken translations in order even when translations finish out of order.
-    var speakingChain: Task<Void, Never>?
+    @ObservationIgnored let speakingQueue = SpeechQueue()
     /// What was recently said to the other side, so the microphone hearing it back (their phone's speaker in the
     /// same room, say) isn't transcribed as someone talking and translated again.
     @ObservationIgnored var spokenRecently = RecentSpeech()
@@ -500,7 +500,7 @@ final class TranscriptStore {
     var listener: (any Speaking)?
     @ObservationIgnored var listenerOutput: SpeechOutput?
     /// Keeps what is read to the user in order.
-    @ObservationIgnored var readingChain: Task<Void, Never>?
+    @ObservationIgnored let readingQueue = SpeechQueue()
     /// What was recently read to the user, so the microphone picking it up from the speakers isn't sent on.
     @ObservationIgnored var readAloudRecently = RecentSpeech()
     var pipelineStart = Date.now

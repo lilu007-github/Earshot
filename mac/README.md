@@ -238,6 +238,7 @@ Sources/Earshot/
   StatusLine.swift                         主窗口状态栏显示哪条消息（优先顺序）
   RecordingBar.swift                       浮动录音条（录音时长不算暂停）
   SpeechOutput.swift, ReadAloud.swift      说给会议听、朗读段落
+  SpeechQueue.swift                        要说的句子按顺序说出（并行准备、可整体取消、卡住的跳过）
   SpeechPolisher.swift                     说给会议听时润色你本来就说的语言（本机模型）
   SystemInputSwitcher.swift                说给会议听期间把系统麦克风换成虚拟设备（微信等）
   SpeechSynthesis.swift                    Kokoro 自然语音、整句合成、攒整句再说

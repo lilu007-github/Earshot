@@ -238,6 +238,7 @@ Sources/Earshot/
   StatusLine.swift                         Which message the main window's status bar shows (precedence)
   RecordingBar.swift                       Floating recording bar (time without pauses)
   SpeechOutput.swift, ReadAloud.swift      Speak to Meeting, reading paragraphs aloud
+  SpeechQueue.swift                        Says queued sentences in order (prepared in parallel, cancelled as a whole, stuck ones skipped)
   SpeechPolisher.swift                     Polishes what you already say in the meeting's language (on-device model)
   SystemInputSwitcher.swift                Makes the virtual device the system microphone during Speak to Meeting (WeChat etc.)
   SpeechSynthesis.swift                    Kokoro natural voice, whole-sentence synthesis, collecting utterances
