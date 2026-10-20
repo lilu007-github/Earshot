@@ -300,11 +300,7 @@ struct ContentView: View {
                 Toggle("Translate", isOn: $store.showTranslation)
                 ReadTranslationsAloudToggle(store: store)
                 Divider()
-                Picker("Translate Into", selection: $store.translationTarget) {
-                    ForEach(TranscriptionLanguage.translationTargets) { language in
-                        Text(verbatim: language.displayName).tag(language)
-                    }
-                }
+                TranslationTargetPicker("Translate Into", selection: $store.translationTarget)
                 .pickerStyle(.inline)
             } label: {
                 Label("Translate", systemImage: store.showTranslation ? "character.bubble.fill" : "character.bubble")

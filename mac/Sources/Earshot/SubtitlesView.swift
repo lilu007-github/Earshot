@@ -16,9 +16,7 @@ struct SubtitlesView: View {
                     Divider()
                     ForEach(TranscriptionLanguage.allCases) { Text($0.displayName).tag(Optional($0)) }
                 }
-                Picker("Subtitles In", selection: $store.translationTarget) {
-                    ForEach(TranscriptionLanguage.translationTargets) { Text($0.displayName).tag($0) }
-                }
+                TranslationTargetPicker("Subtitles In", selection: $store.translationTarget)
             } footer: {
                 Text("Used both while you watch and for subtitle files.").foregroundStyle(.secondary)
             }

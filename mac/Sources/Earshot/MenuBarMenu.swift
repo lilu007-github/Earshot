@@ -49,11 +49,7 @@ struct MenuBarMenu: View {
         }
         Toggle("Translate", isOn: $store.showTranslation)
         ReadTranslationsAloudToggle(store: store)
-        Picker("Translate Into", selection: $store.translationTarget) {
-            ForEach(TranscriptionLanguage.translationTargets) { language in
-                Text(verbatim: language.displayName).tag(language)
-            }
-        }
+        TranslationTargetPicker("Translate Into", selection: $store.translationTarget)
         Toggle("Subtitles", isOn: $store.showSubtitles)
             .keyboardShortcut(GlobalHotKey.Action.toggleSubtitles.shortcut().keyboardShortcut)
         Toggle("Save Audio for Playback", isOn: $store.saveAudio)
@@ -126,6 +122,26 @@ struct LanguageOptions: View {
     }
 }
 
+/// A picker of the languages translations (and spoken translations) can go into, in their own names. It was
+/// written out in five places: the toolbar, the menu bar, Settings, the setup assistant and Hibiki.
+struct TranslationTargetPicker: View {
+    let title: LocalizedStringKey
+    @Binding var selection: TranscriptionLanguage
+
+    init(_ title: LocalizedStringKey, selection: Binding<TranscriptionLanguage>) {
+        self.title = title
+        _selection = selection
+    }
+
+    var body: some View {
+        Picker(title, selection: $selection) {
+            ForEach(TranscriptionLanguage.translationTargets) { language in
+                Text(verbatim: language.displayName).tag(language)
+            }
+        }
+    }
+}
+
 /// Which languages Automatic chooses among (`automaticLanguages`), one switch each; the last one can't be
 /// turned off. A guess outside them is read again as one of them.
 struct AutomaticLanguageToggles: View {
@@ -162,11 +178,7 @@ struct SpokenTranslationMenu: View {
             .disabled(store.speaker == nil)
             .help("Tells the other side, in their language, that you're a real person using a live translator, that they'll hear you a few seconds late, and that the call is transcribed (and recorded, if audio is saved). Works while recording with Speak My Words Translated on.")
         Divider()
-        Picker("Other Side Hears", selection: $store.spokenLanguage) {
-            ForEach(TranscriptionLanguage.translationTargets) { language in
-                Text(language.displayName).tag(language)
-            }
-        }
+        TranslationTargetPicker("Other Side Hears", selection: $store.spokenLanguage)
         Picker("Voice", selection: $store.spokenVoice) {
             if store.naturalVoiceReady {
                 Text("Natural Voice, Female").tag(SpokenVoice.natural(.female))

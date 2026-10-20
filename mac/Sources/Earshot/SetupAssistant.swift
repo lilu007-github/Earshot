@@ -240,11 +240,7 @@ private struct LanguageStep: View {
                 }
                 Section {
                     Toggle("Translate", isOn: $store.showTranslation)
-                    Picker("Translate Into", selection: $store.translationTarget) {
-                        ForEach(TranscriptionLanguage.translationTargets) { language in
-                            Text(verbatim: language.displayName).tag(language)
-                        }
-                    }
+                    TranslationTargetPicker("Translate Into", selection: $store.translationTarget)
                     .disabled(!store.showTranslation)
                     ReadTranslationsAloudToggle(store: store)
                 }

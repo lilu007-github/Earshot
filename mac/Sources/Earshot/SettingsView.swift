@@ -55,11 +55,7 @@ private struct GeneralSettings: View {
                     .fixedSize()
             }
             Toggle("Translate", isOn: $store.showTranslation)
-            Picker("Translate Into", selection: $store.translationTarget) {
-                ForEach(TranscriptionLanguage.translationTargets) { language in
-                    Text(verbatim: language.displayName).tag(language)
-                }
-            }
+            TranslationTargetPicker("Translate Into", selection: $store.translationTarget)
             Toggle("Summarize When Recording Stops", isOn: $store.summarizeWhenDone)
                 .help("Write a summary with Apple's on-device model after recording or importing (needs Apple Intelligence)")
             if store.summarizeWhenDone, let reason = store.summaryUnavailable {
