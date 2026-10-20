@@ -44,6 +44,7 @@ struct SpeechQueueTests {
         queue.enqueue({ "next" }) { said.lines.append($0) }
         await queue.drain()
         #expect(said.lines == ["next"])
-        #expect(Date.now.timeIntervalSince(start) < 5)
+        // Only shows the 30 s sentence wasn't waited for: a busy machine can stall the test process for seconds.
+        #expect(Date.now.timeIntervalSince(start) < 15)
     }
 }
