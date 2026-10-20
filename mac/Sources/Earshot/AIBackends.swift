@@ -132,6 +132,17 @@ struct CommandLineCompleter: TextCompleting {
         return String(localized: "\(tool) failed: \(detail.isEmpty ? String(localized: "no details") : detail)")
     }
 
+    /// Runs blocking work on a dispatch thread.
+    static func onThread<T: Sendable>(_ work: @escaping @Sendable () -> T) async -> T {
+        await withCheckedContinuation { continuation in
+            DispatchQueue.global().async { continuation.resume(returning: work()) }
+        }
+    }
+
+    static func seconds(_ duration: Duration) -> Double {
+        Double(duration.components.seconds) + Double(duration.components.attoseconds) / 1e18
+    }
+
     /// Codex has no system prompt option, so the instructions go first in the prompt.
     func input(system: String, prompt: String) -> String {
         switch tool {
@@ -162,30 +173,37 @@ struct CommandLineCompleter: TextCompleting {
         try process.run()
 
         let text = input(system: system, prompt: prompt)
-        let writer = Task.detached {
+        // Writing and reading block until the tool is done with them, so they run on dispatch threads, not on
+        // the task threads: blocking those starved other work, and a writer waiting for a free task thread came
+        // too late for Claude Code ("Input must be provided either through stdin", BACKLOG 12).
+        async let wrote: Void = Self.onThread {
             // The tool may exit without reading (not signed in, a crash, the watchdog). Writing then fails with
             // EPIPE: an error here, not a SIGPIPE or an exception that ends Earshot (LESSONS #41).
             try? stdin.fileHandleForWriting.write(contentsOf: Data(text.utf8))
             try? stdin.fileHandleForWriting.close()
         }
-        let reader = Task.detached { stdout.fileHandleForReading.readDataToEndOfFile() }
-        let errorReader = Task.detached { stderr.fileHandleForReading.readDataToEndOfFile() }
+        async let read = Self.onThread { stdout.fileHandleForReading.readDataToEndOfFile() }
+        async let readErrors = Self.onThread { stderr.fileHandleForReading.readDataToEndOfFile() }
         // The tool runs in its own process group, and terminate() signals the whole group, so a child such as
         // Codex's native binary under its npm launcher goes too. One that ignores the request would keep the
         // output pipes open and the readers waiting, so the group is killed a little later.
         let timedOut = TimeoutFlag()
         let (timeout, killDelay, group) = (timeout, killDelay, process.processIdentifier)
-        let watchdog = Task {
-            try await Task.sleep(for: timeout)
+        // Dispatch timers, for the same reason: a sleeping task can wake far too late when the task threads are busy.
+        let killGroup = DispatchWorkItem { kill(-group, SIGKILL) }
+        let watchdog = DispatchWorkItem {
             timedOut.set()
             process.terminate()
-            try await Task.sleep(for: killDelay)
-            kill(-group, SIGKILL)
+            DispatchQueue.global().asyncAfter(deadline: .now() + Self.seconds(killDelay), execute: killGroup)
         }
-        defer { watchdog.cancel() }
-        _ = await writer.value
-        let output = await reader.value
-        let errors = await errorReader.value
+        DispatchQueue.global().asyncAfter(deadline: .now() + Self.seconds(timeout), execute: watchdog)
+        defer {
+            watchdog.cancel()
+            killGroup.cancel()
+        }
+        _ = await wrote
+        let output = await read
+        let errors = await readErrors
         process.waitUntilExit()
 
         if timedOut.isSet {

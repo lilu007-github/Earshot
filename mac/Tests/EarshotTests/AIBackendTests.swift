@@ -93,6 +93,15 @@ struct CommandLineCompleterTests {
         #expect(Date.now.timeIntervalSince(start) < 10)
     }
 
+    /// A tool that starts reading its input late still gets all of it (the write waits on a dispatch thread).
+    @Test func aToolReadingLateGetsTheWholePrompt() async throws {
+        let tool = try script("sleep 1; cat")
+        let completer = CommandLineCompleter(tool: .claudeCode(model: "sonnet"), executable: tool)
+        let prompt = String(repeating: "Transcript line. ", count: 20_000)
+        let reply = try await completer.complete(system: "", prompt: prompt, maxTokens: 10)
+        #expect(reply == prompt.trimmingCharacters(in: .whitespaces))
+    }
+
     @Test func findsToolsInTheUsualPlaces() throws {
         let tool = try script("exit 0")
         let folder = tool.deletingLastPathComponent()

@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- **Fix: Claude Code saying it got no input on a busy Mac**: handing it the text could be held up by other work until Claude Code gave up; it now happens on its own thread.
 - **Queued sentences aren't said after stopping, and one stuck translation no longer holds up the rest**: turning off Speak to Meeting or Read the Other Side to Me, or stopping, used to cancel only the newest sentence, so ones queued before could still be said; now they all go. A sentence whose translation isn't ready after 30 seconds (stuck on a language pack download, say) used to hold up everything after it; it is now skipped.
 - **Fix: "Open Earshot" opened another window**: clicking "Open Earshot" on the floating recording bar while recording (or "Open Earshot Window" in the menu bar) opened a second, identical main window when one was already open. There is now one main window, which these bring forward; ⌘N no longer opens another. Hibiki likewise.
 - **Floating recording bar** (as in Otter): while recording, a small bar at the top right shows a red dot and the time, with buttons to pause/resume, stop and open Earshot. On a call you needn't switch back to the Earshot window, and clicking the bar doesn't take focus from the call window; it shows over full-screen apps too and can be dragged elsewhere, keeping its place. Paused, it says so and the time stands still; the menu bar and status bar times now leave out paused time too. It can be turned off in Settings → General.

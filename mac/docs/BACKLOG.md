@@ -27,7 +27,7 @@
 9. （已做，2026-10-15：宽松读取、原文件备份、打不开的列在状态栏、格式版本，见设计文档"读不出的转写不会消失"）旧转写文件解析失败时静默消失（`SessionLibrary.load` 用 `try?`），也没有 schema 版本号；嵌套类型（摘要、教练反馈、章节）再加任何必填字段，所有带摘要的老文件都会不见。至少记日志并保留文件，最好加版本号和一条"读老 JSON"的测试。
 10. （已做，2026-10-15：BlackHole 套件单独跑，计时检查在集成测试里放宽 `TestLoad.factor` 倍，润色按同一测试里的短句定上限，摘要内容检查多试一次；整轮集成测试连续两次全过）**集成测试在负载下脆弱**：BlackHole 套件和管线套件一起跑会争抢模型超时，`OnDevicePolisherIntegrationTests` 的 5 秒上限在整轮里变成 25 秒；单独跑都过。单元测试里也有：`LongTranscriptPerformanceTests`（50 毫秒、100 毫秒的上限）机器忙时跑到 0.24–0.28 秒，`AudioDeviceObserverTests` 的合并计时也偶尔失败，单独重跑都过。2026-10-12 整轮集成测试里又见到 `WaitTests.givesUpOnATaskThatNeverEnds`（2 秒上限跑到 5 秒）和 `OnDeviceSummarizerIntegrationTests`（摘要漏了"周三"），单独跑也都过。`test.sh --integration` 应当把这几个套件串行，或者把时间断言换成"相对基线"。
 11. **对方传回的回声（`farEndCopy`）还要看实测再调**：日志里记了每次两路对上的时间差。(a) 删掉已写进转写的电脑声音段落代价大（判断错了就是删了对方的话），如果时间差常落在 0.15 秒附近，删段落时要求更大的余量，比不写新来的一句更谨慎。(b) 比对用的是段落的 `lastUpdate`（最后一句的开始），多句段落里前面某句被传回来时时间差算错，应改成用匹配到的那句自己的开始时间。(c)（已做，2026-10-15）电脑声音那份先定稿时已经排进"把对方的话念给我听"，删段落时应同时取消这次朗读，否则开着朗读的人会先听到自己的话被翻译回来。
-12. **线程池被占满时，`CommandLineCompleter` 会出错**（2026-10-19 集成测试发现）：给 Claude Code 写标准输入的是一个 `Task.detached`，测试进程开头卡住 9–14 秒时它排不上队，Claude Code 等不到输入就报"Input must be provided either through stdin…"；超时用的 `Task.sleep` 也会醒得太晚（`SpeechQueue` 已经改用 GCD 定时器）。两处都改成 GCD 或独立线程，一个小提交。
+12. （已做，2026-10-19：读写放到 GCD 线程，计时改用 GCD 定时器）**线程池被占满时，`CommandLineCompleter` 会出错**（2026-10-19 集成测试发现）：给 Claude Code 写标准输入的是一个 `Task.detached`，测试进程开头卡住 9–14 秒时它排不上队，Claude Code 等不到输入就报"Input must be provided either through stdin…"；超时用的 `Task.sleep` 也会醒得太晚（`SpeechQueue` 已经改用 GCD 定时器）。两处都改成 GCD 或独立线程，一个小提交。
 
 ## 跨平台
 
