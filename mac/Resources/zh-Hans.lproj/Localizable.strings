@@ -704,3 +704,4 @@
 "Each button shows its name underneath, every time you open Earshot. Right-click the toolbar to show icons only." = "每次打开 Earshot，按钮下面都显示名字。想只看图标，右键工具栏就能改。";
 "Only the translation in subtitles" = "字幕可以只看译文";
 "Point at the floating subtitles and click the eye to hide the original; a hint shows the way the first time." = "鼠标移到浮动字幕上，点眼睛图标就能隐藏原文；第一次会有提示。";
+"%@ didn't answer within %lld seconds." = "%@ 在 %lld 秒内没有回答。";

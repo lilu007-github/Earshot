@@ -53,6 +53,14 @@ enum AIBackend: String, CaseIterable, Identifiable {
 
 /// Runs the Claude Code or Codex command-line tool once per request. Each call starts the tool, which
 /// takes a few seconds, and counts against the subscription's usage limits.
+/// Set once by the watchdog when a command-line tool runs out of time.
+private final class TimeoutFlag: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value = false
+    func set() { lock.withLock { value = true } }
+    var isSet: Bool { lock.withLock { value } }
+}
+
 struct CommandLineCompleter: TextCompleting {
     enum Tool: Sendable {
         case claudeCode(model: String)
@@ -76,6 +84,8 @@ struct CommandLineCompleter: TextCompleting {
     let tool: Tool
     let executable: URL
     var timeout: Duration = .seconds(240)
+    /// How long a timed-out tool gets to quit after being asked before it and its children are killed.
+    var killDelay: Duration = .seconds(5)
 
     /// Apps opened from the Finder get a minimal PATH, so look where installers put these tools.
     static let searchDirectories: [URL] = {
@@ -160,9 +170,17 @@ struct CommandLineCompleter: TextCompleting {
         }
         let reader = Task.detached { stdout.fileHandleForReading.readDataToEndOfFile() }
         let errorReader = Task.detached { stderr.fileHandleForReading.readDataToEndOfFile() }
+        // The tool runs in its own process group, and terminate() signals the whole group, so a child such as
+        // Codex's native binary under its npm launcher goes too. One that ignores the request would keep the
+        // output pipes open and the readers waiting, so the group is killed a little later.
+        let timedOut = TimeoutFlag()
+        let (timeout, killDelay, group) = (timeout, killDelay, process.processIdentifier)
         let watchdog = Task {
             try await Task.sleep(for: timeout)
+            timedOut.set()
             process.terminate()
+            try await Task.sleep(for: killDelay)
+            kill(-group, SIGKILL)
         }
         defer { watchdog.cancel() }
         _ = await writer.value
@@ -170,6 +188,9 @@ struct CommandLineCompleter: TextCompleting {
         let errors = await errorReader.value
         process.waitUntilExit()
 
+        if timedOut.isSet {
+            throw Failure(message: String(localized: "\(tool.executableName) didn't answer within \(Int(timeout.components.seconds)) seconds."))
+        }
         guard process.terminationReason == .exit, process.terminationStatus == 0 else {
             throw Failure(message: Self.failureMessage(tool: tool.executableName, errors: String(decoding: errors, as: UTF8.self)))
         }

@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- **Claude Code / Codex timeouts say so**: when an AI tool didn't answer within 4 minutes, the message used to be "codex failed:" plus the tool's last line of output, which didn't say it had timed out; it now reads "codex didn't answer within 240 seconds." A tool that ignores the request to quit is killed 5 seconds later along with the programs it started, so nothing waits forever.
 ## 0.12 (2026-10-19)
 
 - **Version 0.12**: What's New lists toolbar buttons that say what they do and subtitles with only the translation.

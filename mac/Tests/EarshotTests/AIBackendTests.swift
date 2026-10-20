@@ -68,6 +68,31 @@ struct CommandLineCompleterTests {
         #expect(Date.now.timeIntervalSince(start) < 10)
     }
 
+    /// Says it ran out of time, rather than showing the tool's last line of output.
+    @Test func aTimeoutSaysSo() async throws {
+        let tool = try script("echo 'warming up' >&2; sleep 30")
+        let completer = CommandLineCompleter(tool: .codex(model: nil, effort: nil), executable: tool, timeout: .seconds(1))
+        do {
+            _ = try await completer.complete(system: "", prompt: "x", maxTokens: 10)
+            Issue.record("expected a failure")
+        } catch {
+            #expect(error.localizedDescription == "codex didn't answer within 1 seconds.")
+        }
+    }
+
+    /// A child that ignores being asked to quit (and holds standard output) is killed with its parent's group,
+    /// so the answer doesn't wait on it forever.
+    @Test func stopsAChildThatIgnoresTheRequestToQuit() async throws {
+        let tool = try script("trap '' TERM; (trap '' TERM; sleep 30) & wait")
+        let completer = CommandLineCompleter(tool: .claudeCode(model: "sonnet"), executable: tool,
+                                             timeout: .milliseconds(300), killDelay: .milliseconds(300))
+        let start = Date.now
+        await #expect(throws: CommandLineCompleter.Failure.self) {
+            _ = try await completer.complete(system: "", prompt: "x", maxTokens: 10)
+        }
+        #expect(Date.now.timeIntervalSince(start) < 10)
+    }
+
     @Test func findsToolsInTheUsualPlaces() throws {
         let tool = try script("exit 0")
         let folder = tool.deletingLastPathComponent()
