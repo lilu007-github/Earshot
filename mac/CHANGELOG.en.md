@@ -43,6 +43,7 @@
 - **Fix: a Codex model the ChatGPT account can't use failed every request**: a chosen model missing from Codex's list (Codex keeps it to what the account can use) now gives way to Codex's own setting and is marked "(not available)" in Settings; the error reads as a sentence ("this model isn't available with your ChatGPT account; choose another") instead of cut-off JSON, and never carries transcript text.
 - **A choice of Codex model**: for AI features on a ChatGPT subscription, the Codex model still defaults to your own Codex settings, and Settings → AI can pick one from Codex's model list.
 - **Automatic chooses only among your languages, no more stray Japanese**: a friend's "哈喽哈喽" at the start of a recording came out as Japanese "ハのーハの". Automatic now chooses by default between the system language and English (Chinese and English on a Chinese system), and a sentence guessed as another language is read again in yours (measured: "哈喽哈喽" became "hello哈喽", and "嗯嗯" no longer becomes "うんうん"). "Automatic Detects" in the language menu, Settings, and the setup assistant picks the languages; Hibiki still detects all of them.
+
 ## 0.9 (2026-10-08)
 
 - **Version 0.9**: What's New lists BlackHole in one step and a simpler voice menu.
@@ -54,6 +55,7 @@
 
 - **Version 0.8**: What's New lists installing BlackHole without a VPN.
 - **Installing BlackHole without a VPN**: BlackHole's site is abroad and may be unreachable from mainland China; Earshot's releases now carry an unmodified copy of the installer (with the GPL license and the source location), which the one-click install tries first before the developer's site, with the same checksum either way.
+
 ## 0.7 (2026-10-08)
 
 - **Version 0.7**: What's New lists this version's highlights (nothing lost, more accurate transcripts, clear about where things go, steadier subtitles and notes, Speak to Meeting).
