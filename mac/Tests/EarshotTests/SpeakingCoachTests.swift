@@ -2,6 +2,15 @@ import Foundation
 import Testing
 @testable import Earshot
 
+/// The coach is a preview feature (BACKLOG 13): the right panel offers its tab only with the flag on.
+@MainActor
+struct CoachVisibilityTests {
+    @Test func theTabIsOfferedOnlyAsAPreview() {
+        #expect(ContentView.InspectorPanel.offered(preview: false) == [.notes, .ask])
+        #expect(ContentView.InspectorPanel.offered(preview: true) == [.notes, .ask, .coach])
+    }
+}
+
 struct SpeakingFeedbackParsingTests {
     @Test func readsTheAnswerAndDropsBrokenItems() throws {
         let reply = """

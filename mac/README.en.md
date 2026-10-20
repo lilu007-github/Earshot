@@ -15,7 +15,6 @@ Earshot turns English, Japanese, Chinese, Korean, and Cantonese conversations in
 - **Speaker separation**: speakers are labeled Speaker 1, 2, … by their voice. You can rename and merge them. After you register your own voice, everything you say is always labeled "Me".
 - **Recognize people by voice**: rename a speaker once, and Earshot will recognize that person in later recordings (it stores only a voiceprint, not audio).
 - **Who talked how much**: above the transcript you see each person's share of speaking time and a timeline (who spoke when; click to jump there). Click the share bar to see **Speaking Stats**: number of turns, word count, longest turn, number of questions, and how often filler words (um, えーと, 嗯) were used. Useful for speaking practice.
-- **Speaking coach**: the **Coach** tab in the right panel reviews how one person (you, by default) spoke: how to fix grammar mistakes, more natural ways to say things, and which words may have been misheard because of pronunciation (for example sink → think) and how to pronounce them. Click the speaker icon to hear the standard pronunciation. It uses the AI chosen in Settings (Claude Code, Codex, or the API), or the on-device model if none is set.
 - **Pause / Resume**: nothing is transcribed or recorded while paused, and speaker numbers stay the same after you resume.
 - **Custom Words**: names and terms that are always misrecognized ("lou lee" → "Lu Li") are fixed automatically when text is finalized. You can also fix existing transcripts in one click. Right-click a paragraph and choose "Always Correct a Word…" to add one right there, without going to Settings.
 - **Clean mode**: hides um, uh, えーと, 嗯, and repeats like "you you you". The original text is kept.
@@ -149,7 +148,6 @@ Installed copies check once a day (reading the release's `latest.json`) and offe
 |---|---|
 | ✨ Summarize | Generate an overview, key points, action items, and vocabulary, written in the translation language and shown at the top of the transcript. The small arrow menu lets you choose the conversation type (General, Meeting, Lecture or Class, Interview) |
 | Notes | Write your own notes in the right panel (you can also write an agenda before recording) |
-| Coach | Third tab in the right panel: choose a speaker and click "Review Speaking" |
 | Ask | Ask questions about the current transcript in the right panel; answers are saved in the transcript. "What did I miss?" summarizes the last 5 minutes |
 | Import button / ⌘O / drag files into the window | Transcribe audio or video files (select several to queue them up). The status bar shows progress, and you can cancel |
 | ⇧⌘O / drag a web link into the window | Download audio from YouTube or other links and transcribe it. Right-click the transcript to open the original video |
@@ -245,7 +243,7 @@ Sources/Earshot/
   Summarizer.swift, TranscriptQA.swift, ChatView.swift   Summary, Ask (Apple on-device LLM)
   Chapters.swift, SpeakerTimeline.swift    Chapters, speaker timeline
   NotesView.swift                          Notes
-  SpeakingCoach.swift, CoachView.swift     Speaking coach
+  SpeakingCoach.swift, CoachView.swift     Speaking coach (preview feature, hidden by default)
   VocabularyNotebook.swift                 Vocabulary Notebook
   LibraryQA.swift, LibraryChatView.swift   Ask All Transcripts
   FileTranscriber.swift, LinkDownloader.swift   File import, downloading from links

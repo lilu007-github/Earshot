@@ -338,6 +338,8 @@ Shows language learners how well they speak. All of one speaker's paragraphs (cl
 
 By default it reviews "me" (the speaker with an enrolled voice); otherwise, the person who spoke most on the microphone. With an AI backend (Claude Code, Codex, or the API) and "Summaries and Questions" on, it uses that and can read everything. Otherwise it uses the on-device model and only looks at the last 1800 characters or so. At most 8 items per category, and the prompt says "leave it empty if there are no problems, don't make things up". Results are stored in the transcript's `coaching` field.
 
+**A preview feature since 2026-10-19** (BACKLOG 13): the right panel has a Coach tab only with `previewFeatures` on (`InspectorPanel.offered(preview:)`; how to turn it on is under polishing in "Speak to Meeting"). The reason: it asks the on-device model for JSON and parses it, small models often get the format wrong, and all the user sees is "unreadable answer"; it is also a learning feature, far from the live-translation core. The code, tests, and the transcript's `coaching` field stay.
+
 ### Ask AI
 
 Answers questions about the transcript with the on-device large model (`OnDeviceAnswerer`). Each line is "[min:sec] Speaker: original (translation)". The instructions require answering only from the record, citing times, and saying "I don't know" when the answer isn't there. The context is only about 4000 tokens: short transcripts are given whole. For long ones, each line is scored by "number of two-character combinations shared with the question", the highest-scoring lines are picked up to 2400 characters, and then put back in original order (`TranscriptContext.relevant`). Questions and answers are saved in the transcript's `chat` field.

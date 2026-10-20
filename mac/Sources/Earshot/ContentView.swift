@@ -17,7 +17,21 @@ struct ContentView: View {
     @State private var renameDraft = ""
     @State private var linkDraft = ""
 
-    enum InspectorPanel { case notes, ask, coach }
+    enum InspectorPanel: CaseIterable {
+        case notes, ask, coach
+
+        /// The tabs offered. The coach is a preview feature (BACKLOG 13) until it has proved itself in real use:
+        /// it asks the model for JSON, which small on-device models often get wrong.
+        static func offered(preview: Bool) -> [InspectorPanel] { preview ? allCases : [.notes, .ask] }
+
+        var title: LocalizedStringKey {
+            switch self {
+            case .notes: LocalizedStringKey("Notes")
+            case .ask: LocalizedStringKey("Ask")
+            case .coach: LocalizedStringKey("Coach")
+            }
+        }
+    }
 
     /// On when the inspector shows `panel`; turning it on switches to that panel.
     private func panelBinding(_ panel: InspectorPanel) -> Binding<Bool> {
@@ -46,9 +60,9 @@ struct ContentView: View {
             .inspector(isPresented: $showInspector) {
                 VStack(spacing: 0) {
                     Picker("Panel", selection: $inspectorPanel) {
-                        Text("Notes").tag(InspectorPanel.notes)
-                        Text("Ask").tag(InspectorPanel.ask)
-                        Text("Coach").tag(InspectorPanel.coach)
+                        ForEach(InspectorPanel.offered(preview: store.previewFeatures), id: \.self) { panel in
+                            Text(panel.title).tag(panel)
+                        }
                     }
                     .pickerStyle(.segmented)
                     .labelsHidden()
