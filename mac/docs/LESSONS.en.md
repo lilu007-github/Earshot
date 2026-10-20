@@ -461,6 +461,12 @@ Labels under the toolbar icons were set on the first launch, by switching `NSToo
 
 **Lesson**: a default set only on the first launch needs the system to actually remember it; if unsure, save it yourself and apply it every time. A feature being "done" doesn't mean users see it: look on someone else's Mac, or after a second launch.
 
+## 53. A window group made one more window with every "Open"
+
+The main window was a SwiftUI `WindowGroup`, for which `openWindow(id:)` means "open another", not "bring it forward". The menu bar's "Open Earshot Window" had always been written that way unnoticed; with the new floating recording bar, clicking "Open Earshot" while recording at once showed the user two identical windows stacked. It is now a `Window` (as the vocabulary notebook, Ask All Transcripts and shortcuts windows already were): one main window, which `openWindow` brings forward, and ⌘N no longer opens another. Hibiki likewise.
+
+**Lesson**: declare a window that should exist once as existing once, rather than looking for the existing one wherever it's opened. When a new feature uses an old path more often, the old path's faults show up at once.
+
 ## Still unresolved
 
 - Echo removal looks only at text. When the echo is recognized too poorly, it gets missed; during shadowing, your own words get wrongly deleted (it can be turned off).

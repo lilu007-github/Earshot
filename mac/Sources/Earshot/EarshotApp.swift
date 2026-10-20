@@ -29,7 +29,9 @@ struct EarshotApp: App {
     }
 
     var body: some Scene {
-        WindowGroup("Earshot", id: Self.mainWindowID) {
+        // One main window: `openWindow` on a window group always made another, so Open Earshot on the recording
+        // bar gave the user a second window over the first (LESSONS #53). A `Window` is brought forward instead.
+        Window("Earshot", id: Self.mainWindowID) {
             ContentView(store: store)
         }
         .defaultSize(width: 560, height: 640)

@@ -52,7 +52,7 @@ struct SubtitlesApp: App {
     }
 
     var body: some Scene {
-        WindowGroup("Hibiki", id: Self.mainWindowID) {
+        Window("Hibiki", id: Self.mainWindowID) {   // one window, as in Earshot
             SubtitlesView(store: store)
         }
         .windowResizability(.contentSize)
