@@ -7,7 +7,7 @@ import Foundation
 /// up after `patience` and the queue moves on.
 @MainActor
 final class SpeechQueue {
-    static let defaultPatience: Duration = .seconds(30)
+    nonisolated static let defaultPatience: Duration = .seconds(30)
 
     private var chain: Task<Void, Never>?
     private let patience: Duration
