@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+## 0.14 (2026-10-20)
+
+- **Version 0.14**: What's New lists fewer of your own words sent back.
 - **Echo removal times the sentence that matches**: when the other side sent back the first sentence of a paragraph you went on with, the time difference was taken from your last sentence, came out negative, and the copy stayed in the transcript; it is now taken from the sentence that matches. A system-audio copy split in two is timed from its first half, so the speakers echoing into the microphone is no longer taken for the other side sending your words back.
 
 ## 0.13 (2026-10-19)

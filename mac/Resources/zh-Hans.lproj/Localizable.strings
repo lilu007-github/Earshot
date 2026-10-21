@@ -718,3 +718,5 @@
 "While recording, a small bar shows the time, with Pause, Stop and Open Earshot, without switching away from your call." = "录音时有个小条显示时长，能暂停、停止、打开 Earshot，不用离开通话窗口。";
 "One Earshot window" = "只有一个 Earshot 窗口";
 "Open Earshot brings the window you have forward instead of opening a second one." = "点\"打开 Earshot\"会把已有的窗口拿到前面，不再多开一个。";
+"Fewer of your own words sent back" = "更少听到自己传回来的话";
+"When the other side's microphone sends back what you said, that copy is removed more reliably, even from the middle of what you went on to say." = "对方的麦克风把你的话传回来时，那份能更可靠地去掉，你接着说了好几句时也一样。";

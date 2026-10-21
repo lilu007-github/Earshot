@@ -106,6 +106,11 @@ enum WhatsNew {
                 Item(icon: "macwindow", title: "One Earshot window",
                      detail: "Open Earshot brings the window you have forward instead of opening a second one."),
             ]
+        case "0.14":
+            [
+                Item(icon: "waveform.badge.minus", title: "Fewer of your own words sent back",
+                     detail: "When the other side's microphone sends back what you said, that copy is removed more reliably, even from the middle of what you went on to say."),
+            ]
         default: []
         }
     }
