@@ -134,6 +134,34 @@ struct EchoFilterTests {
         #expect(EchoFilter.bestSubstringDistance(of: Array("lihgt"), in: Array("thelightis")) == 2)
         #expect(EchoFilter.bestSubstringDistance(of: Array("abc"), in: []) == 3)
         #expect(EchoFilter.normalized("Hi, THERE! 3pm") == Array("hithere3pm"))
+        #expect(EchoFilter.bestSubstringMatch(of: Array("lihgt"), in: Array("thelightis")).range == 3..<8)
+    }
+
+    @Test func saysWhereTheEchoIs() {
+        #expect(EchoFilter.echoRange(of: "Wednesday works", in: "Hi there. Wednesday works for me.") == 7..<21)
+        #expect(EchoFilter.echoRange(of: "next week", in: "Hi there. Wednesday works for me.") == nil)
+    }
+}
+
+struct SentenceStartsTests {
+    private let start = Date(timeIntervalSinceReferenceDate: 1000)
+
+    /// A paragraph of three sentences: text matching the middle one is timed from it, not from the last.
+    @Test func timesTheSentenceThatMatches() {
+        var paragraph = TranscriptEntry(speaker: SpeakerKey(run: 1, source: .microphone, slot: 0), startedAt: start,
+                                        text: "", lastUpdate: start)
+        var starts = SentenceStarts()
+        for (index, sentence) in ["My name is Lu.", "I work in Beijing.", "Nice to meet you."].enumerated() {
+            paragraph.text += (paragraph.text.isEmpty ? "" : " ") + sentence
+            starts.note(sentence, in: paragraph, at: start.addingTimeInterval(Double(index) * 2))
+        }
+        #expect(starts.start(of: "I work in Beijing", in: paragraph) == start.addingTimeInterval(2))
+        #expect(starts.start(of: "my name is lu", in: paragraph) == start)
+        #expect(starts.start(of: "Something else entirely", in: paragraph) == nil)
+
+        starts.forget(before: start.addingTimeInterval(1))
+        #expect(starts.start(of: "my name is lu", in: paragraph) == nil)
+        #expect(starts.start(of: "Nice to meet you", in: paragraph) == start.addingTimeInterval(4))
     }
 }
 
@@ -218,6 +246,31 @@ struct EchoRemovalTests {
         store.handle(.committed([.init(speaker: 0, text: "你今天过得好吗？", start: 20.6, language: .chinese)]), from: .system)
         store.handle(.committed([.init(speaker: 0, text: "Good, thanks.", start: 23)]), from: .system)
         #expect(store.session.entries.map(\.text) == ["我叫李璐。", "你今天过得好吗？", "Good, thanks."])
+    }
+
+    /// The other side sending back the first sentence of a paragraph the user went on with: timed from that
+    /// sentence, not from the paragraph's last (BACKLOG 11b), so the copy still goes.
+    @Test func dropsTheOtherSideSendingBackAnEarlierSentence() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = makeStore()
+        store.handle(.committed([.init(speaker: 0, text: "我叫李璐。", start: 10, language: .chinese),
+                                 .init(speaker: 0, text: "我在北京工作。", start: 11.5, language: .chinese)]), from: .microphone)
+        try await waitForHeldText(store)
+        store.handle(.committed([.init(speaker: 0, text: "我叫李璐。", start: 10.4, language: .chinese)]), from: .system)
+        #expect(store.session.entries.map(\.speaker.source) == [.microphone])
+    }
+
+    /// System audio's copy split in two, starting with the microphone's: the speakers playing into the room, so
+    /// the system copy is the original. Timed from its last piece, it looked like the other side sending the
+    /// user's words back.
+    @Test func timesASplitSystemCopyFromItsFirstPiece() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = makeStore()
+        store.handle(.committed([.init(speaker: 0, text: "Wednesday at three", start: 9.98),
+                                 .init(speaker: 0, text: "works for me.", start: 10.9)]), from: .system)
+        store.handle(.committed([.init(speaker: 0, text: "Wednesday at three works for me.", start: 10)]), from: .microphone)
+        try await waitForHeldText(store)
+        #expect(store.session.entries.map(\.speaker.source) == [.system])
     }
 
     /// With a voice profile, only the user's words count: someone else on the microphone heard back is left to

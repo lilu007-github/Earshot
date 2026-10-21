@@ -384,24 +384,27 @@ extension TranscriptStore {
     static let farEndEchoDelay: TimeInterval = 0.15
 
     /// The system-audio paragraph that is only `text`, said at `time` into the microphone, heard back from the
-    /// other side: it started at least `farEndEchoDelay` later.
+    /// other side: it started at least `farEndEchoDelay` later. Being only these words, it started when its
+    /// first piece did, not its last (`lastUpdate`).
     func farEndCopy(of text: String, saidAt time: Date) -> Int? {
         session.entries.indices.last { index in
             let entry = session.entries[index]
             guard entry.speaker.source == .system, EchoFilter.isEcho(entry.text, of: text) else { return false }
-            let delay = entry.lastUpdate.timeIntervalSince(time)
+            let delay = entry.startedAt.timeIntervalSince(time)
             Log.audio.info("Same words on both sources; system audio \(delay, format: .fixed(precision: 2), privacy: .public) s later")
             return delay >= Self.farEndEchoDelay && delay <= EchoFilter.window
         }
     }
 
     /// True when system-audio text is the user's own words heard back from the other side: the microphone
-    /// already has them, from at least `farEndEchoDelay` earlier.
+    /// already has them, from at least `farEndEchoDelay` earlier. Timed from the sentence they match, which in a
+    /// paragraph of several need not be the last.
     func isFarEndEcho(_ text: String, heardAt time: Date) -> Bool {
         session.entries.contains { entry in
-            guard entry.speaker.source == .microphone, entry.speaker.run == run, isUser(entry.speaker.slot) else { return false }
-            let delay = time.timeIntervalSince(entry.lastUpdate)
-            return delay >= Self.farEndEchoDelay && delay <= EchoFilter.window && EchoFilter.isEcho(text, of: entry.text)
+            guard entry.speaker.source == .microphone, entry.speaker.run == run, isUser(entry.speaker.slot),
+                  let said = sentenceStarts.start(of: text, in: entry) else { return false }
+            let delay = time.timeIntervalSince(said)
+            return delay >= Self.farEndEchoDelay && delay <= EchoFilter.window
         }
     }
 
@@ -436,8 +439,12 @@ extension TranscriptStore {
         }
         let key = SpeakerKey(run: run, source: source, slot: piece.speaker)
         let isMe = source == .microphone && piece.speaker == microphoneMeSlot && voiceProfile != nil
-        let entryID = session.append(piece.text, language: piece.language, at: pipelineStart.addingTimeInterval(piece.start),
-                                     from: key, me: (isMe, voiceProfile?.name))
+        let time = pipelineStart.addingTimeInterval(piece.start)
+        let entryID = session.append(piece.text, language: piece.language, at: time, from: key, me: (isMe, voiceProfile?.name))
+        if let entry = session.entries.last(where: { $0.id == entryID }) {
+            sentenceStarts.forget(before: time.addingTimeInterval(-2 * EchoFilter.window))
+            sentenceStarts.note(piece.text, in: entry, at: time)
+        }
         if source == .microphone { speakTranslation(of: piece, in: entryID) }
         if source == .system { readAloud(piece, in: entryID) }
         recognizeWhileRecording(key)

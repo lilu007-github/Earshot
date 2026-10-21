@@ -231,6 +231,8 @@ final class TranscriptStore {
     var echoHoldSeconds: TimeInterval = 2.5
     var heldMicrophonePieces: [(piece: SourcePipeline.Piece, time: Date)] = []
     var echoFlush: Task<Void, Never>?
+    /// When each recent piece began, for timing the other side sending the user's words back.
+    @ObservationIgnored var sentenceStarts = SentenceStarts()
 
     var isFilteringEcho: Bool { removeSpeakerEcho && systemAudioActive }
 
