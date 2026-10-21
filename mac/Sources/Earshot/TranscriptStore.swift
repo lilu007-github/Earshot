@@ -276,7 +276,7 @@ final class TranscriptStore {
         didSet {
             defaults.set(languageChoice?.rawValue ?? "automatic", forKey: "language")
             // A fixed language decides at once, either way; Automatic waits for the next sentence.
-            if speechOutput != nil, let languageChoice {
+            if speaker != nil, let languageChoice {
                 passingOwnVoice = !polishSpeech && languageChoice == spokenLanguage
             }
         }
@@ -391,9 +391,9 @@ final class TranscriptStore {
     var spokenLanguage: TranscriptionLanguage {
         didSet {
             defaults.set(spokenLanguage.rawValue, forKey: "spokenLanguage")
-            passingOwnVoice = speechOutput != nil && speaksSpokenLanguageOnly
+            passingOwnVoice = speaker != nil && speaksSpokenLanguageOnly
             if !useSystemVoice, KokoroSynthesizer.supports(spokenLanguage) {
-                speechOutput?.prepareNaturalVoice(for: spokenLanguage)
+                speaker?.prepareNaturalVoice(for: spokenLanguage)
             }
         }
     }
@@ -402,7 +402,7 @@ final class TranscriptStore {
         didSet {
             defaults.set(speechOutputUID, forKey: "speechOutputUID")
             // The device is fixed when the output starts: changing it mid-recording starts the output again.
-            guard oldValue != speechOutputUID, speechOutput != nil else { return }
+            guard oldValue != speechOutputUID, speaker != nil else { return }
             stopSpeechOutput()
             startSpeechOutput()
         }
@@ -411,17 +411,17 @@ final class TranscriptStore {
     var useSystemVoice: Bool {
         didSet {
             defaults.set(useSystemVoice, forKey: "useSystemVoice")
-            speechOutput?.useSystemVoice = useSystemVoice
-            if !useSystemVoice, KokoroSynthesizer.supports(spokenLanguage) { speechOutput?.prepareNaturalVoice(for: spokenLanguage) }
+            speaker?.useSystemVoice = useSystemVoice
+            if !useSystemVoice, KokoroSynthesizer.supports(spokenLanguage) { speaker?.prepareNaturalVoice(for: spokenLanguage) }
         }
     }
     /// A woman's or a man's natural voice, so the other side hears a voice like the speaker's.
     var naturalVoice: NaturalVoice {
         didSet {
             defaults.set(naturalVoice.rawValue, forKey: "naturalVoice")
-            guard oldValue != naturalVoice, let speechOutput else { return }
-            speechOutput.naturalVoice = naturalVoice
-            if KokoroSynthesizer.supports(spokenLanguage) { speechOutput.prepareNaturalVoice(for: spokenLanguage) }
+            guard oldValue != naturalVoice, let speaker else { return }
+            speaker.naturalVoice = naturalVoice
+            if KokoroSynthesizer.supports(spokenLanguage) { speaker.prepareNaturalVoice(for: spokenLanguage) }
         }
     }
     /// When the user already speaks `spokenLanguage`, say it corrected and more natural (`speechPolisher`) instead
@@ -457,7 +457,7 @@ final class TranscriptStore {
     var switchSystemMicrophone: Bool {
         didSet {
             defaults.set(switchSystemMicrophone, forKey: "switchSystemMicrophone")
-            guard speechOutput != nil else { return }
+            guard speaker != nil else { return }
             if switchSystemMicrophone { engageSystemMicrophone() } else { systemInput.release() }
         }
     }
@@ -478,14 +478,14 @@ final class TranscriptStore {
     @ObservationIgnored var blackHoleInstaller: @MainActor () async throws -> BlackHoleInstaller.Outcome = {
         try await BlackHoleInstaller.install()
     }
-    /// Plays the spoken translation while recording; set in tests to observe what would be said.
+    /// Plays the spoken translation into the meeting device while recording (a `SpeechOutput`); set in tests to
+    /// observe what would be said.
     var speaker: (any Speaking)?
     /// The user's words waiting to be spoken as one utterance, and the task that watches for its end.
     @ObservationIgnored var utterance = UtteranceCollector()
     @ObservationIgnored var utteranceWatch: Task<Void, Never>?
     /// The pending utterance, already being translated while Earshot waits to be sure the user has finished.
     @ObservationIgnored var earlyTranslation: EarlyTranslation?
-    var speechOutput: SpeechOutput?
     /// True while the user speaks the language the other side hears, with Polish off: there is nothing to
     /// translate, so their own voice goes through as it is. Without this the other side heard silence: on a
     /// clinic call in English the receptionist kept saying "I can't hear you" (LESSONS #49).
@@ -501,7 +501,6 @@ final class TranscriptStore {
     @ObservationIgnored var spokenRecently = RecentSpeech()
     /// Reads the other side's translated words to the user while recording; set in tests to observe it.
     var listener: (any Speaking)?
-    @ObservationIgnored var listenerOutput: SpeechOutput?
     /// Keeps what is read to the user in order.
     @ObservationIgnored let readingQueue = SpeechQueue()
     /// What was recently read to the user, so the microphone picking it up from the speakers isn't sent on.

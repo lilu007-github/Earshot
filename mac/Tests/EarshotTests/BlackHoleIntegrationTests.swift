@@ -116,18 +116,18 @@ struct BlackHoleIntegrationTests {
         defer { store.stopSpeechOutput() }
 
         store.speakTranslation = true
-        let first = try #require(store.speechOutput, "\(store.speechError ?? "no output")")
+        let first = try #require(store.speaker as? SpeechOutput, "\(store.speechError ?? "no output")")
         #expect(store.passThroughSlot.current === first)
         #expect(store.speaker === first)
 
         store.speechOutputUID = blackHole.uid   // another choice of device starts the output again
-        let second = try #require(store.speechOutput)
+        let second = try #require(store.speaker as? SpeechOutput)
         #expect(second !== first)
         #expect(second.currentDeviceID == blackHole.id)
         #expect(store.passThroughSlot.current === second)
 
         store.speakTranslation = false
-        #expect(store.speechOutput == nil)
+        #expect(store.speaker == nil)
         #expect(store.passThroughSlot.current == nil)
     }
 

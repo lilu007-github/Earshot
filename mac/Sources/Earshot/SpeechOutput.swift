@@ -1,11 +1,21 @@
 import AVFoundation
 import CoreAudio
 
-/// Says text aloud.
+/// Says text aloud, from first sentence to `stop()`: everything the store does with a voice goes through here,
+/// so tests that put in a fake exercise the same calls as the real output (BACKLOG 4).
 protocol Speaking: AnyObject {
     func speak(_ text: String, in language: TranscriptionLanguage)
     /// Like `speak`, and calls `played` once the text has finished playing (or at once, if it never will).
     func speak(_ text: String, in language: TranscriptionLanguage, played: @escaping @Sendable () -> Void)
+    /// Stops for good: nothing more is said, not even what is already queued.
+    func stop()
+    /// Speak with the best installed system voice instead of the natural one.
+    var useSystemVoice: Bool { get set }
+    var naturalVoice: NaturalVoice { get set }
+    func naturalVoiceIsReady(for language: TranscriptionLanguage) -> Bool
+    /// Loads the natural voice for `language` in the background; the system voice speaks until it is ready.
+    func prepareNaturalVoice(for language: TranscriptionLanguage)
+    var originalVolume: Float { get set }
 }
 
 extension Speaking {
@@ -47,7 +57,6 @@ final class SpeechOutput: Speaking, @unchecked Sendable {
     private let format = AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 1)!
     /// Converts the user's own voice on the capture thread (converters are not thread-safe).
     private let originalConverter: PCMConverter
-    /// Speak with the best installed system voice instead of the natural one.
     private var _useSystemVoice = false
     var useSystemVoice: Bool {
         get { chainLock.withLock { _useSystemVoice } }

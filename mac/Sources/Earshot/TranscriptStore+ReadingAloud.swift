@@ -9,7 +9,6 @@ extension TranscriptStore {
             let output = try SpeechOutput(deviceID: nil)
             output.naturalVoice = naturalVoice
             if KokoroSynthesizer.supports(translationTarget) { output.prepareNaturalVoice(for: translationTarget) }
-            listenerOutput = output
             listener = output
         } catch {
             Log.audio.error("Reading aloud: \(error.localizedDescription, privacy: .public)")
@@ -18,8 +17,7 @@ extension TranscriptStore {
 
     func stopReadingAloud() {
         readingQueue.cancelAll()
-        listenerOutput?.stop()
-        listenerOutput = nil
+        listener?.stop()
         listener = nil
         readAloudRecently.removeAll()
     }

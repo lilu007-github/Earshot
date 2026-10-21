@@ -20,7 +20,7 @@ extension TranscriptStore {
 
     func startSpeechOutput() {
         speechError = nil
-        guard speakTranslation, speechOutput == nil else { return }
+        guard speakTranslation, speaker == nil else { return }
         guard let device = AudioOutputDevices.current(preferredUID: speechOutputUID) else {
             speechError = SpeechOutputError.noMeetingDevice.localizedDescription
             Log.audio.error("Spoken translation: no virtual output device")
@@ -31,7 +31,6 @@ extension TranscriptStore {
             let output = try SpeechOutput(deviceID: device.id, originalVolume: originalVoiceLevel)
             output.useSystemVoice = useSystemVoice
             output.naturalVoice = naturalVoice
-            speechOutput = output
             passThroughSlot.set(output)
             speaker = output
             if !useSystemVoice, KokoroSynthesizer.supports(spokenLanguage) {
@@ -62,7 +61,7 @@ extension TranscriptStore {
     /// loaded it; otherwise whether the model is on disk at all. The picker says so next to the natural voices.
     var naturalVoiceReady: Bool {
         guard KokoroSynthesizer.supports(spokenLanguage) else { return false }
-        if let speechOutput { return speechOutput.naturalVoiceIsReady(for: spokenLanguage) }
+        if let speaker { return speaker.naturalVoiceIsReady(for: spokenLanguage) }
         return Storage.hasKokoro()
     }
 
@@ -100,10 +99,9 @@ extension TranscriptStore {
         earlyTranslation = nil
         // What is still being translated must not be said once the user has turned this off (or stopped).
         speakingQueue.cancelAll()
-        speechOutput?.stop()
-        speechOutput = nil
-        passThroughSlot.set(nil)
+        speaker?.stop()
         speaker = nil
+        passThroughSlot.set(nil)
         spokenRecently.removeAll()
         passingOwnVoice = false
     }
@@ -115,7 +113,7 @@ extension TranscriptStore {
     }
 
     func applyOriginalVoiceLevel() {
-        speechOutput?.originalVolume = originalVoiceLevel
+        speaker?.originalVolume = originalVoiceLevel
     }
 
     /// The recognition language is fixed to the one the other side hears, and Polish is off: the user's voice goes

@@ -28,6 +28,24 @@ final class FakeSpeaker: Speaking, @unchecked Sendable {
         if !held { played() }
     }
 
+    private(set) var isStopped = false
+    var useSystemVoice = false
+    var naturalVoice = NaturalVoice.female
+    var originalVolume: Float = 0
+    private(set) var prepared: [TranscriptionLanguage] = []
+
+    func stop() {
+        isStopped = true
+    }
+
+    func naturalVoiceIsReady(for language: TranscriptionLanguage) -> Bool {
+        prepared.contains(language)
+    }
+
+    func prepareNaturalVoice(for language: TranscriptionLanguage) {
+        prepared.append(language)
+    }
+
     func finishPlaying() {
         let callbacks: [@Sendable () -> Void] = lock.withLock { defer { pending.removeAll() }; return pending }
         callbacks.forEach { $0() }
@@ -336,7 +354,7 @@ struct SpokenTranslationTests {
                                     translator: FakeTranslator(), summarizer: FakeSummarizer())
         defer { try? FileManager.default.removeItem(at: directory) }
         store.spokenLanguage = .english
-        store.speechOutput = try SpeechOutput(deviceID: nil)
+        store.speaker = FakeSpeaker()
         store.languageChoice = .english
         #expect(store.passingOwnVoice)
         store.languageChoice = .chinese
@@ -344,7 +362,32 @@ struct SpokenTranslationTests {
         store.languageChoice = .english
         store.languageChoice = nil   // Automatic: left as it is until the next sentence
         #expect(store.passingOwnVoice)
-        store.speechOutput?.stop()
+    }
+
+    /// Settings changed mid-call and stopping reach the voice through `Speaking`, so a fake sees what the real
+    /// output would: there used to be a second, concrete variable for these that tests never set.
+    @Test func voiceSettingsAndStoppingReachTheSpeaker() throws {
+        let store = TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: directory.appending(path: "library")),
+                                    translator: FakeTranslator(), summarizer: FakeSummarizer())
+        defer { try? FileManager.default.removeItem(at: directory) }
+        store.spokenLanguage = .english
+        store.useSystemVoice = true
+        let speaker = FakeSpeaker()
+        store.speaker = speaker
+        store.useSystemVoice = false
+        #expect(!speaker.useSystemVoice)
+        store.naturalVoice = .male
+        #expect(speaker.naturalVoice == .male)
+        #expect(store.naturalVoiceReady)   // the fake prepared it
+        store.sendOriginalVoice = true
+        #expect(speaker.originalVolume == TranscriptStore.originalVoiceVolume)
+
+        let listener = FakeSpeaker()
+        store.listener = listener
+        store.stopSpeechOutput()
+        store.stopReadingAloud()
+        #expect(speaker.isStopped && listener.isStopped)
+        #expect(store.speaker == nil && store.listener == nil)
     }
 
     /// Without headphones the microphone also hears the other side and Earshot reading aloud. Only the speaker
