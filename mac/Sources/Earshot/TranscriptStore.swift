@@ -257,7 +257,11 @@ final class TranscriptStore {
     /// The rough translation of live text that was just committed, kept until its paragraph's own translation
     /// arrives (or `heldTranslationLimit` passes), so the newest sentence of the subtitles is never without one.
     var heldTranslations: [AudioSource: HeldTranslation] = [:]
-    var captureMicrophone = true
+    /// Which sources to transcribe. Changed mid-recording, the source starts or stops at once
+    /// (`applySourceChoice`); the last one on can't be turned off while recording.
+    var captureMicrophone = true {
+        didSet { sourceChoiceChanged(.microphone, from: oldValue) }
+    }
     /// The microphone the user picked, by device UID; nil picks automatically (see `AudioInputDevices.choose`).
     var microphoneUID: String? {
         didSet {
@@ -266,7 +270,9 @@ final class TranscriptStore {
             if oldValue != microphoneUID, status == .running { microphone?.switchDevice() }
         }
     }
-    var captureSystemAudio = true
+    var captureSystemAudio = true {
+        didSet { sourceChoiceChanged(.system, from: oldValue) }
+    }
     /// Capture system audio from one app only (bundle ID); nil takes every app.
     var systemAudioApp: String? {
         didSet { defaults.set(systemAudioApp, forKey: "systemAudioApp") }
@@ -297,6 +303,13 @@ final class TranscriptStore {
     var language: TranscriptionLanguage { languageChoice ?? detectedLanguage ?? .english }
 
     var pipelines: [AudioSource: SourcePipeline] = [:]
+    /// Each running source's clock: how much audio it has passed on, so a source started mid-recording knows
+    /// where on the recording's audio time it begins.
+    @ObservationIgnored var timelines: [AudioSource: CaptureTimeline] = [:]
+    /// Seconds after `pipelineStart` at which a source started mid-recording began; its pipeline counts from 0.
+    @ObservationIgnored var sourceOffsets: [AudioSource: TimeInterval] = [:]
+    /// Sources turned on or off mid-recording, one change at a time.
+    @ObservationIgnored var sourceChange: Task<Void, Never>?
 
     /// The user's voice, used to label their microphone speech in every recording.
     var voiceProfile: VoiceProfile?

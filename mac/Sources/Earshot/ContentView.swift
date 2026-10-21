@@ -251,7 +251,7 @@ struct ContentView: View {
         ToolbarItem(id: "microphone") {
             Menu {
                 Toggle("Transcribe Microphone", isOn: $store.captureMicrophone)
-                    .disabled(!store.isIdle)
+                    .disabled(store.isOnlySource(.microphone))
                 Divider()
                 MicrophonePicker(store: store).pickerStyle(.inline)
                 Divider()
@@ -263,26 +263,30 @@ struct ContentView: View {
             } label: {
                 Label("Microphone", systemImage: store.captureMicrophone ? "mic.fill" : "mic.slash")
             } primaryAction: {
-                if store.isIdle { store.captureMicrophone.toggle() }
+                if !store.isOnlySource(.microphone) { store.captureMicrophone.toggle() }
             }
-            .help(store.isIdle ? LocalizedStringKey("Click to turn the microphone on or off; open the menu to choose which microphone")
-                              : LocalizedStringKey("Open the menu to switch to another microphone; stop recording to turn it on or off"))
+            .help(store.isOnlySource(.microphone)
+                  ? LocalizedStringKey("Open the menu to switch to another microphone; turn on system audio to turn the microphone off")
+                  : LocalizedStringKey("Click to turn the microphone on or off; open the menu to choose which microphone"))
             .disabled(store.isBusy)
         }
 
         ToolbarItem(id: "system-audio") {
             Menu {
                 Toggle("Transcribe System Audio", isOn: $store.captureSystemAudio)
+                    .disabled(store.isOnlySource(.system))
                 Divider()
                 SystemAudioAppPicker(store: store).pickerStyle(.inline)
             } label: {
                 Label("System Audio", systemImage: store.captureSystemAudio ? "speaker.wave.2.fill" : "speaker.slash")
             } primaryAction: {
-                store.captureSystemAudio.toggle()
+                if !store.isOnlySource(.system) { store.captureSystemAudio.toggle() }
             }
-            .help(store.isIdle ? LocalizedStringKey("Click to turn system audio on or off; open the menu to capture one app only")
-                              : LocalizedStringKey("Stop recording to change system audio"))
-            .disabled(!store.isIdle)
+            .help(store.isOnlySource(.system)
+                  ? LocalizedStringKey("Turn on the microphone to turn system audio off")
+                  : store.isRunning ? LocalizedStringKey("Click to turn system audio on or off; stop recording to capture one app only")
+                  : LocalizedStringKey("Click to turn system audio on or off; open the menu to capture one app only"))
+            .disabled(store.isBusy)
         }
 
         ToolbarItem(id: "clean") {

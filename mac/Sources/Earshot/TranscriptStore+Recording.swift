@@ -150,26 +150,13 @@ extension TranscriptStore {
             let nextRun = session.runs + 1
             var recordings: [Recording] = []
             for source in sources {
-                let enrollment = source == .microphone ? voiceProfile?.samples : nil
-                let models = try await ModelLibrary.shared.sortformerModels(progress: modelProgress(SpeakerTracker.modelName))
-                let tracker = SpeakerTracker(models: models, enrollment: enrollment)
-                if source == .microphone { microphoneMeSlot = tracker.enrolledSlot }
-                var recorder: AudioFileRecorder?
-                if savesAudioThisRun {
-                    let fileName = "run\(nextRun)-\(source.rawValue).m4a"
-                    recorder = try? AudioFileRecorder(url: library.audioDirectory(for: session.id).appending(path: fileName))
-                    if recorder != nil {
-                        recordings.append(Recording(run: nextRun, source: source, fileName: fileName, startedAt: .now))
-                    }
-                }
                 guard let recognizer = recognizers[source] else { continue }
-                let pipeline = SourcePipeline(previewLanguage: previewLanguage, automatic: choice == nil,
-                                              recognizer: recognizer, tracker: tracker, recorder: recorder) { [weak self] event in
-                    MainActor.assumeIsolated { self?.handle(event, from: source) }
-                }
-                try await pipeline.start()
+                let (pipeline, recording) = try await makePipeline(for: source, recognizer: recognizer, run: nextRun,
+                                                                   previewLanguage: previewLanguage, saveAudio: savesAudioThisRun)
                 pipelines[source] = pipeline
+                if let recording { recordings.append(recording) }
             }
+            sourceOffsets.removeAll()
 
             session.runs += 1
             pipelineStart = .now
@@ -183,30 +170,10 @@ extension TranscriptStore {
             startSpeechOutput()
             startReadingAloud()
             captureError = nil
-            if let pipeline = pipelines[.microphone] {
-                let capture = MicrophoneCapture()
-                microphone = capture
-                capture.onFailure = { [weak self] error in self?.captureFailed(.microphone, error) }
-                let output = passThroughSlot
-                let timeline = CaptureTimeline(origin: origin)
-                try capture.start(device: { [weak self] in
-                    AudioInputDevices.current(preferredUID: self?.microphoneUID)?.id
-                }, onTimedBuffer: { [pauseFlag] buffer, time in
-                    let buffers = timeline.buffers(for: buffer, at: time, paused: pauseFlag.isOn)
-                    guard !buffers.isEmpty else { return }
-                    buffers.forEach(pipeline.append)
-                    output.passThrough(buffer)
-                })
-            }
             systemAudioActive = pipelines[.system] != nil
-            if let pipeline = pipelines[.system] {
-                let capture = SystemAudioCapture()
-                systemAudio = capture
-                capture.onFailure = { [weak self] error in self?.captureFailed(.system, error) }
-                let timeline = CaptureTimeline(origin: origin)
-                try capture.start(app: systemAudioApp, onTimedBuffer: { [pauseFlag] buffer, time in
-                    timeline.buffers(for: buffer, at: time, paused: pauseFlag.isOn).forEach(pipeline.append)
-                })
+            for source in AudioSource.allCases {
+                guard let pipeline = pipelines[source] else { continue }
+                try startCapture(source, into: pipeline, timeline: CaptureTimeline(origin: origin))
             }
 
             if session.startedAt == nil {
@@ -234,6 +201,181 @@ extension TranscriptStore {
         guard isRunning else { return }
         Log.recording.error("\(source.rawValue, privacy: .public) capture stopped: \(error.localizedDescription, privacy: .public)")
         captureError = String(localized: "\(source.label) stopped: \(error.localizedDescription) Stop and start again to continue.")
+    }
+
+    /// One source's pipeline: diarization (enrolled with the user's voice on the microphone), the recognizer, and
+    /// the file its audio is saved to.
+    private func makePipeline(for source: AudioSource, recognizer: any SpeechRecognizing, run: Int,
+                              previewLanguage: TranscriptionLanguage, saveAudio: Bool) async throws -> (SourcePipeline, Recording?) {
+        let enrollment = source == .microphone ? voiceProfile?.samples : nil
+        let models = try await ModelLibrary.shared.sortformerModels(progress: modelProgress(SpeakerTracker.modelName))
+        let tracker = SpeakerTracker(models: models, enrollment: enrollment)
+        if source == .microphone { microphoneMeSlot = tracker.enrolledSlot }
+        var recorder: AudioFileRecorder?
+        var recording: Recording?
+        if saveAudio {
+            let fileName = Self.recordingFileName(run: run, source: source, taken: (session.recordings ?? []).map(\.fileName))
+            recorder = try? AudioFileRecorder(url: library.audioDirectory(for: session.id).appending(path: fileName))
+            if recorder != nil { recording = Recording(run: run, source: source, fileName: fileName, startedAt: .now) }
+        }
+        let pipeline = SourcePipeline(previewLanguage: previewLanguage, automatic: languageChoice == nil,
+                                      recognizer: recognizer, tracker: tracker, recorder: recorder) { [weak self] event in
+            MainActor.assumeIsolated { self?.handle(event, from: source) }
+        }
+        try await pipeline.start()
+        return (pipeline, recording)
+    }
+
+    /// `run1-system.m4a`, or with a number after it when the source was turned off and on again in that run.
+    static func recordingFileName(run: Int, source: AudioSource, taken: [String]) -> String {
+        var name = "run\(run)-\(source.rawValue).m4a"
+        var number = 2
+        while taken.contains(name) {
+            name = "run\(run)-\(source.rawValue)-\(number).m4a"
+            number += 1
+        }
+        return name
+    }
+
+    /// Starts capturing `source` into its pipeline, timed by `timeline`.
+    private func startCapture(_ source: AudioSource, into pipeline: SourcePipeline, timeline: CaptureTimeline) throws {
+        timelines[source] = timeline
+        switch source {
+        case .microphone:
+            let capture = MicrophoneCapture()
+            microphone = capture
+            capture.onFailure = { [weak self] error in self?.captureFailed(.microphone, error) }
+            let output = passThroughSlot
+            try capture.start(device: { [weak self] in
+                AudioInputDevices.current(preferredUID: self?.microphoneUID)?.id
+            }, onTimedBuffer: { [pauseFlag] buffer, time in
+                let buffers = timeline.buffers(for: buffer, at: time, paused: pauseFlag.isOn)
+                guard !buffers.isEmpty else { return }
+                buffers.forEach(pipeline.append)
+                output.passThrough(buffer)
+            })
+        case .system:
+            let capture = SystemAudioCapture()
+            systemAudio = capture
+            capture.onFailure = { [weak self] error in self?.captureFailed(.system, error) }
+            try capture.start(app: systemAudioApp, onTimedBuffer: { [pauseFlag] buffer, time in
+                timeline.buffers(for: buffer, at: time, paused: pauseFlag.isOn).forEach(pipeline.append)
+            })
+        }
+    }
+
+    // MARK: - Turning sources on and off mid-recording
+
+    /// Whether `source` is the only one on while recording: it can't be turned off then.
+    func isOnlySource(_ source: AudioSource) -> Bool {
+        let (this, other) = source == .microphone ? (captureMicrophone, captureSystemAudio) : (captureSystemAudio, captureMicrophone)
+        return isRunning && this && !other
+    }
+
+    /// Called when `captureMicrophone` or `captureSystemAudio` changes: mid-recording the source starts or stops,
+    /// except that the last one on stays on.
+    func sourceChoiceChanged(_ source: AudioSource, from oldValue: Bool) {
+        guard isRunning, oldValue != (source == .microphone ? captureMicrophone : captureSystemAudio) else { return }
+        guard captureMicrophone || captureSystemAudio else {
+            if source == .microphone { captureMicrophone = true } else { captureSystemAudio = true }
+            return
+        }
+        applySourceChoice()
+    }
+
+    /// Brings the running sources in line with the choice, after any change still under way.
+    func applySourceChoice() {
+        let previous = sourceChange
+        sourceChange = Task { [weak self] in
+            await previous?.value
+            guard let self else { return }
+            for source in AudioSource.allCases where self.isRunning {
+                let wanted = source == .microphone ? self.captureMicrophone : self.captureSystemAudio
+                if wanted, self.pipelines[source] == nil {
+                    await self.startSource(source)
+                } else if !wanted, self.pipelines[source] != nil {
+                    await self.stopSource(source)
+                }
+            }
+        }
+    }
+
+    /// Adds a source to the recording in progress. Its audio joins the recording's audio time where the other
+    /// source has got to (`sourceOffsets`), not the wall clock, which runs on through pauses and gaps (LESSONS
+    /// #47). Speakers keep this run's keys: a source turned off and on again starts diarization afresh, so its
+    /// first speaker takes slot 0's number again (usually the same person, on a call).
+    private func startSource(_ source: AudioSource) async {
+        let run = self.run
+        do {
+            if source == .microphone {
+                guard await MicrophoneCapture.requestPermission() else { throw MicrophoneError.permissionDenied }
+            }
+            let recognizer: any SpeechRecognizing
+            if let choice = languageChoice {
+                recognizer = try await ModelLibrary.shared.recognizer(for: choice)
+            } else {
+                let senseVoice = try await ModelLibrary.shared.senseVoiceManager()
+                recognizer = AutomaticRecognizer(senseVoice: senseVoice, initialLanguage: language, allowed: automaticLanguages)
+            }
+            let (pipeline, recording) = try await makePipeline(for: source, recognizer: recognizer, run: run,
+                                                               previewLanguage: language, saveAudio: isSavingAudio)
+            guard isRunning, self.run == run, pipelines[source] == nil else {
+                await pipeline.finish()
+                return
+            }
+            let offset = timelines.values.first?.deliveredSeconds ?? recordingClock.recorded()
+            sourceOffsets[source] = offset
+            do {
+                try startCapture(source, into: pipeline, timeline: CaptureTimeline())
+            } catch {
+                timelines[source] = nil
+                await pipeline.finish()
+                throw error
+            }
+            pipelines[source] = pipeline
+            if source == .system { systemAudioActive = true }
+            if let recording {
+                session.recordings = (session.recordings ?? []) + [Recording(run: run, source: source, fileName: recording.fileName,
+                                                                             startedAt: pipelineStart.addingTimeInterval(offset))]
+            }
+            Log.recording.info("Turned on \(source.rawValue, privacy: .public) mid-recording, \(offset, format: .fixed(precision: 1), privacy: .public) s in")
+        } catch {
+            Log.recording.error("Could not turn on \(source.rawValue, privacy: .public): \(error.localizedDescription, privacy: .public)")
+            captureError = String(localized: "Couldn't turn on \(source.label): \(error.localizedDescription)")
+            if pipelines.isEmpty {
+                await stop()   // the other source was turned off meanwhile: nothing left to record
+            } else if source == .microphone {
+                captureMicrophone = false
+            } else {
+                captureSystemAudio = false
+            }
+        }
+    }
+
+    /// Takes a source out of the recording in progress. Its last sentence is finished first, and with system
+    /// audio gone, microphone text held for echo removal is compared one last time and let through.
+    private func stopSource(_ source: AudioSource) async {
+        guard let pipeline = pipelines[source] else { return }
+        switch source {
+        case .microphone:
+            microphone?.stop()
+            microphone = nil
+        case .system:
+            systemAudio?.stop()
+            systemAudio = nil
+        }
+        pipelines[source] = nil
+        timelines[source] = nil
+        levels[source] = nil
+        await pipeline.finish()
+        // Let the last sentence's events land before letting held text through.
+        await Task.yield()
+        if source == .system {
+            flushHeldMicrophonePieces(all: true)
+            systemAudioActive = false
+        }
+        previews[source] = nil
+        Log.recording.info("Turned off \(source.rawValue, privacy: .public) mid-recording")
     }
 
     /// The recognizer for each source, made once per source. A fixed language's recognizer has no state, so the
@@ -296,14 +438,17 @@ extension TranscriptStore {
         systemAudio?.stop()
         microphone = nil
         systemAudio = nil
-        for pipeline in pipelines.values {
+        let finishing = pipelines.values
+        pipelines.removeAll()
+        timelines.removeAll()
+        for pipeline in finishing {
             await pipeline.finish()
         }
-        pipelines.removeAll()
 
         // Let events already queued on the main thread land before clearing the previews.
         await Task.yield()
         flushHeldMicrophonePieces(all: true)
+        sourceOffsets.removeAll()
         systemAudioActive = false
         previews.removeAll()
     }
@@ -312,6 +457,13 @@ extension TranscriptStore {
     var savesAudioThisRun: Bool { saveAudio && (!speakTranslation || saveAudioWhenSpeaking) }
 
     func handle(_ event: SourcePipeline.Event, from source: AudioSource) {
+        var event = event
+        // A source started mid-recording counts from its own start; move its pieces onto the recording's time.
+        if case .committed(let pieces) = event, let offset = sourceOffsets[source], offset != 0 {
+            event = .committed(pieces.map {
+                SourcePipeline.Piece(speaker: $0.speaker, text: $0.text, start: $0.start + offset, language: $0.language)
+            })
+        }
         switch event {
         case .preview(let text):
             previews[source] = WordReplacements.apply(wordReplacements, to: text)

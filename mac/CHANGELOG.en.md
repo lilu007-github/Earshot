@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- **Turn the microphone and system audio on or off while recording**: this used to need a stop, and a friend asked why nothing could be clicked. Clicking the Microphone or System Audio button in the toolbar (or the switch in its menu) now starts or stops that source at once, without stopping the recording; turning one off finishes the sentence being said first. The last source on can't be turned off. Capturing one app only still needs a stop.
+
 ## 0.14 (2026-10-20)
 
 - **Version 0.14**: What's New lists fewer of your own words sent back.

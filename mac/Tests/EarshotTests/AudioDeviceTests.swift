@@ -195,6 +195,36 @@ struct RecentSpeechTests {
 }
 
 @MainActor
+struct SourceChoiceTests {
+    private func makeStore() -> TranscriptStore {
+        TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: FileManager.default.temporaryDirectory
+                            .appending(path: "EarshotTests-\(UUID().uuidString)")), translator: FakeTranslator(), summarizer: FakeSummarizer())
+    }
+
+    /// While recording, the only source on stays on: there would be nothing left to record.
+    @Test func theLastSourceOnStaysOnWhileRecording() {
+        let store = makeStore()
+        store.captureSystemAudio = false
+        #expect(!store.isOnlySource(.microphone))   // not recording: both may be off
+        store.status = .running
+        #expect(store.isOnlySource(.microphone) && !store.isOnlySource(.system))
+        store.captureMicrophone = false
+        #expect(store.captureMicrophone)
+        store.status = .idle
+        store.captureMicrophone = false
+        #expect(!store.captureMicrophone)
+    }
+
+    @Test func numbersTheFilesOfASourceTurnedOnAgain() {
+        #expect(TranscriptStore.recordingFileName(run: 2, source: .system, taken: []) == "run2-system.m4a")
+        #expect(TranscriptStore.recordingFileName(run: 2, source: .system, taken: ["run2-system.m4a", "run2-microphone.m4a"])
+                == "run2-system-2.m4a")
+        #expect(TranscriptStore.recordingFileName(run: 2, source: .system, taken: ["run2-system.m4a", "run2-system-2.m4a"])
+                == "run2-system-3.m4a")
+    }
+}
+
+@MainActor
 struct EchoRemovalTests {
     private let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
 
@@ -303,6 +333,16 @@ struct EchoRemovalTests {
         #expect(store.session.entries.isEmpty)
         store.flushHeldMicrophonePieces(all: true)
         #expect(store.session.entries.map(\.text) == ["Only the microphone heard this."])
+    }
+
+    /// A source turned on mid-recording counts from its own start: its pieces move to where it joined.
+    @Test func placesASourceStartedMidRecordingOnTheRecordingsTime() {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = makeStore()
+        store.removeSpeakerEcho = false
+        store.sourceOffsets[.system] = 30
+        store.handle(.committed([.init(speaker: 0, text: "Joined late.", start: 2)]), from: .system)
+        #expect(store.session.entries.first?.startedAt == store.pipelineStart.addingTimeInterval(32))
     }
 
     @Test func hidesAnEchoedMicrophonePreview() {

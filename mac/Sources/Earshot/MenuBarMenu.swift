@@ -22,7 +22,7 @@ struct MenuBarMenu: View {
         Divider()
 
         if store.isRunning {
-            Text("Stop recording to change the language or turn sources on or off")
+            Text("Stop recording to change the language")
         }
         Picker("Language", selection: $store.languageChoice) {
             LanguageOptions(detected: store.isRunning && store.languageChoice == nil ? store.detectedLanguage : nil)
@@ -32,7 +32,7 @@ struct MenuBarMenu: View {
             .disabled(!store.isIdle)
         Menu("Microphone") {
             Toggle("Transcribe Microphone", isOn: $store.captureMicrophone)
-                .disabled(!store.isIdle)
+                .disabled(store.isOnlySource(.microphone))
             Divider()
             MicrophonePicker(store: store).pickerStyle(.inline)
             Divider()
@@ -360,6 +360,7 @@ struct SystemAudioAppPicker: View {
                 Text(verbatim: app.name).tag(String?.some(app.bundleID))
             }
         }
+        .disabled(store.isRunning)   // the capture is set up when system audio starts
     }
 }
 

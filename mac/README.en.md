@@ -126,8 +126,8 @@ Installed copies check once a day (reading the release's `latest.json`) and offe
 | Toolbar | Buttons show their names underneath by default (every launch, unless you change it with a right-click); those that don't fit go into "»"; right-click the toolbar to show icons only or rearrange the buttons |
 | Pause / Resume | Appears while recording. Nothing is transcribed or recorded while paused, and speaker numbers stay the same after you resume |
 | 🌐 Language | Automatic (detects each sentence; the status bar shows the detected language; "Automatic Detects" picks the languages to choose among, by default the system language and English), English, 日本語 (Japanese), 中文 (Chinese), 한국어 (Korean), 粵語 (Cantonese) |
-| 🎤 Microphone button | Click to turn on or off. The small arrow menu lets you choose a microphone (also while recording, such as putting on AirPods mid-call), Set Up My Voice, and Remove Speaker Echo |
-| 🔊 Computer audio button | Click to turn on or off. The small arrow menu lets you choose "All Apps" or record a single app only (for example only Zoom, to avoid music and notification sounds) |
+| 🎤 Microphone button | Click to turn on or off (also while recording, unless it is the only source on). The small arrow menu lets you choose a microphone (also while recording, such as putting on AirPods mid-call), Set Up My Voice, and Remove Speaker Echo |
+| 🔊 Computer audio button | Click to turn on or off (also while recording, unless it is the only source on). The small arrow menu lets you choose "All Apps" or record a single app only (for example only Zoom, to avoid music and notification sounds; not while recording) |
 | Speak to Meeting menu | Translate and speak what you say: choose the language the other side hears, the voice, and the output device (BlackHole by default), and optionally send your original voice too; "Say Introduction" tells the other side you're using a live translator and discloses recording; optionally don't save audio of calls; optionally read the other side, translated, to you |
 
 **Reading**

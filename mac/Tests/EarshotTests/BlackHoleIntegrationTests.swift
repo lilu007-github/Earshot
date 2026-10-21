@@ -102,6 +102,44 @@ struct BlackHoleIntegrationTests {
         #expect(output.currentDeviceID == defaultOutput)
     }
 
+    /// Sources turned on and off mid-recording start and stop without stopping the recording; the last one on
+    /// stays on, and each stretch gets its own file. Here with the real microphone and system audio.
+    @Test(.timeLimit(.minutes(3))) @MainActor
+    func turnsSourcesOnAndOffMidRecording() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: directory.appending(path: "library")),
+                                    translator: FakeTranslator(), summarizer: FakeSummarizer(),
+                                    voiceStore: VoiceProfileStore(directory: directory.appending(path: "voice")))
+        store.languageChoice = .english
+        store.captureSystemAudio = false
+        await store.start()
+        try #require(store.isRunning, "\(store.status)")
+        try await Task.sleep(for: .seconds(1))
+
+        store.captureSystemAudio = true
+        await store.sourceChange?.value
+        #expect(store.captureError == nil, "\(store.captureError ?? "")")
+        #expect(store.pipelines[.system] != nil && store.systemAudioActive)
+        #expect((store.sourceOffsets[.system] ?? 0) > 0.5)
+
+        store.captureMicrophone = false
+        await store.sourceChange?.value
+        #expect(store.pipelines[.microphone] == nil && store.microphone == nil && store.isRunning)
+        store.captureSystemAudio = false
+        #expect(store.captureSystemAudio)   // the last one on
+
+        store.captureMicrophone = true
+        await store.sourceChange?.value
+        #expect(store.pipelines[.microphone] != nil)
+        store.captureSystemAudio = false
+        await store.sourceChange?.value
+        #expect(store.pipelines[.system] == nil && !store.systemAudioActive)
+
+        await store.stop()
+        #expect(store.session.recordings?.map(\.fileName) == ["run1-microphone.m4a", "run1-system.m4a", "run1-microphone-2.m4a"])
+    }
+
     /// Speak to Meeting can be turned on, moved to another device, and turned off while recording.
     @Test(.timeLimit(.minutes(1))) @MainActor
     func speakToMeetingStartsAndStopsMidRecording() throws {

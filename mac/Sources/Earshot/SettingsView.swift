@@ -115,12 +115,14 @@ struct AudioSettings: View {
         Form {
             Section("Microphone") {
                 Toggle("Transcribe Microphone", isOn: $store.captureMicrophone)
+                    .disabled(store.isOnlySource(.microphone))
                 MicrophonePicker(store: store).pickerStyle(.menu)
                 Toggle("Remove Speaker Echo", isOn: $store.removeSpeakerEcho)
                 VoiceProfileButton(store: store)
             }
             Section("System Audio") {
                 Toggle("Transcribe audio playing on this Mac", isOn: $store.captureSystemAudio)
+                    .disabled(store.isOnlySource(.system))
                 SystemAudioAppPicker(store: store).pickerStyle(.menu)
             }
             Section {

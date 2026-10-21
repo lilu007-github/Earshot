@@ -63,9 +63,11 @@ struct PlaybackLocation: Equatable {
 }
 
 enum PlaybackLocator {
-    /// The audio for a paragraph: its run's recording of its source, or the imported file.
+    /// The audio for a paragraph: its run's recording of its source, or the imported file. A source turned off and
+    /// on again mid-recording has a file for each stretch; the paragraph is in the last one started by then.
     static func location(of entry: TranscriptEntry, in session: TranscriptSession, audioDirectory: URL) -> PlaybackLocation? {
-        if let recording = session.recordings?.first(where: { $0.run == entry.speaker.run && $0.source == entry.speaker.source }) {
+        let files = (session.recordings ?? []).filter { $0.run == entry.speaker.run && $0.source == entry.speaker.source }
+        if let recording = files.last(where: { $0.startedAt <= entry.startedAt.addingTimeInterval(1) }) ?? files.first {
             return PlaybackLocation(url: audioDirectory.appending(path: recording.fileName),
                                     offset: max(0, entry.startedAt.timeIntervalSince(recording.startedAt)),
                                     fileStart: recording.startedAt)

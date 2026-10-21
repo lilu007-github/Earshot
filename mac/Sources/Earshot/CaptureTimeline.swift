@@ -25,6 +25,9 @@ final class CaptureTimeline: @unchecked Sendable {
         self.origin = origin
     }
 
+    /// Seconds of audio passed on so far: where this source is on the recording's audio time.
+    var deliveredSeconds: TimeInterval { lock.withLock { delivered } }
+
     /// What to pass on for `buffer`, captured at `hostTime`: silence first when audio is missing, nothing while
     /// paused. Called on a capture thread.
     func buffers(for buffer: AVAudioPCMBuffer, at hostTime: UInt64, paused: Bool = false) -> [AVAudioPCMBuffer] {

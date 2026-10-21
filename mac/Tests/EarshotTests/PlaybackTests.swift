@@ -46,6 +46,20 @@ struct PlaybackLocatorTests {
         #expect(mic.offset == 12)
     }
 
+    /// System audio turned off and on again mid-run: one file per stretch, each paragraph in the one it was said in.
+    @Test func findsTheStretchOfASourceTurnedOffAndOnAgain() throws {
+        var session = TranscriptSession()
+        session.startedAt = start
+        session.recordings = [
+            Recording(run: 1, source: .system, fileName: "run1-system.m4a", startedAt: start),
+            Recording(run: 1, source: .system, fileName: "run1-system-2.m4a", startedAt: start.addingTimeInterval(300)),
+        ]
+        let early = try #require(PlaybackLocator.location(of: entry(run: 1, source: .system, at: 40), in: session, audioDirectory: audio))
+        #expect(early.url.lastPathComponent == "run1-system.m4a" && early.offset == 40)
+        let late = try #require(PlaybackLocator.location(of: entry(run: 1, source: .system, at: 310), in: session, audioDirectory: audio))
+        #expect(late.url.lastPathComponent == "run1-system-2.m4a" && late.offset == 10)
+    }
+
     @Test func usesTheImportedFile() throws {
         var session = TranscriptSession()
         session.startedAt = start
