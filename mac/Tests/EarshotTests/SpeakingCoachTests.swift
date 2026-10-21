@@ -9,6 +9,14 @@ struct CoachVisibilityTests {
         #expect(ContentView.InspectorPanel.offered(preview: false) == [.notes, .ask])
         #expect(ContentView.InspectorPanel.offered(preview: true) == [.notes, .ask, .coach])
     }
+
+    /// Settings must not describe what a tester can't find: the AI note used to list the coach.
+    @Test func settingsDoNotMentionHiddenFeatures() throws {
+        let settings = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appending(path: "Sources/Earshot/SettingsView.swift")
+        let code = try String(contentsOf: settings, encoding: .utf8).lowercased()
+        #expect(!code.contains("speaking coach") && !code.contains("polish what i say"))
+    }
 }
 
 struct SpeakingFeedbackParsingTests {
