@@ -137,8 +137,8 @@ file in `~/Library/Preferences` on every run.
 - `VoiceProfile` / `VoiceSetupView`: the user's voice sample (local only). Each run enrolls it in the microphone's
   `SpeakerTracker` (Sortformer `enrollSpeaker`); that slot's speaker is named after the user (`Speaker.isMe`).
 - `SpeechOutput` (behind `Speaking`, which covers speaking, `stop()` and the voice settings, so the store holds only
-  `speaker` and `listener` and test fakes go through the same calls): spoken translation of the user's microphone words into a virtual device
-  (BlackHole) that meeting apps use as a microphone. `UtteranceCollector` waits until the user stops talking
+  `speaker` and `listener` and test fakes go through the same calls): spoken translation of the user's microphone
+  words into a virtual device (BlackHole) that meeting apps use as a microphone. `UtteranceCollector` waits until the user stops talking
   (`SourcePipeline.isSpeaking`, from diarization) before speaking a whole utterance, translated early on its own
   `speechTranslator` (or, already in the other side's language with `polishSpeech`, rewritten by `SpeechPolisher`); `SpeechSynthesis` renders it completely (Kokoro natural voice, a woman's or a man's per
   `NaturalVoice`; system voice as fallback) and `SpeechOutput` plays one buffer per sentence, in order; `SpeechQueue` keeps sentences in order while they are translated (one for Speak to Meeting, one for reading aloud). Listen to changes here on

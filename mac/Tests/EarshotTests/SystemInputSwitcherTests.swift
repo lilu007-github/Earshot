@@ -33,10 +33,10 @@ final class FakeSystemInput: SystemInputControlling {
 
 @MainActor
 struct SystemInputSwitcherTests {
-    static let builtIn = AudioDevice(id: 1, uid: "BuiltInMic", name: "MacBook Pro Microphone", transportType: kAudioDeviceTransportTypeBuiltIn)
-    static let airPods = AudioDevice(id: 2, uid: "AirPods", name: "AirPods Pro", transportType: kAudioDeviceTransportTypeBluetooth)
-    static let usb = AudioDevice(id: 3, uid: "USBMic", name: "USB Microphone", transportType: kAudioDeviceTransportTypeUSB)
-    static let blackHole = AudioDevice(id: 4, uid: "BlackHole2ch_UID", name: "BlackHole 2ch", transportType: kAudioDeviceTransportTypeVirtual)
+    nonisolated static let builtIn = AudioDevice(id: 1, uid: "BuiltInMic", name: "MacBook Pro Microphone", transportType: kAudioDeviceTransportTypeBuiltIn)
+    nonisolated static let airPods = AudioDevice(id: 2, uid: "AirPods", name: "AirPods Pro", transportType: kAudioDeviceTransportTypeBluetooth)
+    nonisolated static let usb = AudioDevice(id: 3, uid: "USBMic", name: "USB Microphone", transportType: kAudioDeviceTransportTypeUSB)
+    nonisolated static let blackHole = AudioDevice(id: 4, uid: "BlackHole2ch_UID", name: "BlackHole 2ch", transportType: kAudioDeviceTransportTypeVirtual)
 
     private func make(default uid: String = builtIn.uid) -> (SystemInputSwitcher, FakeSystemInput, UserDefaults) {
         let system = FakeSystemInput(devices: [Self.builtIn, Self.airPods, Self.usb, Self.blackHole], default: uid)
@@ -132,7 +132,7 @@ struct SystemInputIntegrationTests {
         let system = CoreAudioSystemInput()
         guard let blackHole = system.inputDevices.first(where: { $0.name.localizedCaseInsensitiveContains("BlackHole") }),
               let original = system.defaultInputUID, original != blackHole.uid else { return }
-        defer { system.setDefaultInput(uid: original) }
+        defer { _ = system.setDefaultInput(uid: original) }
         let switcher = SystemInputSwitcher(system: system, defaults: MemoryDefaults())
         #expect(switcher.engage(meetingUID: blackHole.uid))
         #expect(system.defaultInputUID == blackHole.uid)
