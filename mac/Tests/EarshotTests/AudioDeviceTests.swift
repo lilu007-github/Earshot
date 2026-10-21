@@ -215,6 +215,17 @@ struct SourceChoiceTests {
         #expect(!store.captureMicrophone)
     }
 
+    /// A source turned off leaves no grey text or rough translation behind in the subtitles.
+    @Test func turningASourceOffClearsItsLiveText() {
+        let store = makeStore()
+        store.previews = [.system: "Still talking", .microphone: "我还在说"]
+        store.previewTranslations = [.system: "还在说"]
+        store.heldTranslations[.system] = HeldTranslation(text: "刚说完", since: .now)
+        store.forgetLiveText(of: .system)
+        #expect(store.previews == [.microphone: "我还在说"])
+        #expect(store.previewTranslations.isEmpty && store.heldTranslations.isEmpty)
+    }
+
     @Test func numbersTheFilesOfASourceTurnedOnAgain() {
         #expect(TranscriptStore.recordingFileName(run: 2, source: .system, taken: []) == "run2-system.m4a")
         #expect(TranscriptStore.recordingFileName(run: 2, source: .system, taken: ["run2-system.m4a", "run2-microphone.m4a"])

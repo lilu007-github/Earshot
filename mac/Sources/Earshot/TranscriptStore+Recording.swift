@@ -187,6 +187,8 @@ extension TranscriptStore {
             // Speaker keys repeat across transcripts (each starts at run 1), so attempts start over.
             liveRecognitionAttempts.removeAll()
             watchForSilence()
+            // A source switched while this was starting: `sources` was read before, so catch up now.
+            applySourceChoice()
             Log.recording.info("Started run \(self.run, privacy: .public): sources \(sources.map(\.rawValue), privacy: .public), language \(choice?.rawValue ?? "automatic", privacy: .public), voice profile \(self.voiceProfile != nil), me slot \(self.microphoneMeSlot ?? -1)")
         } catch {
             Log.recording.error("Could not start: \(error.localizedDescription, privacy: .public)")
@@ -289,6 +291,10 @@ extension TranscriptStore {
         sourceChange = Task { [weak self] in
             await previous?.value
             guard let self else { return }
+            // Both turned off while starting: the one that is recording stays on.
+            if self.isRunning, !self.captureMicrophone, !self.captureSystemAudio {
+                if self.pipelines[.microphone] != nil { self.captureMicrophone = true } else { self.captureSystemAudio = true }
+            }
             for source in AudioSource.allCases where self.isRunning {
                 let wanted = source == .microphone ? self.captureMicrophone : self.captureSystemAudio
                 if wanted, self.pipelines[source] == nil {
@@ -374,8 +380,16 @@ extension TranscriptStore {
             flushHeldMicrophonePieces(all: true)
             systemAudioActive = false
         }
-        previews[source] = nil
+        forgetLiveText(of: source)
         Log.recording.info("Turned off \(source.rawValue, privacy: .public) mid-recording")
+    }
+
+    /// Clears a stopped source's grey text and its rough translations, held one included, so the subtitles
+    /// don't keep showing them.
+    func forgetLiveText(of source: AudioSource) {
+        previews[source] = nil
+        previewTranslations[source] = nil
+        heldTranslations[source] = nil
     }
 
     /// The recognizer for each source, made once per source. A fixed language's recognizer has no state, so the
