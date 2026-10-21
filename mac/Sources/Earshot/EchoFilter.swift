@@ -81,7 +81,9 @@ struct SentenceStarts {
     /// Each paragraph's pieces, by where they begin in its `EchoFilter.normalized` text.
     private var starts: [TranscriptEntry.ID: [(offset: Int, time: Date)]] = [:]
 
-    /// Notes a piece that went into `paragraph` (its text now ends with the piece) at `time`.
+    /// Notes a piece that went into `paragraph` (its text now ends with the piece) at `time`. Where the join
+    /// drops words both sides repeat (`SentenceAligner.continuing`), the offset comes out a little early; the
+    /// most-overlapping pick in `start(of:in:)` tolerates that.
     mutating func note(_ piece: String, in paragraph: TranscriptEntry, at time: Date) {
         let offset = max(EchoFilter.normalized(paragraph.text).count - EchoFilter.normalized(piece).count, 0)
         starts[paragraph.id, default: []].append((offset, time))

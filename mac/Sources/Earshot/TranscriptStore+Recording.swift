@@ -389,10 +389,11 @@ extension TranscriptStore {
     func farEndCopy(of text: String, saidAt time: Date) -> Int? {
         session.entries.indices.last { index in
             let entry = session.entries[index]
-            guard entry.speaker.source == .system, EchoFilter.isEcho(entry.text, of: text) else { return false }
             let delay = entry.startedAt.timeIntervalSince(time)
+            // The time first: comparing the text is the slow part, and most paragraphs are far off.
+            guard entry.speaker.source == .system, abs(delay) <= EchoFilter.window, EchoFilter.isEcho(entry.text, of: text) else { return false }
             Log.audio.info("Same words on both sources; system audio \(delay, format: .fixed(precision: 2), privacy: .public) s later")
-            return delay >= Self.farEndEchoDelay && delay <= EchoFilter.window
+            return delay >= Self.farEndEchoDelay
         }
     }
 
