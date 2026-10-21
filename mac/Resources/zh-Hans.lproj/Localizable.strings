@@ -716,6 +716,8 @@
 "One Earshot window" = "只有一个 Earshot 窗口";
 "Open Earshot brings the window you have forward instead of opening a second one." = "点\"打开 Earshot\"会把已有的窗口拿到前面，不再多开一个。";
 "Fewer of your own words sent back" = "更少听到自己传回来的话";
+"Turn sources on or off while recording" = "录音中可以开关声音来源";
+"Click the Microphone or System Audio button during a recording to turn that source on or off; the recording keeps going, and the last source on stays on." = "录音中点工具栏的麦克风或电脑声音按钮，就能打开或关掉那一路，录音不停；只剩一路开着时它保持打开。";
 "When the other side's microphone sends back what you said, that copy is removed more reliably, even from the middle of what you went on to say." = "对方的麦克风把你的话传回来时，那份能更可靠地去掉，你接着说了好几句时也一样。";
 "Open the menu to switch to another microphone; turn on system audio to turn the microphone off" = "打开菜单可以换一个麦克风；要关掉麦克风，先打开电脑声音";
 "Turn on the microphone to turn system audio off" = "要关掉电脑声音，先打开麦克风";

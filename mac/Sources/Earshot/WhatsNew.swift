@@ -111,6 +111,11 @@ enum WhatsNew {
                 Item(icon: "waveform.badge.minus", title: "Fewer of your own words sent back",
                      detail: "When the other side's microphone sends back what you said, that copy is removed more reliably, even from the middle of what you went on to say."),
             ]
+        case "0.15":
+            [
+                Item(icon: "switch.2", title: "Turn sources on or off while recording",
+                     detail: "Click the Microphone or System Audio button during a recording to turn that source on or off; the recording keeps going, and the last source on stays on."),
+            ]
         default: []
         }
     }
