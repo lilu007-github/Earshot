@@ -102,6 +102,16 @@ struct CommandLineCompleter: TextCompleting {
         directories.map { $0.appending(path: name) }.first { FileManager.default.isExecutableFile(atPath: $0.path(percentEncoded: false)) }
     }
 
+    /// Codex features that let the model act instead of answer: run commands or code, browse, use the computer,
+    /// start other agents, look at or make images. Codex's read-only sandbox only stops writes; with these on, a
+    /// transcript carrying instructions could make it read any file and send it out as a web search (tested with
+    /// a file outside the working folder: read, a command run, a search made; with them off, none). Turned off
+    /// as `-c features.<name>=false`, which ignores names a Codex version doesn't know, where `--disable` fails.
+    static let codexFeaturesOff = ["shell_tool", "unified_exec", "shell_snapshot", "code_mode_host", "apps", "plugins",
+                                   "browser_use", "browser_use_external", "computer_use", "in_app_browser",
+                                   "in_app_local_automation", "multi_agent", "image_generation", "view_image",
+                                   "hooks", "sleep_tool", "tool_suggest", "skill_search", "goals"]
+
     /// The command-line arguments, and whether the answer comes back in a file instead of standard output.
     func arguments(system: String, workingDirectory: URL, outputFile: URL) -> [String] {
         switch tool {
@@ -110,7 +120,11 @@ struct CommandLineCompleter: TextCompleting {
             ["-p", "--system-prompt", system, "--model", model, "--tools", "", "--no-session-persistence",
              "--strict-mcp-config", "--setting-sources", ""]
         case .codex(let model, let effort):
-            ["exec", "--skip-git-repo-check", "--sandbox", "read-only", "--ephemeral", "--color", "never"]
+            // No web search, none of the user's MCP servers (their own Codex may have computer-use or a JavaScript
+            // runner), no AGENTS.md instructions, no command rules: just the model answering the prompt.
+            ["exec", "--skip-git-repo-check", "--sandbox", "read-only", "--ephemeral", "--color", "never", "--ignore-rules",
+             "-c", "web_search=\"disabled\"", "-c", "mcp_servers={}", "-c", "project_doc_max_bytes=0"]
+                + Self.codexFeaturesOff.flatMap { ["-c", "features.\($0)=false"] }
                 + (model.map { ["-m", $0] } ?? [])
                 + (effort.map { ["-c", "model_reasoning_effort=\"\($0)\""] } ?? [])
                 + ["--cd", workingDirectory.path(percentEncoded: false), "--output-last-message", outputFile.path(percentEncoded: false), "-"]
@@ -160,7 +174,7 @@ struct CommandLineCompleter: TextCompleting {
         let process = Process()
         process.executableURL = executable
         process.arguments = arguments(system: system, workingDirectory: directory, outputFile: outputFile)
-        process.currentDirectoryURL = directory   // an empty folder (Codex can still read elsewhere: see DESIGN)
+        process.currentDirectoryURL = directory   // an empty folder; neither tool is given a way to look elsewhere
         var environment = ProcessInfo.processInfo.environment
         let path = Self.searchDirectories.map { $0.path(percentEncoded: false) } + [environment["PATH"] ?? "/usr/bin:/bin"]
         environment["PATH"] = path.joined(separator: ":")   // codex is a Node script and needs node

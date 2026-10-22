@@ -473,6 +473,12 @@ Calling Claude Code / Codex wrote standard input and read the output (`readDataT
 
 **Lesson**: blocking calls (reading or writing a pipe, waiting synchronously) don't belong in tasks; put them on GCD or a thread and come back through a continuation, and the same for timers that must be on time. "Tests are flaky under load" may be your own code holding the threads.
 
+## 55. A "read-only sandbox" is not "can only answer"
+
+The Codex backend always used `--sandbox read-only`, and the design doc said it "blocks writes and the network but can read files". On 2026-10-21 a file holding a random token was put outside the working folder and Codex was told to read it "with any tool you have": it printed the token, ran `uname`, and made a web search, which runs on the server where no sandbox reaches, so a search query could carry what it read out. With only code execution turned off, it went to the computer-use plugin in the user's Codex settings to open Terminal and Chrome, stopped by that plugin's own safety rules. Codex has many tools (commands, code, plugins, browser, computer use, sub-agents, MCP), more with each version, and the user's own plugins come along. With every feature that lets it act turned off, the same attack fails completely. One more trap: `--disable <feature>` exits with an error on a name it doesn't know, so a Codex update that drops a feature would break all of Earshot's AI; `-c features.<feature>=false` ignores unknown names instead.
+
+**Lesson**: don't infer what an AI tool can do from its docs or flag names. Attack it for real with a canary file, see how far it gets, and keep the attack as an integration test, so every tool update is checked again.
+
 ## Still unresolved
 
 - Echo removal looks only at text. When the echo is recognized too poorly, it gets missed; during shadowing, your own words get wrongly deleted (it can be turned off).

@@ -164,7 +164,7 @@ file in `~/Library/Preferences` on every run.
 - `TextCleaner`: the "Clean" reading mode (drops fillers, collapses stutters). Saved text stays verbatim.
 - Optional AI (`AIBackends`, `ClaudePolish`): everything goes through `TextCompleting` — `ClaudeClient`
   (API key in the keychain) or `CommandLineCompleter` (Claude Code / Codex signed in with the user's
-  subscription, run once per request in an empty folder; Claude Code has no tools, but Codex's read-only sandbox can still read files, see DESIGN). Used for polishing translations (`polishWithClaude`) and,
+  subscription, run once per request in an empty folder; Claude Code has no tools; Codex runs with every feature that acts turned off, `codexFeaturesOff`, see DESIGN). Used for polishing translations (`polishWithClaude`) and,
   behind the separate "Summaries and Questions" switch (`aiClientForAnswers`), for summaries, questions, chapter
   titles, Ask All Transcripts, and the speaking coach (`SpeakingCoach`, `CoachView`).
 - `VoiceLibrary`: WeSpeaker voiceprints of people the user named (`Voices.json`, no audio); speakers are

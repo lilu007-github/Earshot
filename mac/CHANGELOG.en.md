@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- **Safer with Codex**: a transcript can carry instructions (say, of a video someone prepared). Codex couldn't write files, but it could read any file on this Mac, run commands, search the web and use the computer-use plugin installed in your Codex; a real test had it read a file outside its folder and make a search. Now Earshot turns all of that off when it calls Codex, so it only answers; the same test can't read, run or search anything. Your own Codex settings are unchanged.
+
 - **Video with subtitles**: AirPlay from QuickTime or Safari sends no subtitle files, so a TV showed none. Now a transcribed video can be saved from the Export menu as "Video with Subtitles" (original, translation or bilingual): a copy as .mp4 with the subtitles drawn into the picture, which shows them however you cast it and in any player. In Hibiki, tick "Also Make a Copy with the Subtitles in the Picture" to make it along with the subtitle files. It re-encodes the whole video, which takes minutes for a long one, with progress in the status line and Cancel; the drawn subtitles can't be turned off.
 
 ## 0.15 (2026-10-20)
