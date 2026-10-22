@@ -116,6 +116,13 @@ enum WhatsNew {
                 Item(icon: "switch.2", title: "Turn sources on or off while recording",
                      detail: "Click the Microphone or System Audio button during a recording to turn that source on or off; the recording keeps going, and the last source on stays on."),
             ]
+        case "0.16":
+            [
+                Item(icon: "film", title: "Videos with subtitles in the picture",
+                     detail: "Save a transcribed video with the subtitles drawn in (Export → Video with Subtitles), so they show on a TV however you cast it."),
+                Item(icon: "lock.shield", title: "Safer with Codex",
+                     detail: "When Earshot asks Codex, Codex can only answer: it can't read your files, run commands, search the web or use your computer, whatever a transcript says."),
+            ]
         default: []
         }
     }
