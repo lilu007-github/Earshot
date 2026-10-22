@@ -4,6 +4,7 @@ import SwiftUI
 struct SubtitlesView: View {
     @Bindable var store: TranscriptStore
     @AppStorage("subtitleShowsOriginal") private var showsOriginal = true
+    @AppStorage("subtitleBurnsIn") private var burnsIn = false
     @State private var made: [(video: String, files: SubtitleFiles.Written)] = []
     @State private var queue: [URL] = []
     @State private var isMaking = false
@@ -62,6 +63,9 @@ struct SubtitlesView: View {
                         if queue.count > 0 { Text("\(queue.count) more waiting").font(.caption).foregroundStyle(.secondary) }
                     }
                 }
+                Toggle("Also Make a Copy with the Subtitles in the Picture", isOn: $burnsIn)
+                    .help("For a TV: subtitles drawn into the video show however you cast it, even AirPlay from QuickTime or Safari, which sends no subtitle files. Re-encodes the video, so it takes a few minutes per hour more, and the subtitles can't be turned off")
+                    .disabled(isMaking)
                 ForEach(Array(made.enumerated()), id: \.offset) { _, item in
                     LabeledContent {
                         Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting(item.files.all) }
@@ -95,7 +99,7 @@ struct SubtitlesView: View {
         Task {
             while !queue.isEmpty {
                 let video = queue.removeFirst()
-                if let files = await store.makeSubtitleFiles(for: video) {
+                if let files = await store.makeSubtitleFiles(for: video, burnIn: burnsIn) {
                     made.append((video.lastPathComponent, files))
                 }
             }

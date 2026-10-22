@@ -226,7 +226,7 @@ To verify: whether the process tap still captures audio once it plays on the TV 
 
 Subtitle files: players on Apple TV such as Infuse play videos from the Mac over the network and load the `.srt` beside them; QuickTime's AirPlay doesn't send external subtitles.
 
-**A feature that could be added**: "video with subtitles" — burn the Chinese subtitles into the picture with ffmpeg and write a new video, so they show with any casting method and any player. Cost: re-encoding (a few to over ten minutes for an hour of video), and the subtitles can't be turned off.
+**A feature that could be added** (done 2026-10-21, with AVFoundation rather than ffmpeg; see "Video with Subtitles" under "Export" in the design doc; in Earshot's Export menu, and a checkbox in Hibiki): "video with subtitles" — burn the Chinese subtitles into the picture with ffmpeg and write a new video, so they show with any casting method and any player. Cost: re-encoding (a few to over ten minutes for an hour of video), and the subtitles can't be turned off.
 
 ## Cloud recognition (optional; discussed 2026-10-07, test before deciding)
 

@@ -7,8 +7,10 @@ enum SubtitleFiles {
         let translated: URL
         /// The original with the subtitles under it; nil when the video is already in the subtitle language.
         let bilingual: URL?
+        /// A copy of the video with the subtitles drawn in (`SubtitledVideo`), when asked for and made.
+        var video: URL? = nil
 
-        var all: [URL] { [translated] + (bilingual.map { [$0] } ?? []) }
+        var all: [URL] { [translated] + [bilingual, video].compactMap { $0 } }
     }
 
     /// "Movie.zh.srt" (the subtitles) and "Movie.ja-zh.srt" (original and subtitles) beside "Movie.mp4", named by

@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- **Video with subtitles**: AirPlay from QuickTime or Safari sends no subtitle files, so a TV showed none. Now a transcribed video can be saved from the Export menu as "Video with Subtitles" (original, translation or bilingual): a copy as .mp4 with the subtitles drawn into the picture, which shows them however you cast it and in any player. In Hibiki, tick "Also Make a Copy with the Subtitles in the Picture" to make it along with the subtitle files. It re-encodes the whole video, which takes minutes for a long one, with progress in the status line and Cancel; the drawn subtitles can't be turned off.
+
 ## 0.15 (2026-10-20)
 
 - **Version 0.15**: What's New lists turning sources on or off while recording.

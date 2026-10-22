@@ -415,6 +415,13 @@ struct ContentView: View {
                         Button("\(kind.title)…") { export(.vtt(kind)) }
                     }
                 }
+                Menu("Video with Subtitles") {
+                    ForEach(TranscriptExporter.SubtitleText.allCases) { kind in
+                        Button("\(kind.title)…") { exportSubtitledVideo(kind) }
+                    }
+                }
+                .disabled(!canMakeSubtitledVideo)
+                .help("A copy of the transcribed video with the subtitles drawn into the picture, for a TV or any player")
                 Button("Plain Text…") { export(.text) }
                 Button("Recording (Audio)…") { exportRecording() }
                     .disabled(store.session.recordings?.isEmpty ?? true)
@@ -483,6 +490,36 @@ struct ContentView: View {
                 try RecordingExporter.export(session, audioDirectory: audioDirectory, to: url)
             } catch {
                 await MainActor.run { _ = NSAlert(error: error).runModal() }
+            }
+        }
+    }
+
+    /// The transcript came from a video file that is still there, and nothing else is running.
+    private var canMakeSubtitledVideo: Bool {
+        guard let video = store.session.sourceFile, SubtitledVideo.isVideo(video) else { return false }
+        return store.isIdle && FileManager.default.fileExists(atPath: video.path(percentEncoded: false))
+    }
+
+    /// Asks where to save, then draws the subtitles into a copy of the video and shows it in the Finder.
+    private func exportSubtitledVideo(_ kind: TranscriptExporter.SubtitleText) {
+        guard let video = store.session.sourceFile else { return }
+        let target = store.translationTarget
+        let source = SubtitleFiles.mainLanguage(of: store.session) ?? target
+        let code = switch kind {
+        case .original: source.fileCode
+        case .chinese: target.fileCode
+        case .bilingual: source == target ? target.fileCode : "\(source.fileCode)-\(target.fileCode)"
+        }
+        let suggested = SubtitledVideo.url(for: video, languages: code)
+        let panel = NSSavePanel()
+        panel.directoryURL = suggested.deletingLastPathComponent()
+        panel.nameFieldStringValue = suggested.lastPathComponent
+        panel.allowedContentTypes = [.mpeg4Movie]
+        panel.canCreateDirectories = true
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        Task {
+            if await store.makeSubtitledVideo(kind, clean: clean, to: url) {
+                NSWorkspace.shared.activateFileViewerSelecting([url])
             }
         }
     }

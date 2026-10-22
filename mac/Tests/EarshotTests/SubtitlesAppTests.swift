@@ -126,6 +126,32 @@ struct SubtitleFileMakingTests {
         #expect(store.status == .idle)
     }
 
+    /// For a TV: the subtitles drawn into a copy of the video, beside the files, when asked; not otherwise.
+    @Test func burnsTheSubtitlesIntoACopyWhenAsked() async throws {
+        let folder = try SubtitledVideoTests.makeFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let video = folder.appending(path: "Episode 1.mp4")
+        try await SubtitledVideoTests.makeGreyVideo(at: video)
+        let store = makeStore(folder)
+        let files = try #require(await store.makeSubtitleFiles(for: video, burnIn: true))
+        let copy = try #require(files.video)
+        #expect(copy == SubtitledVideo.url(for: video, languages: "zh"))
+        #expect(files.all.count == 3 && FileManager.default.fileExists(atPath: copy.path(percentEncoded: false)))
+        #expect(store.status == .idle && store.videoTask == nil)
+        #expect(try #require(await store.makeSubtitleFiles(for: video)).video == nil)
+    }
+
+    @Test func aVideoThatIsGoneFailsAndLeavesNoCopy() async throws {
+        let folder = try SubtitledVideoTests.makeFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = makeStore(folder)
+        store.session.sourceFile = folder.appending(path: "Gone.mp4")
+        let output = folder.appending(path: "Gone.zh-subtitled.mp4")
+        #expect(await !store.makeSubtitledVideo(.chinese, to: output))
+        if case .failed = store.status {} else { Issue.record("expected a failure, got \(store.status)") }
+        #expect(store.videoTask == nil && !FileManager.default.fileExists(atPath: output.path(percentEncoded: false)))
+    }
+
     @Test func fallsBackWhenTheVideosFolderIsReadOnly() async throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
         let readOnly = folder.appending(path: "ro")

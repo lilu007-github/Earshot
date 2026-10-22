@@ -45,7 +45,7 @@ Earshot turns English, Japanese, Chinese, Korean, and Cantonese conversations in
 - **Search**: search the original text, translations, notes, summaries, and speakers across all transcripts. ⌘G / ⇧⌘G steps through results in the current transcript.
 - **Import files**: drag audio or video into the window (or press ⌘O) to transcribe offline. You can drag several at once and they are transcribed one after another.
 - **Transcribe from a link**: paste a YouTube or other video link (⇧⌘O, or drag the link into the window). Only the audio is downloaded, then transcribed and translated on your Mac. You can play it back and export bilingual subtitles. Requires yt-dlp (`brew install yt-dlp`).
-- **Export and share**: Markdown notes, Word documents, PDF, SRT / WebVTT subtitles (original, translation, or bilingual), and plain text. You can also share via AirDrop, Mail, or Notes.
+- **Export and share**: Markdown notes, Word documents, PDF, SRT / WebVTT subtitles (original, translation, or bilingual), and plain text; for a transcribed video file, also a copy of the video with the subtitles drawn into the picture (they show when casting to a TV). You can also share via AirDrop, Mail, or Notes.
 - **Sync to a notes folder**: pick a folder (an Obsidian vault, an iCloud Drive folder…) and every transcript is saved there as a Markdown file, updated when recording stops, after summaries and edits, and when renamed or deleted.
 
 **Interface**: Chinese and English interface (follows the system, or you can choose Chinese for Earshot only), a Settings window (⌘,), and a welcome page on first launch.
@@ -55,7 +55,7 @@ Earshot turns English, Japanese, Chinese, Korean, and Cantonese conversations in
 It does one thing: **foreign-language video in, subtitles out**. The video's language is detected automatically (English, Japanese, Mandarin, Korean, Cantonese) or can be set; subtitles are in Chinese by default, or English or Japanese. It is another app packaged from the same code as Earshot (`build/Hibiki.app`, shown as 同声字幕 on a Chinese system), with a single window:
 
 - **While You Watch**: click Start Subtitles and play a video in any app; subtitles (optionally with the original above) float on top without taking focus. Capture can be limited to one app, such as the browser.
-- **Subtitle Files**: drop video files on the window (or click Choose Video Files; several are queued) to get subtitle files named by language next to each video: for Japanese video with Chinese subtitles, `Movie.zh.srt` (Chinese) and `Movie.ja-zh.srt` (Japanese with Chinese); for English video, `.zh.srt` and `.en-zh.srt`; only one file when the video is already in the subtitle language. Players such as IINA and VLC load them automatically; if the video's folder can't be written, they go to Downloads. Takes about a tenth of the video's length.
+- **Subtitle Files**: drop video files on the window (or click Choose Video Files; several are queued) to get subtitle files named by language next to each video: for Japanese video with Chinese subtitles, `Movie.zh.srt` (Chinese) and `Movie.ja-zh.srt` (Japanese with Chinese); for English video, `.zh.srt` and `.en-zh.srt`; only one file when the video is already in the subtitle language. Players such as IINA and VLC load them automatically; if the video's folder can't be written, they go to Downloads. Takes about a tenth of the video's length. Tick "Also Make a Copy with the Subtitles in the Picture" for a `Movie.zh-subtitled.mp4` as well, with the subtitles drawn into the picture, so they show even with AirPlay from QuickTime or Safari to a TV (which sends no subtitle files); it re-encodes the video, which takes a few minutes more, and the subtitles can't be turned off.
 
 Its settings and transcripts are kept apart from Earshot's; the models are shared, so nothing is downloaded twice. Each app still has macOS compile a model for the Neural Engine the first time it uses it (kept per app, about 0.5 GB), so Hibiki's first start takes a little longer. Meetings, notes, summaries, and voice recognition are not part of it.
 
@@ -151,7 +151,7 @@ Installed copies check once a day (reading the release's `latest.json`) and offe
 | Ask | Ask questions about the current transcript in the right panel; answers are saved in the transcript. "What did I miss?" summarizes the last 5 minutes |
 | Import button / ⌘O / drag files into the window | Transcribe audio or video files (select several to queue them up). The status bar shows progress, and you can cancel |
 | ⇧⌘O / drag a web link into the window | Download audio from YouTube or other links and transcribe it. Right-click the transcript to open the original video |
-| Export menu | Copy Text (⇧⌘C), Markdown notes, Word document, PDF, SRT / WebVTT subtitles, plain text, the recording (you and the other side mixed into one .m4a), Share. Subtitle times count from the start of recording |
+| Export menu | Copy Text (⇧⌘C), Markdown notes, Word document, PDF, SRT / WebVTT subtitles, plain text, Video with Subtitles (for a transcribed video file, a copy as .mp4 with the subtitles drawn in), the recording (you and the other side mixed into one .m4a), Share. Subtitle times count from the start of recording |
 | Sidebar list and search field | Past transcripts, grouped by Today, Yesterday, Previous 7 Days, and so on. Right-click to star (pins to the top), rename, Show in Finder, or delete. Create new ones. Search the original text, translations, notes, summaries, and speakers; the status bar shows "N of M", and ⌘G / ⇧⌘G jumps to the next / previous result |
 
 **Other**
@@ -205,6 +205,7 @@ Sources/Earshot/
   EarshotApp.swift, ContentView.swift      Main window
   SubtitlesApp.swift, SubtitlesView.swift  The simple app (Hibiki)
   SubtitleFiles.swift                      Writing subtitle files next to a video
+  SubtitledVideo.swift                     Drawing subtitles into a copy of a video
   TranscriptStore.swift                    UI state and settings (all mutable state lives here)
   TranscriptStore+Recording.swift          Start/stop, pause, committed text, echo removal, silence auto-stop, transcript library
   TranscriptStore+Translation.swift        Translating paragraphs and live text, AI polishing

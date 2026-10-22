@@ -723,3 +723,11 @@
 "Turn on the microphone to turn system audio off" = "要关掉电脑声音，先打开麦克风";
 "Click to turn system audio on or off; stop recording to capture one app only" = "点按开关电脑声音；只录某一个程序要先停止录音";
 "Couldn't turn on %@: %@" = "没能打开%@：%@";
+"Video with Subtitles" = "带字幕的视频";
+"A copy of the transcribed video with the subtitles drawn into the picture, for a TV or any player" = "另存一份字幕画进画面的视频，投屏到电视或用任何播放器都看得到";
+"Also Make a Copy with the Subtitles in the Picture" = "另存一份字幕在画面里的视频";
+"For a TV: subtitles drawn into the video show however you cast it, even AirPlay from QuickTime or Safari, which sends no subtitle files. Re-encodes the video, so it takes a few minutes per hour more, and the subtitles can't be turned off" = "投屏到电视用：字幕画进视频里，怎么投屏都看得到，包括 QuickTime、Safari 的隔空播放（它们不传字幕文件）。要重新编码，每小时视频多花几分钟，字幕也不能关掉";
+"Adding subtitles to the video…" = "正在把字幕加进视频…";
+"This file has no picture to put subtitles on." = "这个文件没有画面，没法加字幕。";
+"Couldn't make the video with subtitles: %@" = "没能做出带字幕的视频：%@";
+"This Mac can't re-encode the video." = "这台 Mac 没法重新编码这个视频。";

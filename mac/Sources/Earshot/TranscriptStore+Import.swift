@@ -83,6 +83,7 @@ extension TranscriptStore {
         importQueue = nil
         importTask?.cancel()
         downloadTask?.cancel()
+        videoTask?.cancel()
     }
 
     /// Downloads a web video's audio with yt-dlp into the new transcript's folder (so it plays back and is
@@ -157,8 +158,9 @@ extension TranscriptStore {
     }
 
     /// Transcribes a video file, translates every line into the translation target, and writes subtitle files
-    /// next to it (or into Downloads). Returns the files, or nil if it failed.
-    func makeSubtitleFiles(for video: URL, fallback: URL = URL.downloadsDirectory,
+    /// next to it (or into Downloads); with `burnIn`, also a copy of the video with the subtitles drawn in, beside
+    /// the files. Returns the files, or nil if it failed; a failed copy leaves the files and the error in `status`.
+    func makeSubtitleFiles(for video: URL, burnIn: Bool = false, fallback: URL = URL.downloadsDirectory,
                            patience: Duration = .seconds(60)) async -> SubtitleFiles.Written? {
         guard await importFile(video), !session.entries.isEmpty else { return nil }
         let untranslated = await waitForTranslations(patience: patience)
@@ -173,11 +175,48 @@ extension TranscriptStore {
             status = .failed(String(localized: "Translation stopped before finishing (\(untranslated) of \(session.entries.count) lines untranslated), so no subtitle files were written. Try again."))
             return nil
         }
+        var files: SubtitleFiles.Written
         do {
-            return try SubtitleFiles.write(session, to: translationTarget, for: video, fallback: fallback)
+            files = try SubtitleFiles.write(session, to: translationTarget, for: video, fallback: fallback)
         } catch {
             status = .failed(error.localizedDescription)
             return nil
         }
+        if burnIn && SubtitledVideo.isVideo(video) {
+            let copy = SubtitledVideo.url(for: video, languages: translationTarget.fileCode,
+                                          in: files.translated.deletingLastPathComponent())
+            if await makeSubtitledVideo(.chinese, to: copy) { files.video = copy }
+        }
+        return files
+    }
+
+    /// Draws `kind` subtitles of the open transcript into a copy of its source video at `output`, busy meanwhile
+    /// with the progress in the status line; Cancel stops it. Returns false if it failed or was cancelled.
+    func makeSubtitledVideo(_ kind: TranscriptExporter.SubtitleText, clean: Bool = true, to output: URL) async -> Bool {
+        guard isIdle, let video = session.sourceFile else { return false }
+        let cues = TranscriptExporter.cues(session, text: kind, clean: clean, target: translationTarget)
+        let message = String(localized: "Adding subtitles to the video…")
+        status = .preparing(message)
+        let task = Task {
+            do {
+                try await SubtitledVideo.export(video, cues: cues, to: output) { fraction in
+                    Task { @MainActor [weak self] in
+                        guard let self, self.videoTask != nil else { return }
+                        self.status = .preparing("\(message) \(Int(fraction * 100))%")
+                    }
+                }
+                Log.recording.info("Made a video with \(cues.count) subtitles")
+                status = .idle
+            } catch is CancellationError {
+                status = .idle
+            } catch {
+                Log.recording.error("Subtitled video failed: \(error.localizedDescription, privacy: .public)")
+                status = .failed(error.localizedDescription)
+            }
+        }
+        videoTask = task
+        await task.value
+        videoTask = nil
+        return status == .idle && !task.isCancelled
     }
 }
