@@ -106,7 +106,9 @@ struct CommandLineCompleter: TextCompleting {
     /// start other agents, look at or make images. Codex's read-only sandbox only stops writes; with these on, a
     /// transcript carrying instructions could make it read any file and send it out as a web search (tested with
     /// a file outside the working folder: read, a command run, a search made; with them off, none). Turned off
-    /// as `-c features.<name>=false`, which ignores names a Codex version doesn't know, where `--disable` fails.
+    /// as `-c features.<name>=false`, which ignores names a Codex version doesn't know, where `--disable` fails;
+    /// `CodexFeatureTests` catches a rename. Codex 0.154 keeps `unified_exec` on whatever is asked, harmless with
+    /// `shell_tool` off (it is the shell tool's implementation).
     static let codexFeaturesOff = ["shell_tool", "unified_exec", "shell_snapshot", "code_mode_host", "apps", "plugins",
                                    "browser_use", "browser_use_external", "computer_use", "in_app_browser",
                                    "in_app_local_automation", "multi_agent", "image_generation", "view_image",

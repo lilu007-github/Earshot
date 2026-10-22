@@ -216,6 +216,36 @@ struct SubscriptionToolIntegrationTests {
     }
 }
 
+/// `codex features list` (no model call) with Earshot's settings: every feature Earshot turns off still exists
+/// under that name and is off. A renamed feature would otherwise be silently ignored and stay on.
+struct CodexFeatureTests {
+    @Test func everyFeatureTurnedOffStillExistsAndIsOff() throws {
+        guard let tool = CommandLineCompleter.find("codex") else { return }
+        let process = Process()
+        process.executableURL = tool
+        process.arguments = ["features", "list"] + CommandLineCompleter.codexFeaturesOff.flatMap { ["-c", "features.\($0)=false"] }
+        var environment = ProcessInfo.processInfo.environment
+        environment["PATH"] = (CommandLineCompleter.searchDirectories.map { $0.path(percentEncoded: false) } + ["/usr/bin", "/bin"])
+            .joined(separator: ":")   // codex is a Node script and needs node
+        process.environment = environment
+        let output = Pipe()
+        process.standardOutput = output
+        process.standardError = FileHandle.nullDevice
+        try process.run()
+        let text = String(decoding: output.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+        process.waitUntilExit()
+        let states = Dictionary(text.split(separator: "\n").compactMap { line -> (String, String)? in
+            let words = line.split(separator: " ", omittingEmptySubsequences: true)
+            guard words.count >= 2 else { return nil }
+            return (String(words[0]), String(words[words.count - 1]))
+        }, uniquingKeysWith: { first, _ in first })
+        for feature in CommandLineCompleter.codexFeaturesOff {
+            #expect(states[feature] != nil, "Codex no longer has a feature named \(feature)")
+            if feature != "unified_exec" { #expect(states[feature] == "false", "\(feature) is still on") }   // forced on, see the list
+        }
+    }
+}
+
 /// Before sending, the Ask and coach panels say where the request is processed.
 @MainActor
 struct AIPlaceTests {
