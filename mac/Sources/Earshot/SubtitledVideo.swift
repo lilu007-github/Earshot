@@ -86,9 +86,13 @@ enum SubtitledVideo {
     }
 
     /// Writes `video` with `cues` drawn in to `output` (an .mp4, replaced if there), calling `progress` with 0–1.
-    /// Cancelling the task stops it and removes the half-written file.
+    /// Cancelling the task stops it and removes the half-written file. Refuses to write over `video` itself, which
+    /// the save panel allows: removing the old output first would delete the video it reads from.
     static func export(_ video: URL, cues: [TranscriptExporter.Cue], to output: URL,
                        progress: @escaping @Sendable (Double) -> Void = { _ in }) async throws {
+        guard output.standardizedFileURL.resolvingSymlinksInPath() != video.standardizedFileURL.resolvingSymlinksInPath() else {
+            throw SubtitledVideoError.failed(String(localized: "Save it under another name, not over the video itself."))
+        }
         let asset = AVURLAsset(url: video)
         guard try await !asset.loadTracks(withMediaType: .video).isEmpty else { throw SubtitledVideoError.noVideo }
         // One drawn cue at a time: frames arrive in order, so each cue is drawn once.

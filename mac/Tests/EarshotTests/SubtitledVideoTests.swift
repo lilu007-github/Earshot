@@ -76,6 +76,19 @@ struct SubtitledVideoTests {
         #expect(!FileManager.default.fileExists(atPath: folder.appending(path: "out.mp4").path(percentEncoded: false)))
     }
 
+    /// The save panel lets the user pick the video itself and confirm Replace; removing the old output first then
+    /// deleted the video before it was read.
+    @Test func refusesToWriteOverTheVideoItself() async throws {
+        let folder = try Self.makeFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let video = folder.appending(path: "Clip.mp4")
+        try await Self.makeGreyVideo(at: video)
+        await #expect(throws: SubtitledVideoError.self) {
+            try await SubtitledVideo.export(video, cues: [Cue(start: 0, end: 1, text: "a")], to: folder.appending(path: "./Clip.mp4"))
+        }
+        #expect(FileManager.default.fileExists(atPath: video.path(percentEncoded: false)))
+    }
+
     // MARK: - Helpers
 
     static func makeFolder() throws -> URL {

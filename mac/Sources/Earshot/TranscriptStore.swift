@@ -576,7 +576,7 @@ final class TranscriptStore {
     @ObservationIgnored var libraryAnswerer: (any LibraryAnswering)?
     var importTask: Task<Void, Never>?
     /// Drawing subtitles into a video (`makeSubtitledVideo`).
-    var videoTask: Task<Void, Never>?
+    var videoTask: Task<(any Error)?, Never>?
     /// True while an audio or video file is being transcribed, or subtitles drawn into a video: work Cancel stops.
     var isImporting: Bool { importTask != nil || downloadTask != nil || videoTask != nil }
     /// Progress of the summary being made, e.g. "2/5"; nil when not summarizing.

@@ -731,3 +731,4 @@
 "This file has no picture to put subtitles on." = "这个文件没有画面，没法加字幕。";
 "Couldn't make the video with subtitles: %@" = "没能做出带字幕的视频：%@";
 "This Mac can't re-encode the video." = "这台 Mac 没法重新编码这个视频。";
+"Save it under another name, not over the video itself." = "请换个名字保存，不要覆盖原视频。";

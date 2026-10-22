@@ -197,7 +197,7 @@ extension TranscriptStore {
         let cues = TranscriptExporter.cues(session, text: kind, clean: clean, target: translationTarget)
         let message = String(localized: "Adding subtitles to the video…")
         status = .preparing(message)
-        let task = Task {
+        let task = Task { () -> (any Error)? in
             do {
                 try await SubtitledVideo.export(video, cues: cues, to: output) { fraction in
                     Task { @MainActor [weak self] in
@@ -205,18 +205,28 @@ extension TranscriptStore {
                         self.status = .preparing("\(message) \(Int(fraction * 100))%")
                     }
                 }
-                Log.recording.info("Made a video with \(cues.count) subtitles")
-                status = .idle
-            } catch is CancellationError {
-                status = .idle
+                return nil
             } catch {
-                Log.recording.error("Subtitled video failed: \(error.localizedDescription, privacy: .public)")
-                status = .failed(error.localizedDescription)
+                return error
             }
         }
         videoTask = task
-        await task.value
+        let error = await task.value
+        // Cleared before the final status: a progress update queued just before the export finished then finds
+        // no task and leaves the status alone, where it used to put "99%" back for good (review).
         videoTask = nil
-        return status == .idle && !task.isCancelled
+        switch error {
+        case nil:
+            Log.recording.info("Made a video with \(cues.count) subtitles")
+            status = .idle
+            return true
+        case is CancellationError:
+            status = .idle
+            return false
+        case let error?:
+            Log.recording.error("Subtitled video failed: \(error.localizedDescription, privacy: .public)")
+            status = .failed(error.localizedDescription)
+            return false
+        }
     }
 }
