@@ -30,6 +30,7 @@
 - **会议提醒**：Zoom、Teams、FaceTime、腾讯会议、微信等开始通话时，弹出不抢焦点的小提示，一点就开始转写；会议结束时提示停止。
 - **日历**（可选）：转写自动用日历里正在进行的会议命名，受邀的人列为说话人名字的选项。
 - **自动停止**：状态栏显示已录时长和麦克风、电脑声音的音量条（看得出有没有在收音）；15 分钟没人说话就自动停止并保存（可以改成 5–60 分钟或从不），会后忘了停也不怕。
+- **收不到电脑声音时说明原因**：别的程序在出声、Earshot 却一直一点也收不到（多半是没给"系统音频录制"权限），状态栏会提示并给出打开隐私设置的按钮；首次设置向导里也能放着声音"再检查一次"。
 - **全局快捷键**（都可以改）：⌃⌥E 开始/停止，⌃⌥S 字幕，⌃⌥H 把刚说的那段标为重点。
 - **菜单栏**：不用切回 Earshot 就能开始、停止、换语言、开关翻译和字幕。可以隐藏程序坞图标、登录时自动打开。
 - **链接控制**：`earshot://start`、`stop`、`toggle`、`pause`、`highlight`、`subtitles`、`note?text=…`，可以在快捷指令、Raycast、Alfred、Stream Deck 或终端（`open earshot://start`）里用。控制录音的 start、stop、toggle、pause、note 要先在设置 → 通用里打开"允许链接控制录音"（默认关，因为任何网页也能打开这些链接）；note 最多 1000 字。
@@ -235,6 +236,7 @@ Sources/Earshot/
   ClaudePolish.swift, AIBackends.swift    可选 AI：润色翻译、摘要、问答；API key 或 Claude Code / Codex 订阅
   SubtitlePanel.swift                      悬浮字幕
   StatusLine.swift                         主窗口状态栏显示哪条消息（优先顺序）
+  SystemAudioCheck.swift                   电脑在出声却收不到时，判断是不是"系统音频录制"权限没开
   RecordingBar.swift                       浮动录音条（录音时长不算暂停）
   SpeechOutput.swift, ReadAloud.swift      说给会议听、朗读段落
   SpeechQueue.swift                        要说的句子按顺序说出（并行准备、可整体取消、卡住的跳过）

@@ -15,6 +15,8 @@ enum StatusLine: Equatable {
     case blockedLink
     case updateChecked(String)
     case stoppedForSilence(minutes: Int)
+    /// Another app is playing sound but system audio capture hears none of it: the permission is probably off.
+    case systemAudioBlocked
     case ready
     case saved
     case preparing(String, cancellable: Bool)
@@ -40,6 +42,7 @@ enum StatusLine: Equatable {
         var updateCheckMessage: String?
         var stoppedForSilence = false
         var autoStopMinutes = 0
+        var systemAudioBlocked = false
         var hasEntries = false
         var language: TranscriptionLanguage = .english
         var languageDetected = false
@@ -69,7 +72,9 @@ enum StatusLine: Equatable {
         case .preparing(let message):
             return .preparing(message, cancellable: state.isImporting)
         case .running:
-            return state.isPaused ? .paused : .listening(state.language, detected: state.languageDetected)
+            if state.isPaused { return .paused }
+            if state.systemAudioBlocked { return .systemAudioBlocked }
+            return .listening(state.language, detected: state.languageDetected)
         case .failed(let message):
             return .problem(message)
         }
@@ -89,6 +94,7 @@ extension StatusLine.State {
                   libraryError: store.library.lastError, unreadable: store.library.unreadable,
                   blockedLinkCommand: store.blockedLinkCommand, updateCheckMessage: store.updateCheckMessage,
                   stoppedForSilence: store.stoppedForSilence, autoStopMinutes: store.autoStopMinutes,
+                  systemAudioBlocked: store.systemAudioBlocked,
                   hasEntries: !store.session.entries.isEmpty, language: store.language,
                   languageDetected: store.languageChoice == nil)
     }

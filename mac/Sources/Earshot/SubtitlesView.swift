@@ -111,7 +111,17 @@ struct SubtitlesView: View {
         switch store.status {
         case .preparing(let message): Text(message).font(.callout).foregroundStyle(.secondary).lineLimit(2)
         case .failed(let message): Text(message).font(.callout).foregroundStyle(.orange).lineLimit(3)
-        case .running: Text("Listening…").font(.callout).foregroundStyle(.secondary)
+        case .running:
+            if store.systemAudioBlocked {
+                HStack(spacing: 6) {
+                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow)
+                    Text("Sound is playing, but none of it is being heard. Check Screen & System Audio Recording in Privacy & Security.")
+                        .font(.callout).lineLimit(3)
+                    Button("Open Privacy Settings") { SystemSettingsLink.openPrivacy() }.controlSize(.small)
+                }
+            } else {
+                Text("Listening…").font(.callout).foregroundStyle(.secondary)
+            }
         case .idle: EmptyView()
         }
     }

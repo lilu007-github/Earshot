@@ -258,6 +258,8 @@ private struct PermissionsStep: View {
     @State private var microphone = AVCaptureDevice.authorizationStatus(for: .audio)
     @AppStorage("setupAskedSystemAudio") private var askedSystemAudio = false
     @State private var asking = false
+    /// What the last test capture found; nil before any.
+    @State private var verdict: SystemAudioCheck.Verdict?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -280,14 +282,15 @@ private struct PermissionsStep: View {
                 default: EmptyView()
                 }
             }
-            CheckRow(state: asking ? .working : askedSystemAudio ? .done : .needed,
+            CheckRow(state: asking ? .working : verdict == .heard ? .done : verdict == .blocked ? .unavailable
+                        : askedSystemAudio ? .done : .needed,
                      title: String(localized: "System audio recording"),
-                     detail: askedSystemAudio
-                        ? String(localized: "Asked. If you clicked Don't Allow, turn on Earshot in System Settings → Privacy & Security → Screen & System Audio Recording.") : nil) {
-                if askedSystemAudio {
-                    Button("Open Privacy Settings") { SystemSettingsLink.openPrivacy() }
-                } else {
+                     detail: systemAudioDetail) {
+                if !askedSystemAudio {
                     Button("Allow…") { askForSystemAudio() }.disabled(asking)
+                } else {
+                    if verdict != .heard { Button("Open Privacy Settings") { SystemSettingsLink.openPrivacy() } }
+                    Button("Check Again") { askForSystemAudio() }.disabled(asking)
                 }
             }
             CheckRow(state: BlackHoleInstaller.isInstalled || store.blackHoleInstall == .installed ? .done : .needed,
@@ -303,15 +306,38 @@ private struct PermissionsStep: View {
         }
     }
 
+    private var systemAudioDetail: String? {
+        switch verdict {
+        case .heard:
+            String(localized: "Working: what this Mac plays is heard.")
+        case .blocked:
+            String(localized: "Sound was playing, but none of it was heard. Turn on Earshot in System Settings → Privacy & Security → Screen & System Audio Recording, then check again.")
+        case .unknown, nil:
+            askedSystemAudio
+                ? String(localized: "Asked. Play something on this Mac and click Check Again to make sure it is heard; if you clicked Don't Allow, turn on Earshot in System Settings → Privacy & Security → Screen & System Audio Recording.")
+                : nil
+        }
+    }
+
     /// macOS has no way to ask for system audio recording up front, or to tell whether it was allowed:
-    /// starting a capture for a moment brings up its question.
+    /// starting a capture for a moment brings up its question. The capture also listens: sound heard means
+    /// the permission is on; an app playing but nothing heard means it is off (`SystemAudioCheck.verdict`),
+    /// except on the first ask, when the question itself swallows the audio.
     private func askForSystemAudio() {
         asking = true
+        let firstAsk = !askedSystemAudio
         let capture = SystemAudioCapture()
-        try? capture.start { _ in }
+        let heard = SoundFlag()
+        let converter = PCMConverter.float16kMono()
+        let playingBefore = SystemAudioCheck.isPlaying(AudioProcesses.playingApps(), app: nil)
+        try? capture.start { buffer in
+            if let samples = converter.samples(from: buffer) { heard.note(level: AudioLevel.meter(samples)) }
+        }
         Task {
-            try? await Task.sleep(for: .seconds(2))
+            try? await Task.sleep(for: .seconds(3))
+            let playing = playingBefore || SystemAudioCheck.isPlaying(AudioProcesses.playingApps(), app: nil)
             capture.stop()
+            verdict = SystemAudioCheck.verdict(heard: heard.heard, playing: playing, firstAsk: firstAsk)
             asking = false
             askedSystemAudio = true
         }

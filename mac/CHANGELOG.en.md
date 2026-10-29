@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- **Says why no computer audio arrives**: when another app has been playing sound for 20 seconds and Earshot heard none of it (usually the "System Audio Recording" permission, which macOS gives no way to query), the status bar says so with a button to the privacy settings, in Hibiki too; after "Allow" in the setup assistant, "Check Again" while something plays ticks the box when sound arrives and points at the permission when it doesn't. Before, the level meter just stayed still and no subtitles came, with nothing saying why.
 - **Internal: Swift 6 language mode**: the compiler now checks for data races between threads. A place that would have crashed after the switch (the microphone callback of "record my voice") is fixed on the way; nothing else changes for users.
 - **How long a video with subtitles takes**: measured at about a sixth of the video's length (10 minutes for an hour), now said in the Export menu and in Hibiki, which used to say only "a few minutes".
 

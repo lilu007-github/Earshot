@@ -227,6 +227,12 @@ final class TranscriptStore {
     }
     /// Whether system audio is being transcribed right now; echo can only be detected against it.
     var systemAudioActive = false
+    /// Another app has been playing sound for a while, yet system audio capture delivered only silence: the
+    /// "System Audio Recording" permission is the likely cause (`SilentCaptureDetector`). The status bar says so.
+    var systemAudioBlocked = false
+    @ObservationIgnored var silentCapture = SilentCaptureDetector()
+    /// The apps playing sound right now; tests answer with a fixed set.
+    @ObservationIgnored var playingApps: () -> Set<String> = { AudioProcesses.playingApps() }
     /// How long microphone text waits for system audio's copy of the same words, which may commit later.
     var echoHoldSeconds: TimeInterval = 2.5
     var heldMicrophonePieces: [(piece: SourcePipeline.Piece, time: Date)] = []

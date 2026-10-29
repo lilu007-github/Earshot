@@ -30,6 +30,7 @@ Earshot turns English, Japanese, Chinese, Korean, and Cantonese conversations in
 - **Meeting alerts**: when a call starts in Zoom, Teams, FaceTime, Tencent Meeting, WeChat, and so on, a small notice appears without taking focus. One click starts transcribing. When the meeting ends, it reminds you to stop.
 - **Calendar** (optional): transcripts are named after the meeting in progress in your calendar, and invitees are offered as speaker names.
 - **Auto stop**: the status bar shows the recording time and level meters for the microphone and computer audio (so you can see whether sound is coming in). After 15 minutes with no speech, recording stops and is saved automatically (you can change this to 5–60 minutes or never), so it's fine if you forget to stop after a meeting.
+- **Says why no computer audio arrives**: when another app is playing sound but Earshot keeps hearing none of it (usually the "System Audio Recording" permission), the status bar says so with a button to the privacy settings; the setup assistant can also "Check Again" while something plays.
 - **Global shortcuts** (all can be changed): ⌃⌥E start/stop, ⌃⌥S subtitles, ⌃⌥H highlight the paragraph just spoken.
 - **Menu bar**: start, stop, change language, and turn translation and subtitles on or off without switching back to Earshot. You can hide the Dock icon and open at login.
 - **Link control**: `earshot://start`, `stop`, `toggle`, `pause`, `highlight`, `subtitles`, `note?text=…`, for use in Shortcuts, Raycast, Alfred, Stream Deck, or Terminal (`open earshot://start`). start, stop, toggle, pause and note control recording, so they need "Allow Links to Control Recording" in Settings → General (off by default, since any web page can open these links too); note text is capped at 1000 characters.
@@ -235,6 +236,7 @@ Sources/Earshot/
   ClaudePolish.swift, AIBackends.swift    Optional AI: translation polishing, summaries, Q&A; API key or Claude Code / Codex subscription
   SubtitlePanel.swift                      Floating subtitles
   StatusLine.swift                         Which message the main window's status bar shows (precedence)
+  SystemAudioCheck.swift                   Whether silence while sound plays means "System Audio Recording" is off
   RecordingBar.swift                       Floating recording bar (time without pauses)
   SpeechOutput.swift, ReadAloud.swift      Speak to Meeting, reading paragraphs aloud
   SpeechQueue.swift                        Says queued sentences in order (prepared in parallel, cancelled as a whole, stuck ones skipped)

@@ -20,6 +20,16 @@ enum AudioProcesses {
         })
     }
 
+    /// Bundle identifiers of other apps sending sound to the speakers right now.
+    static func playingApps() -> Set<String> {
+        let me = ProcessInfo.processInfo.processIdentifier
+        return Set(processObjects().compactMap { process -> String? in
+            guard uint32(kAudioProcessPropertyIsRunningOutput, of: process) != 0,
+                  pid(of: process) != me else { return nil }
+            return bundleID(of: process)
+        })
+    }
+
     /// Every other process the audio system knows, with its bundle identifier.
     static func all() -> [Process] {
         let me = ProcessInfo.processInfo.processIdentifier

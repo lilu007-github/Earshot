@@ -583,7 +583,7 @@
 "Allow…" = "允许…";
 "Open Privacy Settings" = "打开隐私设置";
 "System audio recording" = "系统音频录制";
-"Asked. If you clicked Don't Allow, turn on Earshot in System Settings → Privacy & Security → Screen & System Audio Recording." = "已请求。如果点了“不允许”，请在“系统设置 → 隐私与安全性 → 屏幕与系统音频录制”里打开 Earshot。";
+"Asked. Play something on this Mac and click Check Again to make sure it is heard; if you clicked Don't Allow, turn on Earshot in System Settings → Privacy & Security → Screen & System Audio Recording." = "已询问。在电脑上放点声音，点“再检查一次”确认能收到；如果你点了“不允许”，请在 系统设置 → 隐私与安全性 → 屏幕与系统音频录制 里打开 Earshot。";
 "Translation language packs" = "翻译语言包";
 "Translation runs on this Mac with Apple's translation, which needs a language pack for each language. They download once and are shared with other apps." = "翻译在这台 Mac 上用苹果翻译完成，每种语言需要一个语言包。只需下载一次，其他程序也能用。";
 "Nothing to download: you hear the language translations are written in." = "不用下载：你听到的就是翻译成的语言。";
@@ -736,3 +736,7 @@
 "Couldn't make the video with subtitles: %@" = "没能做出带字幕的视频：%@";
 "This Mac can't re-encode the video." = "这台 Mac 没法重新编码这个视频。";
 "Save it under another name, not over the video itself." = "请换个名字保存，不要覆盖原视频。";
+"Sound is playing, but none of it is being heard. Check Screen & System Audio Recording in Privacy & Security." = "电脑在出声，但一点也收不到。请检查 隐私与安全性 → 屏幕与系统音频录制。";
+"Check Again" = "再检查一次";
+"Working: what this Mac plays is heard." = "正常：能收到电脑播放的声音。";
+"Sound was playing, but none of it was heard. Turn on Earshot in System Settings → Privacy & Security → Screen & System Audio Recording, then check again." = "刚才电脑在出声，但一点也没收到。请在 系统设置 → 隐私与安全性 → 屏幕与系统音频录制 里打开 Earshot，然后再检查一次。";

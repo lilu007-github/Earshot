@@ -39,6 +39,18 @@ struct StatusLineTests {
         #expect(StatusLine.make(state) == .listening(.english, detected: false))
     }
 
+    /// Silence while another app plays is shown instead of "Listening"; a pause or a real problem still wins.
+    @Test func blockedSystemAudioReplacesListening() {
+        var state = State(status: .running, systemAudioBlocked: true)
+        #expect(StatusLine.make(state) == .systemAudioBlocked)
+        state.isPaused = true
+        #expect(StatusLine.make(state) == .paused)
+        state.isPaused = false
+        state.captureError = "capture"
+        #expect(StatusLine.make(state) == .problem("capture"))
+        #expect(StatusLine.make(State(status: .idle, systemAudioBlocked: true)) == .ready)
+    }
+
     /// A translation error isn't shown over progress: preparing or importing says what it's doing.
     @Test func translationErrorsWaitWhilePreparing() {
         let state = State(status: .preparing("Loading…"), isImporting: true, translationError: "translation")
