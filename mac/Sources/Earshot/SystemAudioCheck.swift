@@ -16,6 +16,9 @@ struct SilentCaptureDetector: Equatable {
 
     init(patience: TimeInterval = 20) { self.patience = patience }
 
+    /// While paused nothing is sampled, so the clock must not keep running underneath.
+    mutating func suspend() { silentSince = nil }
+
     /// `playing`: another app is sending sound to the speakers; `level`: the capture's meter reading, 0 for
     /// silence. Returns true once, the moment the problem is concluded.
     mutating func observe(playing: Bool, level: Float, now: Date = .now) -> Bool {
@@ -38,11 +41,20 @@ struct SilentCaptureDetector: Equatable {
 }
 
 enum SystemAudioCheck {
-    /// Whether the sound Earshot should be hearing is being played: by any app, or only by `app` and its helper
-    /// processes (where browsers play) when capture is limited to one app.
-    static func isPlaying(_ playing: Set<String>, app: String?) -> Bool {
-        guard let app else { return !playing.isEmpty }
-        return playing.contains { $0 == app || $0.hasPrefix(app + ".") }
+    /// The app whose sound Earshot should be hearing, if one is playing: any app, or only `app` and its helper
+    /// processes (where browsers play) when capture is limited to one. Call apps never count: Zoom, Teams,
+    /// FaceTime and the like keep their audio output running for the whole call, delivering exact zeros while
+    /// nobody speaks, which looks just like a refused tap (review of 8eb7429).
+    static func playingApp(_ playing: Set<String>, app: String?) -> String? {
+        playing.sorted().first { candidate in
+            guard !isCallApp(candidate) else { return false }
+            guard let app else { return true }
+            return candidate == app || candidate.hasPrefix(app + ".")
+        }
+    }
+
+    static func isCallApp(_ bundleID: String) -> Bool {
+        MeetingDetector.meetingApps.keys.contains { bundleID == $0 || bundleID.hasPrefix($0 + ".") }
     }
 
     /// What the setup assistant concludes from a short test capture.

@@ -261,7 +261,7 @@ extension TranscriptStore {
             systemAudio = capture
             capture.onFailure = { [weak self] error in self?.captureFailed(.system, error) }
             silentCapture = SilentCaptureDetector(patience: silentCapture.patience)
-            systemAudioBlocked = false
+            systemAudioBlocked = nil
             try capture.start(app: systemAudioApp, onTimedBuffer: { [pauseFlag] buffer, time in
                 timeline.buffers(for: buffer, at: time, paused: pauseFlag.isOn).forEach(pipeline.append)
             })
@@ -375,7 +375,7 @@ extension TranscriptStore {
         pipelines[source] = nil
         timelines[source] = nil
         levels[source] = nil
-        if source == .system { systemAudioBlocked = false }
+        if source == .system { systemAudioBlocked = nil }
         await pipeline.finish()
         // Let the last sentence's events land before letting held text through.
         await Task.yield()
@@ -450,7 +450,7 @@ extension TranscriptStore {
         levelWatch?.cancel()
         levelWatch = nil
         levels.removeAll()
-        systemAudioBlocked = false
+        systemAudioBlocked = nil
         elapsedSeconds = 0
         microphone?.stop()
         systemAudio?.stop()
@@ -631,6 +631,7 @@ extension TranscriptStore {
             recordingClock.pause()
             previews.removeAll()
             levels.removeAll()
+            silentCapture.suspend()   // the "playing but silent" clock mustn't run through the pause
         } else {
             recordingClock.resume()
             lastActivity = .now   // the silence clock doesn't count the pause
@@ -649,7 +650,7 @@ extension TranscriptStore {
                 if !self.isPaused {
                     self.levels = self.pipelines.mapValues(\.level)
                     ticks += 1
-                    if ticks % 10 == 0, let level = self.levels[.system] { self.noteSystemAudio(level: level) }
+                    if ticks % 10 == 0, let level = self.levels[.system] { await self.checkSystemAudio(level: level) }
                 }
                 let elapsed = Int(self.recordingClock.recorded())
                 if elapsed != self.elapsedSeconds { self.elapsedSeconds = elapsed }
@@ -658,14 +659,26 @@ extension TranscriptStore {
         }
     }
 
-    /// Feeds the system audio meter to `silentCapture` together with whether any app (or the captured app) is
-    /// playing, and shows or clears the warning in the status bar.
-    func noteSystemAudio(level: Float, now: Date = .now) {
-        let playing = SystemAudioCheck.isPlaying(playingApps(), app: systemAudioApp)
-        if silentCapture.observe(playing: playing, level: level, now: now) {
-            Log.audio.error("An app has played sound for \(Int(self.silentCapture.patience)) s but system audio capture stayed silent: System Audio Recording is probably off")
+    /// Once a second: asks which apps are playing (off the main actor: the scan takes about 16 ms with forty
+    /// audio processes) while the detector could still conclude, and feeds it the system audio meter. Once
+    /// anything was heard this capture it can't conclude any more, so the scan stops for the rest of the run.
+    func checkSystemAudio(level: Float) async {
+        guard !silentCapture.heard else { return }
+        let playing: Set<String> = silentCapture.isBlocked ? [] : await Task.detached { [playingApps] in playingApps() }.value
+        noteSystemAudio(level: level, playing: playing)
+    }
+
+    /// Feeds the system audio meter to `silentCapture` together with the apps playing, and shows or clears
+    /// the warning in the status bar, naming the app so the user can judge whether it really made a sound.
+    func noteSystemAudio(level: Float, playing: Set<String>, now: Date = .now) {
+        let app = SystemAudioCheck.playingApp(playing, app: systemAudioApp)
+        if silentCapture.observe(playing: app != nil, level: level, now: now), let app {
+            let name = AudioProcesses.appName(for: app)
+            Log.audio.error("\(name, privacy: .public) has played sound for \(Int(self.silentCapture.patience)) s but system audio capture stayed silent: System Audio Recording is probably off")
+            systemAudioBlocked = name
+        } else if !silentCapture.isBlocked, systemAudioBlocked != nil {
+            systemAudioBlocked = nil
         }
-        if systemAudioBlocked != silentCapture.isBlocked { systemAudioBlocked = silentCapture.isBlocked }
     }
 
     /// True when nothing has been heard for `autoStopMinutes`.

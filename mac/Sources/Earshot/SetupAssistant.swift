@@ -311,7 +311,7 @@ private struct PermissionsStep: View {
         case .heard:
             String(localized: "Working: what this Mac plays is heard.")
         case .blocked:
-            String(localized: "Sound was playing, but none of it was heard. Turn on Earshot in System Settings → Privacy & Security → Screen & System Audio Recording, then check again.")
+            String(localized: "Sound was playing, but none of it was heard. If you could hear it, turn on Earshot in System Settings → Privacy & Security → Screen & System Audio Recording, then check again.")
         case .unknown, nil:
             askedSystemAudio
                 ? String(localized: "Asked. Play something on this Mac and click Check Again to make sure it is heard; if you clicked Don't Allow, turn on Earshot in System Settings → Privacy & Security → Screen & System Audio Recording.")
@@ -329,13 +329,13 @@ private struct PermissionsStep: View {
         let capture = SystemAudioCapture()
         let heard = SoundFlag()
         let converter = PCMConverter.float16kMono()
-        let playingBefore = SystemAudioCheck.isPlaying(AudioProcesses.playingApps(), app: nil)
+        let playingBefore = SystemAudioCheck.playingApp(AudioProcesses.playingApps(), app: nil) != nil
         try? capture.start { buffer in
             if let samples = converter.samples(from: buffer) { heard.note(level: AudioLevel.meter(samples)) }
         }
         Task {
             try? await Task.sleep(for: .seconds(3))
-            let playing = playingBefore || SystemAudioCheck.isPlaying(AudioProcesses.playingApps(), app: nil)
+            let playing = playingBefore || SystemAudioCheck.playingApp(AudioProcesses.playingApps(), app: nil) != nil
             capture.stop()
             verdict = SystemAudioCheck.verdict(heard: heard.heard, playing: playing, firstAsk: firstAsk)
             asking = false

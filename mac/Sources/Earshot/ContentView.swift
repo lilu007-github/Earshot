@@ -675,9 +675,9 @@ struct ContentView: View {
                 Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow)
                 Text(message).lineLimit(2)
                 Button("Try Again") { Task { await store.installBlackHole() } }.controlSize(.small)
-            case .systemAudioBlocked:
+            case .systemAudioBlocked(let app):
                 Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow)
-                Text("Sound is playing, but none of it is being heard. Check Screen & System Audio Recording in Privacy & Security.").lineLimit(2)
+                Text("\(app) is playing sound, but none of it is being heard. If you can hear it, check Screen & System Audio Recording in Privacy & Security.").lineLimit(2)
                 Button("Open Privacy Settings") { SystemSettingsLink.openPrivacy() }.controlSize(.small)
             case .updateAvailable(let version, let url):
                 Image(systemName: "arrow.down.circle.fill").foregroundStyle(.tint)

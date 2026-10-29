@@ -30,6 +30,17 @@ enum AudioProcesses {
         })
     }
 
+    /// The name of the running app with `bundleID` (or whose helper it is), for a message; the identifier's
+    /// last part when it isn't running.
+    @MainActor
+    static func appName(for bundleID: String) -> String {
+        let app = NSWorkspace.shared.runningApplications.first { app in
+            guard let id = app.bundleIdentifier else { return false }
+            return id == bundleID || bundleID.hasPrefix(id + ".")
+        }
+        return app?.localizedName ?? String(bundleID.split(separator: ".").last ?? Substring(bundleID))
+    }
+
     /// Every other process the audio system knows, with its bundle identifier.
     static func all() -> [Process] {
         let me = ProcessInfo.processInfo.processIdentifier
