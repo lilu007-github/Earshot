@@ -9,6 +9,8 @@ use std::sync::{Arc, Mutex};
 
 use earshot_core::transcript::SubtitleText;
 use earshot_engine::capture::Source;
+use earshot_engine::download::{fetch_streaming_model, streaming_model_ready};
+use serde::Serialize;
 use session::{Session, Sink, Snapshot};
 use tauri::{AppHandle, Emitter, Manager, State};
 
@@ -67,6 +69,50 @@ fn set_overlay_visible(app: AppHandle, visible: bool) -> Result<(), String> {
     if visible { window.show() } else { window.hide() }.map_err(|e| e.to_string())
 }
 
+/// Whether the bundled recognizer is installed; without it Start can't work.
+#[tauri::command]
+fn models_ready() -> bool {
+    streaming_model_ready()
+}
+
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct DownloadProgress {
+    received: u64,
+    total: Option<u64>,
+    done: bool,
+    error: Option<String>,
+}
+
+/// Downloads the bundled recognizer on a thread, reporting "download" events to the windows.
+#[tauri::command]
+fn download_models(app: AppHandle) {
+    std::thread::Builder::new()
+        .name("earshot-download".into())
+        .spawn(move || {
+            let mut last = 0u64;
+            let result = fetch_streaming_model(&mut |received, total| {
+                // Once per megabyte is plenty for a progress bar.
+                if received - last >= 1 << 20 {
+                    last = received;
+                    let _ =
+                        app.emit("download", DownloadProgress { received, total, done: false, error: None });
+                }
+            });
+            let progress = match result {
+                Ok(_) => DownloadProgress { received: last, total: None, done: true, error: None },
+                Err(error) => DownloadProgress {
+                    received: last,
+                    total: None,
+                    done: true,
+                    error: Some(error.to_string()),
+                },
+            };
+            let _ = app.emit("download", progress);
+        })
+        .expect("download thread");
+}
+
 /// The transcript so far as SRT (original over translation).
 #[tauri::command]
 fn export_srt(app: AppHandle, state: State<'_, AppState>) -> String {
@@ -83,7 +129,9 @@ fn main() {
             set_translate,
             set_overlay_locked,
             set_overlay_visible,
-            export_srt
+            export_srt,
+            models_ready,
+            download_models
         ])
         .setup(|app| {
             // Loads the models in the background so the first Start is quick.

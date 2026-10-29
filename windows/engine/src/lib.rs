@@ -2,6 +2,7 @@
 //! CTranslate2 and audio capture with flexaudio to follow. Each implements a trait from `earshot-core`.
 
 pub mod capture;
+pub mod download;
 pub mod models;
 pub mod streaming;
 pub mod translation;

@@ -16,6 +16,10 @@ sherpa-onnx = "2.0.1"
 hound = "3.5"
 # Capturing what the computer plays: WASAPI loopback on Windows, Core Audio process taps on the Mac.
 flexaudio = "0.8"
+# Downloading the bundled recognizer (a .tar.bz2 on GitHub) on first run.
+ureq = "3"
+bzip2 = "0.6"
+tar = "0.4"
 
 # Translation with CTranslate2 (built from source by its build script: needs CMake and a C++ compiler). The
 # `tokenizers` feature reads HF tokenizer.json files; the `sentencepiece` feature must stay off, its

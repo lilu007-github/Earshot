@@ -46,6 +46,7 @@ Files in `engine/src`:
 
 ```
 lib.rs          Crate overview
+download.rs     Downloads the bundled recognizer on first run: streamed from GitHub through bzip2 and tar, only the four needed files written, into a temporary folder renamed on success
 capture.rs      Captures computer audio or the microphone with flexaudio (WASAPI loopback on Windows, Core Audio process tap on the Mac); a worker thread polls and hands each chunk to the caller; notices a refused permission and silence while the source is active
 models.rs       Where models live (EARSHOT_MODEL_DIR or the user's cache); which files make up the streaming model (int8 encoder and joiner, fp32 decoder)
 streaming.rs    sherpa-onnx streaming recognition: fed in 100 ms chunks, the partial rewritten after each, a final when the endpoint rules end the sentence
@@ -59,7 +60,7 @@ Files in `app`:
 src/main.rs      Tauri entry and commands: start / stop, source, translation on or off, lock and show the subtitle window, export SRT
 src/session.rs   One session: capture thread → 100 ms chunks → recognizer thread → transcript → both windows; finals go to the translation queue, whose thread is created at startup
 tauri.conf.json  Two windows: main (controls) and overlay (transparent, borderless, always on top, not in the taskbar)
-ui/index.html, main.js      The control window: start / stop, source, translation, show / lock subtitles, the latest sentences, copy as SRT
+ui/index.html, main.js      The control window: start / stop, source, translation, show / lock subtitles, the latest sentences, copy as SRT; on first run, the recognizer download with its progress
 ui/overlay.html, overlay.js The subtitle window: the newest two sentences, the partial dimmer, the translation larger; drag to move
 ui/style.css                Styles for both windows
 icons/           Icons (source.png is a placeholder; `cargo tauri icon` makes the rest)
@@ -77,6 +78,7 @@ cargo fmt --all && cargo clippy --all-targets -- -D warnings
 cargo run -p earshot-cli -- transcribe ../mac/Tests/EarshotTests/Fixtures/conversation.wav [--srt] [--pause-ms 500] [--max-ms 8000]
 cargo run -p earshot-cli -- listen [--mic] [--seconds 30]   # live recognition of computer audio (or the microphone): partials rewritten on the line, finals kept
 cargo run -p earshot-cli -- transcribe FILE.wav --translate   # either command takes --translate: each final gets its Chinese ↔ English translation under it
+cargo run -p earshot-cli -- fetch-models                      # downloads the bundled recognizer (the interface offers it on first run too)
 cargo run -p earshot-app                                      # the interface: control window + subtitle window (runs on the Mac too, for development)
 cargo tauri build                                            # in app/: packages an installer (.msi / .exe on Windows)
 ```

@@ -15,6 +15,7 @@ use earshot_core::endpoint::EndpointConfig;
 use earshot_core::transcript::{clock_time, SubtitleText, Transcript};
 use earshot_core::translate::Translator;
 use earshot_engine::capture::{Capture, Notice, Source};
+use earshot_engine::download::fetch_streaming_model;
 use earshot_engine::models::{models_dir, STREAMING_MODEL};
 use earshot_engine::streaming::StreamingRecognizer;
 use earshot_engine::translation::{OpusTranslator, Pair};
@@ -41,6 +42,24 @@ fn main() -> ExitCode {
                 }
             }
         }
+        Some("fetch-models") => {
+            let mut shown = 0;
+            match fetch_streaming_model(&mut |received, total| {
+                if received / (1 << 20) > shown {
+                    shown = received / (1 << 20);
+                    eprint!("\r{shown} MB{}", total.map(|t| format!(" of {}", t >> 20)).unwrap_or_default());
+                }
+            }) {
+                Ok(dir) => {
+                    eprintln!("\rrecognizer at {}", dir.display());
+                    ExitCode::SUCCESS
+                }
+                Err(error) => {
+                    eprintln!("{error}");
+                    ExitCode::FAILURE
+                }
+            }
+        }
         Some("listen") => {
             let source =
                 if args.iter().any(|a| a == "--mic") { Source::Microphone } else { Source::SystemAudio };
@@ -59,6 +78,7 @@ fn main() -> ExitCode {
                 "usage: earshot-cli transcribe FILE.wav [--srt] [--pause-ms N] [--max-ms N] [--translate]"
             );
             eprintln!("       earshot-cli listen [--mic] [--seconds N] [--translate]");
+            eprintln!("       earshot-cli fetch-models");
             ExitCode::FAILURE
         }
     }

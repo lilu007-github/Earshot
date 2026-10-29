@@ -51,3 +51,35 @@ document.getElementById("copy-srt").addEventListener("click", async () => {
 
 listen("snapshot", (event) => render(event.payload));
 invoke("snapshot").then(render);
+
+// First run: the recognizer is downloaded on demand; Start waits for it.
+const download = document.getElementById("download");
+const downloadButton = document.getElementById("download-button");
+const downloadProgress = document.getElementById("download-progress");
+async function checkModels() {
+  const ready = await invoke("models_ready");
+  download.classList.toggle("hidden", ready);
+  toggle.disabled = !ready;
+}
+downloadButton.addEventListener("click", () => {
+  downloadButton.disabled = true;
+  downloadProgress.classList.remove("hidden");
+  invoke("download_models");
+});
+listen("download", (event) => {
+  const { received, total, done, error } = event.payload;
+  if (error) {
+    status.textContent = error;
+    downloadButton.disabled = false;
+    downloadProgress.classList.add("hidden");
+    return;
+  }
+  if (done) {
+    status.textContent = "Recognizer installed.";
+    checkModels();
+    return;
+  }
+  if (total) downloadProgress.value = Math.round((received / total) * 100);
+  status.textContent = `Downloading… ${Math.round(received / 1048576)} MB`;
+});
+checkModels();

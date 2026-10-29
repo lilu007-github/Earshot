@@ -5,6 +5,7 @@ body.main h1 { font-size: 20px; margin: 0 0 4px; }
 .row { display: flex; gap: 16px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
 button.primary { font-weight: 600; padding: 6px 18px; }
 .status { color: gray; font-size: 13px; min-height: 1.2em; }
+.hidden { display: none; }
 .transcript { max-height: 180px; overflow-y: auto; font-size: 14px; border-top: 1px solid rgba(128,128,128,.3); padding-top: 8px; }
 .segment { margin-bottom: 8px; }
 .segment.partial { opacity: .55; }
