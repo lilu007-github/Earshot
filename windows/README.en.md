@@ -12,7 +12,7 @@
 |---|---|---|---|
 | Core language | Rust | — | Capture, recognition and translation are native libraries; one codebase is developed and tested on the Mac and runs on Windows |
 | Capturing computer audio | flexaudio (WASAPI loopback on Windows, Core Audio process tap on the Mac) | MIT | No virtual sound card to install; runs on the Mac too, so the development machine can test it |
-| Recognition | sherpa-onnx streaming Zipformer (bilingual zh/en model, bundled); Qwen3-ASR and others can follow | Apache-2.0 | Streaming, offline, CPU is enough |
+| Recognition | Two stages: sherpa-onnx's streaming Zipformer (zh/en) for the partial and the sentence end, SenseVoiceSmall (zh, en, ja, ko, yue) rereading each finished sentence for the final | Apache-2.0; SenseVoice under the FunASR Model Open Source License (attribution, as on the Mac) | Streaming, offline, CPU is enough; after the reread all five languages come out as punctuated sentences |
 | Translation | Opus-MT on CTranslate2 (zh↔en, int8) | MIT / models Apache-2.0 (en→zh), CC-BY-4.0 (zh→en, attribution to Helsinki-NLP required) | Offline translation on the machine; no NLLB-200 (non-commercial licence) |
 | Interface | Tauri 2 (transparent click-through subtitle window, settings, tray) | MIT / Apache-2.0 | Small, driven directly from Rust |
 
@@ -24,7 +24,7 @@ The choices draw on the practice of the open-source [AudioScript](https://github
 core/      earshot-core: platform-independent logic, pure Rust, with tests
 engine/    earshot-engine: sherpa-onnx streaming recognition, flexaudio capture, CTranslate2 translation
 cli/       earshot-cli: a command line that transcribes WAV files and listens live, for trying settings
-scripts/   fetch-models.sh downloads the bundled recognizer; convert-mt-models.py converts Opus-MT to CTranslate2 (developer tool)
+scripts/   convert-mt-models.py converts Opus-MT to CTranslate2 (developer tool)
 app/       earshot-app: the Tauri interface, a transparent always-on-top subtitle window plus a control window (no Node toolchain; the pages are plain HTML / JS)
 docs/      design docs
 ```
@@ -50,6 +50,7 @@ download.rs     Downloads the bundled recognizer on first run: streamed from Git
 capture.rs      Captures computer audio or the microphone with flexaudio (WASAPI loopback on Windows, Core Audio process tap on the Mac); a worker thread polls and hands each chunk to the caller; notices a refused permission and silence while the source is active
 models.rs       Where models live (EARSHOT_MODEL_DIR or the user's cache); which files make up the streaming model (int8 encoder and joiner, fp32 decoder)
 streaming.rs    sherpa-onnx streaming recognition: fed in 100 ms chunks, the partial rewritten after each, a final when the endpoint rules end the sentence
+offline.rs      The second pass: SenseVoice rereads the audio of each sentence the streaming model cut and replaces the final's text (`TwoStageRecognizer`)
 translation.rs  Opus-MT Chinese ↔ English (CTranslate2 int8): Marian's two tokenizers, direction by script, the translation thread
 wav.rs          Reads 16 kHz WAV files (for tests and the command line)
 ```
@@ -66,19 +67,20 @@ ui/style.css                Styles for both windows
 icons/           Icons (source.png is a placeholder; `cargo tauri icon` makes the rest)
 ```
 
-`engine/tests/streaming.rs` really recognizes the English and Chinese conversations among the Mac version's test audio (`../mac/Tests/EarshotTests/Fixtures`), `engine/tests/translation.rs` really translates two sentences; both skip when the models aren't there. `cli/src/main.rs` is the command line.
+`engine/tests/streaming.rs` really recognizes the English and Chinese conversations among the Mac version's test audio (`../mac/Tests/EarshotTests/Fixtures`), `engine/tests/two_stage.rs` recognizes the English, Chinese, Japanese, Korean and Cantonese ones with both stages, `engine/tests/translation.rs` really translates two sentences; all skip when the models aren't there. `cli/src/main.rs` is the command line.
 
 ## Building and testing
 
 ```sh
 cd windows
-sh scripts/fetch-models.sh     # once: downloads the bundled recognizer (about 60 MB of used files) into ~/Library/Caches/earshot-windows/models
+cargo run -p earshot-cli -- fetch-models     # once: downloads both recognizers (about 1.5 GB of archives, about 300 MB kept) into ~/Library/Caches/earshot-windows/models
 cargo test
 cargo fmt --all && cargo clippy --all-targets -- -D warnings
 cargo run -p earshot-cli -- transcribe ../mac/Tests/EarshotTests/Fixtures/conversation.wav [--srt] [--pause-ms 500] [--max-ms 8000]
 cargo run -p earshot-cli -- listen [--mic] [--seconds 30]   # live recognition of computer audio (or the microphone): partials rewritten on the line, finals kept
 cargo run -p earshot-cli -- transcribe FILE.wav --translate   # either command takes --translate: each final gets its Chinese ↔ English translation under it
-cargo run -p earshot-cli -- fetch-models                      # downloads the bundled recognizer (the interface offers it on first run too)
+cargo run -p earshot-cli -- fetch-models                      # downloads both recognizers (the interface offers it on first run too)
+cargo run -p earshot-cli -- transcribe FILE.wav --streaming-only   # the streaming model alone, no second pass, for comparison
 cargo run -p earshot-app                                      # the interface: control window + subtitle window (runs on the Mac too, for development)
 cargo tauri build                                            # in app/: packages an installer (.msi / .exe on Windows)
 ```

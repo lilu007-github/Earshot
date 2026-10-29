@@ -15,7 +15,9 @@ use earshot_core::segment::Segment;
 use earshot_core::transcript::Transcript;
 use earshot_core::translate::{Job, JobQueue, TranslateError, Translator};
 use earshot_engine::capture::{Capture, Notice, Source};
-use earshot_engine::models::{models_dir, STREAMING_MODEL};
+use earshot_engine::download::sense_voice_model_ready;
+use earshot_engine::models::{models_dir, SENSE_VOICE_MODEL, STREAMING_MODEL};
+use earshot_engine::offline::TwoStageRecognizer;
 use earshot_engine::streaming::StreamingRecognizer;
 use earshot_engine::translation::{OpusTranslator, Pair};
 use serde::Serialize;
@@ -41,10 +43,12 @@ struct BothWays {
 }
 
 impl Translator for BothWays {
+    /// Empty for text the models don't cover (Japanese, Korean), which then stays untranslated.
     fn translate(&mut self, text: &str) -> Result<String, TranslateError> {
         match Pair::for_text(text) {
-            Pair::EnZh => self.en_zh.translate(text),
-            Pair::ZhEn => self.zh_en.translate(text),
+            Some(Pair::EnZh) => self.en_zh.translate(text),
+            Some(Pair::ZhEn) => self.zh_en.translate(text),
+            None => Ok(String::new()),
         }
     }
 }
@@ -113,6 +117,7 @@ impl Session {
                 let _ = translator.translate("Hello.");
                 while let Some(job) = queue.pop() {
                     match translator.translate(&job.text) {
+                        Ok(translation) if translation.is_empty() => {}
                         Ok(translation) => {
                             let mut guard = shared.lock().unwrap_or_else(|e| e.into_inner());
                             if guard.transcript.set_translation(job.segment_id, &job.text, translation) {
@@ -159,9 +164,19 @@ impl Session {
         if self.capture.is_some() {
             return Ok(());
         }
-        let model = models_dir().join(STREAMING_MODEL);
-        let mut recognizer =
-            StreamingRecognizer::new(&model, EndpointConfig::default()).map_err(|e| e.to_string())?;
+        let streaming = models_dir().join(STREAMING_MODEL);
+        // SenseVoice rereads each final when its model is there; the streaming model alone otherwise.
+        let mut recognizer: Box<dyn Recognizer> = if sense_voice_model_ready() {
+            let sense_voice = models_dir().join(SENSE_VOICE_MODEL);
+            Box::new(
+                TwoStageRecognizer::new(&streaming, &sense_voice, EndpointConfig::default())
+                    .map_err(|e| e.to_string())?,
+            )
+        } else {
+            Box::new(
+                StreamingRecognizer::new(&streaming, EndpointConfig::default()).map_err(|e| e.to_string())?,
+            )
+        };
         let (chunk_sender, chunks) = mpsc::channel::<Vec<f32>>();
         let (notice_sender, notices) = mpsc::channel::<Notice>();
         let (stop_sender, stop) = mpsc::channel::<()>();

@@ -44,16 +44,60 @@ pub fn restore_case(text: &str) -> String {
 
 /// Whether `text` is mostly Chinese (CJK ideographs), deciding the translation direction.
 pub fn is_mostly_chinese(text: &str) -> bool {
+    script(text) == Script::Chinese
+}
+
+/// The writing system most of a text's letters belong to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Script {
+    Latin,
+    Chinese,
+    /// Any kana makes it Japanese: Japanese sentences mix kana with Chinese characters.
+    Japanese,
+    Korean,
+    Other,
+}
+
+pub fn script(text: &str) -> Script {
     let letters: Vec<char> = text.chars().filter(|c| c.is_alphabetic()).collect();
     if letters.is_empty() {
-        return false;
+        return Script::Other;
     }
-    let cjk = letters.iter().filter(|c| is_cjk(**c)).count();
-    cjk * 2 > letters.len()
+    if letters.iter().any(|c| is_kana(*c)) {
+        return Script::Japanese;
+    }
+    let (mut cjk, mut hangul, mut latin) = (0, 0, 0);
+    for c in &letters {
+        if is_cjk(*c) {
+            cjk += 1;
+        } else if is_hangul(*c) {
+            hangul += 1;
+        } else if c.is_ascii_alphabetic() {
+            latin += 1;
+        }
+    }
+    let half = letters.len().div_ceil(2);
+    if hangul >= half {
+        Script::Korean
+    } else if cjk >= half {
+        Script::Chinese
+    } else if latin >= half {
+        Script::Latin
+    } else {
+        Script::Other
+    }
 }
 
 fn is_cjk(c: char) -> bool {
     matches!(c as u32, 0x3400..=0x4DBF | 0x4E00..=0x9FFF | 0xF900..=0xFAFF | 0x20000..=0x2FA1F)
+}
+
+fn is_kana(c: char) -> bool {
+    matches!(c as u32, 0x3040..=0x30FF | 0x31F0..=0x31FF | 0xFF66..=0xFF9F)
+}
+
+fn is_hangul(c: char) -> bool {
+    matches!(c as u32, 0x1100..=0x11FF | 0x3130..=0x318F | 0xAC00..=0xD7AF)
 }
 
 /// At least four Latin letters, nine in ten of them capitals.
@@ -91,6 +135,20 @@ mod tests {
         assert!(is_mostly_chinese("我们用 zoom 开会"));
         assert!(!is_mostly_chinese("Let's meet at 3 pm"));
         assert!(!is_mostly_chinese("123"));
+    }
+
+    #[test]
+    fn scripts_are_told_apart() {
+        assert_eq!(script("Let's meet at 3 pm"), Script::Latin);
+        assert_eq!(script("今天下午三点开会"), Script::Chinese);
+        assert_eq!(script("水曜日の午後3時なら空いています"), Script::Japanese);
+        assert_eq!(script("다음 주 회의 시간을 바꾸고 싶어요"), Script::Korean);
+        assert_eq!(
+            script("你好，今日得唔得闲倾下偈"),
+            Script::Chinese,
+            "Cantonese is written in Chinese characters"
+        );
+        assert_eq!(script("123 ..."), Script::Other);
     }
 
     #[test]

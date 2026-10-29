@@ -9,7 +9,9 @@ use std::sync::{Arc, Mutex};
 
 use earshot_core::transcript::SubtitleText;
 use earshot_engine::capture::Source;
-use earshot_engine::download::{fetch_streaming_model, streaming_model_ready};
+use earshot_engine::download::{
+    fetch_sense_voice_model, fetch_streaming_model, sense_voice_model_ready, streaming_model_ready,
+};
 use serde::Serialize;
 use session::{Session, Sink, Snapshot};
 use tauri::menu::{Menu, MenuItem};
@@ -71,10 +73,11 @@ fn set_overlay_visible(app: AppHandle, visible: bool) -> Result<(), String> {
     if visible { window.show() } else { window.hide() }.map_err(|e| e.to_string())
 }
 
-/// Whether the bundled recognizer is installed; without it Start can't work.
+/// Whether both recognizers are installed; without the streaming one Start can't work, and without SenseVoice
+/// the finals stay as the streaming model heard them.
 #[tauri::command]
 fn models_ready() -> bool {
-    streaming_model_ready()
+    streaming_model_ready() && sense_voice_model_ready()
 }
 
 #[derive(Clone, Serialize)]
@@ -93,14 +96,16 @@ fn download_models(app: AppHandle) {
         .name("earshot-download".into())
         .spawn(move || {
             let mut last = 0u64;
-            let result = fetch_streaming_model(&mut |received, total| {
+            let mut progress = |received: u64, total: Option<u64>| {
                 // Once per megabyte is plenty for a progress bar.
-                if received - last >= 1 << 20 {
+                if received.abs_diff(last) >= 1 << 20 {
                     last = received;
                     let _ =
                         app.emit("download", DownloadProgress { received, total, done: false, error: None });
                 }
-            });
+            };
+            let result =
+                fetch_streaming_model(&mut progress).and_then(|_| fetch_sense_voice_model(&mut progress));
             let progress = match result {
                 Ok(_) => DownloadProgress { received: last, total: None, done: true, error: None },
                 Err(error) => DownloadProgress {

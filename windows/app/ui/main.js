@@ -123,6 +123,6 @@ listen("download", (event) => {
     return;
   }
   if (total) downloadProgress.value = Math.round((received / total) * 100);
-  status.textContent = `Downloading… ${Math.round(received / 1048576)} MB`;
+  status.textContent = `Downloading… ${Math.round(received / 1048576)} MB${total ? ` of ${Math.round(total / 1048576)}` : ""}`;
 });
 checkModels();

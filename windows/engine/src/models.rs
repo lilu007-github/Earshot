@@ -7,6 +7,10 @@ use earshot_core::asr::AsrError;
 /// The bundled recognizer: sherpa-onnx's small streaming Zipformer for Chinese and English (Apache-2.0).
 pub const STREAMING_MODEL: &str = "sherpa-onnx-streaming-zipformer-small-bilingual-zh-en-2023-02-16";
 
+/// The second-pass recognizer: SenseVoiceSmall (Chinese, English, Japanese, Korean, Cantonese; FunASR Model
+/// Open Source License), which rereads each finished sentence more accurately than the streaming model.
+pub const SENSE_VOICE_MODEL: &str = "sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17";
+
 /// The folder models are downloaded into: `EARSHOT_MODEL_DIR` if set, else the user's cache
 /// (`~/Library/Caches/earshot-windows/models` on the Mac, `%LOCALAPPDATA%\Earshot\models` on Windows).
 pub fn models_dir() -> PathBuf {

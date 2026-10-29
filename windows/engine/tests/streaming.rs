@@ -20,7 +20,7 @@ fn fixture(name: &str) -> PathBuf {
 fn transcribe(name: &str) -> Option<Vec<Segment>> {
     let model = models_dir().join(STREAMING_MODEL);
     if !model.is_dir() {
-        eprintln!("skipped: no model at {} (run scripts/fetch-models.sh)", model.display());
+        eprintln!("skipped: no model at {} (run earshot-cli fetch-models)", model.display());
         return None;
     }
     let mut recognizer = StreamingRecognizer::new(&model, EndpointConfig::default()).expect("recognizer");

@@ -1,14 +1,19 @@
-//! Fetching the bundled recognizer on first run: the model is 500 MB unpacked on GitHub and the app only loads
-//! four files of it, so the archive is streamed through bzip2 and tar and only those are written.
+//! Fetching models on first run. k2-fsa's archives hold far more than the app loads (fp32 variants, test
+//! audio), so each is streamed through bzip2 and tar and only the wanted files are written.
 
 use std::io::Read;
 use std::path::{Path, PathBuf};
 
-use crate::models::{models_dir, STREAMING_MODEL};
+use crate::models::{models_dir, SENSE_VOICE_MODEL, STREAMING_MODEL};
 
-/// k2-fsa's release asset for the bundled model (Apache-2.0).
+/// k2-fsa's release asset for a model folder name.
+pub fn model_url(name: &str) -> String {
+    format!("https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/{name}.tar.bz2")
+}
+
+/// The bundled streaming model's asset (Apache-2.0).
 pub fn streaming_model_url() -> String {
-    format!("https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/{STREAMING_MODEL}.tar.bz2")
+    model_url(STREAMING_MODEL)
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -21,12 +26,17 @@ pub enum DownloadError {
     Write(String),
 }
 
-/// Whether the bundled recognizer is installed.
+/// Whether the streaming recognizer is installed.
 pub fn streaming_model_ready() -> bool {
     models_dir().join(STREAMING_MODEL).join("tokens.txt").is_file()
 }
 
-/// The files the app loads: int8 encoder and joiner, fp32 decoder, tokens.
+/// Whether the second-pass recognizer is installed.
+pub fn sense_voice_model_ready() -> bool {
+    models_dir().join(SENSE_VOICE_MODEL).join("tokens.txt").is_file()
+}
+
+/// The files loaded from the streaming model: int8 encoder and joiner, fp32 decoder, tokens.
 pub fn is_wanted(name: &str) -> bool {
     name == "tokens.txt"
         || (name.starts_with("encoder") && name.ends_with(".int8.onnx"))
@@ -34,15 +44,33 @@ pub fn is_wanted(name: &str) -> bool {
         || (name.starts_with("decoder") && name.ends_with(".onnx") && !name.contains(".int8."))
 }
 
-/// Downloads and installs the bundled recognizer into the models folder, calling `progress` with bytes
+/// The files loaded from the SenseVoice model: the int8 model and tokens.
+pub fn is_wanted_sense_voice(name: &str) -> bool {
+    name == "tokens.txt" || name == "model.int8.onnx"
+}
+
+/// Downloads and installs the streaming recognizer into the models folder, calling `progress` with bytes
 /// received so far and the total if known. Nothing to do when it is already there.
 pub fn fetch_streaming_model(progress: &mut dyn FnMut(u64, Option<u64>)) -> Result<PathBuf, DownloadError> {
-    let dir = models_dir().join(STREAMING_MODEL);
+    fetch(STREAMING_MODEL, is_wanted, 4, progress)
+}
+
+/// Downloads and installs the second-pass recognizer.
+pub fn fetch_sense_voice_model(progress: &mut dyn FnMut(u64, Option<u64>)) -> Result<PathBuf, DownloadError> {
+    fetch(SENSE_VOICE_MODEL, is_wanted_sense_voice, 2, progress)
+}
+
+fn fetch(
+    name: &str,
+    wanted: fn(&str) -> bool,
+    expected: usize,
+    progress: &mut dyn FnMut(u64, Option<u64>),
+) -> Result<PathBuf, DownloadError> {
+    let dir = models_dir().join(name);
     if dir.join("tokens.txt").is_file() {
         return Ok(dir);
     }
-    let response =
-        ureq::get(&streaming_model_url()).call().map_err(|e| DownloadError::Network(e.to_string()))?;
+    let response = ureq::get(&model_url(name)).call().map_err(|e| DownloadError::Network(e.to_string()))?;
     let total = response
         .headers()
         .get("content-length")
@@ -50,13 +78,24 @@ pub fn fetch_streaming_model(progress: &mut dyn FnMut(u64, Option<u64>)) -> Resu
         .and_then(|v| v.parse::<u64>().ok());
     let body = response.into_body().into_reader();
     let counted = Counting { inner: body, seen: 0, progress, total };
-    install(counted, &dir)?;
+    install_wanted(counted, &dir, wanted, expected)?;
     Ok(dir)
 }
 
-/// Unpacks `archive` (a .tar.bz2 whose entries sit under one top-level folder) into `dir`, keeping only the
-/// wanted files; written to a temporary folder first, so a broken download leaves no half model.
+/// Unpacks the streaming model's archive, keeping its four loaded files (see `install_wanted`).
 pub fn install(archive: impl Read, dir: &Path) -> Result<(), DownloadError> {
+    install_wanted(archive, dir, is_wanted, 4)
+}
+
+/// Unpacks `archive` (a .tar.bz2 whose entries sit under one top-level folder) into `dir`, keeping only the
+/// `wanted` files, of which `expected` must turn up; written to a temporary folder first, so a broken
+/// download leaves no half model.
+pub fn install_wanted(
+    archive: impl Read,
+    dir: &Path,
+    wanted: fn(&str) -> bool,
+    expected: usize,
+) -> Result<(), DownloadError> {
     let temporary = dir.with_extension("downloading");
     let _ = std::fs::remove_dir_all(&temporary);
     std::fs::create_dir_all(&temporary).map_err(|e| DownloadError::Write(e.to_string()))?;
@@ -66,15 +105,15 @@ pub fn install(archive: impl Read, dir: &Path) -> Result<(), DownloadError> {
         let mut entry = entry.map_err(|e| DownloadError::Archive(e.to_string()))?;
         let path = entry.path().map_err(|e| DownloadError::Archive(e.to_string()))?.into_owned();
         let Some(name) = path.file_name().and_then(|n| n.to_str()).map(str::to_owned) else { continue };
-        if path.components().count() != 2 || !is_wanted(&name) {
+        if path.components().count() != 2 || !wanted(&name) {
             continue;
         }
         entry.unpack(temporary.join(&name)).map_err(|e| DownloadError::Write(e.to_string()))?;
         kept += 1;
     }
-    if kept < 4 {
+    if kept < expected {
         let _ = std::fs::remove_dir_all(&temporary);
-        return Err(DownloadError::Archive(format!("{kept} of 4 model files found")));
+        return Err(DownloadError::Archive(format!("{kept} of {expected} model files found")));
     }
     let _ = std::fs::remove_dir_all(dir);
     std::fs::rename(&temporary, dir).map_err(|e| DownloadError::Write(e.to_string()))
@@ -102,7 +141,7 @@ mod tests {
     use std::io::Write;
 
     #[test]
-    fn only_the_four_loaded_files_are_wanted() {
+    fn only_the_loaded_files_are_wanted() {
         for name in [
             "tokens.txt",
             "encoder-epoch-99-avg-1.int8.onnx",
@@ -119,6 +158,8 @@ mod tests {
         ] {
             assert!(!is_wanted(name), "{name}");
         }
+        assert!(is_wanted_sense_voice("model.int8.onnx") && is_wanted_sense_voice("tokens.txt"));
+        assert!(!is_wanted_sense_voice("model.onnx"));
     }
 
     fn archive(files: &[(&str, &[u8])]) -> Vec<u8> {
@@ -163,6 +204,26 @@ mod tests {
             ]
         );
         assert!(!dir.with_extension("downloading").exists());
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn the_sense_voice_archive_keeps_two_files() {
+        let root = std::env::temp_dir().join(format!("earshot-download-sv-{}", std::process::id()));
+        let dir = root.join("model");
+        let bytes = archive(&[
+            ("m/tokens.txt", b"a"),
+            ("m/model.int8.onnx", b"i"),
+            ("m/model.onnx", b"big"),
+            ("m/test_wavs/1.wav", b"w"),
+        ]);
+        install_wanted(bytes.as_slice(), &dir, is_wanted_sense_voice, 2).unwrap();
+        let mut names: Vec<String> = std::fs::read_dir(&dir)
+            .unwrap()
+            .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+            .collect();
+        names.sort();
+        assert_eq!(names, ["model.int8.onnx", "tokens.txt"]);
         std::fs::remove_dir_all(&root).unwrap();
     }
 

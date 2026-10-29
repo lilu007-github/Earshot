@@ -4,6 +4,7 @@
 pub mod capture;
 pub mod download;
 pub mod models;
+pub mod offline;
 pub mod streaming;
 pub mod translation;
 pub mod wav;

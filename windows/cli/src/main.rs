@@ -15,8 +15,10 @@ use earshot_core::endpoint::EndpointConfig;
 use earshot_core::transcript::{clock_time, SubtitleText, Transcript};
 use earshot_core::translate::Translator;
 use earshot_engine::capture::{Capture, Notice, Source};
-use earshot_engine::download::fetch_streaming_model;
+use earshot_engine::download::{fetch_sense_voice_model, fetch_streaming_model, sense_voice_model_ready};
+use earshot_engine::models::SENSE_VOICE_MODEL;
 use earshot_engine::models::{models_dir, STREAMING_MODEL};
+use earshot_engine::offline::TwoStageRecognizer;
 use earshot_engine::streaming::StreamingRecognizer;
 use earshot_engine::translation::{OpusTranslator, Pair};
 use earshot_engine::wav::read_mono_16k;
@@ -34,7 +36,8 @@ fn main() -> ExitCode {
                 endpoint.max_utterance_ms = ms;
             }
             let translate = args.iter().any(|a| a == "--translate");
-            match transcribe(&PathBuf::from(&args[1]), srt, endpoint, translate) {
+            let streaming_only = args.iter().any(|a| a == "--streaming-only");
+            match transcribe(&PathBuf::from(&args[1]), srt, endpoint, translate, streaming_only) {
                 Ok(()) => ExitCode::SUCCESS,
                 Err(error) => {
                     eprintln!("{error}");
@@ -43,15 +46,26 @@ fn main() -> ExitCode {
             }
         }
         Some("fetch-models") => {
-            let mut shown = 0;
-            match fetch_streaming_model(&mut |received, total| {
-                if received / (1 << 20) > shown {
-                    shown = received / (1 << 20);
-                    eprint!("\r{shown} MB{}", total.map(|t| format!(" of {}", t >> 20)).unwrap_or_default());
+            // Prints once per megabyte; `shown` is a Cell so both downloads can share the same reporter.
+            let shown = std::cell::Cell::new(0u64);
+            let mut progress = |received: u64, total: Option<u64>| {
+                if received / (1 << 20) > shown.get() {
+                    shown.set(received / (1 << 20));
+                    eprint!(
+                        "\r{} MB{}",
+                        shown.get(),
+                        total.map(|t| format!(" of {}", t >> 20)).unwrap_or_default()
+                    );
                 }
-            }) {
+            };
+            let result = fetch_streaming_model(&mut progress).and_then(|first| {
+                eprintln!("\rstreaming recognizer at {}", first.display());
+                shown.set(0);
+                fetch_sense_voice_model(&mut progress)
+            });
+            match result {
                 Ok(dir) => {
-                    eprintln!("\rrecognizer at {}", dir.display());
+                    eprintln!("\rsecond-pass recognizer at {}", dir.display());
                     ExitCode::SUCCESS
                 }
                 Err(error) => {
@@ -75,7 +89,7 @@ fn main() -> ExitCode {
         }
         _ => {
             eprintln!(
-                "usage: earshot-cli transcribe FILE.wav [--srt] [--pause-ms N] [--max-ms N] [--translate]"
+                "usage: earshot-cli transcribe FILE.wav [--srt] [--pause-ms N] [--max-ms N] [--translate] [--streaming-only]"
             );
             eprintln!("       earshot-cli listen [--mic] [--seconds N] [--translate]");
             eprintln!("       earshot-cli fetch-models");
@@ -103,18 +117,38 @@ impl Translators {
         })
     }
 
+    /// Empty for text the models don't cover (Japanese, Korean).
     fn translate(&mut self, text: &str) -> Result<String, String> {
         let translator = match Pair::for_text(text) {
-            Pair::EnZh => &mut self.en_zh,
-            Pair::ZhEn => &mut self.zh_en,
+            Some(Pair::EnZh) => &mut self.en_zh,
+            Some(Pair::ZhEn) => &mut self.zh_en,
+            None => return Ok(String::new()),
         };
         translator.translate(text).map_err(|e| e.to_string())
     }
 }
 
-fn transcribe(path: &Path, srt: bool, endpoint: EndpointConfig, translate: bool) -> Result<(), String> {
-    let model = models_dir().join(STREAMING_MODEL);
-    let mut recognizer = StreamingRecognizer::new(&model, endpoint).map_err(|e| e.to_string())?;
+/// The streaming recognizer alone (`--streaming-only`), or with SenseVoice rereading each final when its
+/// model is installed.
+fn make_recognizer(endpoint: EndpointConfig, streaming_only: bool) -> Result<Box<dyn Recognizer>, String> {
+    let streaming = models_dir().join(STREAMING_MODEL);
+    if !streaming_only && sense_voice_model_ready() {
+        let sense_voice = models_dir().join(SENSE_VOICE_MODEL);
+        return Ok(Box::new(
+            TwoStageRecognizer::new(&streaming, &sense_voice, endpoint).map_err(|e| e.to_string())?,
+        ));
+    }
+    Ok(Box::new(StreamingRecognizer::new(&streaming, endpoint).map_err(|e| e.to_string())?))
+}
+
+fn transcribe(
+    path: &Path,
+    srt: bool,
+    endpoint: EndpointConfig,
+    translate: bool,
+    streaming_only: bool,
+) -> Result<(), String> {
+    let mut recognizer = make_recognizer(endpoint, streaming_only)?;
     let mut translators = if translate { Some(Translators::load()?) } else { None };
     let samples = read_mono_16k(path).map_err(|e| e.to_string())?;
     let mut transcript = Transcript::new();
@@ -134,7 +168,9 @@ fn transcribe(path: &Path, srt: bool, endpoint: EndpointConfig, translate: bool)
             transcript.segments().iter().filter(|s| s.is_final()).map(|s| (s.id, s.text.clone())).collect();
         for (id, text) in finals {
             let translation = translators.translate(&text)?;
-            transcript.set_translation(id, &text, translation);
+            if !translation.is_empty() {
+                transcript.set_translation(id, &text, translation);
+            }
         }
     }
     if srt {
@@ -157,9 +193,7 @@ fn listen(source: Source, seconds: u32, translate: bool) -> Result<(), String> {
     use std::sync::mpsc;
     use std::time::{Duration, Instant};
 
-    let model = models_dir().join(STREAMING_MODEL);
-    let mut recognizer =
-        StreamingRecognizer::new(&model, EndpointConfig::default()).map_err(|e| e.to_string())?;
+    let mut recognizer = make_recognizer(EndpointConfig::default(), false)?;
     let mut translators = if translate { Some(Translators::load()?) } else { None };
     let (sender, receiver) = mpsc::channel::<Vec<f32>>();
     let (notices, notice_receiver) = mpsc::channel::<Notice>();
@@ -195,7 +229,10 @@ fn listen(source: Source, seconds: u32, translate: bool) -> Result<(), String> {
                     clock_time(transcript.segments().last().map_or(0, |s| s.start_ms))
                 );
                 if let Some(translators) = &mut translators {
-                    println!("        {}", translators.translate(&text)?);
+                    let translation = translators.translate(&text)?;
+                    if !translation.is_empty() {
+                        println!("        {translation}");
+                    }
                 }
                 shown_partial.clear();
             } else if text != shown_partial {

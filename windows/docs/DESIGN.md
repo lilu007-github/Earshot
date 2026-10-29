@@ -22,6 +22,10 @@ Mac 版几乎每一层都靠苹果的系统能力（语音识别、翻译、本�
 
 `earshot-engine` 的 `StreamingRecognizer` 实现 `Recognizer`：每 100 毫秒一块喂给 sherpa-onnx 的 `OnlineRecognizer`，`is_ready` 就解码，解码后问 `is_endpoint`，是就把当前文字作为定稿交出去并 `reset`，否则当前文字作为预览（文字没变就不重复发）。时间按喂进去的采样数算。内置模型是 k2-fsa 的小号中英双语流式 Zipformer（2023-02-16，Apache-2.0）：encoder 和 joiner 用 int8（体积三分之一，准确率几乎不变），decoder 保持 fp32（量化对它伤害不成比例），`StreamingModelFiles::discover` 按文件名挑。模型不进仓库，`scripts/fetch-models.sh` 下载到用户缓存目录，`models_dir` 由 `EARSHOT_MODEL_DIR` 覆盖。这个模型把英文全写成大写，`text::restore_case` 改回句首大写。Mac 上 25 秒的对话 1.3 秒识别完，所以实时字幕的延迟主要来自句末判定，不是计算。
 
+## 第二遍：SenseVoice 重读每一句
+
+小号流式 Zipformer 够快但不够准（“what's up”听成“Wants up”），而且只认中英。所以照搬 Mac 版的两段式：流式模型负责预览和句末判定，句子一结束，`TwoStageRecognizer` 把这句的音频（按定稿的起止毫秒从最近 60 秒的缓冲里切出）交给 SenseVoiceSmall（sherpa-onnx 的离线识别器，int8，`use_itn` 开着所以有标点和数字）重读，定稿的文字换成它的；它什么都没听到时保留流式结果。实测五段测试音频：英语成了带标点的句子，中文有标点，日、韩、粤都对了（流式模型对这三种语言只能当作中英乱猜，但它的端点照样能用）。代价是每句多一次离线识别，Mac 上 25 秒对话从 1.3 秒变 4 秒，仍远快于实时；句子被 8 秒上限切在词中间时，重读会丢掉半个词，这是端点规则的问题，以后可以在上限切分处留一点重叠。SenseVoice 的许可和 Mac 版相同（FunASR Model Open Source License，须署名）。翻译方向按文字判断（`text::script`）：日语、韩语没有翻译模型，先不翻。
+
 ## 采集：flexaudio
 
 `earshot-engine::capture::Capture::start` 用 flexaudio 打开一路源（`SystemLoopback` 排除自己的进程，或 `Mic`），要求输出 16 kHz 单声道，库负责重采样。一个工作线程轮询 `poll_chunk`，每块原样交给调用方的回调（调用方只该把它塞进队列，识别在别的线程做），没数据时查 `terminal_error`（静默空转会让"采集挂了"和"暂时没声音"看起来一样），再歇 5 毫秒。库的事件里挑出两类通知：权限被拒，和"源在出声却全是静音"（Windows 和 Mac 上权限被拒都可能表现为后者，Mac 版设计文档"被拒绝的权限看起来和没声音一样"有详述）。`Capture` 一 drop 就停。选 flexaudio 而不是 cpal，是因为主场景是抓电脑声音，cpal 做不到，用户得装虚拟声卡。

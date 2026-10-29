@@ -12,7 +12,7 @@ The Mac app's design (`../mac/docs/DESIGN.md`) is the product reference; this fo
 Run from `windows/`. Rust comes from rustup (`brew install rustup` on the Mac, `rustup default stable`).
 
 ```sh
-sh scripts/fetch-models.sh                   # once: the bundled recognizer into the models folder
+cargo run -p earshot-cli -- fetch-models     # once: both recognizers into the models folder
 python3 scripts/convert-mt-models.py         # once, developer only: Opus-MT to CTranslate2 (needs ctranslate2, transformers, sentencepiece, torch, protobuf)
 cargo test                                   # every crate's tests (needs CMake for CTranslate2)
 cargo fmt --all && cargo clippy --all-targets -- -D warnings
@@ -30,8 +30,8 @@ root) builds and tests the workspace on Windows for every push that touches `win
   values, which default to zero and must be set), `chunker` (100 ms chunks), `transcript` (segments, translations
   matched to the text they translated, SRT and Markdown exports), `translate` (the `Translator` trait and a
   bounded oldest-dropping job queue), `asr` (the `Recognizer` trait).
-- `engine/` (`earshot-engine`): sherpa-onnx streaming recognition, CTranslate2 translation (Opus-MT, two
-  tokenizers, direction by script), flexaudio capture (WASAPI loopback on Windows, Core Audio process tap on the
+- `engine/` (`earshot-engine`): sherpa-onnx streaming recognition with a SenseVoice second pass per sentence
+  (`offline.rs`), CTranslate2 translation (Opus-MT, two tokenizers, direction by script), flexaudio capture (WASAPI loopback on Windows, Core Audio process tap on the
   Mac, so it runs on the development machine too). Integration tests use the Mac's audio fixtures
   (`../mac/Tests/EarshotTests/Fixtures`) and skip when the models aren't downloaded.
 - `cli/` (`earshot-cli`): `transcribe FILE.wav` and `listen`, both with `--translate`, for trying things without

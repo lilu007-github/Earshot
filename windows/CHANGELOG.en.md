@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- **A second recognition pass** (2026-10-29): as soon as the streaming model cuts a sentence, SenseVoiceSmall rereads that sentence's audio and the final takes its result: English goes from "Wants up not too much im here" to "Hey, what's up.", Chinese gets punctuation, and Japanese, Korean and Cantonese are recognized (the streaming model knows only Chinese and English). About 4 seconds for a 25-second conversation on the Mac. The first run downloads both models (about 1.5 GB of archives, about 300 MB kept). Japanese and Korean sentences stay untranslated, having no translation model.
 - **Tray** (2026-10-29): the tray menu starts / stops, brings the control window back, shows / hides the subtitles and quits; closing the control window only hides it, subtitles keep going, and Quit lives in the tray.
 - **Subtitle style** (2026-10-29): the control window sets the text size, whether the original shows above the translation, the background darkness and how many sentences; remembered on this machine, and the subtitle window asks for it when it opens.
 - **The recognizer downloads on first run** (2026-10-29): the control window offers the download (about 60 MB of used files, streamed out of the 500 MB archive, only four files kept), shows progress, and enables Start when done; the command line's `fetch-models` does the same. The translation models have no download source yet; without them nothing is translated.

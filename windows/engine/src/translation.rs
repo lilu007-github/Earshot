@@ -27,12 +27,14 @@ impl Pair {
         }
     }
 
-    /// The direction for `text`, by its script.
-    pub fn for_text(text: &str) -> Self {
-        if earshot_core::text::is_mostly_chinese(text) {
-            Self::ZhEn
-        } else {
-            Self::EnZh
+    /// The direction for `text`, by its script; None for Japanese, Korean or anything else the bundled
+    /// models don't cover, which stays untranslated.
+    pub fn for_text(text: &str) -> Option<Self> {
+        use earshot_core::text::Script;
+        match earshot_core::text::script(text) {
+            Script::Chinese => Some(Self::ZhEn),
+            Script::Latin => Some(Self::EnZh),
+            Script::Japanese | Script::Korean | Script::Other => None,
         }
     }
 }
@@ -136,8 +138,10 @@ mod tests {
 
     #[test]
     fn the_direction_follows_the_script() {
-        assert_eq!(Pair::for_text("今天下午三点开会"), Pair::ZhEn);
-        assert_eq!(Pair::for_text("Let's meet at three"), Pair::EnZh);
+        assert_eq!(Pair::for_text("今天下午三点开会"), Some(Pair::ZhEn));
+        assert_eq!(Pair::for_text("Let's meet at three"), Some(Pair::EnZh));
+        assert_eq!(Pair::for_text("水曜日の午後"), None);
+        assert_eq!(Pair::for_text("다음 주"), None);
     }
 
     #[test]

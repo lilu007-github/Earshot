@@ -12,7 +12,7 @@
 |---|---|---|---|
 | 核心语言 | Rust | — | 采集、识别、翻译都是原生库；一份代码在 Mac 上开发、测试，在 Windows 上跑 |
 | 采集电脑声音 | flexaudio（Windows 用 WASAPI loopback，Mac 用 Core Audio process tap） | MIT | 不用装虚拟声卡；Mac 上也能跑，开发机就能测 |
-| 识别 | sherpa-onnx 流式 Zipformer（中英双语模型，内置）；以后可加 Qwen3-ASR 等 | Apache-2.0 | 流式、离线、CPU 就够 |
+| 识别 | 两段式：sherpa-onnx 流式 Zipformer（中英）出预览和句末，SenseVoiceSmall（中、英、日、韩、粤）把说完的句子重读一遍出定稿 | Apache-2.0；SenseVoice 是 FunASR Model Open Source License（须署名，和 Mac 版相同） | 流式、离线、CPU 就够；重读后五种语言都成句、带标点 |
 | 翻译 | CTranslate2 跑 Opus-MT（中英互译，int8） | MIT / 模型 Apache-2.0（en→zh）、CC-BY-4.0（zh→en，须署名 Helsinki-NLP） | 本机离线翻译；不用 NLLB-200（非商业许可） |
 | 界面 | Tauri 2（透明穿透的字幕窗、设置、托盘） | MIT / Apache-2.0 | 体积小，Rust 直接驱动 |
 
@@ -24,7 +24,7 @@
 core/      earshot-core：与平台无关的逻辑，纯 Rust，有测试
 engine/    earshot-engine：sherpa-onnx 流式识别、flexaudio 采集、CTranslate2 翻译
 cli/       earshot-cli：命令行，转写 WAV 文件、实时听电脑声音，试参数用
-scripts/   fetch-models.sh 下载内置识别模型；convert-mt-models.py 把 Opus-MT 转成 CTranslate2（开发者用）
+scripts/   convert-mt-models.py 把 Opus-MT 转成 CTranslate2（开发者用）
 app/       earshot-app：Tauri 界面，透明置顶的字幕窗加一个控制窗（无 Node 工具链，页面是纯 HTML / JS）
 docs/      设计文档
 ```
@@ -50,6 +50,7 @@ download.rs     第一次运行时下载内置识别模型：从 GitHub 流式�
 capture.rs      用 flexaudio 采集电脑声音或麦克风（Windows 是 WASAPI loopback，Mac 是 Core Audio process tap），工作线程轮询，每块交给调用方；权限被拒、源在出声却全是静音时通知
 models.rs       模型存放目录（EARSHOT_MODEL_DIR 或用户缓存）；流式模型要哪几个文件（encoder、joiner 用 int8，decoder 用 fp32）
 streaming.rs    sherpa-onnx 流式识别：每 100 毫秒一块喂进去，预览随之改写，端点规则判定句末就出定稿
+offline.rs      第二遍：SenseVoice 把流式模型切出的每句音频重读一遍，替换定稿的文字（`TwoStageRecognizer`）
 translation.rs  Opus-MT 中英互译（CTranslate2 int8）：Marian 的两套分词器、按文字判断方向、翻译线程
 wav.rs          读 16 kHz 的 WAV 文件（测试和命令行用）
 ```
@@ -66,19 +67,20 @@ ui/style.css                两个窗口的样式
 icons/           图标（source.png 是占位图，`cargo tauri icon` 生成其余）
 ```
 
-`engine/tests/streaming.rs` 用 Mac 版的测试音频（`../mac/Tests/EarshotTests/Fixtures`）真的识别英语和中文对话，`engine/tests/translation.rs` 真的翻译两句话，没有模型时跳过。`cli/src/main.rs` 是命令行。
+`engine/tests/streaming.rs` 用 Mac 版的测试音频（`../mac/Tests/EarshotTests/Fixtures`）真的识别英语和中文对话，`engine/tests/two_stage.rs` 用两段式识别英、中、日、韩、粤五段，`engine/tests/translation.rs` 真的翻译两句话，没有模型时跳过。`cli/src/main.rs` 是命令行。
 
 ## 构建与测试
 
 ```sh
 cd windows
-sh scripts/fetch-models.sh     # 一次：下载内置识别模型（约 60 MB 有用文件）到 ~/Library/Caches/earshot-windows/models
+cargo run -p earshot-cli -- fetch-models     # 一次：下载两个识别模型（压缩包共约 1.5 GB，留下约 300 MB）到 ~/Library/Caches/earshot-windows/models
 cargo test
 cargo fmt --all && cargo clippy --all-targets -- -D warnings
 cargo run -p earshot-cli -- transcribe ../mac/Tests/EarshotTests/Fixtures/conversation.wav [--srt] [--pause-ms 500] [--max-ms 8000]
 cargo run -p earshot-cli -- listen [--mic] [--seconds 30]   # 实时识别电脑声音（或麦克风），预览在行内改写，定稿留下
 cargo run -p earshot-cli -- transcribe FILE.wav --translate   # 两个命令都可加 --translate：每句定稿下面出中英互译
-cargo run -p earshot-cli -- fetch-models                      # 下载内置识别模型（界面里第一次运行也会提示下载）
+cargo run -p earshot-cli -- fetch-models                      # 下载两个识别模型（界面里第一次运行也会提示下载）
+cargo run -p earshot-cli -- transcribe FILE.wav --streaming-only   # 只用流式模型，不做第二遍，用来对比
 cargo run -p earshot-app                                      # 界面：控制窗 + 字幕窗（Mac 上也能跑，用来开发）
 cargo tauri build                                            # 在 app/ 里：打包安装程序（Windows 上出 .msi / .exe）
 ```
