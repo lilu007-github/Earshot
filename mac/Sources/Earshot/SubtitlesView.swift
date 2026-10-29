@@ -46,6 +46,8 @@ struct SubtitlesView: View {
                 }
                 SystemAudioAppPicker(store: store).pickerStyle(.menu)
                 Toggle("Show the Original Above the Subtitles", isOn: $showsOriginal)
+                Toggle("Lock Subtitles", isOn: $store.subtitlesLocked)
+                    .help("Clicks pass through the subtitles to the video under them; unlock here")
             } header: {
                 Text("While You Watch")
             } footer: {

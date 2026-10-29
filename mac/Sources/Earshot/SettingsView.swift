@@ -20,7 +20,7 @@ struct SettingsView: View {
                     .tabItem { Label("Audio", systemImage: "mic") }
                 SpokenTranslationSettings(store: store)
                     .tabItem { Label("Speak to Meeting", systemImage: "person.wave.2") }
-                SubtitleSettings()
+                SubtitleSettings(store: store)
                     .tabItem { Label("Subtitles", systemImage: "captions.bubble") }
                 ClaudeSettings(store: store)
                     .tabItem { Label("AI", systemImage: "sparkle") }
@@ -309,6 +309,7 @@ private struct SpokenTranslationSettings: View {
 }
 
 private struct SubtitleSettings: View {
+    @Bindable var store: TranscriptStore
     @AppStorage("subtitleFontSize") private var fontSize = 24.0
     @AppStorage("subtitleShowsOriginal") private var showsOriginal = true
     @AppStorage(SubtitleStyle.opacityKey) private var backgroundOpacity = SubtitleStyle.defaultOpacity
@@ -335,6 +336,8 @@ private struct SubtitleSettings: View {
             Toggle("Show original", isOn: $showsOriginal)
             Toggle("Show Speaker", isOn: $showsSpeakerDot)
                 .help("A coloured dot for each speaker, with their name once they have one")
+            Toggle("Lock Subtitles", isOn: $store.subtitlesLocked)
+                .help("Clicks pass through the subtitles to the video under them; unlock here or in the menu bar")
         }
         .formStyle(.grouped)
     }

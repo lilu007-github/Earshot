@@ -740,3 +740,7 @@
 "Check Again" = "再检查一次";
 "Working: what this Mac plays is heard." = "正常：能收到电脑播放的声音。";
 "Sound was playing, but none of it was heard. If you could hear it, turn on Earshot in System Settings → Privacy & Security → Screen & System Audio Recording, then check again." = "刚才电脑在出声，但一点也没收到。如果你能听到声音，请在 系统设置 → 隐私与安全性 → 屏幕与系统音频录制 里打开 Earshot，然后再检查一次。";
+"Lock Subtitles" = "锁定字幕";
+"Clicks pass through the subtitles to the video under them; unlock here or in Settings → Subtitles" = "点击会穿过字幕落到下面的视频上；在这里或 设置 → 字幕 里解锁";
+"Clicks pass through the subtitles to the video under them; unlock here or in the menu bar" = "点击会穿过字幕落到下面的视频上；在这里或菜单栏里解锁";
+"Clicks pass through the subtitles to the video under them; unlock here" = "点击会穿过字幕落到下面的视频上；在这里解锁";

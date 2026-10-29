@@ -167,8 +167,18 @@ struct SubtitleWindowActions {
 final class SubtitlePanelController {
     static let shared = SubtitlePanelController()
     private var panel: SubtitlePanel?
+    private var locked = false
 
     var isVisible: Bool { panel?.isVisible ?? false }
+    /// Whether the panel ignores the mouse right now.
+    var isLocked: Bool { panel?.ignoresMouseEvents ?? locked }
+
+    /// Locked: the mouse goes through the subtitles to whatever is under them, so a video player's controls
+    /// stay reachable; the hover controls, dragging and resizing are off until unlocked (menu bar, Settings).
+    func setLocked(_ locked: Bool) {
+        self.locked = locked
+        panel?.ignoresMouseEvents = locked
+    }
 
     func show(store: TranscriptStore) {
         if panel == nil {
@@ -184,6 +194,7 @@ final class SubtitlePanelController {
                 panel.setFrameOrigin(NSPoint(x: screen.midX - panel.frame.width / 2, y: screen.minY + 60))
             }
             panel.setFrameAutosaveName("EarshotSubtitles")
+            panel.ignoresMouseEvents = locked
             self.panel = panel
         }
         panel?.orderFrontRegardless()

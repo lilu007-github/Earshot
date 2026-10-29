@@ -566,6 +566,14 @@ final class TranscriptStore {
             applySubtitleVisibility()
         }
     }
+    /// Locked subtitles let clicks through to the video under them (and can't be dragged or resized). Kept
+    /// across launches like the other subtitle settings; the menu bar can always unlock them.
+    var subtitlesLocked: Bool {
+        didSet {
+            defaults.set(subtitlesLocked, forKey: "subtitlesLocked")
+            SubtitlePanelController.shared.setLocked(subtitlesLocked)
+        }
+    }
     let translator: any Translating
     /// Translates what Speak to Meeting says, on its own sessions: behind the transcript's queue (live text is
     /// retranslated as it changes) a sentence to be spoken waited seconds (LESSONS #37).
@@ -659,6 +667,7 @@ final class TranscriptStore {
         self.showTranslation = defaults.bool(forKey: "translateToChinese")
         self.translationTarget = TranscriptionLanguage(rawValue: defaults.string(forKey: "translationTarget") ?? "") ?? .chinese
         self.showSubtitles = defaults.bool(forKey: "showSubtitles")
+        self.subtitlesLocked = defaults.bool(forKey: "subtitlesLocked")
         self.showRecordingBar = defaults.object(forKey: "showRecordingBar") as? Bool ?? true
         self.library = library
         self.translator = translator

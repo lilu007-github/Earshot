@@ -52,6 +52,8 @@ struct MenuBarMenu: View {
         TranslationTargetPicker("Translate Into", selection: $store.translationTarget)
         Toggle("Subtitles", isOn: $store.showSubtitles)
             .keyboardShortcut(GlobalHotKey.Action.toggleSubtitles.shortcut().keyboardShortcut)
+        Toggle("Lock Subtitles", isOn: $store.subtitlesLocked)
+            .help("Clicks pass through the subtitles to the video under them; unlock here or in Settings → Subtitles")
         Toggle("Save Audio for Playback", isOn: $store.saveAudio)
 
         Divider()

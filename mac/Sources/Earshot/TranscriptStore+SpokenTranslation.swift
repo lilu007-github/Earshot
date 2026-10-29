@@ -11,6 +11,7 @@ extension TranscriptStore {
     func applySubtitleVisibility() {
         if showSubtitles {
             SubtitlePanelController.shared.show(store: self)
+            SubtitlePanelController.shared.setLocked(subtitlesLocked)
         } else {
             SubtitlePanelController.shared.hide()
         }
