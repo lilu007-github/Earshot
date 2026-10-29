@@ -95,7 +95,7 @@ The first build downloads sherpa-onnx's prebuilt static library (needs access to
 
 The translation models are converted once (by a developer; hosting them in the releases repository for download is still to do): with a Python that has ctranslate2, transformers, sentencepiece, torch and protobuf, run `python3 scripts/convert-mt-models.py` to get `opus-mt-en-zh-ct2` and `opus-mt-zh-en-ct2` (82 MB each).
 
-The core is developed and tested on the Mac; after a push, GitHub Actions (`.github/workflows/windows.yml` at the repository root) compiles and tests it on Windows; `gh run list --workflow windows.yml` shows the result.
+The core is developed and tested on the Mac; after a push, GitHub Actions (`.github/workflows/windows.yml` at the repository root) compiles and tests it on Windows and, when the tests pass, builds an installer (MSI and an NSIS .exe) as the run's `earshot-windows-installer` artifact, downloadable from the run's page for a try on a Windows machine. `gh run list --workflow windows.yml` shows the results, `gh run download <id> -n earshot-windows-installer` fetches the installer.
 
 ## Docs
 

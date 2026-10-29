@@ -95,7 +95,7 @@ cargo tauri build                                            # 在 app/ 里：�
 
 翻译模型要先转换一次（开发者做，之后放到发布仓库供下载，还没做）：用装了 ctranslate2、transformers、sentencepiece、torch、protobuf 的 Python 运行 `python3 scripts/convert-mt-models.py`，得到 `opus-mt-en-zh-ct2`、`opus-mt-zh-en-ct2`（各 82 MB）。
 
-Mac 上开发、测试核心；推送后 GitHub Actions（仓库根目录 `.github/workflows/windows.yml`）在 Windows 上编译并跑测试，`gh run list --workflow windows.yml` 看结果。
+Mac 上开发、测试核心；推送后 GitHub Actions（仓库根目录 `.github/workflows/windows.yml`）在 Windows 上编译并跑测试，测试通过后再打一个安装包（MSI 和 NSIS 的 .exe）作为 run 的 artifact `earshot-windows-installer`，在 run 页面下载就能在 Windows 电脑上试。`gh run list --workflow windows.yml` 看结果，`gh run download <id> -n earshot-windows-installer` 下载安装包。
 
 ## 文档
 
