@@ -7,12 +7,12 @@ import Foundation
 final class AudioDeviceObserver: @unchecked Sendable {
     private let selectors: [AudioObjectPropertySelector]
     private let delay: TimeInterval
-    private let onChange: () -> Void
+    private let onChange: @MainActor @Sendable () -> Void
     private let queue = DispatchQueue(label: "Earshot.AudioDeviceObserver")
     private var listener: AudioObjectPropertyListenerBlock?
     private var pending: DispatchWorkItem?
 
-    init(selectors: [AudioObjectPropertySelector], delay: TimeInterval = 0.3, onChange: @escaping () -> Void) {
+    init(selectors: [AudioObjectPropertySelector], delay: TimeInterval = 0.3, onChange: @escaping @MainActor @Sendable () -> Void) {
         self.selectors = selectors
         self.delay = delay
         self.onChange = onChange

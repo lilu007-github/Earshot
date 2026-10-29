@@ -7,7 +7,7 @@ protocol SystemInputControlling: AnyObject {
     var defaultInputUID: String? { get }
     @discardableResult func setDefaultInput(uid: String) -> Bool
     /// Calls `onChange` on the main queue when the default microphone changes or devices come and go.
-    func observe(_ onChange: @escaping () -> Void)
+    func observe(_ onChange: @escaping @MainActor @Sendable () -> Void)
     func stopObserving()
 }
 
@@ -29,7 +29,7 @@ final class CoreAudioSystemInput: SystemInputControlling {
                                           UInt32(MemoryLayout<AudioObjectID>.size), &id) == noErr
     }
 
-    func observe(_ onChange: @escaping () -> Void) {
+    func observe(_ onChange: @escaping @MainActor @Sendable () -> Void) {
         observer = AudioDeviceObserver(selectors: [kAudioHardwarePropertyDefaultInputDevice, kAudioHardwarePropertyDevices],
                                        onChange: onChange)
     }

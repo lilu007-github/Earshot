@@ -1407,9 +1407,11 @@ final class ToolbarDisplayView: NSView {
         DispatchQueue.main.async { [weak self] in
             guard let self, let toolbar = window?.toolbar else { return }
             toolbar.displayMode = ToolbarDisplay.mode(defaults: defaults)
-            let defaults = defaults
-            observation = toolbar.observe(\.displayMode, options: [.new]) { toolbar, _ in
-                MainActor.assumeIsolated { ToolbarDisplay.save(toolbar.displayMode, defaults: defaults) }
+            observation = toolbar.observe(\.displayMode, options: [.new]) { [weak self] toolbar, _ in
+                MainActor.assumeIsolated {
+                    guard let self else { return }
+                    ToolbarDisplay.save(toolbar.displayMode, defaults: self.defaults)
+                }
             }
         }
     }

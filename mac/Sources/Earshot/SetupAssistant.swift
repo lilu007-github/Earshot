@@ -361,6 +361,8 @@ private struct TranslationStep: View {
         .task(id: pairs) { await check() }
         .translationTask(downloading) { session in
             // Shows Apple's window to download the packs; then look again.
+            // The session is Apple's to hand over and is used only here; it isn't marked Sendable.
+            nonisolated(unsafe) let session = session
             try? await session.prepareTranslation()
             await MainActor.run { downloading = nil }
             await check()

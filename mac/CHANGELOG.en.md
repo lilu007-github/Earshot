@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- **Internal: Swift 6 language mode**: the compiler now checks for data races between threads. A place that would have crashed after the switch (the microphone callback of "record my voice") is fixed on the way; nothing else changes for users.
 - **How long a video with subtitles takes**: measured at about a sixth of the video's length (10 minutes for an hour), now said in the Export menu and in Hibiki, which used to say only "a few minutes".
 
 ## 0.16 (2026-10-21)

@@ -45,7 +45,7 @@ struct DmgTests {
             try FileManager.default.createDirectory(at: mount, withIntermediateDirectories: true)
             let attached = try run("/usr/bin/hdiutil", ["attach", dmg.path, "-nobrowse", "-readonly", "-mountpoint", mount.path])
             try #require(attached.status == 0, "\(name): \(attached.output)")
-            defer { try? run("/usr/bin/hdiutil", ["detach", mount.path, "-force"]) }
+            defer { _ = try? run("/usr/bin/hdiutil", ["detach", mount.path, "-force"]) }
 
             let contents = Set(try FileManager.default.contentsOfDirectory(atPath: mount.path)).filter { !$0.hasPrefix(".") }
             #expect(contents == ["\(name).app", "Applications", "安装说明.txt", "How to Install.txt", "Third-Party Notices.txt"],

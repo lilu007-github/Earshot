@@ -18,11 +18,15 @@ enum MicrophoneError: LocalizedError {
 /// The engine can also move itself to the system default some time after such a change, with no
 /// notification — when a call app (WeChat) starts voice processing — so the device it is really connected to
 /// is watched too, and put back.
+///
+/// Used on the main actor; only the buffer callback runs on the audio thread, so it is `@Sendable`. (In Swift 6
+/// mode a non-Sendable closure made on the main actor is checked to run there, and the audio thread would crash it.)
+@MainActor
 final class MicrophoneCapture {
     private let engine = AVAudioEngine()
     private var chooseDevice: (() -> AudioObjectID?)?
     /// Each buffer with the host time it was captured at.
-    private var onBuffer: ((AVAudioPCMBuffer, UInt64) -> Void)?
+    private var onBuffer: (@Sendable (AVAudioPCMBuffer, UInt64) -> Void)?
     private var configurationObserver: NSObjectProtocol?
     /// The microphone currently recording.
     private(set) var deviceID: AudioObjectID?
@@ -43,12 +47,12 @@ final class MicrophoneCapture {
     }
 
     /// `device` is asked for the microphone each time capture (re)starts; nil means the system default.
-    func start(device: @escaping () -> AudioObjectID?, onBuffer: @escaping (AVAudioPCMBuffer) -> Void) throws {
+    func start(device: @escaping () -> AudioObjectID?, onBuffer: @escaping @Sendable (AVAudioPCMBuffer) -> Void) throws {
         try start(device: device, onTimedBuffer: { buffer, _ in onBuffer(buffer) })
     }
 
     /// Like `start(device:onBuffer:)`, with the host time each buffer was captured at.
-    func start(device: @escaping () -> AudioObjectID?, onTimedBuffer onBuffer: @escaping (AVAudioPCMBuffer, UInt64) -> Void) throws {
+    func start(device: @escaping () -> AudioObjectID?, onTimedBuffer onBuffer: @escaping @Sendable (AVAudioPCMBuffer, UInt64) -> Void) throws {
         chooseDevice = device
         self.onBuffer = onBuffer
         try startEngine()
@@ -67,7 +71,7 @@ final class MicrophoneCapture {
         stopEngine()
     }
 
-    deinit {
+    isolated deinit {
         // The Core Audio listener holds an unretained pointer to this object; it must not outlive it.
         stopWatchingDevice()
     }
@@ -160,7 +164,7 @@ final class MicrophoneCapture {
 
         let format = input.outputFormat(forBus: 0)
         guard format.sampleRate > 0, format.channelCount > 0 else { throw MicrophoneError.noInput }
-        input.installTap(onBus: 0, bufferSize: 4096, format: format) { buffer, time in
+        input.installTap(onBus: 0, bufferSize: 4096, format: format) { @Sendable buffer, time in
             onBuffer(buffer, time.isHostTimeValid ? time.hostTime : mach_absolute_time())
         }
         engine.prepare()

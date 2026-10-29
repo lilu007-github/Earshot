@@ -18,7 +18,7 @@ enum SubtitledVideoError: LocalizedError {
 
 /// A copy of a video with the subtitles drawn into the picture, so they show on a TV whatever the casting method
 /// or player (AirPlay from QuickTime or Safari sends no subtitle files). Each frame goes through Core Image
-/// (`AVMutableVideoComposition` with a filter handler): the cue at that time is drawn white on a dark box at the
+/// (`AVVideoComposition` with a filter handler): the cue at that time is drawn white on a dark box at the
 /// bottom centre. Re-encodes the whole video, so it takes minutes for an hour.
 enum SubtitledVideo {
     /// "Movie.zh-subtitled.mp4" beside "Movie.mov", named by the subtitle languages like `SubtitleFiles`
@@ -97,7 +97,7 @@ enum SubtitledVideo {
         guard try await !asset.loadTracks(withMediaType: .video).isEmpty else { throw SubtitledVideoError.noVideo }
         // One drawn cue at a time: frames arrive in order, so each cue is drawn once.
         let drawn = Mutex<(index: Int, image: CIImage?)?>(nil)
-        let composition = try await AVMutableVideoComposition.videoComposition(with: asset) { request in
+        let composition = try await AVVideoComposition.videoComposition(with: asset) { request in
             let frame = request.sourceImage.clampedToExtent()
             let extent = request.sourceImage.extent
             guard let index = cue(at: request.compositionTime.seconds, in: cues) else {
@@ -118,8 +118,9 @@ enum SubtitledVideo {
         }
         session.videoComposition = composition
         try? FileManager.default.removeItem(at: output)
+        let states = session.states(updateInterval: 0.5)
         let watcher = Task {
-            for await state in session.states(updateInterval: 0.5) {
+            for await state in states {
                 if case .exporting(let fraction) = state { progress(fraction.fractionCompleted) }
             }
         }

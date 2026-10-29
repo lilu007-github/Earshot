@@ -5,10 +5,10 @@ import FluidAudio
 /// for that load instead of starting another (two simultaneous loads of the same Core ML model corrupted memory,
 /// LESSONS #33), and a failed load is forgotten so it can be tried again. The task is stored before the first
 /// `await`, which is what makes this safe inside a reentrant actor.
-actor LoadOnce<Key: Hashable, Value> {
+actor LoadOnce<Key: Hashable, Value: Sendable> {
     private var loading: [Key: Task<Value, Error>] = [:]
 
-    func value(for key: Key, load: @escaping () async throws -> Value) async throws -> Value {
+    func value(for key: Key, load: @escaping @Sendable () async throws -> Value) async throws -> Value {
         if let task = loading[key] { return try await task.value }
         let task = Task { try await load() }
         loading[key] = task
@@ -20,6 +20,10 @@ actor LoadOnce<Key: Hashable, Value> {
         }
     }
 }
+
+/// Sortformer's Core ML models, loaded once and shared by every `SpeakerTracker`: the trackers keep their own
+/// state and only run predictions on the models, which Core ML allows from any thread.
+extension SortformerModels: @retroactive @unchecked Sendable {}
 
 /// Loads the FluidAudio models once per app run. Files are cached in ~/Library/Application Support/FluidAudio after the first download.
 /// Every model goes through `LoadOnce`: Sortformer once didn't, and each Start loaded it once per source, with the

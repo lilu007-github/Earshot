@@ -281,16 +281,16 @@ final class SpeechOutput: Speaking, @unchecked Sendable {
         let utterance = AVSpeechUtterance(string: text)
         utterance.voice = voice(for: language, preferred: voiceIdentifier)
         let collector = BufferCollector()
-        return await withCheckedContinuation { continuation in
+        return await withCheckedContinuation { (continuation: CheckedContinuation<BufferCollector.Finished, Never>) in
             synthesizer.write(utterance) { buffer in
                 guard let pcm = buffer as? AVAudioPCMBuffer else { return }
                 if pcm.frameLength == 0 {
-                    if let buffers = collector.complete(keeping: synthesizer) { continuation.resume(returning: buffers) }
+                    if let finished = collector.complete(keeping: synthesizer) { continuation.resume(returning: finished) }
                 } else {
                     collector.add(pcm)
                 }
             }
-        }
+        }.buffers
     }
 }
 
@@ -312,7 +312,7 @@ final class PassThroughSlot: @unchecked Sendable {
 }
 
 /// Gathers synthesized buffers across the synthesizer's callbacks.
-private final class BufferCollector: @unchecked Sendable {
+final class BufferCollector: @unchecked Sendable {
     private let lock = NSLock()
     private var buffers: [AVAudioPCMBuffer] = []
     private var finished = false
@@ -321,14 +321,17 @@ private final class BufferCollector: @unchecked Sendable {
         lock.withLock { buffers.append(buffer) }
     }
 
+    /// The buffers handed over at the end: nothing writes them any more.
+    struct Finished: @unchecked Sendable { let buffers: [AVAudioPCMBuffer] }
+
     /// The buffers, the first time synthesis reports its end; nil afterwards. `synthesizer` is passed only
     /// to keep it alive until then.
-    func complete(keeping synthesizer: AVSpeechSynthesizer) -> [AVAudioPCMBuffer]? {
+    func complete(keeping synthesizer: AVSpeechSynthesizer) -> Finished? {
         lock.withLock {
             guard !finished else { return nil }
             finished = true
             _ = synthesizer
-            return buffers
+            return Finished(buffers: buffers)
         }
     }
 }

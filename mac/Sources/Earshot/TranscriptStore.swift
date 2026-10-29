@@ -376,7 +376,7 @@ final class TranscriptStore {
     /// The version to compare the feed with; tests set one (the test runner's bundle has none).
     @ObservationIgnored var appVersion: String? = WhatsNew.currentVersion
     /// Reads the release feed; tests answer from data.
-    @ObservationIgnored var updateFeed: (URL) async throws -> Data = { try await URLSession.shared.data(from: $0).0 }
+    @ObservationIgnored var updateFeed: @Sendable (URL) async throws -> Data = { try await URLSession.shared.data(from: $0).0 }
     /// Look for a new version once a day.
     var checkForUpdates: Bool {
         didSet { defaults.set(checkForUpdates, forKey: "checkForUpdates") }

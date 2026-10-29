@@ -34,10 +34,17 @@ actor AppleTranslator: Translating {
         let target: TranscriptionLanguage
     }
 
+    /// A session moved between tasks. `TranslationSession` isn't `Sendable`, but it is only ever used by one
+    /// request at a time: `run` queues every request for a pair behind the one before.
+    private final class Shared: @unchecked Sendable {
+        let session: TranslationSession
+        init(_ session: TranslationSession) { self.session = session }
+    }
+
     /// One session per language pair, created once even when several requests arrive together: the actor
     /// is reentrant, so without this two first requests each created a session and one replaced the other
     /// while it was still translating.
-    private var sessions: [Pair: Task<TranslationSession, Error>] = [:]
+    private var sessions: [Pair: Task<Shared, Error>] = [:]
     /// The last request queued per pair: a session translates one text at a time.
     private var queues: [Pair: Task<Void, Never>] = [:]
 
@@ -58,20 +65,20 @@ actor AppleTranslator: Translating {
         let previous = queues[pair]
         let job = Task { () async throws -> String in
             await previous?.value
-            return try await session.translate(text).targetText
+            return try await session.session.translate(text).targetText
         }
         queues[pair] = Task { _ = try? await job.value }
         return try await job.value
     }
 
-    private func session(for pair: Pair) async throws -> TranslationSession {
+    private func session(for pair: Pair) async throws -> Shared {
         if let existing = sessions[pair] { return try await existing.value }
-        let creating = Task { () async throws -> TranslationSession in
+        let creating = Task { () async throws -> Shared in
             let source = Locale.Language(identifier: pair.source.translationCode)
             let target = Locale.Language(identifier: pair.target.translationCode)
             switch await LanguageAvailability().status(from: source, to: target) {
             case .installed:
-                return TranslationSession(installedSource: source, target: target)
+                return Shared(TranslationSession(installedSource: source, target: target))
             case .supported:
                 throw TranslatorError.languagePackMissing(pair.source, pair.target)
             default:

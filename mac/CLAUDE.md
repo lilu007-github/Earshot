@@ -69,6 +69,10 @@ transcript text or translations; mark device names, languages, and error message
   `Tests/EarshotTests/Fixtures/conversation.wav`; downloads models on first run, about three minutes). A full run
   goes in two passes, the BlackHole suite on its own last; timing limits there scale by `TestLoad.factor` (LESSONS #51).
 
+Swift 6 language mode. A callback called on another thread (audio buffers, Core Audio blocks, progress) must be
+`@Sendable`: a non-Sendable closure made on the main actor is checked to run there and crashes on the audio thread.
+`@unchecked Sendable` / `nonisolated(unsafe)` only with the reason written beside it (DESIGN "Project").
+
 Only the Command Line Tools are installed (no Xcode): use SwiftPM, not `xcodebuild`. Tests use Swift Testing
 (`import Testing`), not XCTest; `scripts/test.sh` adds the framework search paths the CLT need.
 Settings in tests go in `MemoryDefaults()`, never `UserDefaults(suiteName:)`: a suite named per test leaves a

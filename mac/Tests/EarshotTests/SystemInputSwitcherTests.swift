@@ -7,7 +7,7 @@ import Testing
 final class FakeSystemInput: SystemInputControlling {
     var inputDevices: [AudioDevice]
     var defaultInputUID: String?
-    private var onChange: (() -> Void)?
+    private var onChange: (@MainActor @Sendable () -> Void)?
     var isObserving: Bool { onChange != nil }
 
     init(devices: [AudioDevice], default uid: String?) {
@@ -21,11 +21,11 @@ final class FakeSystemInput: SystemInputControlling {
         return true
     }
 
-    func observe(_ onChange: @escaping () -> Void) { self.onChange = onChange }
+    func observe(_ onChange: @escaping @MainActor @Sendable () -> Void) { self.onChange = onChange }
     func stopObserving() { onChange = nil }
 
     /// macOS changing the default by itself, as when AirPods connect.
-    func systemPicks(_ uid: String) {
+    @MainActor func systemPicks(_ uid: String) {
         defaultInputUID = uid
         onChange?()
     }

@@ -479,6 +479,12 @@ The Codex backend always used `--sandbox read-only`, and the design doc said it 
 
 **Lesson**: don't infer what an AI tool can do from its docs or flag names. Attack it for real with a canary file, see how far it gets, and keep the attack as an integration test, so every tool update is checked again.
 
+## 56. Moving to Swift 6 mode, the compiler found a callback that would crash
+
+The project had always used Swift 5 language mode, where threading problems are only warnings. In 6 there were about 20 compile errors, mostly "this object doesn't say it can be used across threads", fixed by saying so. One was a real problem: in the "record my voice" screen the microphone callback was written in main-thread code but called on the audio thread. Swift 6 checks that such a closure runs on the main thread and crashes when it doesn't, so changing only the mode would have crashed the app the moment a user clicked "record my voice". With every callback called on another thread marked `@Sendable`, the compiler checks what they capture, and this kind of crash is reported at compile time instead of at run time. Two more traps: Swift 6 changed which parameter a trailing closure goes to (forward matching), and a test's closure meant for "language switched" went to another parameter, caught only because the types differed; and `!==` on `AnyObject` inside `#expect` crashes the Swift 6.3 compiler itself, fixed by comparing outside the macro.
+
+**Lesson**: switching language mode is not just clearing compile errors. Find the callbacks called on other threads and mark each one, because the run-time check is not reported at compile time. Then run the integration tests that really record.
+
 ## Still unresolved
 
 - Echo removal looks only at text. When the echo is recognized too poorly, it gets missed; during shadowing, your own words get wrongly deleted (it can be turned off).

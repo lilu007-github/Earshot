@@ -35,7 +35,7 @@ enum UpdateChecker {
 
     /// The update to offer, if the feed lists a version newer than `current`. Nil when there is none or the
     /// feed can't be read.
-    static func check(current: String, fetch: (URL) async throws -> Data = { try await URLSession.shared.data(from: $0).0 })
+    static func check(current: String, fetch: @Sendable (URL) async throws -> Data = { try await URLSession.shared.data(from: $0).0 })
         async -> UpdateInfo? {
         guard let data = try? await fetch(feedURL),
               let info = try? JSONDecoder().decode(UpdateInfo.self, from: data),

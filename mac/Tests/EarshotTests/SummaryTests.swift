@@ -298,7 +298,8 @@ struct SummaryStyleTests {
             #expect(SummaryStyle.general.focus(in: language) == nil)
             #expect(SummaryPrompts.for(language, style: .general).instructions == SummaryPrompts.for(language).instructions)
             for style in SummaryStyle.allCases where style != .general {
-                let focus = try? #require(style.focus(in: language))
+                let focus = style.focus(in: language)
+                #expect(focus != nil)
                 #expect(SummaryPrompts.for(language, style: style).instructions.hasSuffix(focus ?? "-"))
             }
         }

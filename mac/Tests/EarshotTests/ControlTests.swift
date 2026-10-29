@@ -163,14 +163,17 @@ struct RecognizerPerSourceTests {
         var made = 0
         let recognizers = TranscriptStore.recognizers(for: [.microphone, .system]) { made += 1; return StubRecognizer() }
         #expect(made == 2)
-        #expect((recognizers[.microphone] as AnyObject) !== (recognizers[.system] as AnyObject))
+        // Compared outside #expect: `!==` on AnyObject inside the macro crashes the Swift 6.3 compiler.
+        let separate = (recognizers[.microphone] as AnyObject) !== (recognizers[.system] as AnyObject)
+        #expect(separate)
     }
 
     @Test func aFixedLanguageCanShareOne() {
         let shared = StubRecognizer()
         let recognizers = TranscriptStore.recognizers(for: [.microphone, .system]) { shared }
         #expect(recognizers.count == 2)
-        #expect((recognizers[.microphone] as AnyObject) === (recognizers[.system] as AnyObject))
+        let same = (recognizers[.microphone] as AnyObject) === (recognizers[.system] as AnyObject)
+        #expect(same)
     }
 }
 

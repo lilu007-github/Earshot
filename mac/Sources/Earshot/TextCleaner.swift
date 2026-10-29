@@ -19,8 +19,9 @@ enum TextCleaner {
     }
 
     /// Cleaning runs for every paragraph whenever the transcript is shown, copied, or checked for
-    /// translation, so results are remembered; a changed paragraph is simply a new key.
-    private static let cache: NSCache<NSString, NSString> = {
+    /// translation, so results are remembered; a changed paragraph is simply a new key. `NSCache` is thread-safe,
+    /// though not marked `Sendable`.
+    nonisolated(unsafe) private static let cache: NSCache<NSString, NSString> = {
         let cache = NSCache<NSString, NSString>()
         cache.countLimit = 20_000
         return cache
@@ -59,7 +60,7 @@ enum TextCleaner {
     }
 
     /// Like cleaning, counting runs over every paragraph each time the stats are shown.
-    private static let fillerCache: NSCache<NSString, NSNumber> = {
+    nonisolated(unsafe) private static let fillerCache: NSCache<NSString, NSNumber> = {
         let cache = NSCache<NSString, NSNumber>()
         cache.countLimit = 20_000
         return cache

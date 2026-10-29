@@ -169,13 +169,14 @@ final class SessionLibrary {
 
     /// Dates are written as ISO 8601 with fractional seconds. Plain `.iso8601` kept whole seconds only, so every
     /// paragraph and recording start was rounded on reload, and playback of a reopened transcript could begin up
-    /// to a second off. Files written before this have no fraction and still load.
-    nonisolated private static let fractional: ISO8601DateFormatter = {
+    /// to a second off. Files written before this have no fraction and still load. `ISO8601DateFormatter` is
+    /// thread-safe (unlike `DateFormatter` before macOS 10.9), though not marked `Sendable`.
+    nonisolated(unsafe) private static let fractional: ISO8601DateFormatter = {
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         return formatter
     }()
-    nonisolated private static let whole = ISO8601DateFormatter()
+    nonisolated(unsafe) private static let whole = ISO8601DateFormatter()
 
     nonisolated static func encoder() -> JSONEncoder {
         let encoder = JSONEncoder()
@@ -202,6 +203,6 @@ final class SessionLibrary {
 
 /// What was left out while reading a transcript leniently, passed to the decoder in `userInfo`.
 final class LoadReport: @unchecked Sendable {
-    nonisolated(unsafe) static let key = CodingUserInfoKey(rawValue: "earshotLoadReport")!
+    static let key = CodingUserInfoKey(rawValue: "earshotLoadReport")!
     var dropped: [String] = []
 }

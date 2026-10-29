@@ -1,8 +1,9 @@
 import AVFoundation
 
 /// Converts capture buffers of any format into one fixed format.
-/// Not thread-safe: use one instance per audio thread.
-final class PCMConverter {
+/// Not thread-safe: use one instance per audio thread. `Sendable` only so it can be handed to the audio thread
+/// that will be its one user.
+final class PCMConverter: @unchecked Sendable {
     let outputFormat: AVAudioFormat
     private var converter: AVAudioConverter?
     private var reportedFailure = false
@@ -31,7 +32,10 @@ final class PCMConverter {
         let capacity = AVAudioFrameCount(Double(buffer.frameLength) * ratio) + 1024
         guard let output = AVAudioPCMBuffer(pcmFormat: outputFormat, frameCapacity: capacity) else { return nil }
 
-        var consumed = false
+        // The input block runs synchronously inside `convert`, so sharing these with it is safe though the
+        // compiler can't tell (the block is typed `@Sendable`).
+        nonisolated(unsafe) var consumed = false
+        nonisolated(unsafe) let buffer = buffer
         var error: NSError?
         let status = converter.convert(to: output, error: &error) { _, inputStatus in
             if consumed {

@@ -85,7 +85,7 @@ struct PipelineIntegrationTests {
     @Test(.timeLimit(.minutes(10)))
     func detectsTheLanguageOfEachSentence() async throws {
         var switches: [TranscriptionLanguage] = []
-        let pieces = try await transcribe("conversation-mixed", language: nil) { switches.append($0) }
+        let pieces = try await transcribe("conversation-mixed", language: nil, onSwitch: { switches.append($0) })
         let described = pieces.map { "\($0.language): \($0.text)" }.joined(separator: "\n")
 
         func language(of phrase: String) -> TranscriptionLanguage? {

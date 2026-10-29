@@ -28,15 +28,17 @@ struct AppNotRunningError: LocalizedError {
 /// The aggregate device is clocked by the current output device. When that changes (AirPods connect or
 /// disconnect, or the user picks other speakers) the old device stops delivering audio, so capture is
 /// rebuilt on the new device automatically.
+/// Used on the main actor; the IO block runs on `queue`, so it and the buffer callback are `@Sendable`.
+@MainActor
 final class SystemAudioCapture {
-    static let deviceName = "Earshot System Audio"
+    nonisolated static let deviceName = "Earshot System Audio"
 
     private var tapID = AudioObjectID(kAudioObjectUnknown)
     private var aggregateID = AudioObjectID(kAudioObjectUnknown)
     private var procID: AudioDeviceIOProcID?
     private let queue = DispatchQueue(label: "Earshot.SystemAudio", qos: .userInitiated)
     /// Each buffer with the host time it was captured at.
-    private var onBuffer: ((AVAudioPCMBuffer, UInt64) -> Void)?
+    private var onBuffer: (@Sendable (AVAudioPCMBuffer, UInt64) -> Void)?
     /// Capture only this app (and its helper processes); nil captures every app except Earshot.
     private var appBundleID: String?
     private var outputObserver: AudioDeviceObserver?
@@ -45,12 +47,12 @@ final class SystemAudioCapture {
     /// Called on the main queue when capture could not be rebuilt on the new output device, after the retry.
     var onFailure: ((Error) -> Void)?
 
-    func start(app bundleID: String? = nil, onBuffer: @escaping (AVAudioPCMBuffer) -> Void) throws {
+    func start(app bundleID: String? = nil, onBuffer: @escaping @Sendable (AVAudioPCMBuffer) -> Void) throws {
         try start(app: bundleID, onTimedBuffer: { buffer, _ in onBuffer(buffer) })
     }
 
     /// Like `start(app:onBuffer:)`, with the host time each buffer was captured at.
-    func start(app bundleID: String? = nil, onTimedBuffer onBuffer: @escaping (AVAudioPCMBuffer, UInt64) -> Void) throws {
+    func start(app bundleID: String? = nil, onTimedBuffer onBuffer: @escaping @Sendable (AVAudioPCMBuffer, UInt64) -> Void) throws {
         self.onBuffer = onBuffer
         appBundleID = bundleID
         try connect()
@@ -136,7 +138,7 @@ final class SystemAudioCapture {
             throw CoreAudioError(step: "read tap format", status: -1)
         }
 
-        try check("create IO proc", AudioDeviceCreateIOProcIDWithBlock(&procID, aggregateID, queue) { _, inputData, inputTime, _, _ in
+        try check("create IO proc", AudioDeviceCreateIOProcIDWithBlock(&procID, aggregateID, queue) { @Sendable _, inputData, inputTime, _, _ in
             guard let buffer = AVAudioPCMBuffer(pcmFormat: format, bufferListNoCopy: inputData, deallocator: nil) else { return }
             let time = inputTime.pointee
             onBuffer(buffer, time.mFlags.contains(.hostTimeValid) ? time.mHostTime : mach_absolute_time())
