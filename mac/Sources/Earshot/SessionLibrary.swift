@@ -169,20 +169,17 @@ final class SessionLibrary {
 
     /// Dates are written as ISO 8601 with fractional seconds. Plain `.iso8601` kept whole seconds only, so every
     /// paragraph and recording start was rounded on reload, and playback of a reopened transcript could begin up
-    /// to a second off. Files written before this have no fraction and still load. `ISO8601DateFormatter` is
-    /// thread-safe (unlike `DateFormatter` before macOS 10.9), though not marked `Sendable`.
-    nonisolated(unsafe) private static let fractional: ISO8601DateFormatter = {
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        return formatter
-    }()
-    nonisolated(unsafe) private static let whole = ISO8601DateFormatter()
+    /// to a second off. Files written before this have no fraction and still load. Format styles are `Sendable`
+    /// values, unlike `ISO8601DateFormatter`.
+    nonisolated private static let fractional = Date.ISO8601FormatStyle().year().month().day()
+        .time(includingFractionalSeconds: true).timeZone(separator: .omitted)
+    nonisolated private static let whole = Date.ISO8601FormatStyle()
 
     nonisolated static func encoder() -> JSONEncoder {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .custom { date, encoder in
             var container = encoder.singleValueContainer()
-            try container.encode(fractional.string(from: date))
+            try container.encode(date.formatted(fractional))
         }
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         return encoder
@@ -192,7 +189,7 @@ final class SessionLibrary {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .custom { decoder in
             let text = try decoder.singleValueContainer().decode(String.self)
-            guard let date = fractional.date(from: text) ?? whole.date(from: text) else {
+            guard let date = (try? fractional.parse(text)) ?? (try? whole.parse(text)) else {
                 throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "Not an ISO 8601 date: \(text)"))
             }
             return date

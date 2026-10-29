@@ -76,7 +76,7 @@ struct SpeakingCoachStoreTests {
         store.handle(.committed([.init(speaker: 0, text: "A long answer from the other side of the call.", start: 0)]), from: .system)
         store.handle(.committed([.init(speaker: 0, text: "I go to office yesterday.", start: 5)]), from: .microphone)
         store.handle(.committed([.init(speaker: 0, text: "We discuss about project.", start: 30)]), from: .microphone)
-        let me = try? #require(store.defaultCoachedSpeaker)
+        let me = store.defaultCoachedSpeaker
         #expect(me?.source == .microphone)
         guard let me else { return }
         await store.coach(me)

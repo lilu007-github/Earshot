@@ -468,7 +468,7 @@ NVIDIA 的端到端流式模型，直接输出每 80 ms 里 4 个"说话人槽�
 - 签名：macOS 按 App 的"指定要求"（designated requirement）记住麦克风和录音权限。临时签名的指定要求是二进制的哈希（cdhash），每次构建都变，权限就丢了。`scripts/setup-signing.sh` 生成一个自签名的代码签名证书，放在单独的钥匙串里（密码随机生成，存在 `~/Library/Application Support/Earshot/signing/`，并设置好访问控制，签名时不弹窗）。用它签名后，指定要求变成"标识符 + 证书指纹"，以后的构建都一样。
 - 测试用 Swift Testing。CLT 里的 Testing.framework 不在默认搜索路径上，`scripts/test.sh` 负责补上。
 - 能单独测试的逻辑都放成纯函数（`SentenceAligner`、`TextCleaner`），涉及模型的部分用集成测试覆盖。
-- Swift 6 语言模式（2026-10-29 起，以前是 5）：编译器检查跨线程的数据竞争。最要紧的一条规则：在主线程（`@MainActor`）代码里写的、没标 `@Sendable` 的闭包，Swift 6 会在它被调用时检查是不是在主线程，在音频线程上调用就直接崩溃。所以凡是在别的线程上调用的回调（麦克风和电脑声音的每个缓冲、Core Audio 的 IO 块、进度）都标成 `@Sendable`；`MicrophoneCapture`、`SystemAudioCapture` 标成 `@MainActor`，析构用 `isolated deinit`。别人的类型不是 `Sendable`、但我们保证一次只有一个地方用的（`TranslationSession` 由每个语言对的队列串行使用，Sortformer 模型只读，`PCMConverter` 交给唯一用它的音频线程，`NSCache`、`ISO8601DateFormatter` 本身线程安全），用 `@unchecked Sendable` 或 `nonisolated(unsafe)` 并在旁边写明理由。
+- Swift 6 语言模式（2026-10-29 起，以前是 5）：编译器检查跨线程的数据竞争。最要紧的一条规则：在主线程（`@MainActor`）代码里写的、没标 `@Sendable` 的闭包，Swift 6 会在它被调用时检查是不是在主线程，在音频线程上调用就直接崩溃。所以凡是在别的线程上调用的回调（麦克风和电脑声音的每个缓冲、Core Audio 的 IO 块、进度）都标成 `@Sendable`；`MicrophoneCapture`、`SystemAudioCapture` 标成 `@MainActor`，析构用 `isolated deinit`。别人的类型不是 `Sendable`、但我们保证一次只有一个地方用的（`TranslationSession` 由每个语言对的队列串行使用，Sortformer 模型只读，`PCMConverter` 交给唯一用它的音频线程，`NSCache` 本身线程安全），用 `@unchecked Sendable` 或 `nonisolated(unsafe)` 并在旁边写明理由。转写文件里的日期改用 `Date.ISO8601FormatStyle`（`Sendable` 的值类型），不再用 `ISO8601DateFormatter`。只该在主线程调用的回调（流水线事件、设备变化）类型写成 `@MainActor @Sendable`，由编译器保证，而不是靠调用处记得切回主线程。`SortformerModels` 的 `@retroactive` 声明在 FluidAudio 自己标成 `Sendable` 那天会报重复，到时删掉那一行即可。
 
 ## 已知限制
 
