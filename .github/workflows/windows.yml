@@ -17,12 +17,8 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: windows
-      # sherpa-onnx-sys downloads its prebuilt library into its build output; a restored cache can mark that
-      # build fresh without the library, so it is rebuilt every run (a small download).
-      - run: cargo clean -p sherpa-onnx-sys
+      # No build cache: with one restored, sherpa-onnx-sys's prebuilt library was never found again, even after
+      # `cargo clean -p sherpa-onnx-sys`; the uncached build works and takes about ten minutes.
       - run: cargo fmt --all -- --check
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test
