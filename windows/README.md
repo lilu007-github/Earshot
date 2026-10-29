@@ -4,7 +4,7 @@
 
 > 这是 Windows 版，代码都在仓库的 `windows/` 目录里。仓库总览（包括 Mac 版）见[上一级的 README](../README.md)。
 
-**状态：开发中（2026-10-29 开始），还不能用。** 第一个里程碑是 Mac 版简易版 Hibiki 的 Windows 对应物：监听电脑播放的声音，悬浮窗里出"原文 + 译文"双语字幕，给视频文件生成字幕文件，全部在本机完成。之后再做完整版 Earshot 的功能（区分说话人、历史、摘要、说给会议听）。
+**状态：开发中（2026-10-29 开始），能跑但没发过版。** 第一个里程碑是 Mac 版简易版 Hibiki 的 Windows 对应物：监听电脑播放的声音，悬浮窗里出"原文 + 译文"双语字幕，给视频文件生成字幕文件，全部在本机完成。之后再做完整版 Earshot 的功能（区分说话人、历史、摘要、说给会议听）。
 
 ## 技术选型
 
@@ -25,7 +25,7 @@ core/      earshot-core：与平台无关的逻辑，纯 Rust，有测试
 engine/    earshot-engine：sherpa-onnx 流式识别、flexaudio 采集、CTranslate2 翻译
 cli/       earshot-cli：命令行，转写 WAV 文件、实时听电脑声音，试参数用
 scripts/   fetch-models.sh 下载内置识别模型；convert-mt-models.py 把 Opus-MT 转成 CTranslate2（开发者用）
-app/       （计划）Tauri 界面
+app/       earshot-app：Tauri 界面，透明置顶的字幕窗加一个控制窗（无 Node 工具链，页面是纯 HTML / JS）
 docs/      设计文档
 ```
 
@@ -53,6 +53,18 @@ translation.rs  Opus-MT 中英互译（CTranslate2 int8）：Marian 的两套分
 wav.rs          读 16 kHz 的 WAV 文件（测试和命令行用）
 ```
 
+`app` 里的文件：
+
+```
+src/main.rs      Tauri 入口和命令：开始 / 停止、来源、翻译开关、字幕窗锁定与显示、导出 SRT
+src/session.rs   一次会话：采集线程 → 100 毫秒块 → 识别线程 → 转写 → 两个窗口；定稿进翻译队列，翻译线程启动时建好
+tauri.conf.json  两个窗口：main（控制）和 overlay（透明、无边框、置顶、不进任务栏）
+ui/index.html, main.js      控制窗：开始 / 停止、来源、翻译、显示 / 锁定字幕、最近几句、复制 SRT
+ui/overlay.html, overlay.js 字幕窗：最新两句，预览暗一点，译文更大；按住拖动
+ui/style.css                两个窗口的样式
+icons/           图标（source.png 是占位图，`cargo tauri icon` 生成其余）
+```
+
 `engine/tests/streaming.rs` 用 Mac 版的测试音频（`../mac/Tests/EarshotTests/Fixtures`）真的识别英语和中文对话，`engine/tests/translation.rs` 真的翻译两句话，没有模型时跳过。`cli/src/main.rs` 是命令行。
 
 ## 构建与测试
@@ -65,6 +77,8 @@ cargo fmt --all && cargo clippy --all-targets -- -D warnings
 cargo run -p earshot-cli -- transcribe ../mac/Tests/EarshotTests/Fixtures/conversation.wav [--srt] [--pause-ms 500] [--max-ms 8000]
 cargo run -p earshot-cli -- listen [--mic] [--seconds 30]   # 实时识别电脑声音（或麦克风），预览在行内改写，定稿留下
 cargo run -p earshot-cli -- transcribe FILE.wav --translate   # 两个命令都可加 --translate：每句定稿下面出中英互译
+cargo run -p earshot-app                                      # 界面：控制窗 + 字幕窗（Mac 上也能跑，用来开发）
+cargo tauri build                                            # 在 app/ 里：打包安装程序（Windows 上出 .msi / .exe）
 ```
 
 第一次构建会下载 sherpa-onnx 的预编译静态库（需要能连 GitHub），并从源码编译 CTranslate2（需要 CMake 和 C++ 编译器，`brew install cmake`）。Mac 上识别 25 秒的对话约 1.3 秒。

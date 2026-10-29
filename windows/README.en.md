@@ -4,7 +4,7 @@
 
 > This is the Windows version; its code lives in the repository's `windows/` folder. For the repository overview (including the Mac version) see [the README one level up](../README.en.md).
 
-**Status: in development (started 2026-10-29), not usable yet.** The first milestone is the Windows counterpart of the Mac app's simple edition, Hibiki: listen to what the computer plays, show "original + translation" bilingual subtitles in a floating window, write subtitle files for a video file, all on the machine. The full Earshot's features (speakers, history, summaries, Speak to Meeting) come after that.
+**Status: in development (started 2026-10-29); it runs, nothing released yet.** The first milestone is the Windows counterpart of the Mac app's simple edition, Hibiki: listen to what the computer plays, show "original + translation" bilingual subtitles in a floating window, write subtitle files for a video file, all on the machine. The full Earshot's features (speakers, history, summaries, Speak to Meeting) come after that.
 
 ## Technology choices
 
@@ -25,7 +25,7 @@ core/      earshot-core: platform-independent logic, pure Rust, with tests
 engine/    earshot-engine: sherpa-onnx streaming recognition, flexaudio capture, CTranslate2 translation
 cli/       earshot-cli: a command line that transcribes WAV files and listens live, for trying settings
 scripts/   fetch-models.sh downloads the bundled recognizer; convert-mt-models.py converts Opus-MT to CTranslate2 (developer tool)
-app/       (planned) the Tauri interface
+app/       earshot-app: the Tauri interface, a transparent always-on-top subtitle window plus a control window (no Node toolchain; the pages are plain HTML / JS)
 docs/      design docs
 ```
 
@@ -53,6 +53,18 @@ translation.rs  Opus-MT Chinese ↔ English (CTranslate2 int8): Marian's two tok
 wav.rs          Reads 16 kHz WAV files (for tests and the command line)
 ```
 
+Files in `app`:
+
+```
+src/main.rs      Tauri entry and commands: start / stop, source, translation on or off, lock and show the subtitle window, export SRT
+src/session.rs   One session: capture thread → 100 ms chunks → recognizer thread → transcript → both windows; finals go to the translation queue, whose thread is created at startup
+tauri.conf.json  Two windows: main (controls) and overlay (transparent, borderless, always on top, not in the taskbar)
+ui/index.html, main.js      The control window: start / stop, source, translation, show / lock subtitles, the latest sentences, copy as SRT
+ui/overlay.html, overlay.js The subtitle window: the newest two sentences, the partial dimmer, the translation larger; drag to move
+ui/style.css                Styles for both windows
+icons/           Icons (source.png is a placeholder; `cargo tauri icon` makes the rest)
+```
+
 `engine/tests/streaming.rs` really recognizes the English and Chinese conversations among the Mac version's test audio (`../mac/Tests/EarshotTests/Fixtures`), `engine/tests/translation.rs` really translates two sentences; both skip when the models aren't there. `cli/src/main.rs` is the command line.
 
 ## Building and testing
@@ -65,6 +77,8 @@ cargo fmt --all && cargo clippy --all-targets -- -D warnings
 cargo run -p earshot-cli -- transcribe ../mac/Tests/EarshotTests/Fixtures/conversation.wav [--srt] [--pause-ms 500] [--max-ms 8000]
 cargo run -p earshot-cli -- listen [--mic] [--seconds 30]   # live recognition of computer audio (or the microphone): partials rewritten on the line, finals kept
 cargo run -p earshot-cli -- transcribe FILE.wav --translate   # either command takes --translate: each final gets its Chinese ↔ English translation under it
+cargo run -p earshot-app                                      # the interface: control window + subtitle window (runs on the Mac too, for development)
+cargo tauri build                                            # in app/: packages an installer (.msi / .exe on Windows)
 ```
 
 The first build downloads sherpa-onnx's prebuilt static library (needs access to GitHub) and compiles CTranslate2 from source (needs CMake and a C++ compiler, `brew install cmake`). On the Mac a 25-second conversation is recognized in about 1.3 seconds.

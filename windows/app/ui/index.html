@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Earshot</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="main">
+  <h1>Earshot</h1>
+  <p class="hint">Subtitles for what this computer plays, translated between Chinese and English, all on this machine.</p>
+  <div class="row">
+    <label>Source
+      <select id="source">
+        <option value="system">Computer audio</option>
+        <option value="microphone">Microphone</option>
+      </select>
+    </label>
+    <label><input type="checkbox" id="translate" checked> Translate</label>
+  </div>
+  <div class="row">
+    <button id="toggle" class="primary">Start</button>
+    <label><input type="checkbox" id="overlay-visible" checked> Show subtitles</label>
+    <label><input type="checkbox" id="overlay-locked"> Lock subtitles (clicks pass through)</label>
+  </div>
+  <p id="status" class="status">Ready</p>
+  <div id="transcript" class="transcript"></div>
+  <div class="row">
+    <button id="copy-srt">Copy as SRT</button>
+  </div>
+  <script src="main.js"></script>
+</body>
+</html>

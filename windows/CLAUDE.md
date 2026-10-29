@@ -36,7 +36,10 @@ root) builds and tests the workspace on Windows for every push that touches `win
   (`../mac/Tests/EarshotTests/Fixtures`) and skip when the models aren't downloaded.
 - `cli/` (`earshot-cli`): `transcribe FILE.wav` and `listen`, both with `--translate`, for trying things without
   a window.
-- `app/` (planned): the Tauri 2 shell: transparent click-through subtitle window, settings, tray.
+- `app/` (`earshot-app`): the Tauri 2 shell, no Node toolchain (plain HTML / JS pages using the global API):
+  `session.rs` orchestrates capture → recognizer → transcript → translation queue → `snapshot` events; `main.rs`
+  holds the commands; `ui/` the two pages; `tauri.conf.json` the two windows. `cargo run -p earshot-app` runs it on
+  the Mac too. `cargo tauri icon`/`build` need `cargo install tauri-cli --version '^2'`.
 
 ## Rules
 

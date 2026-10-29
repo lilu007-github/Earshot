@@ -1,0 +1,53 @@
+// The control window: talks to the Rust side through Tauri's global API (no bundler).
+const { invoke } = window.__TAURI__.core;
+const { listen } = window.__TAURI__.event;
+
+const toggle = document.getElementById("toggle");
+const status = document.getElementById("status");
+const transcript = document.getElementById("transcript");
+let listening = false;
+
+function render(snapshot) {
+  listening = snapshot.listening;
+  toggle.textContent = listening ? "Stop" : "Start";
+  status.textContent = snapshot.status;
+  transcript.replaceChildren(
+    ...snapshot.segments.map((segment) => {
+      const item = document.createElement("div");
+      item.className = segment.state === "final" ? "segment" : "segment partial";
+      const text = document.createElement("div");
+      text.textContent = segment.text;
+      item.append(text);
+      if (segment.translation) {
+        const translation = document.createElement("div");
+        translation.className = "translation";
+        translation.textContent = segment.translation;
+        item.append(translation);
+      }
+      return item;
+    }),
+  );
+}
+
+toggle.addEventListener("click", async () => {
+  try {
+    if (listening) {
+      await invoke("stop");
+    } else {
+      await invoke("start", { source: document.getElementById("source").value });
+    }
+  } catch (error) {
+    status.textContent = String(error);
+  }
+});
+document.getElementById("translate").addEventListener("change", (event) => invoke("set_translate", { on: event.target.checked }));
+document.getElementById("overlay-visible").addEventListener("change", (event) => invoke("set_overlay_visible", { visible: event.target.checked }));
+document.getElementById("overlay-locked").addEventListener("change", (event) => invoke("set_overlay_locked", { locked: event.target.checked }));
+document.getElementById("copy-srt").addEventListener("click", async () => {
+  const srt = await invoke("export_srt");
+  await navigator.clipboard.writeText(srt);
+  status.textContent = "Copied the subtitles as SRT.";
+});
+
+listen("snapshot", (event) => render(event.payload));
+invoke("snapshot").then(render);
