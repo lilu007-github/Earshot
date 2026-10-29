@@ -301,6 +301,7 @@ enum InterfaceLanguage: String, CaseIterable, Identifiable {
     case system
     case english = "en"
     case chinese = "zh-Hans"
+    case japanese = "ja"
 
     var id: Self { self }
 
@@ -328,6 +329,7 @@ struct InterfaceLanguageMenu: View {
             Text("System").tag(InterfaceLanguage.system)
             Text(verbatim: "English").tag(InterfaceLanguage.english)
             Text(verbatim: "中文").tag(InterfaceLanguage.chinese)
+            Text(verbatim: "日本語").tag(InterfaceLanguage.japanese)
         }
         .onChange(of: choice) {
             choice.apply()

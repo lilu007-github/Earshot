@@ -38,8 +38,10 @@ accurate model, labels who spoke, and translates. Everything runs on-device exce
 
 ## Interface text
 
-Write interface text in English and add its Simplified Chinese translation to
-`Resources/zh-Hans.lproj/Localizable.strings` (`LocalizationTests` fails otherwise). Use literals or
+Write interface text in English and add its translations to `Resources/zh-Hans.lproj/Localizable.strings`
+(Simplified Chinese) and `Resources/ja.lproj/Localizable.strings` (Japanese; `LocalizationTests` fails when
+either lacks a string or the two differ in keys). Keep `%1$@`-style positional placeholders where word order
+differs. Use literals or
 `LocalizedStringKey` in views and `String(localized:)` in code; never build interface text with `+` or a
 ternary of plain strings.
 

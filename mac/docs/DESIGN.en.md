@@ -175,7 +175,7 @@ Right-clicking a paragraph and choosing "Always Correct a Word…" adds one righ
 
 ### Interface Language
 
-- Text in code is written in English and serves as the translation key. The Chinese translations live in `Resources/zh-Hans.lproj/Localizable.strings`, copied into the app by `build.sh`. SwiftUI's `Text("…")` and similar look up the table automatically. Text generated in code, such as status messages and errors, uses `String(localized:)`.
+- Text in code is written in English and serves as the translation key. The Chinese translations live in `Resources/zh-Hans.lproj/Localizable.strings` and the Japanese in `Resources/ja.lproj/Localizable.strings` (added 2026-10-29 as a machine first pass awaiting a native speaker's check; Hibiki's display name stays Hibiki in Japanese, being Japanese already), copied into the app by `build.sh`. SwiftUI's `Text("…")` and similar look up the table automatically. Text generated in code, such as status messages and errors, uses `String(localized:)`.
 - A conditional (`cond ? "Stop" : "Start"`) or string concatenation produces a plain string that SwiftUI does not look up, so these become `LocalizedStringKey`, `if/else`, or a full sentence with interpolation. Interpolation keys: `%@` for strings, `%lld` for integers, and a literal `%` is written `%%`.
 - Translation files only take effect when the main program is an .app bundle (subsidiary bundles follow the main program's language). `swift test` has no translations, so tests see English.
 - macOS picks the interface by system language. "Interface Language" writes `AppleLanguages` into Earshot's own preferences, taking effect after the app restarts (it restarts automatically when not recording).

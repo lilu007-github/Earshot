@@ -1,0 +1,748 @@
+/* Earshot Japanese interface. Keys are the English text in the code. First pass, machine-made; to be checked by a native speaker. */
+
+/* Speech synthesis */
+"No natural voice for %@." = "%@ の自然な音声はありません。";
+"Speech synthesis produced no audio." = "音声合成で音声が生成されませんでした。";
+
+/* Recording */
+"Start" = "開始";
+"Stop" = "停止";
+"Start or stop (space here, %@ from any app)" = "開始または停止（ここではスペース、どのアプリからでも %@）";
+"Ready" = "準備完了";
+"Saved" = "保存済み";
+"Listening" = "聞き取り中";
+"Listening · %@" = "聞き取り中 · %@";
+"Listening · %@ (detected)" = "聞き取り中 · %@（自動判定）";
+"Listening…" = "聞き取り中…";
+"Earshot subtitles · press Start" = "Earshot 字幕 · 開始を押してください";
+"No transcript yet" = "まだ文字起こしがありません";
+"Press Start or the space bar, then speak or play audio." = "「開始」かスペースキーを押してから、話すか音声を再生してください。";
+"Cancel" = "キャンセル";
+"Loading Apple speech model for %@…" = "%@ の Apple 音声認識モデルを読み込み中…";
+"Loading %@ models (the first run downloads about %@)…" = "%1$@ のモデルを読み込み中（初回は約 %2$@ をダウンロード）…";
+"Loading language detection (the first run downloads about %@)…" = "言語判定モデルを読み込み中（初回は約 %@ をダウンロード）…";
+"Loading %@ models…" = "%@ のモデルを読み込み中…";
+"Loading language detection…" = "言語判定モデルを読み込み中…";
+"Waiting for microphone access…" = "マイクの許可を待っています…";
+"Starting…" = "開始しています…";
+"Finishing…" = "仕上げています…";
+"Transcribing “%@”…%@" = "「%1$@」を文字起こし中…%2$@";
+"Transcribing “%@”… %lld%%%@" = "「%1$@」を文字起こし中… %2$lld%%%3$@";
+
+/* Sources and speakers */
+"Microphone" = "マイク";
+"System Audio" = "パソコンの音声";
+"Transcribe Microphone" = "マイクを文字起こし";
+"Transcribe audio playing on this Mac" = "この Mac で再生中の音声を文字起こし";
+"Click to turn the microphone on or off; open the menu to choose which microphone" = "クリックでマイクのオン / オフ、メニューで使うマイクを選択";
+"Speaker %lld" = "話者 %lld";
+"Speaker" = "話者";
+"Rename…" = "名前を変更…";
+"Rename this speaker" = "この話者の名前を変更";
+"Merge Into" = "統合先";
+"New Speaker" = "新しい話者";
+"Automatic" = "自動";
+"Automatic (%@)" = "自動（%@）";
+"%@ — lowers headphone sound quality" = "%@ — ヘッドホンの音質が下がります";
+"Remove Speaker Echo" = "スピーカーの回り込みを除去";
+"Without headphones the microphone hears the speakers too; drop that duplicate text. Turn off for shadowing practice." = "ヘッドホンなしではマイクがスピーカーの音も拾うので、その重複した文字を除きます。シャドーイング練習ではオフにしてください。";
+"Set Up My Voice…" = "自分の声を登録…";
+"My Voice: %@…" = "自分の声：%@…";
+
+/* Language */
+"Language" = "言語";
+"Language being spoken" = "話されている言語";
+
+/* Transcript */
+"Edit Text…" = "テキストを編集…";
+"Text" = "テキスト";
+"Save" = "保存";
+"Copy" = "コピー";
+"Delete Paragraph" = "段落を削除";
+"Play from here" = "ここから再生";
+"Said aloud to the meeting. Click to hear it on this Mac." = "会議に読み上げ済み。クリックするとこの Mac で聞けます。";
+"Clean" = "簡潔";
+"Hide filler words (um, uh) and repeated words" = "つなぎ言葉（um、uh）と繰り返しを隠す";
+"Showing clean text without filler or repeated words. Click to show exactly what was said." = "つなぎ言葉と繰り返しを除いた簡潔版を表示中。クリックで実際の発言を表示。";
+"Translate to Chinese" = "中国語に翻訳";
+"Show a Chinese translation under each paragraph" = "各段落の下に中国語訳を表示";
+"Hide the Chinese translation" = "中国語訳を隠す";
+
+/* Sidebar */
+"Search transcripts" = "文字起こしを検索";
+"New Transcript" = "新規文字起こし";
+"Start a new transcript" = "新しい文字起こしを始める";
+"Rename" = "名前を変更";
+"Rename Transcript" = "文字起こしの名前を変更";
+"Leave empty to use the date." = "空欄のままなら日付になります。";
+"Show in Finder" = "Finder で表示";
+"Delete…" = "削除…";
+"Delete" = "削除";
+"Delete this transcript?" = "この文字起こしを削除しますか？";
+"“%@” will be permanently deleted." = "「%@」は完全に削除されます。";
+"%lld matches" = "%lld 件";
+
+/* Summary */
+"Summarize" = "要約";
+"Summarize again" = "要約をやり直す";
+"Summarizing %@…" = "要約中 %@…";
+"Write a summary, key points, action items, and vocabulary in the translation language with Apple's on-device model" = "Apple のオンデバイスモデルで、翻訳言語の要約・要点・やること・語彙を作成";
+"Summary" = "要約";
+"New content since this summary" = "この要約の後に新しい内容があります";
+"Regenerate" = "再生成";
+"Copy summary" = "要約をコピー";
+"Vocabulary" = "語彙";
+"Vocabulary:" = "語彙：";
+
+/* Import and export */
+"Import Audio or Video" = "音声またはビデオを読み込む";
+"Import Audio or Video…" = "音声またはビデオを読み込む…";
+"Transcribe an audio or video file (you can also drop one on the window)" = "音声またはビデオファイルを文字起こし（ウインドウにドロップしても可）";
+"Export" = "書き出す";
+"Markdown Notes…" = "Markdown ノート…";
+"Subtitles (SRT)" = "字幕（SRT）";
+"Save the transcript as Markdown notes or as SRT subtitles" = "文字起こしを Markdown ノートか SRT 字幕として保存";
+"Original" = "原文";
+"Chinese" = "中国語";
+"Original + Chinese" = "原文 + 中国語";
+"Transcript" = "文字起こし";
+"Term" = "語";
+"Meaning" = "意味";
+
+/* Playback */
+"Back 5 seconds" = "5 秒戻る";
+"Forward 5 seconds" = "5 秒進む";
+"Play" = "再生";
+"Pause" = "一時停止";
+"Close player" = "プレーヤーを閉じる";
+"Save Audio for Playback" = "再生用に録音を保存";
+
+/* Subtitles */
+"Subtitles" = "字幕";
+"Floating subtitles that stay on top without taking focus from the video you are watching (%@ from any app)" = "見ているビデオからフォーカスを奪わずに最前面に浮かぶ字幕（どのアプリからでも %@）";
+"Smaller text" = "文字を小さく";
+"Larger text" = "文字を大きく";
+"Hide original" = "原文を隠す";
+"Show original" = "原文を表示";
+"When translating, show only the translation" = "翻訳時は訳文だけを表示";
+"Close" = "閉じる";
+"Narrower" = "狭く";
+"Wider" = "広く";
+"Drag to move" = "ドラッグで移動";
+
+/* Spoken translation */
+"Speak to Meeting" = "会議に話す";
+"Say your words, translated, into a meeting app's microphone (Zoom hears the translation); can be turned on or off while recording" = "あなたの発言を翻訳して会議アプリのマイクに流します（Zoom の相手には訳文が聞こえます）。録音中もオン / オフできます";
+"Speak My Words Translated" = "自分の発言を翻訳して話す";
+"Other Side Hears" = "相手が聞く言語";
+"Voice" = "音声";
+"%@ (Premium)" = "%@（プレミアム）";
+"%@ (Enhanced)" = "%@（拡張）";
+"Send To" = "出力先";
+"Also Send My Own Voice" = "自分の声も送る";
+"Your voice goes quietly under the translation, so the other side knows you're talking. When you speak the language they hear, your voice goes through in full anyway." = "訳文の下に小さく自分の声を流し、相手に話していることが伝わります。相手の言語で話しているときは、いずれにせよ自分の声がそのまま届きます。";
+"Sending your own voice: you're speaking %@" = "自分の声を送っています：%@ で話しています";
+"Say Introduction" = "冒頭の説明を再生";
+"Open Translation Languages" = "翻訳言語の設定を開く";
+"Stop recording to change the language" = "言語を変えるには録音を停止してください";
+"Stop recording to import audio or video" = "読み込むには録音を停止してください";
+"Stop recording to change settings" = "設定を変えるには録音を停止してください";
+"Third-Party Notices" = "サードパーティのライセンス";
+"Read the Other Side to Me in %@" = "相手の発言を%@で読み上げる";
+"Reads what the other side says, translated, in your headphones or speakers, for calls when you aren't looking at the screen. The subtitles come about 3 seconds sooner. Wear headphones if you can." = "相手の発言を翻訳してヘッドホンかスピーカーで読み上げます。画面を見られない通話向けです。字幕のほうが約 3 秒早く出ます。できればヘッドホンを使ってください。";
+"Tells the other side, in their language, that you're a real person using a live translator, that they'll hear you a few seconds late, and that the call is transcribed (and recorded, if audio is saved). Works while recording with Speak My Words Translated on." = "相手の言語で、あなたが本人でありリアルタイム翻訳を使っていること、数秒遅れて聞こえること、通話が文字起こし（録音を保存する場合は録音も）されることを伝えます。録音中で「自分の発言を翻訳して話す」がオンのときに使えます。";
+"Save Audio of Calls" = "通話の録音を保存";
+"When off, recordings with Speak My Words Translated on keep only the text. In some places, such as Washington and California, everyone on a call must know it is recorded." = "オフにすると、「自分の発言を翻訳して話す」がオンの録音はテキストだけを残します。ワシントン州やカリフォルニア州など、通話の全員が録音を知っていなければならない地域があります。";
+"In some places, such as Washington and California, everyone on a call must know it is recorded or transcribed. Say Introduction tells them at the start of a call; following the law where you and they are is your responsibility." = "ワシントン州やカリフォルニア州など、通話の全員が録音や文字起こしを知っていなければならない地域があります。「冒頭の説明を再生」が通話の始めに相手へ伝えます。あなたと相手の所在地の法律を守るのはあなたの責任です。";
+
+/* Voice setup */
+"Set Up My Voice" = "自分の声を登録";
+"Update My Voice" = "自分の声を更新";
+"Read the text below in your normal voice for about %lld seconds. Earshot uses it to recognize you on the microphone and label your speech with your name. The sample stays on this Mac, and you can delete it at any time." = "下の文章を普段の声で約 %lld 秒読んでください。Earshot はこれでマイクのあなたを認識し、発言にあなたの名前を付けます。サンプルはこの Mac に残り、いつでも削除できます。";
+"Your name" = "あなたの名前";
+"Start Recording" = "録音を開始";
+"Record Again" = "録り直す";
+"%lld s" = "%lld 秒";
+"Too little speech was recorded. Move closer to the microphone and read the whole text." = "録音された発話が短すぎます。マイクに近づき、文章を最後まで読んでください。";
+"Forget My Voice" = "自分の声を削除";
+
+/* Menu bar */
+"Not recording · %@" = "録音していません · %@";
+"Recording · %@%@" = "録音中 · %1$@%2$@";
+"Recording · %@ (detected)%@" = "録音中 · %1$@（自動判定）%2$@";
+"Open Earshot Window" = "Earshot のウインドウを開く";
+"Quit Earshot" = "Earshot を終了";
+
+/* Errors */
+"Microphone access is off. Turn it on in System Settings → Privacy & Security → Microphone." = "マイクへのアクセスがオフです。「システム設定 → プライバシーとセキュリティ → マイク」でオンにしてください。";
+"No microphone was found." = "マイクが見つかりません。";
+"%@…" = "%@…";
+"%@ stopped: %@ Stop and start again to continue." = "%1$@が停止しました：%2$@ 続けるには停止してからもう一度開始してください。";
+"Could not capture system audio (%@, error %lld). Check System Settings → Privacy & Security → Screen & System Audio Recording." = "パソコンの音声を取り込めません（%@、エラー %lld）。「システム設定 → プライバシーとセキュリティ → 画面とシステムオーディオの収録」を確認してください。";
+"Speech recognition does not support %@ on this Mac." = "この Mac の音声認識は %@ に対応していません。";
+"Speech recognition has no compatible audio format." = "音声認識に使える音声フォーマットがありません。";
+"Translation from %@ to %@ needs language packs. Download “%@” and “%@” in System Settings → General → Language & Region → Translation Languages." = "%1$@ から %2$@ への翻訳には言語パックが必要です。「システム設定 → 一般 → 言語と地域 → 翻訳言語」で「%3$@」と「%4$@」をダウンロードしてください。";
+"This Mac cannot translate %@ to %@." = "この Mac は %1$@ を %2$@ に翻訳できません。";
+"Apple Intelligence isn't available on this Mac or in this region (for example, mainland China). Use Claude or ChatGPT instead in Settings → AI." = "この Mac またはこの地域（中国本土など）では Apple Intelligence を使えません。「設定 → AI」で Claude か ChatGPT を使ってください。";
+"Apple Intelligence is turned off. Turn it on in System Settings → Apple Intelligence & Siri, or use Claude or ChatGPT in Settings → AI." = "Apple Intelligence がオフです。「システム設定 → Apple Intelligence と Siri」でオンにするか、「設定 → AI」で Claude か ChatGPT を使ってください。";
+"Apple Intelligence is still downloading its model. Try again in a few minutes." = "Apple Intelligence はまだモデルをダウンロード中です。数分後にもう一度お試しください。";
+"Apple's on-device model isn't available (%@). You can use Claude or ChatGPT in Settings → AI." = "Apple のオンデバイスモデルを今は使えません（%@）。「設定 → AI」で Claude か ChatGPT を使えます。";
+"The file has no audio track." = "このファイルには音声トラックがありません。";
+"Could not read the file: %@" = "ファイルを読めません：%@";
+"Could not play into the chosen output device (error %lld)." = "選んだ出力デバイスで再生できません（エラー %lld）。";
+"Could not save transcript: %@" = "文字起こしを保存できません：%@";
+
+/* Interface language */
+"Interface Language" = "表示言語";
+"System" = "システムに合わせる";
+
+/* Settings */
+"Settings…" = "設定…";
+"General" = "一般";
+"Audio" = "オーディオ";
+"Models & Storage" = "モデルと保存先";
+"Spoken Language" = "話す言語";
+"Start or Stop" = "開始または停止";
+"Text Size" = "文字の大きさ";
+"Models" = "モデル";
+"Transcripts" = "文字起こし";
+"No models downloaded yet. They download the first time they are needed." = "まだモデルはダウンロードされていません。初めて必要になったときにダウンロードされます。";
+"Show Models in Finder" = "モデルを Finder で表示";
+"Transcripts and Recordings" = "文字起こしと録音";
+"Show Transcripts in Finder" = "文字起こしを Finder で表示";
+"Delete this model?" = "このモデルを削除しますか？";
+"It will be downloaded again the next time it is needed." = "次に必要になったときに再ダウンロードされます。";
+"Japanese transcription (Parakeet)" = "日本語の文字起こし（Parakeet）";
+"English transcription (Parakeet)" = "英語の文字起こし（Parakeet）";
+"Chinese and language detection (SenseVoice)" = "中国語と言語判定（SenseVoice）";
+"Speaker separation (Sortformer)" = "話者分離（Sortformer）";
+
+/* Model downloads */
+"Checking %@…" = "%@ を確認中…";
+"Downloading %@… %lld%%" = "%@ をダウンロード中… %lld%%";
+"Preparing %@…" = "%@ を準備中…";
+"Parakeet (English)" = "Parakeet（英語）";
+"Parakeet (Japanese)" = "Parakeet（日本語）";
+
+/* Welcome */
+"Welcome to Earshot" = "Earshot へようこそ";
+"Live transcripts of what you hear, with who said it, translated into Chinese." = "聞こえた言葉をその場で文字にし、誰の発言かを示し、中国語に翻訳します。";
+"Start transcribing" = "文字起こしを始める";
+"Press Start (or Control-Option-E from any app). Earshot listens to your microphone and to what this Mac plays, such as Zoom or a video. macOS asks for microphone and system audio permission the first time." = "「開始」を押します（どのアプリからでも Control-Option-E）。Earshot はマイクと、Zoom やビデオなどこの Mac が再生する音声を聞きます。初回は macOS がマイクとシステムオーディオの許可を求めます。";
+"Languages" = "言語";
+"Subtitles and translation" = "字幕と翻訳";
+"Turn on translation for Chinese under every sentence, and floating subtitles (Control-Option-S) that stay above a video without pausing it." = "翻訳をオンにすると各文の下に中国語が出ます。浮かぶ字幕（Control-Option-S）はビデオを止めずにその上に表示されます。";
+"Get Started" = "はじめる";
+"Earshot on GitHub" = "GitHub の Earshot";
+"Action Items" = "やること";
+"Action Items:" = "やること：";
+"Estimated share of talking time; click for speaking stats" = "発話時間の推定割合。クリックで発話の統計";
+
+/* Meetings */
+"%@ meeting started" = "%@ の会議が始まりました";
+"%@ meeting ended" = "%@ の会議が終わりました";
+"Start Transcribing" = "文字起こしを開始";
+"Not Now" = "今はしない";
+"Stop Transcribing" = "文字起こしを停止";
+"Keep Going" = "続ける";
+"Offer to Transcribe Meetings" = "会議の開始時に文字起こしを提案";
+"When Zoom, Teams, FaceTime, or another meeting app starts using the microphone, offer to start transcribing" = "Zoom、Teams、FaceTime などの会議アプリがマイクを使い始めたら、文字起こしの開始を提案します";
+
+/* Highlights */
+"Highlight" = "ハイライト";
+"Remove Highlight" = "ハイライトを解除";
+"Highlights Only" = "ハイライトのみ";
+"Show only highlighted paragraphs (highlight with Control-Option-H while recording, or right-click a paragraph)" = "ハイライトした段落だけを表示（録音中は Control-Option-H、または段落を右クリック）";
+
+/* Translation target */
+"Translate" = "翻訳";
+"Translate Into" = "翻訳先";
+"The language translations are written in" = "翻訳に使う言語";
+"Hide the translation" = "翻訳を隠す";
+"Show a translation under each paragraph" = "各段落の下に翻訳を表示";
+
+/* Questions */
+"Ask" = "質問";
+"Ask questions about this transcript" = "この文字起こしについて質問";
+"Ask about this transcript" = "この文字起こしについて質問";
+"Ask anything about this transcript. Answers come from Apple's on-device model and only use what was said." = "この文字起こしについて何でも質問できます。回答は Apple のオンデバイスモデルが、話された内容だけをもとに作ります。";
+"What was this conversation about?" = "この会話は何についてでしたか？";
+"What are the action items?" = "やることは何ですか？";
+"What did each person want?" = "それぞれの人は何を望んでいましたか？";
+"Clear Questions" = "質問を消去";
+"Export Diagnostics…" = "診断情報を書き出す…";
+"Open at Login" = "ログイン時に開く";
+"Show in Dock" = "Dock に表示";
+"When off, Earshot lives in the menu bar only" = "オフにすると Earshot はメニューバーにだけ表示されます";
+"Subtitles (WebVTT)" = "字幕（WebVTT）";
+"Plain Text…" = "プレーンテキスト…";
+"Save the transcript as notes, subtitles, or text" = "文字起こしをノート、字幕、またはテキストとして保存";
+
+/* System audio source */
+"Transcribe System Audio" = "パソコンの音声を文字起こし";
+"Click to turn system audio on or off; open the menu to capture one app only" = "クリックでパソコンの音声のオン / オフ、メニューで特定のアプリだけを取り込み";
+"Capture From" = "取り込み元";
+"All Apps" = "すべてのアプリ";
+"“%@” is not running. Open it first, or capture system audio from all apps." = "「%@」は起動していません。先に開くか、すべてのアプリの音声を取り込んでください。";
+"Background" = "背景";
+"Lines per Caption" = "字幕の行数";
+"Show Speaker" = "話者を表示";
+"A coloured dot for each speaker, with their name once they have one" = "話者ごとに色の点を付け、名前が付いたら名前も表示";
+
+/* Shortcuts */
+"Shortcuts from Any App" = "どのアプリからでも使えるショートカット";
+"Press keys…" = "キーを押してください…";
+"Reset" = "リセット";
+"Use the default shortcut" = "デフォルトのショートカットを使う";
+
+/* Recordings */
+"Recordings" = "録音";
+"Keep Recordings" = "録音の保存期間";
+"Forever" = "無期限";
+"30 Days" = "30 日";
+"90 Days" = "90 日";
+"1 Year" = "1 年";
+"Older recordings are deleted; their transcripts stay." = "それより古い録音は削除され、文字起こしは残ります。";
+"Click to show or hide translations; open the menu to choose their language" = "クリックで翻訳の表示 / 非表示、メニューで翻訳の言語を選択";
+"Copy Text" = "テキストをコピー";
+"Copy the transcript, or save it as notes, subtitles, text, or audio" = "文字起こしをコピー、またはノート、字幕、テキスト、音声として保存";
+
+/* Undo action names */
+"Edit Text" = "テキストを編集";
+"Change Speaker" = "話者を変更";
+"Merge Speakers" = "話者を統合";
+"Rename Speaker" = "話者の名前を変更";
+
+/* Custom words */
+"Custom Words" = "カスタム単語";
+"Heard as" = "聞き取り";
+"Replace with" = "置き換え";
+"Add" = "追加";
+"Remove" = "削除";
+"Apply to Open Transcript" = "開いている文字起こしに適用";
+"Changed %lld paragraphs." = "%lld 段落を変更しました。";
+"Each finished sentence is corrected as it is transcribed, for example a name the recognizer keeps writing wrong. Capitals don't matter; English words only match whole." = "文が確定するたびに修正します。たとえば認識がいつも間違える名前など。大文字小文字は区別せず、英単語は単語全体にのみ一致します。";
+"Apply Custom Words" = "カスタム単語を適用";
+
+/* Notes */
+"Notes" = "メモ";
+"My Notes" = "自分のメモ";
+"Panel" = "パネル";
+"Write your own notes next to the transcript" = "文字起こしの横に自分のメモを書く";
+"Write your own notes here. They are saved with the transcript, exported with it, and used by summaries and questions." = "ここに自分のメモを書けます。文字起こしと一緒に保存・書き出しされ、要約と質問にも使われます。";
+
+/* Calendar */
+"Name Transcripts After Calendar Meetings" = "カレンダーの会議名で文字起こしに名前を付ける";
+"Use the title of the meeting in your calendar, and offer the people invited as speaker names" = "カレンダーの会議のタイトルを使い、招待された人を話者名の候補にします";
+"Earshot can't read your calendars. Allow it in System Settings → Privacy & Security → Calendars." = "Earshot はカレンダーを読めません。「システム設定 → プライバシーとセキュリティ → カレンダー」で許可してください。";
+"Name As" = "名前";
+
+/* Automatic summary */
+"Summarize When Recording Stops" = "録音停止時に要約する";
+"Write a summary with Apple's on-device model after recording or importing (needs Apple Intelligence)" = "録音または読み込みの後に Apple のオンデバイスモデルで要約を書きます（Apple Intelligence が必要）";
+
+/* Share and find */
+"Share…" = "共有…";
+"%lld of %lld" = "%2$lld 件中 %1$lld 件目";
+"Previous Match" = "前の一致";
+"Next Match" = "次の一致";
+
+/* Summary styles */
+"Meeting" = "会議";
+"Lecture or Class" = "講義や授業";
+"Interview" = "面接やインタビュー";
+"Summary Style" = "要約の種類";
+"Write a summary, key points, action items, and vocabulary in the translation language with Apple's on-device model; open the menu to choose the kind of conversation" = "Apple のオンデバイスモデルで、翻訳言語の要約・要点・やること・語彙を作成。メニューで会話の種類を選択";
+
+/* Sidebar groups */
+"Starred" = "スター付き";
+"Today" = "今日";
+"Yesterday" = "昨日";
+"Previous 7 Days" = "過去 7 日間";
+"Previous 30 Days" = "過去 30 日間";
+"Star" = "スターを付ける";
+"Remove Star" = "スターを外す";
+
+/* Auto stop */
+"Stop When Nobody Speaks For" = "無音が続いたら停止";
+"%lld minutes" = "%lld 分";
+"Saves you from recording for hours after a meeting ends." = "会議が終わった後に何時間も録音し続けるのを防ぎます。";
+"Stopped after %lld minutes without speech · Saved" = "%lld 分間発話がなかったため停止 · 保存済み";
+"Never" = "しない";
+
+/* Speaking stats */
+"Speaking Stats" = "発話の統計";
+"Talking" = "発話時間";
+"Turns" = "発言回数";
+"Words" = "語数";
+"Longest Turn" = "最長の発言";
+"Questions" = "質問";
+"Fillers" = "つなぎ言葉";
+"%lld characters" = "%lld 文字";
+"%lld words" = "%lld 語";
+"Fillers are words like “um”, “えーと”, and “嗯”; the number in brackets is per 100 words. Talking time is estimated from how much was said." = "つなぎ言葉は「um」「えーと」「嗯」のような言葉で、括弧内は 100 語（文字）あたりの回数です。発話時間は発言量から推定します。";
+
+/* Vocabulary notebook */
+"Vocabulary Notebook" = "単語帳";
+"Example" = "例文";
+"No matches" = "一致なし";
+"No vocabulary yet" = "まだ語彙がありません";
+"Summaries list words worth learning from each transcript; they are collected here." = "各文字起こしの要約が覚える価値のある語を挙げ、ここに集めます。";
+"Search vocabulary" = "語彙を検索";
+"Export for Flashcards…" = "単語カード用に書き出す…";
+"Save as a CSV file that Anki, Numbers, or Excel can import" = "Anki、Numbers、Excel で読み込める CSV ファイルとして保存";
+"Word Document…" = "Word 文書…";
+
+/* Split and merge paragraphs */
+"Merge Paragraphs" = "段落を結合";
+"Merge with Previous Paragraph" = "前の段落と結合";
+"Option-Return starts a new line; a blank line splits the paragraph in two." = "Option-Return で改行、空行で段落を二つに分けます。";
+
+/* Catch up */
+"What did I miss? (last 5 minutes)" = "何を聞き逃した？（直近 5 分）";
+"What was said in the last %lld minutes?" = "直近 %lld 分で何が話されましたか？";
+
+/* Voices */
+"Recognize People by Voice" = "声で人を認識";
+"People" = "登録した人";
+"Forget" = "忘れる";
+"When you name a speaker, Earshot remembers their voice (only a voiceprint, no audio) and names them in later transcripts. Needs saved audio." = "話者に名前を付けると、Earshot がその声を覚え（声紋だけで音声は保存しません）、以後の文字起こしで名前を付けます。録音の保存が必要です。";
+"Voice recognition (WeSpeaker)" = "声の認識（WeSpeaker）";
+
+/* Welcome (updated) */
+"Recognize voices" = "声を認識";
+"Record a short sample so your words are always labelled as you. Name anyone once, and Earshot recognizes their voice in later transcripts." = "短いサンプルを録音すると、あなたの発言には常にあなたの名前が付きます。誰かに一度名前を付ければ、以後の文字起こしでも声で認識します。";
+"Files, notes, and summaries" = "ファイル、メモ、要約";
+"Drop an audio or video file to transcribe it, click a timestamp to hear that moment, take your own notes beside the transcript, and get a summary when recording stops." = "音声やビデオファイルをドロップして文字起こし、タイムスタンプをクリックしてその場面を再生、文字起こしの横にメモを取り、録音停止後に要約を受け取れます。";
+
+/* Batch import */
+"Choose audio or video files to transcribe" = "文字起こしする音声またはビデオファイルを選択（複数可）";
+" (%lld of %lld)" = "（%2$lld 件中 %1$lld 件目）";
+
+/* Claude */
+"Claude" = "Claude";
+"Polish Translations with Claude" = "Claude で翻訳を磨く";
+"Model" = "モデル";
+"API Key" = "API キー";
+"Save Key" = "キーを保存";
+"Key saved in the keychain" = "キーをキーチェーンに保存しました";
+"Remove Key" = "キーを削除";
+"Claude: %@ (%lld)" = "Claude：%1$@（%2$lld）";
+"Summaries and Questions with Claude" = "Claude で要約と質問";
+"unreadable answer" = "読み取れない回答";
+"Optional and off by default. Polishing: Apple's on-device translation still appears first; once a paragraph is finished, it and the paragraphs before it are sent to Anthropic, and Claude's better translation replaces Apple's. Summaries and questions: the transcript is sent to Claude instead of Apple's on-device model. Uses your own API key from console.anthropic.com, which Anthropic bills." = "任意で、デフォルトはオフです。翻訳を磨く：Apple のオンデバイス翻訳が先に表示され、段落が確定するとその段落と前の段落が Anthropic に送られ、Claude のより良い訳が Apple の訳と置き換わります。要約と質問：Apple のオンデバイスモデルの代わりに文字起こしが Claude に送られます。console.anthropic.com で取得した自分の API キーを使い、料金は Anthropic に請求されます。";
+"PDF…" = "PDF…";
+
+/* Keyboard shortcuts */
+"Keyboard Shortcuts" = "キーボードショートカット";
+"From Any App" = "どのアプリからでも";
+"In the Window" = "Earshot のウインドウ内";
+"Undo / Redo an Edit" = "編集の取り消し / やり直し";
+"Next / Previous Match" = "次 / 前の一致";
+"Settings" = "設定";
+"Recognizing voices…" = "声を認識中…";
+"Used for “%@”" = "「%@」に使用中";
+"Taken by another app" = "ほかのアプリが使用中";
+"The keychain didn't accept the key, so it is only kept until Earshot quits." = "キーチェーンがキーを受け付けなかったため、Earshot を終了するまでだけ保持されます。";
+
+/* Pause */
+"Resume" = "再開";
+"Paused" = "一時停止中";
+"Pause without ending the recording; speakers keep their labels when you resume" = "録音を終えずに一時停止。再開しても話者の番号は変わりません";
+"Who spoke when; click to jump there" = "誰がいつ話したか。クリックでそこへ移動";
+
+/* Chapters */
+"Chapters" = "チャプター";
+"chapters" = "チャプター";
+"Jump to this chapter" = "このチャプターへ移動";
+
+/* Read aloud */
+"Read Aloud" = "読み上げ";
+"Stop Reading" = "読み上げを停止";
+"Translation" = "訳文";
+
+/* Export all */
+"Export All as Markdown…" = "すべてを Markdown で書き出す…";
+"Save every transcript as a Markdown file in a folder, for backup or a notes app" = "すべての文字起こしを Markdown ファイルとしてフォルダに保存。バックアップやノートアプリ用";
+"Choose a folder for the Markdown files" = "Markdown ファイルを保存するフォルダを選択";
+"Export Failed" = "書き出しに失敗しました";
+"OK" = "OK";
+
+/* AI backends */
+"AI" = "AI";
+"Use" = "使用";
+"Anthropic API Key" = "Anthropic API キー";
+"Claude Code (Claude subscription)" = "Claude Code（Claude のサブスクリプション）";
+"Codex (ChatGPT subscription)" = "Codex（ChatGPT のサブスクリプション）";
+"Test" = "テスト";
+"Found" = "見つかりました";
+"“%@” isn't installed. Install it and sign in once in Terminal, then come back." = "「%@」がインストールされていません。インストールしてターミナルで一度サインインしてから戻ってください。";
+"Polish Translations" = "翻訳を磨く";
+"Summaries and Questions" = "要約と質問";
+"Optional and off by default. Polishing: Apple's on-device translation still appears first; once a paragraph is finished, it and the paragraphs before it are sent to the AI, and its better translation replaces Apple's. Summaries and questions (also chapter titles and Ask All Transcripts): the transcript is sent to the AI instead of Apple's on-device model." = "任意で、デフォルトはオフです。翻訳を磨く：Apple のオンデバイス翻訳が先に表示され、段落が確定するとその段落と前の段落が AI に送られ、より良い訳が Apple の訳と置き換わります。要約と質問（チャプター名と「すべての文字起こしに質問」も）：Apple のオンデバイスモデルの代わりに文字起こしが AI に送られます。";
+"Uses your own API key from console.anthropic.com, which Anthropic bills per use." = "console.anthropic.com で取得した自分の API キーを使い、Anthropic が使用量に応じて請求します。";
+"Runs the Claude Code tool on this Mac, signed in with your Claude subscription: no API key and no extra cost, but each request takes a few seconds and counts against your plan's usage limits." = "Claude のサブスクリプションでサインインした Claude Code をこの Mac で実行します。API キーも追加料金も不要ですが、リクエストごとに数秒かかり、プランの利用枠を消費します。";
+"Runs the Codex tool on this Mac, signed in with your ChatGPT subscription: no API key and no extra cost, but each request takes several seconds and counts against your plan's usage limits." = "ChatGPT のサブスクリプションでサインインした Codex をこの Mac で実行します。API キーも追加料金も不要ですが、リクエストごとに数秒以上かかり、プランの利用枠を消費します。";
+"Works (%@, %@ s)" = "動作します（%1$@、%2$@ 秒）";
+"%@ failed: %@" = "%1$@ が失敗しました：%2$@";
+"no details" = "詳細なし";
+"Recording Time in Menu Bar" = "メニューバーに録音時間を表示";
+"None" = "なし";
+"Earlier Sentences" = "前の文を残す";
+"Keep the last sentences visible above the caption, dimmer, so you can catch up" = "直前の文を字幕の上に薄く残し、聞き逃しを追えるようにします";
+
+/* Speaking coach */
+"Coach" = "コーチ";
+"Feedback on how one person spoke: grammar, more natural phrases, and words that were probably misheard because of pronunciation." = "一人の話し方への講評：文法、より自然な言い回し、発音のせいで聞き間違えられたと思われる語。";
+"Review Speaking" = "話し方を講評";
+"Corrections" = "訂正";
+"More Natural Phrases" = "より自然な言い回し";
+"Pronunciation" = "発音";
+"Reviewed %@" = "%@ に講評";
+
+/* Links */
+"Audio or Video Files…" = "音声またはビデオファイル…";
+"From a Link (YouTube…)…" = "リンクから（YouTube など）…";
+"Transcribe audio or video files, or a video link (you can also drop either on the window)" = "音声やビデオファイル、またはビデオのリンクを文字起こし（ウインドウにドロップしても可）";
+"Transcribe from a Link" = "リンクから文字起こし";
+"Transcribe from Link…" = "リンクから文字起こし…";
+"Transcribe" = "文字起こし";
+"The audio is downloaded with yt-dlp (YouTube and many other sites) and transcribed on this Mac." = "yt-dlp で音声をダウンロードし（YouTube ほか多くのサイト）、この Mac で文字起こしします。";
+"Open Original Video" = "元のビデオを開く";
+"Downloading audio from %@…" = "%@ から音声をダウンロード中…";
+"Downloading audio from %@… %lld%%" = "%1$@ から音声をダウンロード中… %2$lld%%";
+"Transcribing links needs yt-dlp. Install it in Terminal with: brew install yt-dlp" = "リンクの文字起こしには yt-dlp が必要です。ターミナルで brew install yt-dlp を実行してください";
+"Couldn't download the audio: %@" = "音声をダウンロードできません：%@";
+"English, Japanese, Chinese, Korean, and Cantonese, or Automatic to detect each sentence. Each language's model downloads the first time it is used (about 250–610 MB)." = "英語、日本語、中国語、韓国語、広東語、または文ごとに判定する「自動」。各言語のモデルは初回使用時にダウンロードされます（約 250〜610 MB）。";
+
+/* Ask all transcripts */
+"Ask All Transcripts" = "すべての文字起こしに質問";
+"Ask All Transcripts…" = "すべての文字起こしに質問…";
+"Ask about all your transcripts" = "すべての文字起こしについて質問";
+"Ask about everything you have transcribed. Earshot finds the most relevant parts of all your transcripts and answers from them, naming the transcript and time." = "文字起こししたすべての内容について質問できます。Earshot が全文字起こしから関連する部分を探して答え、どの文字起こしの何時かを示します。";
+"What did we decide in recent meetings?" = "最近の会議で何を決めましたか？";
+"Which conversations talked about the budget?" = "予算について話した会話はどれですか？";
+"What did I promise to do?" = "私は何をすると約束しましたか？";
+"Sources" = "出典";
+"There are no transcripts to search yet." = "検索できる文字起こしがまだありません。";
+
+/* Notes folder */
+"Notes Folder" = "ノートフォルダ";
+"Stop Saving" = "保存をやめる";
+"Keep Notes in a Folder…" = "ノートをフォルダに保存…";
+"Every transcript is saved as a Markdown file in this folder (for example an Obsidian vault or a folder in iCloud Drive) and kept up to date when recording stops, after summaries and edits, and when renamed or deleted. Earshot rewrites these files, so edit transcripts in Earshot." = "すべての文字起こしをこのフォルダ（Obsidian の保管庫や iCloud Drive のフォルダなど）に Markdown ファイルとして保存し、録音停止、要約や編集の後、名前の変更や削除の際に更新します。これらのファイルは Earshot が書き直すので、編集は Earshot で行ってください。";
+"Choose a folder for a Markdown copy of every transcript" = "すべての文字起こしの Markdown コピーを置くフォルダを選択";
+"Change…" = "変更…";
+"Choose" = "選択";
+
+/* Hibiki */
+"Hibiki" = "Hibiki";
+"Start Subtitles" = "字幕を開始";
+"Stop Subtitles" = "字幕を停止";
+"Show the Original Above the Subtitles" = "字幕の上に原文を表示";
+"Video Language" = "ビデオの言語";
+"Subtitles In" = "字幕の言語";
+"Used both while you watch and for subtitle files." = "視聴中の字幕と字幕ファイルの両方に使います。";
+"While You Watch" = "見ながら翻訳";
+"Play a video in any app and subtitles float above it. Drag them anywhere; hover to change the size. Everything runs on this Mac." = "どのアプリでビデオを再生しても字幕がその上に浮かびます。好きな場所へドラッグでき、ポインタを置くと大きさを変えられます。すべてこの Mac 上で動きます。";
+"Choose Video Files…" = "ビデオファイルを選択…";
+"%lld more waiting" = "あと %lld 件待機中";
+"Subtitle Files" = "字幕ファイル";
+"Drop video files here (or choose them) to get subtitle files next to each video, named by language: the subtitles alone (such as .zh.srt) and the original with them (such as .ja-zh.srt). Players such as IINA and VLC load them automatically. Takes about a tenth of the video's length." = "ビデオファイルをここにドロップ（または選択）すると、各ビデオの横に言語名付きの字幕ファイルができます。字幕だけ（.zh.srt など）と原文付き（.ja-zh.srt など）です。IINA や VLC などのプレーヤーが自動で読み込みます。所要時間はビデオの長さの約 10 分の 1 です。";
+"Translating… %lld/%lld" = "翻訳中… %1$lld/%2$lld";
+"Natural Voice, Female" = "自然な音声、女性";
+"Natural Voice, Male" = "自然な音声、男性";
+"Natural Voice, Female (not downloaded yet)" = "自然な音声、女性（未ダウンロード）";
+"Natural Voice, Male (not downloaded yet)" = "自然な音声、男性（未ダウンロード）";
+"System Voice (%@)" = "システムの音声（%@）";
+"System Voice" = "システムの音声";
+"The natural voice is Kokoro, running on this Mac. The system voice is the best one installed for the language; macOS ships compact ones, and better ones can be downloaded in System Settings → Accessibility → Spoken Content." = "自然な音声はこの Mac で動く Kokoro です。システムの音声はその言語用にインストール済みの最良のものです。macOS 付属はコンパクト版で、「システム設定 → アクセシビリティ → 読み上げコンテンツ」でより良い音声をダウンロードできます。";
+"Make It the System Microphone" = "システムのマイクにする";
+"For apps with no microphone setting, such as WeChat: while speaking into a meeting, the system microphone is the virtual device, and yours comes back afterwards." = "WeChat のようにマイク設定のないアプリ向け：会議に話している間はシステムのマイクが仮想デバイスになり、終わると元のマイクに戻ります。";
+
+/* Speak to Meeting: polishing the user's own language */
+"Polish What I Say in %@" = "自分の%@を磨く";
+"When you already speak the language the other side hears, they hear it said again, corrected and more natural, instead of your own voice. Uses Apple Intelligence on this Mac." = "相手が聞く言語で話しているときは、自分の声の代わりに、訂正してより自然にした発言が読み上げられます。この Mac の Apple Intelligence を使います。";
+
+/* Exporting the recording */
+"Recording (Audio)…" = "録音（音声）…";
+"This transcript has no saved recordings." = "この文字起こしには保存された録音がありません。";
+"Setup Assistant…" = "設定アシスタント…";
+"Skip Setup" = "設定をスキップ";
+"Back" = "戻る";
+"Next" = "次へ";
+"Done" = "完了";
+"Permissions" = "許可";
+"Summaries" = "要約";
+"What do your meetings mostly sound like?" = "会議では主にどの言語を使いますか？";
+"Choose the language you usually hear. One language is the most accurate and the fastest; Automatic is for conversations that mix languages. You can change it any time before recording." = "普段よく聞く言語を選んでください。一つの言語が最も正確で速く、「自動」は複数の言語が混じる会話向けです。録音前ならいつでも変えられます。";
+"Listening to English with Chinese selected runs the words together and leaves them untranslated: pick the language people actually speak." = "中国語を選んで英語を聞くと、単語がつながり翻訳もされません。実際に話されている言語を選んでください。";
+"Allow Earshot to listen" = "Earshot に聞き取りを許可";
+"Earshot needs the microphone to hear you, and system audio recording to hear what this Mac plays: the other side of a call, a meeting, or a video. Nothing leaves this Mac." = "Earshot はあなたを聞くためにマイクを、この Mac が再生する音（通話や会議の相手、ビデオ）を聞くためにシステムオーディオの収録を使います。何もこの Mac の外には出ません。";
+"Turned off. Turn it on in System Settings → Privacy & Security → Microphone." = "オフになっています。「システム設定 → プライバシーとセキュリティ → マイク」でオンにしてください。";
+"Allow…" = "許可…";
+"Open Privacy Settings" = "プライバシー設定を開く";
+"System audio recording" = "システムオーディオの収録";
+"Asked. Play something on this Mac and click Check Again to make sure it is heard; if you clicked Don't Allow, turn on Earshot in System Settings → Privacy & Security → Screen & System Audio Recording." = "確認を求めました。この Mac で何か再生して「再確認」を押し、聞こえているか確かめてください。「許可しない」を押した場合は、「システム設定 → プライバシーとセキュリティ → 画面とシステムオーディオの収録」で Earshot をオンにしてください。";
+"Translation language packs" = "翻訳の言語パック";
+"Translation runs on this Mac with Apple's translation, which needs a language pack for each language. They download once and are shared with other apps." = "翻訳はこの Mac の Apple 翻訳で行われ、言語ごとに言語パックが必要です。一度ダウンロードすれば他のアプリとも共有されます。";
+"Nothing to download: you hear the language translations are written in." = "ダウンロード不要：聞く言語が翻訳先の言語と同じです。";
+"Translation is off, so no language packs are needed." = "翻訳がオフなので言語パックは不要です。";
+"Apple can't translate this pair directly; Earshot goes through English." = "Apple はこの組み合わせを直接翻訳できないため、Earshot は英語を経由します。";
+"Download…" = "ダウンロード…";
+"Download the models" = "モデルをダウンロード";
+"Transcription runs on this Mac with these models. Download them now so the first recording starts right away; otherwise they download when you first press Start." = "文字起こしはこれらのモデルでこの Mac 上で行います。今ダウンロードすれば最初の録音がすぐ始まります。そうでなければ初めて「開始」を押したときにダウンロードされます。";
+"Download" = "ダウンロード";
+"Downloading…" = "ダウンロード中…";
+"Summaries and questions" = "要約と質問";
+"Summaries, chapters, and questions about a transcript use Apple Intelligence on this Mac, or Claude or ChatGPT if you set them up in Settings → AI." = "要約、チャプター、文字起こしへの質問は、この Mac の Apple Intelligence か、「設定 → AI」で設定した Claude または ChatGPT を使います。";
+"Apple Intelligence" = "Apple Intelligence";
+"Open Apple Intelligence Settings" = "Apple Intelligence の設定を開く";
+"Everything else (transcription, translation, subtitles) works without it." = "それ以外（文字起こし、翻訳、字幕）はなくても動きます。";
+"Summaries are written when a recording stops." = "要約は録音が停止したときに作られます。";
+"That's it. Press Start (or Control-Option-E from any app) to begin." = "以上です。「開始」を押すと（どのアプリからでも Control-Option-E）始まります。";
+"Read Translations Aloud" = "翻訳を読み上げる";
+"Reads what others say (the sound this Mac plays), translated, in your headphones or speakers. No extra software needed; the subtitles come about 3 seconds sooner." = "他の人の発言（この Mac が再生する音）を翻訳してヘッドホンかスピーカーで読み上げます。追加のソフトは不要で、字幕のほうが約 3 秒早く出ます。";
+"What's New in Earshot" = "Earshot の新機能";
+"What's New in Earshot %@" = "Earshot %@ の新機能";
+"Continue" = "続ける";
+"Setup Assistant" = "設定アシスタント";
+"Choose your languages, allow permissions, download translation language packs and models, all in one place (Help → Setup Assistant)." = "言語の選択、許可、翻訳の言語パックとモデルのダウンロードを一か所で（ヘルプ → 設定アシスタント）。";
+"In the Translate menu: hear what others say, translated, in your headphones." = "翻訳メニューで、他の人の発言を翻訳してヘッドホンで聞けます。";
+"Clearer problems" = "問題がわかりやすく";
+"Missing translation language packs come first, with a button to download them; Apple Intelligence being unavailable is explained in plain words." = "翻訳の言語パックがないときはそれを最初に知らせ、ダウンロードのボタンを出します。Apple Intelligence が使えない理由をわかりやすく説明します。";
+"Speak to Meeting on calls" = "通話での「会議に話す」";
+"An introduction that tells the other side you use a live translator, turning it on or off while recording, and keeping only the text of calls." = "リアルタイム翻訳を使っていると相手に伝える冒頭の説明、録音中のオン / オフ、通話はテキストだけ残す設定。";
+"Better recognition" = "認識の改善";
+"English heard with Chinese selected keeps its spaces and is translated; short \"uh\" and \"yeah\" no longer turn into another language." = "中国語を選んで英語を聞いたときも空白が保たれ翻訳されます。短い「uh」「yeah」が別の言語になりません。";
+"Always Correct a Word…" = "この語を常に訂正…";
+"Pick" = "選択";
+"Correct to" = "訂正後";
+"Corrected in this transcript and every later one; edit the list in Settings → Custom Words." = "この文字起こしと以後のすべてで訂正されます。一覧は「設定 → カスタム単語」で編集できます。";
+"Correct" = "訂正";
+"Hugging Face" = "Hugging Face";
+"hf-mirror.com (mainland China)" = "hf-mirror.com（中国本土）";
+"Download Models From" = "モデルのダウンロード元";
+"Automatic uses hf-mirror.com when this Mac's region is mainland China (System Settings → General → Language & Region), where Hugging Face is slow or blocked, and Hugging Face elsewhere. If a download fails, the other one is tried." = "「自動」は、この Mac の地域が中国本土（システム設定 → 一般 → 言語と地域）なら Hugging Face が遅いか遮断されているため hf-mirror.com を、それ以外では Hugging Face を使います。失敗するともう一方を試します。";
+"Couldn't download the models (%@). Check the internet connection, or choose another download source in Settings → Models & Storage." = "モデルをダウンロードできません（%@）。インターネット接続を確認するか、「設定 → モデルと保存先」で別のダウンロード元を選んでください。";
+"Spoken translation needs a virtual audio device that the meeting app can use as its microphone. Choose Install BlackHole in the Speak to Meeting menu, then choose BlackHole as the microphone in the meeting app." = "音声翻訳には、会議アプリがマイクとして使える仮想オーディオデバイスが必要です。「会議に話す」メニューで「BlackHole をインストール」を選び、会議アプリのマイクに BlackHole を選んでください。";
+"Install BlackHole (Needed to Speak to Meetings)…" = "BlackHole をインストール（会議に話すために必要）…";
+"Finish in the Installer window. If BlackHole doesn't appear afterwards, restart the Mac." = "インストーラのウインドウで完了してください。その後 BlackHole が表示されなければ Mac を再起動してください。";
+"Try Again" = "再試行";
+"Couldn't download BlackHole (%@). Check the internet connection, or install it from existential.audio." = "BlackHole をダウンロードできません（%@）。インターネット接続を確認するか、existential.audio からインストールしてください。";
+"the server didn't send it" = "サーバーがファイルを返しませんでした";
+"The downloaded BlackHole installer isn't the expected file, so it wasn't opened. Install it from existential.audio instead." = "ダウンロードした BlackHole のインストーラが想定のファイルではないため開きませんでした。existential.audio からインストールしてください。";
+"Earshot %@ is available." = "Earshot %@ が公開されています。";
+"Earshot %@ is the latest version." = "Earshot %@ は最新バージョンです。";
+"Check for Updates…" = "アップデートを確認…";
+"Check for Updates Automatically" = "アップデートを自動で確認";
+"Once a day, look on GitHub for a newer version and offer it at the bottom of the window." = "一日一回 GitHub で新しいバージョンを確認し、ウインドウの下部で知らせます。";
+"Easier to get going" = "始めやすく";
+"Models download from a mirror in mainland China, BlackHole installs from the Speak to Meeting menu, and Earshot tells you when a new version is out." = "中国本土ではミラーからモデルをダウンロード、BlackHole は「会議に話す」メニューからインストール、新バージョンが出たら Earshot が知らせます。";
+"Fix a word everywhere" = "一語をまとめて訂正";
+"Right-click a paragraph, choose Always Correct a Word, and a misheard name is corrected now and in later transcripts. Microphones can also be switched while recording." = "段落を右クリックして「この語を常に訂正」を選ぶと、聞き間違えられた名前が今後の文字起こしでも訂正されます。録音中にマイクを切り替えることもできます。";
+"Could not delete old recordings: %@" = "古い録音を削除できません：%@";
+"Could not delete transcript: %@" = "文字起こしを削除できません：%@";
+"The transcript was deleted, but not its recordings: %@" = "文字起こしは削除しましたが、録音は削除できませんでした：%@";
+"Translation stopped before finishing (%lld of %lld lines untranslated), so no subtitle files were written. Try again." = "翻訳が途中で止まりました（%2$lld 行中 %1$lld 行が未翻訳）。字幕ファイルは書き出していません。もう一度お試しください。";
+"Answered on this Mac with Apple Intelligence; nothing is sent anywhere." = "この Mac の Apple Intelligence が答えます。どこにも送信されません。";
+"Sent to Claude (Anthropic API): your question and parts of the transcript leave this Mac." = "Claude（Anthropic API）に送信：質問と文字起こしの一部がこの Mac の外に出ます。";
+"Sent to Claude with your Claude subscription: your question and parts of the transcript leave this Mac." = "Claude のサブスクリプションで Claude に送信：質問と文字起こしの一部がこの Mac の外に出ます。";
+"Sent to ChatGPT with your ChatGPT subscription: your question and parts of the transcript leave this Mac." = "ChatGPT のサブスクリプションで ChatGPT に送信：質問と文字起こしの一部がこの Mac の外に出ます。";
+"Nothing lost" = "何も失わない";
+"Quitting while recording stops and saves first; deleted paragraphs no longer come back; a delete that fails says so instead of pretending." = "録音中に終了すると先に停止して保存します。削除した段落は戻ってきません。削除に失敗したときはそのまま知らせます。";
+"More accurate transcripts" = "より正確な文字起こし";
+"Words are no longer lost when someone says \"mm\" mid-sentence; Chinese paragraphs get the right times; the microphone and this Mac's audio no longer share their language guesses." = "文の途中の「うーん」で語が失われなくなり、中国語の段落の時刻が正しくなり、マイクとこの Mac の音声が言語の推定を共有しなくなりました。";
+"Clear about where things go" = "どこに送られるかを明示";
+"The AI switch now covers the coach and Ask All Transcripts too, and each Ask panel says whether it answers on this Mac or sends to Claude or ChatGPT." = "AI のスイッチがコーチと「すべての文字起こしに質問」にも及び、各質問パネルにこの Mac で答えるのか Claude や ChatGPT に送るのかが書かれます。";
+"Steadier subtitles and notes" = "字幕とノートが安定";
+"Hibiki writes no half-translated subtitles and keeps going after a failed video; transcripts from the same minute no longer overwrite each other in the notes folder." = "Hibiki は翻訳途中の字幕を書かず、失敗したビデオの後も続けます。同じ分の文字起こしがノートフォルダで互いに上書きしなくなりました。";
+"Turning it off stops the sentence being translated, and a reconnected microphone that fails to restart is reported instead of going silent." = "オフにすると翻訳中の文は読み上げられず、再接続したマイクが再開に失敗したときは黙らずに知らせます。";
+"Install BlackHole without a VPN" = "VPN なしで BlackHole をインストール";
+"Install BlackHole in the Speak to Meeting menu now downloads an unmodified copy from Earshot's releases page first, so it works where the developer's site is slow or blocked, such as mainland China." = "「会議に話す」メニューの「BlackHole をインストール」はまず Earshot のリリースページから無改変のコピーをダウンロードするので、中国本土など開発元のサイトが遅いか遮断されている場所でも使えます。";
+"Downloads the free BlackHole virtual microphone and installs it; macOS asks for your password. Meeting apps then use BlackHole as their microphone to hear your translated words." = "無料の仮想マイク BlackHole をダウンロードしてインストールします。macOS がパスワードを求めます。会議アプリは BlackHole をマイクとして使い、翻訳された発言を聞きます。";
+"Installing BlackHole… Enter your password if macOS asks." = "BlackHole をインストール中… macOS に求められたらパスワードを入力してください。";
+"BlackHole is installed. Choose it as the microphone in your meeting app." = "BlackHole をインストールしました。会議アプリのマイクに選んでください。";
+"BlackHole is installed. Restart the Mac if it doesn't appear in the device list." = "BlackHole をインストールしました。デバイス一覧に出なければ Mac を再起動してください。";
+"Virtual microphone for Speak to Meeting (optional)" = "「会議に話す」用の仮想マイク（任意）";
+"BlackHole lets meeting apps hear your translated words. Skip it if you only want transcripts and subtitles." = "BlackHole があると会議アプリに翻訳した発言が届きます。文字起こしと字幕だけでよければスキップできます。";
+"Install…" = "インストール…";
+"Stop recording to install BlackHole (audio restarts for a moment)." = "BlackHole をインストールするには録音を停止してください（オーディオが一瞬再起動します）。";
+"BlackHole in one step" = "BlackHole をワンステップで";
+"Install BlackHole (in the Speak to Meeting menu or the Setup Assistant) now installs it for you: enter your password once and it's ready, no Installer windows and no restart." = "「BlackHole をインストール」（「会議に話す」メニューまたは設定アシスタント）が代わりにインストールします。パスワードを一度入力すれば完了で、インストーラのウインドウも再起動も不要です。";
+"A simpler voice menu" = "音声メニューを簡単に";
+"Speak to Meeting offers three voices: the natural woman's or man's voice, or the best system voice installed." = "「会議に話す」の音声は三つ：自然な女性の声、男性の声、またはインストール済みの最良のシステム音声。";
+"Automatic Detects" = "自動判定の対象";
+"This Is Me" = "これは自分";
+"Codex Setting" = "Codex の設定";
+"This model isn't available with your ChatGPT account. Choose another in Settings → AI; \"Codex Setting\" always works." = "このモデルはあなたの ChatGPT アカウントでは使えません。「設定 → AI」で別のモデルを選んでください。「Codex の設定」は必ず使えます。";
+"%@ (not available)" = "%@（利用不可）";
+"Hide the summary" = "要約を畳む";
+"Show the whole summary" = "要約をすべて表示";
+"The summary starts folded" = "要約は畳んだ状態で";
+"A transcript opens on what was said; the summary shows its first two lines and opens with a click." = "文字起こしを開くとまず発言が見え、要約は最初の 2 行だけ表示され、クリックで開きます。";
+"Subtitles keep up" = "字幕が遅れない";
+"Floating subtitles show only the newest sentence, and its Chinese appears right away instead of the previous sentence's." = "浮かぶ字幕は最新の文だけを表示し、その中国語が前の文のものではなくすぐに出ます。";
+"%lld transcripts couldn't be opened. Their files are kept." = "%lld 件の文字起こしを開けませんでした。ファイルは残しています。";
+"Show Files" = "ファイルを表示";
+"Allow Links to Control Recording" = "リンクによる録音の操作を許可";
+"Lets earshot://start, stop, toggle, pause and note links (from Shortcuts, Raycast, Alfred, a Stream Deck or Terminal) control recording. Off by default, because any web page can open these links too. Highlight and subtitles links always work." = "earshot://start、stop、toggle、pause、note のリンク（ショートカット、Raycast、Alfred、Stream Deck、ターミナルから）で録音を操作できるようにします。どの Web ページもこれらのリンクを開けるため、デフォルトはオフです。ハイライトと字幕のリンクは常に動きます。";
+"Blocked a link that tried to control recording. To allow such links, turn on Allow Links to Control Recording in Settings." = "録音を操作しようとしたリンクをブロックしました。許可するには設定で「リンクによる録音の操作を許可」をオンにしてください。";
+"They hear you on calls" = "通話で相手に声が届く";
+"Speak to Meeting sends your own voice when you speak the other side's language, waits only for whoever is speaking, and no longer reads your own words back to you." = "「会議に話す」は相手の言語で話しているときは自分の声を送り、話している人だけを待ち、自分の発言を自分に読み返さなくなりました。";
+"Subtitles clear by themselves" = "字幕が自動で消える";
+"When nobody is talking, the last sentence stays long enough to read and then goes." = "誰も話していないときは、最後の文が読み終えられる時間だけ残ってから消えます。";
+"No transcript goes missing" = "文字起こしが消えない";
+"A transcript with a part that can't be read still opens, and files that can't be opened at all are kept and shown in the status bar." = "一部が読めない文字起こしも開け、まったく開けないファイルは残してステータスバーに表示します。";
+"Links need your permission" = "リンクには許可が必要";
+"earshot:// links can start or stop recording only after you allow it in Settings → General." = "earshot:// リンクは「設定 → 一般」で許可した後にだけ録音を開始・停止できます。";
+"Point here to hide the original, change the size, or close" = "ここにポインタを置くと、原文を隠す、大きさを変える、閉じる";
+"Toolbar buttons say what they do" = "ツールバーのボタンに名前";
+"Each button shows its name underneath, every time you open Earshot. Right-click the toolbar to show icons only." = "Earshot を開くたびに各ボタンの下に名前が表示されます。アイコンだけにするにはツールバーを右クリックしてください。";
+"Only the translation in subtitles" = "字幕に訳文だけ";
+"Point at the floating subtitles and click the eye to hide the original; a hint shows the way the first time." = "浮かぶ字幕にポインタを置き、目のアイコンをクリックすると原文を隠せます。初回はヒントが出ます。";
+"%@ didn't answer within %lld seconds." = "%@ が %lld 秒以内に答えませんでした。";
+"Downloading from %@ until Earshot restarts: %@ didn't work." = "Earshot を再起動するまで %1$@ からダウンロードします：%2$@ が使えませんでした。";
+"Floating Recording Bar" = "浮かぶ録音バー";
+"While recording, a small bar over every window shows the time, with Pause, Stop and Open Earshot" = "録音中、すべてのウインドウの上に小さなバーで時間を表示し、一時停止、停止、Earshot を開くができます";
+"Paused · %@" = "一時停止中 · %@";
+"Resume recording" = "録音を再開";
+"Stop recording and save the transcript" = "録音を停止して文字起こしを保存";
+"Open Earshot" = "Earshot を開く";
+"Open the Earshot window" = "Earshot のウインドウを開く";
+"Pause without ending the recording" = "録音を終えずに一時停止";
+"A floating recording bar" = "浮かぶ録音バー";
+"While recording, a small bar shows the time, with Pause, Stop and Open Earshot, without switching away from your call." = "録音中、小さなバーが時間を表示し、通話から離れずに一時停止、停止、Earshot を開くができます。";
+"One Earshot window" = "Earshot のウインドウは一つ";
+"Open Earshot brings the window you have forward instead of opening a second one." = "「Earshot を開く」は二つ目を開かず、既存のウインドウを前面に出します。";
+"Fewer of your own words sent back" = "自分の発言の戻りが減少";
+"Videos with subtitles in the picture" = "映像に字幕を焼き込んだビデオ";
+"Save a transcribed video with the subtitles drawn in (Export → Video with Subtitles), so they show on a TV however you cast it." = "文字起こししたビデオを字幕入りで保存（書き出す → 字幕付きビデオ）。どの方法でテレビに映しても字幕が見えます。";
+"Safer with Codex" = "Codex がより安全に";
+"When Earshot asks Codex, Codex can only answer: it can't read your files, run commands, search the web or use your computer, whatever a transcript says." = "Earshot が Codex に尋ねるとき、Codex は答えるだけです。文字起こしに何が書かれていても、ファイルを読む、コマンドを実行する、Web を検索する、コンピュータを操作することはできません。";
+"Turn sources on or off while recording" = "録音中に音源のオン / オフ";
+"Click the Microphone or System Audio button during a recording to turn that source on or off; the recording keeps going, and the last source on stays on." = "録音中にマイクかパソコンの音声のボタンをクリックすると、その音源をオン / オフできます。録音は続き、最後に残った音源はオンのままです。";
+"When the other side's microphone sends back what you said, that copy is removed more reliably, even from the middle of what you went on to say." = "相手のマイクがあなたの発言を送り返してきたとき、その複製をより確実に取り除きます。続けて話した途中からでも同様です。";
+"Open the menu to switch to another microphone; turn on system audio to turn the microphone off" = "メニューで別のマイクに切り替え。マイクをオフにするには先にパソコンの音声をオンに";
+"Turn on the microphone to turn system audio off" = "パソコンの音声をオフにするには先にマイクをオンに";
+"Click to turn system audio on or off; stop recording to capture one app only" = "クリックでパソコンの音声のオン / オフ。特定のアプリだけ取り込むには録音を停止";
+"Couldn't turn on %@: %@" = "%@ をオンにできません：%@";
+"Video with Subtitles" = "字幕付きビデオ";
+"A copy of the transcribed video with the subtitles drawn into the picture, for a TV or any player; takes about a sixth of the video's length" = "字幕を映像に焼き込んだビデオのコピー。テレビやどのプレーヤーでも見えます。所要時間はビデオの長さの約 6 分の 1";
+"Also Make a Copy with the Subtitles in the Picture" = "字幕を映像に焼き込んだコピーも作る";
+"For a TV: subtitles drawn into the video show however you cast it, even AirPlay from QuickTime or Safari, which sends no subtitle files. Re-encodes the video, which takes about a sixth of its length more (10 minutes for an hour), and the subtitles can't be turned off" = "テレビ用：映像に焼き込んだ字幕は、字幕ファイルを送らない QuickTime や Safari の AirPlay を含め、どの方法で映しても見えます。ビデオを再エンコードするため長さの約 6 分の 1（1 時間なら約 10 分）余計にかかり、字幕は消せません";
+"Adding subtitles to the video…" = "ビデオに字幕を入れています…";
+"This file has no picture to put subtitles on." = "このファイルには字幕を載せる映像がありません。";
+"Couldn't make the video with subtitles: %@" = "字幕付きビデオを作れません：%@";
+"This Mac can't re-encode the video." = "この Mac ではこのビデオを再エンコードできません。";
+"Save it under another name, not over the video itself." = "元のビデオに上書きせず、別の名前で保存してください。";
+"%@ is playing sound, but none of it is being heard. If you can hear it, check Screen & System Audio Recording in Privacy & Security." = "%@ が音を出していますが、まったく聞こえていません。聞こえているなら、プライバシーとセキュリティの「画面とシステムオーディオの収録」を確認してください。";
+"Check Again" = "再確認";
+"Working: what this Mac plays is heard." = "正常：この Mac の再生音が聞こえています。";
+"Sound was playing, but none of it was heard. If you could hear it, turn on Earshot in System Settings → Privacy & Security → Screen & System Audio Recording, then check again." = "音が出ていましたが、まったく聞こえませんでした。聞こえていたなら、「システム設定 → プライバシーとセキュリティ → 画面とシステムオーディオの収録」で Earshot をオンにしてから再確認してください。";
+"Lock Subtitles" = "字幕をロック";
+"Clicks pass through the subtitles to the video under them; unlock here or in Settings → Subtitles" = "クリックが字幕を通り抜けて下のビデオに届きます。解除はここか「設定 → 字幕」で";
+"Clicks pass through the subtitles to the video under them; unlock here or in the menu bar" = "クリックが字幕を通り抜けて下のビデオに届きます。解除はここかメニューバーで";
+"Clicks pass through the subtitles to the video under them; unlock here" = "クリックが字幕を通り抜けて下のビデオに届きます。解除はここで";
+
+"Sounds like %1$@, but the language is set to %2$@. Stop and choose %1$@ or Automatic." = "%1$@ のようですが、言語は %2$@ に設定されています。停止して %1$@ か「自動」を選んでください。";

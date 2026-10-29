@@ -2,15 +2,18 @@ import Foundation
 import Testing
 @testable import Earshot
 
-/// Keeps the Chinese interface complete: every interface string in the code has a translation, and every
-/// translation keeps the original's placeholders.
+/// Keeps every interface language complete: every interface string in the code has a translation in each
+/// language, and every translation keeps the original's placeholders.
 struct LocalizationTests {
     private static let root = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
 
-    private func translations() throws -> [String: String] {
-        let url = Self.root.appending(path: "Resources/zh-Hans.lproj/Localizable.strings")
-        return try #require(NSDictionary(contentsOf: url) as? [String: String], "Localizable.strings does not parse")
+    /// The translated interface languages, as their `.lproj` folders are named.
+    static let languages = ["zh-Hans", "ja"]
+
+    private func translations(_ language: String) throws -> [String: String] {
+        let url = Self.root.appending(path: "Resources/\(language).lproj/Localizable.strings")
+        return try #require(NSDictionary(contentsOf: url) as? [String: String], "\(language) Localizable.strings does not parse")
     }
 
     /// Placeholders in order of appearance, ignoring positions ("%2$@" counts as "%@").
@@ -19,15 +22,26 @@ struct LocalizationTests {
         return text.matches(of: regex).map { String($0.output.1) }.sorted()
     }
 
-    @Test func everyTranslationIsFilledInAndKeepsItsPlaceholders() throws {
-        for (key, value) in try translations() {
-            #expect(!value.trimmingCharacters(in: .whitespaces).isEmpty, "empty translation for \"\(key)\"")
-            #expect(placeholders(key) == placeholders(value), "placeholders differ: \"\(key)\" → \"\(value)\"")
+    @Test(arguments: languages)
+    func everyTranslationIsFilledInAndKeepsItsPlaceholders(_ language: String) throws {
+        for (key, value) in try translations(language) {
+            #expect(!value.trimmingCharacters(in: .whitespaces).isEmpty, "\(language): empty translation for \"\(key)\"")
+            #expect(placeholders(key) == placeholders(value), "\(language): placeholders differ: \"\(key)\" → \"\(value)\"")
         }
     }
 
-    @Test func everyInterfaceStringHasAChineseTranslation() throws {
-        let translated = Set(try translations().keys)
+    /// The languages translate the same set of keys, so none lags behind the others.
+    @Test func everyLanguageHasTheSameKeys() throws {
+        let first = Set(try translations(Self.languages[0]).keys)
+        for language in Self.languages.dropFirst() {
+            let keys = Set(try translations(language).keys)
+            #expect(keys == first, "\(language) differs from \(Self.languages[0]): \(keys.symmetricDifference(first).sorted())")
+        }
+    }
+
+    @Test(arguments: languages)
+    func everyInterfaceStringHasATranslation(_ language: String) throws {
+        let translated = Set(try translations(language).keys)
         // Literal interface text: view initializers, help tags, alerts, and explicit lookups. Strings with
         // interpolation are checked by hand, since their keys depend on the interpolated types.
         let patterns = [
@@ -54,7 +68,7 @@ struct LocalizationTests {
                 }
             }
         }
-        #expect(missing.isEmpty, "missing Chinese translations:\n\(missing.sorted().joined(separator: "\n"))")
+        #expect(missing.isEmpty, "missing \(language) translations:\n\(missing.sorted().joined(separator: "\n"))")
     }
 
     @Test func choosingAnInterfaceLanguageSetsAppleLanguages() throws {

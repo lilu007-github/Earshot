@@ -49,7 +49,7 @@ Earshot turns English, Japanese, Chinese, Korean, and Cantonese conversations in
 - **Export and share**: Markdown notes, Word documents, PDF, SRT / WebVTT subtitles (original, translation, or bilingual), and plain text; for a transcribed video file, also a copy of the video with the subtitles drawn into the picture (they show when casting to a TV). You can also share via AirDrop, Mail, or Notes.
 - **Sync to a notes folder**: pick a folder (an Obsidian vault, an iCloud Drive folder…) and every transcript is saved there as a Markdown file, updated when recording stops, after summaries and edits, and when renamed or deleted.
 
-**Interface**: Chinese and English interface (follows the system, or you can choose Chinese for Earshot only), a Settings window (⌘,), and a welcome page on first launch.
+**Interface**: Chinese, English and Japanese interface (follows the system, or you can choose one for Earshot only; the Japanese is a machine first pass awaiting a native speaker's check), a Settings window (⌘,), and a welcome page on first launch.
 
 ## Hibiki (the simple subtitles app)
 

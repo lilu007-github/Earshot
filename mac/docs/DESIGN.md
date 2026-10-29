@@ -175,7 +175,7 @@ NVIDIA 的端到端流式模型，直接输出每 80 ms 里 4 个"说话人槽�
 
 ### 界面语言
 
-- 代码里的文字用英文写，作为翻译的键；中文翻译在 `Resources/zh-Hans.lproj/Localizable.strings`，由 `build.sh` 拷进 App。SwiftUI 的 `Text("…")` 等会自动查表；状态消息、错误提示等代码里生成的文字用 `String(localized:)`。
+- 代码里的文字用英文写，作为翻译的键；中文翻译在 `Resources/zh-Hans.lproj/Localizable.strings`，日文在 `Resources/ja.lproj/Localizable.strings`（2026-10-29 加，机器初译，待母语者校对；Hibiki 的显示名在日文里仍是 Hibiki，本来就是日语），由 `build.sh` 拷进 App。SwiftUI 的 `Text("…")` 等会自动查表；状态消息、错误提示等代码里生成的文字用 `String(localized:)`。
 - 条件选择（`cond ? "Stop" : "Start"`）和字符串拼接得到的是普通字符串，SwiftUI 不会查表，所以改成 `LocalizedStringKey`、`if/else` 或带插值的完整句子。插值的键：字符串是 `%@`，整数是 `%lld`，字面的 `%` 写成 `%%`。
 - 翻译文件只在主程序是 .app 包时生效（附属 bundle 跟随主程序的语言）；`swift test` 里没有翻译，测试看到的是英文。
 - macOS 按系统语言选界面；"Interface Language" 把 `AppleLanguages` 写进 Earshot 自己的偏好设置，重启 App 后生效（不在录音时会自动重启）。
