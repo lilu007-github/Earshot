@@ -48,7 +48,7 @@ translate.rs    翻译器接口和有界队列（翻译线程跟不上时丢最�
 
 ```
 lib.rs          crate 说明
-download.rs     第一次运行时下载内置识别模型：从 GitHub 流式经 bzip2、tar 解包，只写需要的四个文件，写到临时目录成功后才改名
+download.rs     第一次运行时下载模型：识别模型从 GitHub 流式经 bzip2、tar 解包只留需要的文件，翻译模型从发布仓库下载并核对 SHA-256，都先写临时目录成功后才改名
 capture.rs      用 flexaudio 采集电脑声音或麦克风（Windows 是 WASAPI loopback，Mac 是 Core Audio process tap），工作线程轮询，每块交给调用方；权限被拒、源在出声却全是静音时通知
 models.rs       模型存放目录（EARSHOT_MODEL_DIR 或用户缓存）；流式模型要哪几个文件（encoder、joiner 用 int8，decoder 用 fp32）
 streaming.rs    sherpa-onnx 流式识别：每 100 毫秒一块喂进去，预览随之改写，端点规则判定句末就出定稿
@@ -78,7 +78,7 @@ icons/           图标（source.png 是占位图，`cargo tauri icon` 生成其
 
 ```sh
 cd windows
-cargo run -p earshot-cli -- fetch-models     # 一次：下载两个识别模型（压缩包共约 1.5 GB，留下约 300 MB）到 ~/Library/Caches/earshot-windows/models
+cargo run -p earshot-cli -- fetch-models     # 一次：下载两个识别模型和两个翻译模型（压缩包共约 1.7 GB，留下约 460 MB）到 ~/Library/Caches/earshot-windows/models
 cargo test
 cargo fmt --all && cargo clippy --all-targets -- -D warnings
 cargo run -p earshot-cli -- transcribe ../mac/Tests/EarshotTests/Fixtures/conversation.wav [--srt] [--pause-ms 500] [--max-ms 8000]
@@ -93,7 +93,7 @@ cargo tauri build                                            # 在 app/ 里：�
 
 第一次构建会下载 sherpa-onnx 的预编译静态库（需要能连 GitHub），并从源码编译 CTranslate2（需要 CMake 和 C++ 编译器，`brew install cmake`）。Mac 上识别 25 秒的对话约 1.3 秒。
 
-翻译模型要先转换一次（开发者做，之后放到发布仓库供下载，还没做）：用装了 ctranslate2、transformers、sentencepiece、torch、protobuf 的 Python 运行 `python3 scripts/convert-mt-models.py`，得到 `opus-mt-en-zh-ct2`、`opus-mt-zh-en-ct2`（各 82 MB）。
+翻译模型是我们转换的，放在发布仓库的 `models-mt-1` 发布里（`lilu007-github/Earshot-releases`，发布说明写明许可和 SHA-256），`fetch-models` 和界面会和识别模型一起下载并校验。要重新转换时，用装了 ctranslate2、transformers、sentencepiece、torch、protobuf 的 Python 运行 `python3 scripts/convert-mt-models.py`，得到 `opus-mt-en-zh-ct2`、`opus-mt-zh-en-ct2`（各 82 MB），打成 .tar.gz 上传到新的发布并把 `models.rs` 里的 SHA-256 换掉。
 
 Mac 上开发、测试核心；推送后 GitHub Actions（仓库根目录 `.github/workflows/windows.yml`）在 Windows 上编译并跑测试，测试通过后再打一个安装包（MSI 和 NSIS 的 .exe）作为 run 的 artifact `earshot-windows-installer`，在 run 页面下载就能在 Windows 电脑上试。`gh run list --workflow windows.yml` 看结果，`gh run download <id> -n earshot-windows-installer` 下载安装包。
 

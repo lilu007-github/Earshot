@@ -23,7 +23,11 @@ rubato = "0.16"
 # Downloading the bundled recognizer (a .tar.bz2 on GitHub) on first run.
 ureq = "3"
 bzip2 = "0.6"
+flate2 = "1"
 tar = "0.4"
+# Checking downloaded archives against their published SHA-256.
+sha2 = "0.10"
+hex = "0.4"
 
 # Translation with CTranslate2 (built from source by its build script: needs CMake and a C++ compiler). The
 # `tokenizers` feature reads HF tokenizer.json files; the `sentencepiece` feature must stay off, its

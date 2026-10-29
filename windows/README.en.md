@@ -48,7 +48,7 @@ Files in `engine/src`:
 
 ```
 lib.rs          Crate overview
-download.rs     Downloads the bundled recognizer on first run: streamed from GitHub through bzip2 and tar, only the four needed files written, into a temporary folder renamed on success
+download.rs     Downloads the models on first run: the recognizers streamed from GitHub through bzip2 and tar keeping only the needed files, the translation models from the releases repository with their SHA-256 checked, all into a temporary folder renamed on success
 capture.rs      Captures computer audio or the microphone with flexaudio (WASAPI loopback on Windows, Core Audio process tap on the Mac); a worker thread polls and hands each chunk to the caller; notices a refused permission and silence while the source is active
 models.rs       Where models live (EARSHOT_MODEL_DIR or the user's cache); which files make up the streaming model (int8 encoder and joiner, fp32 decoder)
 streaming.rs    sherpa-onnx streaming recognition: fed in 100 ms chunks, the partial rewritten after each, a final when the endpoint rules end the sentence
@@ -78,7 +78,7 @@ icons/           Icons (source.png is a placeholder; `cargo tauri icon` makes th
 
 ```sh
 cd windows
-cargo run -p earshot-cli -- fetch-models     # once: downloads both recognizers (about 1.5 GB of archives, about 300 MB kept) into ~/Library/Caches/earshot-windows/models
+cargo run -p earshot-cli -- fetch-models     # once: downloads both recognizers and both translation models (about 1.7 GB of archives, about 460 MB kept) into ~/Library/Caches/earshot-windows/models
 cargo test
 cargo fmt --all && cargo clippy --all-targets -- -D warnings
 cargo run -p earshot-cli -- transcribe ../mac/Tests/EarshotTests/Fixtures/conversation.wav [--srt] [--pause-ms 500] [--max-ms 8000]
@@ -93,7 +93,7 @@ cargo tauri build                                            # in app/: packages
 
 The first build downloads sherpa-onnx's prebuilt static library (needs access to GitHub) and compiles CTranslate2 from source (needs CMake and a C++ compiler, `brew install cmake`). On the Mac a 25-second conversation is recognized in about 1.3 seconds.
 
-The translation models are converted once (by a developer; hosting them in the releases repository for download is still to do): with a Python that has ctranslate2, transformers, sentencepiece, torch and protobuf, run `python3 scripts/convert-mt-models.py` to get `opus-mt-en-zh-ct2` and `opus-mt-zh-en-ct2` (82 MB each).
+The translation models are our conversions, hosted in the `models-mt-1` release of the releases repository (`lilu007-github/Earshot-releases`; the release notes carry the licences and SHA-256s); `fetch-models` and the interface download and verify them together with the recognizers. To convert them again, run `python3 scripts/convert-mt-models.py` with a Python that has ctranslate2, transformers, sentencepiece, torch and protobuf, which gives `opus-mt-en-zh-ct2` and `opus-mt-zh-en-ct2` (82 MB each); pack them as .tar.gz, upload them to a new release and replace the SHA-256s in `models.rs`.
 
 The core is developed and tested on the Mac; after a push, GitHub Actions (`.github/workflows/windows.yml` at the repository root) compiles and tests it on Windows and, when the tests pass, builds an installer (MSI and an NSIS .exe) as the run's `earshot-windows-installer` artifact, downloadable from the run's page for a try on a Windows machine. `gh run list --workflow windows.yml` shows the results, `gh run download <id> -n earshot-windows-installer` fetches the installer.
 

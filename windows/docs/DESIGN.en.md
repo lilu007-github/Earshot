@@ -40,7 +40,7 @@ Helsinki-NLP's Opus-MT zh→en and en→zh Marian models, converted to int8 with
 
 ## Downloading models
 
-Models stay out of the installer. The recognizer lives on k2-fsa's GitHub release page (`download::streaming_model_url`); its archive unpacks to 500 MB of which the app uses four files (60 MB), so `download::install` streams the HTTP response through bzip2 and tar, picking as it goes (`is_wanted`) and discarding the rest, into a `<model>.downloading` folder renamed only once all four are there, so a broken download leaves no fake model. Progress is reported in bytes received; the interface refreshes once per MB. The translation models are our own conversions and need hosting in the releases repository before they have a download source, which is still to do; without them the app recognizes as usual and the status line says translation is unavailable.
+Models stay out of the installer. The recognizer lives on k2-fsa's GitHub release page (`download::streaming_model_url`); its archive unpacks to 500 MB of which the app uses four files (60 MB), so `download::install` streams the HTTP response through bzip2 and tar, picking as it goes (`is_wanted`) and discarding the rest, into a `<model>.downloading` folder renamed only once all four are there, so a broken download leaves no fake model. Progress is reported in bytes received; the interface refreshes once per MB. The translation models are our own conversions, hosted in the `models-mt-1` release of the releases repository (`lilu007-github/Earshot-releases`; not marked latest, so the Mac version's update check doesn't read it), each a .tar.gz of the whole folder: `download::install_gzip` unpacks everything while the whole stream passes through SHA-256 (the stream is read to the end after unpacking, or the checksum wouldn't cover the entire file), and a mismatch with the value in `models::TRANSLATION_MODELS` deletes the unpacked folder and reports it, so the user tries again. Without them the app recognizes as usual and the status line says translation is unavailable.
 
 ## The interface: Tauri 2, two windows
 
@@ -48,4 +48,4 @@ Models stay out of the installer. The recognizer lives on k2-fsa's GitHub releas
 
 ## Not done yet
 
-Hosting the translation models in the releases repository; verifying downloads (sha256); global hot keys, start at login; subtitle style settings; subtitle files for a video file; installer and auto-update; the Tauri interface; model verification; the Windows installer and auto-update.
+Verifying the recognizer downloads too (k2-fsa publishes no SHA-256, so one has to be computed once and written in); global hot keys, start at login; subtitle style settings; subtitle files for a video file; installer and auto-update; the Tauri interface; model verification; the Windows installer and auto-update.

@@ -70,6 +70,29 @@ impl StreamingModelFiles {
     }
 }
 
+/// The translation models: Helsinki-NLP's Opus-MT converted to CTranslate2 int8, hosted in Earshot's releases
+/// repository (`scripts/convert-mt-models.py` makes them; the release notes carry the licences).
+pub struct TranslationModel {
+    /// The folder under the models directory, and the archive's name without ".tar.gz".
+    pub name: &'static str,
+    pub sha256: &'static str,
+}
+
+pub const TRANSLATION_MODELS: [TranslationModel; 2] = [
+    TranslationModel {
+        name: "opus-mt-en-zh-ct2",
+        sha256: "34935bf9d1235733f890721b129d553b0d545b601528401749532e6e04d206ce",
+    },
+    TranslationModel {
+        name: "opus-mt-zh-en-ct2",
+        sha256: "882e2de6ee62028e42418b9060a1f4e871e8087b53707a141f4b2316e7fe07e5",
+    },
+];
+
+/// The release that holds the translation models.
+pub const TRANSLATION_MODELS_RELEASE: &str =
+    "https://github.com/lilu007-github/Earshot-releases/releases/download/models-mt-1";
+
 #[cfg(test)]
 mod tests {
     use super::*;

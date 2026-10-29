@@ -15,7 +15,9 @@ use earshot_core::endpoint::EndpointConfig;
 use earshot_core::transcript::{clock_time, SubtitleText, Transcript};
 use earshot_core::translate::Translator;
 use earshot_engine::capture::{Capture, Notice, Source};
-use earshot_engine::download::{fetch_sense_voice_model, fetch_streaming_model, sense_voice_model_ready};
+use earshot_engine::download::{
+    fetch_sense_voice_model, fetch_streaming_model, fetch_translation_models, sense_voice_model_ready,
+};
 use earshot_engine::models::SENSE_VOICE_MODEL;
 use earshot_engine::models::{models_dir, STREAMING_MODEL};
 use earshot_engine::offline::TwoStageRecognizer;
@@ -47,7 +49,7 @@ fn main() -> ExitCode {
             }
         }
         Some("fetch-models") => {
-            // Prints once per megabyte; `shown` is a Cell so both downloads can share the same reporter.
+            // Prints once per megabyte; `shown` is a Cell so every download can share the same reporter.
             let shown = std::cell::Cell::new(0u64);
             let mut progress = |received: u64, total: Option<u64>| {
                 if received / (1 << 20) > shown.get() {
@@ -59,14 +61,20 @@ fn main() -> ExitCode {
                     );
                 }
             };
-            let result = fetch_streaming_model(&mut progress).and_then(|first| {
-                eprintln!("\rstreaming recognizer at {}", first.display());
-                shown.set(0);
-                fetch_sense_voice_model(&mut progress)
-            });
+            let result = fetch_streaming_model(&mut progress)
+                .and_then(|first| {
+                    eprintln!("\rstreaming recognizer at {}", first.display());
+                    shown.set(0);
+                    fetch_sense_voice_model(&mut progress)
+                })
+                .and_then(|second| {
+                    eprintln!("\rsecond-pass recognizer at {}", second.display());
+                    shown.set(0);
+                    fetch_translation_models(&mut progress)
+                });
             match result {
-                Ok(dir) => {
-                    eprintln!("\rsecond-pass recognizer at {}", dir.display());
+                Ok(()) => {
+                    eprintln!("\rall models at {}", models_dir().display());
                     ExitCode::SUCCESS
                 }
                 Err(error) => {

@@ -40,7 +40,7 @@ Helsinki-NLP 的 Opus-MT 中英、英中两个 Marian 模型，用 CTranslate2 �
 
 ## 模型的下载
 
-模型不进安装包。识别模型在 k2-fsa 的 GitHub 发布页（`download::streaming_model_url`），压缩包解开 500 MB，程序只用四个文件（60 MB），所以 `download::install` 把 HTTP 响应流式送进 bzip2 和 tar，边解边挑（`is_wanted`），其余直接丢，先写进 `<模型名>.downloading` 临时目录，四个文件齐了再改名，所以半截下载不会留下假模型。进度按收到的字节回报，界面每 1 MB 刷新一次。翻译模型是自己转换的，得先放到发布仓库才有下载来源，这一步还没做；缺翻译模型时程序照常识别，状态栏说明翻译不可用。
+模型不进安装包。识别模型在 k2-fsa 的 GitHub 发布页（`download::streaming_model_url`），压缩包解开 500 MB，程序只用四个文件（60 MB），所以 `download::install` 把 HTTP 响应流式送进 bzip2 和 tar，边解边挑（`is_wanted`），其余直接丢，先写进 `<模型名>.downloading` 临时目录，四个文件齐了再改名，所以半截下载不会留下假模型。进度按收到的字节回报，界面每 1 MB 刷新一次。翻译模型是自己转换的，放在发布仓库（`lilu007-github/Earshot-releases`）的 `models-mt-1` 发布里（不标为最新版本，免得 Mac 版的更新检查读到它），每个是整个文件夹的 .tar.gz，`download::install_gzip` 全部解出来，同时把整条下载流过一遍 SHA-256（解包结束后把流读到底，不然校验的不是整个文件），和 `models::TRANSLATION_MODELS` 里写死的值对不上就删掉已解出的目录并报错，用户再试一次。缺翻译模型时程序照常识别，状态栏说明翻译不可用。
 
 ## 界面：Tauri 2，两个窗口
 
@@ -48,4 +48,4 @@ Helsinki-NLP 的 Opus-MT 中英、英中两个 Marian 模型，用 CTranslate2 �
 
 ## 还没做的
 
-翻译模型放到发布仓库供下载；下载的校验（sha256）；全局快捷键、开机自启；字幕样式设置；给视频文件生成字幕文件；安装包与自动更新；Tauri 界面；模型校验；Windows 安装包和自动更新。
+识别模型的下载也加校验（k2-fsa 的发布没有公布 SHA-256，得自己算一次写进去）；全局快捷键、开机自启；字幕样式设置；给视频文件生成字幕文件；安装包与自动更新；Tauri 界面；模型校验；Windows 安装包和自动更新。
