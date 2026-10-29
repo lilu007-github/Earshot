@@ -60,8 +60,8 @@ Files in `app`:
 src/main.rs      Tauri entry and commands: start / stop, source, translation on or off, lock and show the subtitle window, export SRT
 src/session.rs   One session: capture thread → 100 ms chunks → recognizer thread → transcript → both windows; finals go to the translation queue, whose thread is created at startup
 tauri.conf.json  Two windows: main (controls) and overlay (transparent, borderless, always on top, not in the taskbar)
-ui/index.html, main.js      The control window: start / stop, source, translation, show / lock subtitles, the latest sentences, copy as SRT; on first run, the recognizer download with its progress
-ui/overlay.html, overlay.js The subtitle window: the newest two sentences, the partial dimmer, the translation larger; drag to move
+ui/index.html, main.js      The control window: start / stop, source, translation, show / lock subtitles, subtitle style (text size, original shown or not, background, how many sentences), the latest sentences, copy as SRT; on first run, the recognizer download with its progress
+ui/overlay.html, overlay.js The subtitle window: the newest sentences, the partial dimmer, the translation larger, styled by "style" events from the control window; drag to move
 ui/style.css                Styles for both windows
 icons/           Icons (source.png is a placeholder; `cargo tauri icon` makes the rest)
 ```

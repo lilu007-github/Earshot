@@ -22,6 +22,17 @@
     <label><input type="checkbox" id="overlay-visible" checked> Show subtitles</label>
     <label><input type="checkbox" id="overlay-locked"> Lock subtitles (clicks pass through)</label>
   </div>
+  <details class="style">
+    <summary>Subtitle style</summary>
+    <div class="row">
+      <label>Text size <input type="range" id="style-size" min="16" max="48" step="2" value="26"></label>
+      <label><input type="checkbox" id="style-original" checked> Show the original above the translation</label>
+    </div>
+    <div class="row">
+      <label>Background <input type="range" id="style-opacity" min="0" max="100" step="5" value="62"></label>
+      <label>Sentences <select id="style-lines"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option></select></label>
+    </div>
+  </details>
   <p id="status" class="status">Ready</p>
   <div id="download" class="row hidden">
     <span>The recognizer (about 60 MB) needs downloading once.</span>

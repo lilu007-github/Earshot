@@ -36,7 +36,7 @@ Helsinki-NLP 的 Opus-MT 中英、英中两个 Marian 模型，用 CTranslate2 �
 
 ## 界面：Tauri 2，两个窗口
 
-`earshot-app` 是 Tauri 2 程序，不用 Node 工具链：页面是纯 HTML / JS，通过 `withGlobalTauri` 用全局 API 调 Rust 的命令、收事件。两个窗口在 `tauri.conf.json` 里声明：`main` 是控制窗；`overlay` 是字幕窗，透明、无边框、置顶、不进任务栏、不抢焦点。Rust 侧真相源是 `session::Session`：`start` 开采集线程（flexaudio）→ 100 毫秒块经通道给识别线程 → 识别线程把段落写进 `Transcript`，定稿塞进翻译队列 → 每次变化把最新 4 句和状态行打包成 `Snapshot`，以 `snapshot` 事件发给两个窗口（预览每秒最多十次，定稿立刻发）。翻译线程在程序启动时就建好并预热（Windows 上 CTranslate2 初始化之后再建线程可能卡在加载器锁），翻译回来经 `set_translation` 核对原文再发快照。字幕窗只显示最新两句，预览暗一点，译文比原文大；按住背景拖动（`startDragging`）；"锁定字幕"调 `set_ignore_cursor_events`，点击穿到下面的视频。字幕窗盖住别的程序的全屏窗这件事在 Windows 上靠 `alwaysOnTop` 就够（独占全屏游戏除外），Mac 上开发时能看到窗口即可。模型在启动时后台加载，第一次"开始"不用等。
+`earshot-app` 是 Tauri 2 程序，不用 Node 工具链：页面是纯 HTML / JS，通过 `withGlobalTauri` 用全局 API 调 Rust 的命令、收事件。两个窗口在 `tauri.conf.json` 里声明：`main` 是控制窗；`overlay` 是字幕窗，透明、无边框、置顶、不进任务栏、不抢焦点。Rust 侧真相源是 `session::Session`：`start` 开采集线程（flexaudio）→ 100 毫秒块经通道给识别线程 → 识别线程把段落写进 `Transcript`，定稿塞进翻译队列 → 每次变化把最新 4 句和状态行打包成 `Snapshot`，以 `snapshot` 事件发给两个窗口（预览每秒最多十次，定稿立刻发）。翻译线程在程序启动时就建好并预热（Windows 上 CTranslate2 初始化之后再建线程可能卡在加载器锁），翻译回来经 `set_translation` 核对原文再发快照。字幕窗显示最新几句（默认两句），预览暗一点，译文比原文大；样式（字号、是否显示原文、底色、句数）在控制窗里调，存在它的 localStorage，改动即以 `style` 事件广播，字幕窗打开时发 `style-wanted` 讨一份；按住背景拖动（`startDragging`）；"锁定字幕"调 `set_ignore_cursor_events`，点击穿到下面的视频。字幕窗盖住别的程序的全屏窗这件事在 Windows 上靠 `alwaysOnTop` 就够（独占全屏游戏除外），Mac 上开发时能看到窗口即可。模型在启动时后台加载，第一次"开始"不用等。
 
 ## 还没做的
 

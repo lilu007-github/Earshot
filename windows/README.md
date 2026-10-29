@@ -60,8 +60,8 @@ wav.rs          读 16 kHz 的 WAV 文件（测试和命令行用）
 src/main.rs      Tauri 入口和命令：开始 / 停止、来源、翻译开关、字幕窗锁定与显示、导出 SRT
 src/session.rs   一次会话：采集线程 → 100 毫秒块 → 识别线程 → 转写 → 两个窗口；定稿进翻译队列，翻译线程启动时建好
 tauri.conf.json  两个窗口：main（控制）和 overlay（透明、无边框、置顶、不进任务栏）
-ui/index.html, main.js      控制窗：开始 / 停止、来源、翻译、显示 / 锁定字幕、最近几句、复制 SRT；第一次运行提示下载识别模型并显示进度
-ui/overlay.html, overlay.js 字幕窗：最新两句，预览暗一点，译文更大；按住拖动
+ui/index.html, main.js      控制窗：开始 / 停止、来源、翻译、显示 / 锁定字幕、字幕样式（字号、是否显示原文、底色深浅、显示几句）、最近几句、复制 SRT；第一次运行提示下载识别模型并显示进度
+ui/overlay.html, overlay.js 字幕窗：最新几句，预览暗一点，译文更大，样式由控制窗通过 style 事件下发；按住拖动
 ui/style.css                两个窗口的样式
 icons/           图标（source.png 是占位图，`cargo tauri icon` 生成其余）
 ```

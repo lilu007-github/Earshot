@@ -52,6 +52,49 @@ document.getElementById("copy-srt").addEventListener("click", async () => {
 listen("snapshot", (event) => render(event.payload));
 invoke("snapshot").then(render);
 
+// Subtitle style: kept in this window's storage and sent to the subtitle window as a "style" event.
+const { emit } = window.__TAURI__.event;
+const styleInputs = {
+  size: document.getElementById("style-size"),
+  original: document.getElementById("style-original"),
+  opacity: document.getElementById("style-opacity"),
+  lines: document.getElementById("style-lines"),
+};
+const defaultStyle = { size: 26, original: true, opacity: 62, lines: 2 };
+function loadStyle() {
+  try {
+    return { ...defaultStyle, ...JSON.parse(localStorage.getItem("subtitleStyle") || "{}") };
+  } catch {
+    return { ...defaultStyle };
+  }
+}
+function currentStyle() {
+  return {
+    size: Number(styleInputs.size.value),
+    original: styleInputs.original.checked,
+    opacity: Number(styleInputs.opacity.value),
+    lines: Number(styleInputs.lines.value),
+  };
+}
+function showStyle(style) {
+  styleInputs.size.value = style.size;
+  styleInputs.original.checked = style.original;
+  styleInputs.opacity.value = style.opacity;
+  styleInputs.lines.value = String(style.lines);
+}
+function publishStyle() {
+  const style = currentStyle();
+  try {
+    localStorage.setItem("subtitleStyle", JSON.stringify(style));
+  } catch {}
+  emit("style", style);
+}
+for (const input of Object.values(styleInputs)) input.addEventListener("input", publishStyle);
+showStyle(loadStyle());
+// The subtitle window asks for the style when it opens.
+listen("style-wanted", () => emit("style", currentStyle()));
+publishStyle();
+
 // First run: the recognizer is downloaded on demand; Start waits for it.
 const download = document.getElementById("download");
 const downloadButton = document.getElementById("download-button");
