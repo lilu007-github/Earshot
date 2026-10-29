@@ -69,7 +69,7 @@
 2. （已做，2026-10-29：`SilentCaptureDetector`，见设计文档"抓电脑声音"）**"录到的是静音"的诊断**。每 5 秒算一次 RMS，低于 1e-4 记警告，只在静音状态变化时通知界面（`src-tauri/src/session.rs`）；检测系统音频权限时先问系统"有没有程序在出声"，再采 5.5 秒，分出"被拒绝 / 在出声却录到静音（多半是权限）/ 本来就没声音 / 无法判断"四种结论（`src-tauri/src/permission/mod.rs` 的 `classify_system_audio`），首次创建 tap 弹出授权窗吃掉采样时自动重测一次。Earshot 有音量条和"没人说话自动停止"，但没有明确告诉用户"电脑在出声、Earshot 却收不到，去查权限"。放进首次设置向导和状态栏。
 3. （已做，2026-10-29：`subtitlesLocked`，见设计文档"悬浮字幕窗"）**字幕窗的锁定穿透模式**。"编辑 / 锁定"两态，锁定后点击穿透到下面的视频，托盘和全局快捷键都能切回（`src-tauri/src/overlay/mod.rs`，SPEC §8）。Earshot 的字幕盖在播放器控制条上时会挡住点击；加一个"锁定"开关，⌃⌥S 已经是全局键。
 4. （已做，2026-10-29：`LanguageMismatch`，只覆盖 SenseVoice 读的语言，见设计文档“多语言”）**语言不匹配提醒**。它有"选的语言和听到的对不上"事件（`transcript://language-mismatch`）。Earshot 默认 Automatic 所以问题小，但手动选了"中文"去听英语时，SenseVoice 的语言判断已经能发现，提示一句就行。
-5. **Qwen3-ASR 作为多语言离线识别的候选**。Apache-2.0，972 MB，sherpa-onnx 支持，Silero VAD 切句、只出定稿（`src-tauri/src/asr/offline.rs`）。Windows 版没有 Parakeet 时可以用它；"云端识别"一节做对比测试时一起比。NLLB-200 是非商业许可，不用。
+5. （2026-10-29 部分：Windows 版没有用 Qwen3，而是用 sherpa-onnx 的 SenseVoiceSmall 做第二遍识别，实测中、英、日、韩、粤都成句，见 windows/docs/DESIGN.md；Qwen3-ASR 的对比没做）**Qwen3-ASR 作为多语言离线识别的候选**。Apache-2.0，972 MB，sherpa-onnx 支持，Silero VAD 切句、只出定稿（`src-tauri/src/asr/offline.rs`）。Windows 版没有 Parakeet 时可以用它；"云端识别"一节做对比测试时一起比。NLLB-200 是非商业许可，不用。
 6. （已做，2026-10-29：日文界面，机器初译待校对；`LocalizationTests` 现在检查每种语言）**界面多加几种语言**。Hibiki 的用户可能是日语、韩语母语者，加一份日语 Localizable.strings 不难。
 7. （已做，2026-10-29：`ModelCatalog`，用 Swift 常量而不是 JSON，测试核对许可声明和 README）**机器可读的模型清单**（`src-tauri/assets/model-catalog.json`）：每个模型的下载地址、sha256、大小、许可和是否要署名写在一个 JSON 里，设置页和许可声明从它生成。Earshot 的 ThirdPartyNotices.txt 是手写的，新加模型容易漏。
 
