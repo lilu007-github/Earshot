@@ -6,6 +6,10 @@ body.main h1 { font-size: 20px; margin: 0 0 4px; }
 button.primary { font-weight: 600; padding: 6px 18px; }
 .status { color: gray; font-size: 13px; min-height: 1.2em; }
 .hidden { display: none; }
+body.main h2 { font-size: 15px; margin: 18px 0 4px; }
+.job { display: flex; gap: 10px; align-items: center; font-size: 13px; margin: 4px 0; }
+.job progress { width: 120px; }
+.job .result { color: gray; }
 .transcript { max-height: 180px; overflow-y: auto; font-size: 14px; border-top: 1px solid rgba(128,128,128,.3); padding-top: 8px; }
 .segment { margin-bottom: 8px; }
 .segment.partial { opacity: .55; }

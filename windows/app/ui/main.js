@@ -52,6 +52,42 @@ document.getElementById("copy-srt").addEventListener("click", async () => {
 listen("snapshot", (event) => render(event.payload));
 invoke("snapshot").then(render);
 
+// Subtitle files for chosen videos; progress and results arrive as "subtitles" events.
+const jobs = document.getElementById("subtitle-jobs");
+const jobRows = new Map();
+function jobRow(file) {
+  if (!jobRows.has(file)) {
+    const row = document.createElement("div");
+    row.className = "job";
+    const label = document.createElement("span");
+    label.textContent = file;
+    const bar = document.createElement("progress");
+    bar.max = 100;
+    bar.value = 0;
+    const result = document.createElement("span");
+    result.className = "result";
+    row.append(label, bar, result);
+    jobs.append(row);
+    jobRows.set(file, { bar, result });
+  }
+  return jobRows.get(file);
+}
+document.getElementById("choose-videos").addEventListener("click", async () => {
+  const chosen = await window.__TAURI__.dialog.open({
+    multiple: true,
+    filters: [{ name: "Video or audio", extensions: ["mp4", "m4v", "mov", "mkv", "mp3", "m4a", "wav", "ogg", "flac"] }],
+  });
+  if (!chosen) return;
+  const paths = Array.isArray(chosen) ? chosen : [chosen];
+  invoke("make_subtitles", { paths, target: document.getElementById("subtitle-target").value });
+});
+listen("subtitles", (event) => {
+  const { file, fraction, done, written, error } = event.payload;
+  const row = jobRow(file);
+  row.bar.value = Math.round(fraction * 100);
+  if (done) row.result.textContent = error ? error : `→ ${written.map((p) => p.split(/[\\/]/).pop()).join(", ")}`;
+});
+
 // Subtitle style: kept in this window's storage and sent to the subtitle window as a "style" event.
 const { emit } = window.__TAURI__.event;
 const styleInputs = {

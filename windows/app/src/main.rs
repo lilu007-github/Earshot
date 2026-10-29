@@ -12,6 +12,7 @@ use earshot_engine::capture::Source;
 use earshot_engine::download::{
     fetch_sense_voice_model, fetch_streaming_model, sense_voice_model_ready, streaming_model_ready,
 };
+use earshot_engine::subtitles;
 use serde::Serialize;
 use session::{Session, Sink, Snapshot};
 use tauri::menu::{Menu, MenuItem};
@@ -120,6 +121,72 @@ fn download_models(app: AppHandle) {
         .expect("download thread");
 }
 
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct SubtitleProgress {
+    file: String,
+    fraction: f32,
+    done: bool,
+    written: Vec<String>,
+    error: Option<String>,
+}
+
+/// Makes subtitle files for each of `paths` in turn on a thread, reporting "subtitles" events: progress per
+/// file, then the files written or the error.
+#[tauri::command]
+fn make_subtitles(app: AppHandle, paths: Vec<String>, target: String) {
+    std::thread::Builder::new()
+        .name("earshot-subtitles".into())
+        .spawn(move || {
+            for path in paths {
+                let name = std::path::Path::new(&path)
+                    .file_name()
+                    .map(|n| n.to_string_lossy().into_owned())
+                    .unwrap_or(path.clone());
+                let reporter = app.clone();
+                let file = name.clone();
+                let mut last = -1.0f32;
+                let result = subtitles::make(std::path::Path::new(&path), &target, None, &mut |fraction| {
+                    if fraction - last >= 0.02 {
+                        last = fraction;
+                        let _ = reporter.emit(
+                            "subtitles",
+                            SubtitleProgress {
+                                file: file.clone(),
+                                fraction,
+                                done: false,
+                                written: vec![],
+                                error: None,
+                            },
+                        );
+                    }
+                });
+                let progress = match result {
+                    Ok(written) => SubtitleProgress {
+                        file: name,
+                        fraction: 1.0,
+                        done: true,
+                        written: [Some(written.names.translated), written.names.bilingual]
+                            .into_iter()
+                            .flatten()
+                            .map(|p| p.display().to_string())
+                            .collect(),
+                        error: None,
+                    },
+                    Err(error) => SubtitleProgress {
+                        file: name,
+                        fraction: 1.0,
+                        done: true,
+                        written: vec![],
+                        error: Some(error.to_string()),
+                    },
+                };
+                let _ = app.emit("subtitles", progress);
+            }
+        })
+        .expect("subtitle thread");
+}
+
 /// The transcript so far as SRT (original over translation).
 #[tauri::command]
 fn export_srt(app: AppHandle, state: State<'_, AppState>) -> String {
@@ -172,6 +239,7 @@ fn install_tray(app: &AppHandle) -> tauri::Result<()> {
 
 fn main() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
         .manage(AppState { session: Mutex::new(None) })
         .on_window_event(|window, event| {
             if window.label() == "main" {
@@ -190,7 +258,8 @@ fn main() {
             set_overlay_visible,
             export_srt,
             models_ready,
-            download_models
+            download_models,
+            make_subtitles
         ])
         .setup(|app| {
             // Loads the models in the background so the first Start is quick.

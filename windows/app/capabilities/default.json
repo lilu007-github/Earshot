@@ -1,0 +1,7 @@
+{
+  "$schema": "https://schema.tauri.app/config/2/capability",
+  "identifier": "default",
+  "description": "Both windows: the core API, and the file dialog for choosing videos to subtitle.",
+  "windows": ["main", "overlay"],
+  "permissions": ["core:default", "dialog:default"]
+}

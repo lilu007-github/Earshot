@@ -43,6 +43,13 @@
   <div class="row">
     <button id="copy-srt">Copy as SRT</button>
   </div>
+  <h2>Subtitle files</h2>
+  <p class="hint">Pick video files to get .zh.srt (translation) and .en-zh.srt (original with translation) next to each; players load them automatically.</p>
+  <div class="row">
+    <button id="choose-videos">Choose Video Files…</button>
+    <label>Subtitles in <select id="subtitle-target"><option value="zh" selected>中文</option><option value="en">English</option></select></label>
+  </div>
+  <div id="subtitle-jobs" class="jobs"></div>
   <script src="main.js"></script>
 </body>
 </html>

@@ -1,1 +1,1 @@
-{}
+{"default":{"identifier":"default","description":"Both windows: the core API, and the file dialog for choosing videos to subtitle.","local":true,"windows":["main","overlay"],"permissions":["core:default","dialog:default"]}}

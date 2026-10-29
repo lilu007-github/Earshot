@@ -20,3 +20,5 @@ earshot-engine.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 tauri = { version = "2", features = ["tray-icon", "image-png"] }
+# The native file dialog for choosing videos to subtitle.
+tauri-plugin-dialog = "2"
