@@ -1,0 +1,4 @@
+# CTranslate2's CMake build on Windows uses the static MSVC runtime (/MT); Rust links the dynamic one by
+# default, and the two can't be mixed (LNK2038 "RuntimeLibrary mismatch"). Link everything static.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
