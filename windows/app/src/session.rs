@@ -150,6 +150,10 @@ impl Session {
         Self::snapshot_of(&self.shared.lock().unwrap_or_else(|e| e.into_inner()))
     }
 
+    pub fn is_listening(&self) -> bool {
+        self.shared.lock().unwrap_or_else(|e| e.into_inner()).listening
+    }
+
     /// Starts capturing `source`; the recognizer runs on its own thread.
     pub fn start(&mut self, source: Source) -> Result<(), String> {
         if self.capture.is_some() {

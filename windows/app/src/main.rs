@@ -12,7 +12,9 @@ use earshot_engine::capture::Source;
 use earshot_engine::download::{fetch_streaming_model, streaming_model_ready};
 use serde::Serialize;
 use session::{Session, Sink, Snapshot};
-use tauri::{AppHandle, Emitter, Manager, State};
+use tauri::menu::{Menu, MenuItem};
+use tauri::tray::TrayIconBuilder;
+use tauri::{AppHandle, Emitter, Manager, State, WindowEvent};
 
 /// Sends every change to both windows as a "snapshot" event.
 struct WindowSink(AppHandle);
@@ -119,9 +121,61 @@ fn export_srt(app: AppHandle, state: State<'_, AppState>) -> String {
     state.with_session(&app, |session| session.transcript().to_srt(SubtitleText::Bilingual))
 }
 
+/// The tray: start or stop, bring the control window back, show or hide the subtitles, quit. Closing the
+/// control window only hides it, so subtitles keep running in the background; Quit is the way out.
+fn install_tray(app: &AppHandle) -> tauri::Result<()> {
+    let toggle = MenuItem::with_id(app, "toggle", "Start / Stop", true, None::<&str>)?;
+    let show = MenuItem::with_id(app, "show", "Show Earshot", true, None::<&str>)?;
+    let subtitles = MenuItem::with_id(app, "subtitles", "Show / Hide Subtitles", true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", "Quit Earshot", true, None::<&str>)?;
+    let menu = Menu::with_items(app, &[&toggle, &show, &subtitles, &quit])?;
+    let mut tray =
+        TrayIconBuilder::with_id("earshot").menu(&menu).show_menu_on_left_click(true).tooltip("Earshot");
+    if let Some(icon) = app.default_window_icon() {
+        tray = tray.icon(icon.clone());
+    }
+    tray.on_menu_event(|app, event| match event.id().as_ref() {
+        "toggle" => {
+            let state: State<'_, AppState> = app.state();
+            let handle = app.clone();
+            state.with_session(&handle, |session| {
+                if session.is_listening() {
+                    session.stop();
+                } else if let Err(error) = session.start(Source::SystemAudio) {
+                    eprintln!("couldn't start from the tray: {error}");
+                }
+            });
+        }
+        "show" => {
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = window.show();
+                let _ = window.set_focus();
+            }
+        }
+        "subtitles" => {
+            if let Some(window) = app.get_webview_window("overlay") {
+                let visible = window.is_visible().unwrap_or(false);
+                let _ = if visible { window.hide() } else { window.show() };
+            }
+        }
+        "quit" => app.exit(0),
+        _ => {}
+    })
+    .build(app)?;
+    Ok(())
+}
+
 fn main() {
     tauri::Builder::default()
         .manage(AppState { session: Mutex::new(None) })
+        .on_window_event(|window, event| {
+            if window.label() == "main" {
+                if let WindowEvent::CloseRequested { api, .. } = event {
+                    api.prevent_close();
+                    let _ = window.hide();
+                }
+            }
+        })
         .invoke_handler(tauri::generate_handler![
             start,
             stop,
@@ -138,6 +192,7 @@ fn main() {
             let handle = app.handle().clone();
             let state: State<'_, AppState> = app.state();
             state.with_session(&handle, |_| {});
+            install_tray(&handle)?;
             Ok(())
         })
         .run(tauri::generate_context!())

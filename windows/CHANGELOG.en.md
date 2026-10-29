@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- **Tray** (2026-10-29): the tray menu starts / stops, brings the control window back, shows / hides the subtitles and quits; closing the control window only hides it, subtitles keep going, and Quit lives in the tray.
 - **Subtitle style** (2026-10-29): the control window sets the text size, whether the original shows above the translation, the background darkness and how many sentences; remembered on this machine, and the subtitle window asks for it when it opens.
 - **The recognizer downloads on first run** (2026-10-29): the control window offers the download (about 60 MB of used files, streamed out of the 500 MB archive, only four files kept), shows progress, and enables Start when done; the command line's `fetch-models` does the same. The translation models have no download source yet; without them nothing is translated.
 - **The interface** (2026-10-29): two Tauri 2 windows. The subtitle window is transparent, always on top and borderless, shows the newest two sentences (the partial dimmer) with their translations, drags by its background and can be locked so clicks pass through; the control window picks the source (computer audio / microphone), switches translation, starts and stops, shows or locks the subtitles, lists the latest sentences and copies them as SRT. Models load in the background at launch. It starts and runs on the Mac; not yet tried on a real Windows machine.

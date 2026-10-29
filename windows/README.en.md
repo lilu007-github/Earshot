@@ -57,7 +57,7 @@ wav.rs          Reads 16 kHz WAV files (for tests and the command line)
 Files in `app`:
 
 ```
-src/main.rs      Tauri entry and commands: start / stop, source, translation on or off, lock and show the subtitle window, export SRT
+src/main.rs      Tauri entry and commands: start / stop, source, translation on or off, lock and show the subtitle window, export SRT; the tray menu (start / stop, show the window, show / hide subtitles, quit); closing the control window only hides it
 src/session.rs   One session: capture thread → 100 ms chunks → recognizer thread → transcript → both windows; finals go to the translation queue, whose thread is created at startup
 tauri.conf.json  Two windows: main (controls) and overlay (transparent, borderless, always on top, not in the taskbar)
 ui/index.html, main.js      The control window: start / stop, source, translation, show / lock subtitles, subtitle style (text size, original shown or not, background, how many sentences), the latest sentences, copy as SRT; on first run, the recognizer download with its progress
