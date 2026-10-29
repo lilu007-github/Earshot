@@ -67,7 +67,7 @@
 
 1. **Windows 版的现成参考**。"跨平台"一节第 2 条设想的 Rust + sherpa-onnx 核心，它已经跑起来：flexaudio 做 WASAPI 回环采集并排除自己的声音（`src-tauri/src/audio/mod.rs`）；Zipformer 流式识别加三条端点规则（`src-tauri/src/asr/streaming.rs`；它的 SPEC §4.1 提醒 Rust 侧 `OnlineRecognizerConfig` 三条规则默认值是 0，必须显式赋值，否则"能出字但永不切分"，看起来像成功）；CTranslate2 跑 Opus-MT（`src-tauri/src/translate/local_nmt.rs`）；Tauri 透明悬浮窗。它的 CLAUDE.md 记了 Windows 专属的坑：CTranslate2 / MKL 初始化之后再新建线程会卡在加载器锁，所以所有线程启动时预建，翻译模型启动时预热一次。等 `windows/` 合并进来时对照它的选型和这些坑；MIT 许可，代码可以直接借。
 2. （已做，2026-10-29：`SilentCaptureDetector`，见设计文档"抓电脑声音"）**"录到的是静音"的诊断**。每 5 秒算一次 RMS，低于 1e-4 记警告，只在静音状态变化时通知界面（`src-tauri/src/session.rs`）；检测系统音频权限时先问系统"有没有程序在出声"，再采 5.5 秒，分出"被拒绝 / 在出声却录到静音（多半是权限）/ 本来就没声音 / 无法判断"四种结论（`src-tauri/src/permission/mod.rs` 的 `classify_system_audio`），首次创建 tap 弹出授权窗吃掉采样时自动重测一次。Earshot 有音量条和"没人说话自动停止"，但没有明确告诉用户"电脑在出声、Earshot 却收不到，去查权限"。放进首次设置向导和状态栏。
-3. **字幕窗的锁定穿透模式**。"编辑 / 锁定"两态，锁定后点击穿透到下面的视频，托盘和全局快捷键都能切回（`src-tauri/src/overlay/mod.rs`，SPEC §8）。Earshot 的字幕盖在播放器控制条上时会挡住点击；加一个"锁定"开关，⌃⌥S 已经是全局键。
+3. （已做，2026-10-29：`subtitlesLocked`，见设计文档"悬浮字幕窗"）**字幕窗的锁定穿透模式**。"编辑 / 锁定"两态，锁定后点击穿透到下面的视频，托盘和全局快捷键都能切回（`src-tauri/src/overlay/mod.rs`，SPEC §8）。Earshot 的字幕盖在播放器控制条上时会挡住点击；加一个"锁定"开关，⌃⌥S 已经是全局键。
 4. **语言不匹配提醒**。它有"选的语言和听到的对不上"事件（`transcript://language-mismatch`）。Earshot 默认 Automatic 所以问题小，但手动选了"中文"去听英语时，SenseVoice 的语言判断已经能发现，提示一句就行。
 5. **Qwen3-ASR 作为多语言离线识别的候选**。Apache-2.0，972 MB，sherpa-onnx 支持，Silero VAD 切句、只出定稿（`src-tauri/src/asr/offline.rs`）。Windows 版没有 Parakeet 时可以用它；"云端识别"一节做对比测试时一起比。NLLB-200 是非商业许可，不用。
 6. **界面多加几种语言**。Hibiki 的用户可能是日语、韩语母语者，加一份日语 Localizable.strings 不难。
