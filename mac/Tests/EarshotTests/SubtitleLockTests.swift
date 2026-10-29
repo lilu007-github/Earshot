@@ -15,18 +15,24 @@ struct SubtitleLockTests {
         let store = makeStore(defaults: defaults)
         #expect(!store.subtitlesLocked)
         store.subtitlesLocked = true
+        defer { store.subtitlesLocked = false }   // the shared panel controller must not stay locked for other tests
         #expect(defaults.bool(forKey: "subtitlesLocked"))
         #expect(makeStore(defaults: defaults).subtitlesLocked)
     }
 
+    /// A controller of its own, so no window is opened during the tests.
     @Test func theLockedPanelIgnoresTheMouse() {
-        let store = makeStore()
-        let controller = SubtitlePanelController.shared
-        store.subtitlesLocked = true
-        controller.show(store: store)
-        #expect(controller.isLocked)
-        store.subtitlesLocked = false
+        let controller = SubtitlePanelController()
         #expect(!controller.isLocked)
-        controller.hide()
+        controller.setLocked(true)
+        #expect(controller.isLocked)
+        controller.setLocked(false)
+        #expect(!controller.isLocked)
+    }
+
+    @Test func theHintStaysAwayWhileLocked() {
+        #expect(SubtitleHint.isShown(controlsFound: false, locked: false))
+        #expect(!SubtitleHint.isShown(controlsFound: false, locked: true))
+        #expect(!SubtitleHint.isShown(controlsFound: true, locked: false))
     }
 }

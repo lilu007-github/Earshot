@@ -479,6 +479,12 @@ The Codex backend always used `--sandbox read-only`, and the design doc said it 
 
 **Lesson**: don't infer what an AI tool can do from its docs or flag names. Attack it for real with a canary file, see how far it gets, and keep the attack as an integration test, so every tool update is checked again.
 
+## 57. An edit script failed halfway, and the commit went out without its docs
+
+For Lock Subtitles on 2026-10-29 the code and the docs were changed with the same kind of Python script: each replacement asserts its original is unique, then writes the file back. The script failed its assertion on the second file (the English README's sentence wasn't what I remembered), but the first file was already written, and because the script ran before `git commit`, the commit went ahead with half the docs; three docs-only commits followed, against the rule that docs and code go in one commit. Another time an ASCII double quote inside a Python string made the whole script a syntax error, nothing changed, and the commit still passed, because the check only compares the number of headings in the two languages.
+
+**Lesson**: a script that edits several files does every replacement in memory and writes only once all assertions pass; before committing, look at `git status` and `git diff --stat` to see that every file that should change did; equal heading counts don't mean the docs changed.
+
 ## 56. Moving to Swift 6 mode, the compiler found a callback that would crash
 
 The project had always used Swift 5 language mode, where threading problems are only warnings. In 6 there were about 20 compile errors, mostly "this object doesn't say it can be used across threads", fixed by saying so. One was a real problem: in the "record my voice" screen the microphone callback was written in main-thread code but called on the audio thread. Swift 6 checks that such a closure runs on the main thread and crashes when it doesn't, so changing only the mode would have crashed the app the moment a user clicked "record my voice". With every callback called on another thread marked `@Sendable`, the compiler checks what they capture, and this kind of crash is reported at compile time instead of at run time. Two more traps: Swift 6 changed which parameter a trailing closure goes to (forward matching), and a test's closure meant for "language switched" went to another parameter, caught only because the types differed; and `!==` on `AnyObject` inside `#expect` crashes the Swift 6.3 compiler itself, fixed by comparing outside the macro.

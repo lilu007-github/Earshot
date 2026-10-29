@@ -240,7 +240,7 @@ struct SubtitleView: View {
         VStack(spacing: 0) {
             Spacer(minLength: 0)
             VStack(spacing: 6) {
-                if showsControls { controls } else if !controlsFound { hint }
+                if showsControls { controls } else if SubtitleHint.isShown(controlsFound: controlsFound, locked: store.subtitlesLocked) { hint }
                 captionStack
                     .gesture(DragGesture(minimumDistance: 2)
                         .onChanged { _ in window.drag(NSEvent.mouseLocation) }
@@ -340,6 +340,10 @@ enum SubtitleHint {
     static let key = "subtitleControlsFound"
 
     static func isShown(defaults: UserDefaults = .standard) -> Bool { !defaults.bool(forKey: key) }
+
+    /// Until the pointer first rests on the subtitles, and never while they are locked: the hint says to point
+    /// at them, which does nothing then, and a user who locked before ever hovering would keep it for good.
+    static func isShown(controlsFound: Bool, locked: Bool) -> Bool { !controlsFound && !locked }
 }
 
 /// How the floating subtitles look, from Settings > Subtitles.
