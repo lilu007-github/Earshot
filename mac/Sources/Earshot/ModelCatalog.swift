@@ -17,6 +17,8 @@ struct ModelInfo: Equatable, Identifiable {
     let license: String
     /// Licenses that require naming the author (CC BY, FunASR); the notices must then carry the credit.
     let attributionRequired: Bool
+    /// Other work inside the same download that the notices must credit too (a bundle of several models).
+    var alsoCredited: [String] = []
 
     var sizeText: String { "\(sizeMB) MB" }
 }
@@ -27,11 +29,15 @@ enum ModelCatalog {
         original: URL(string: "https://huggingface.co/nvidia/diar_streaming_sortformer_4spk-v2")!,
         conversion: URL(string: "https://huggingface.co/FluidInference/diar-streaming-sortformer-coreml"),
         license: "CC BY 4.0", attributionRequired: true)
+    /// The speaker-diarization bundle: WeSpeaker embeddings with pyannote's segmentation and diarization
+    /// (MIT, and CC BY 4.0 for community-1) and BUT's PLDA parameters.
     static let weSpeaker = ModelInfo(
         id: "wespeaker", name: "WeSpeaker", purpose: "recognizing people by voice", sizeMB: 13,
         original: URL(string: "https://github.com/wenet-e2e/wespeaker")!,
         conversion: URL(string: "https://huggingface.co/FluidInference/speaker-diarization-coreml"),
-        license: "CC BY 4.0", attributionRequired: true)
+        license: "CC BY 4.0", attributionRequired: true,
+        alsoCredited: ["pyannote/speaker-diarization-3.1", "pyannote/segmentation-3.0",
+                       "pyannote/speaker-diarization-community-1", "BUT-FIT"])
     static let kokoro = ModelInfo(
         id: "kokoro", name: "Kokoro", purpose: "natural voice for Speak to Meeting", sizeMB: 700,
         original: URL(string: "https://huggingface.co/hexgrad/Kokoro-82M")!,

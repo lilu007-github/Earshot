@@ -22,6 +22,9 @@ struct ModelCatalogTests {
         if model.attributionRequired {
             #expect(notices.contains(model.license), "\(model.id): license named for attribution")
         }
+        for other in model.alsoCredited {
+            #expect(notices.contains(other), "\(model.id): bundled \(other)")
+        }
     }
 
     @Test(arguments: ["README.md", "README.en.md"])
