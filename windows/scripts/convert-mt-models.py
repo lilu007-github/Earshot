@@ -12,7 +12,11 @@ import shutil
 import subprocess
 import sys
 
+import sentencepiece.sentencepiece_model_pb2 as sentencepiece_model_pb2
 from tokenizers import SentencePieceUnigramTokenizer
+
+# tokenizers' from_spm imports a top-level `sentencepiece_model_pb2`; the sentencepiece package ships it.
+sys.modules["sentencepiece_model_pb2"] = sentencepiece_model_pb2
 
 MODELS = [("Helsinki-NLP/opus-mt-en-zh", "opus-mt-en-zh-ct2"), ("Helsinki-NLP/opus-mt-zh-en", "opus-mt-zh-en-ct2")]
 

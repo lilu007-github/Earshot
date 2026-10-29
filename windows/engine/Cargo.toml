@@ -16,3 +16,17 @@ sherpa-onnx = "2.0.1"
 hound = "3.5"
 # Capturing what the computer plays: WASAPI loopback on Windows, Core Audio process taps on the Mac.
 flexaudio = "0.8"
+
+# Translation with CTranslate2 (built from source by its build script: needs CMake and a C++ compiler). The
+# `tokenizers` feature reads HF tokenizer.json files; the `sentencepiece` feature must stay off, its
+# darts-clone clashes with the copy inside sherpa-onnx's static library. Apple Silicon: Accelerate + ruy.
+[target.'cfg(target_os = "macos")'.dependencies]
+ct2rs = { version = "0.10", default-features = false, features = ["tokenizers", "accelerate", "ruy"] }
+
+# Elsewhere ruy does int8 on its own; Intel MKL (feature "mkl") would be faster on x86-64 but downloads a
+# large prebuilt library, so it waits until speed is measured on a real Windows machine.
+[target.'cfg(not(target_os = "macos"))'.dependencies]
+ct2rs = { version = "0.10", default-features = false, features = ["tokenizers", "ruy"] }
+
+[dependencies.anyhow]
+version = "1"

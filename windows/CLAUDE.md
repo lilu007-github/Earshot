@@ -12,9 +12,11 @@ The Mac app's design (`../mac/docs/DESIGN.md`) is the product reference; this fo
 Run from `windows/`. Rust comes from rustup (`brew install rustup` on the Mac, `rustup default stable`).
 
 ```sh
-cargo test                                   # every crate's tests
+sh scripts/fetch-models.sh                   # once: the bundled recognizer into the models folder
+python3 scripts/convert-mt-models.py         # once, developer only: Opus-MT to CTranslate2 (needs ctranslate2, transformers, sentencepiece, torch, protobuf)
+cargo test                                   # every crate's tests (needs CMake for CTranslate2)
 cargo fmt --all && cargo clippy --all-targets -- -D warnings
-cargo run -p earshot-cli -- transcribe file.wav   # once the engine crate exists
+cargo run -p earshot-cli -- transcribe file.wav --translate
 ```
 
 The core is developed and tested on the Mac; GitHub Actions (`.github/workflows/windows.yml` at the repository
@@ -28,10 +30,12 @@ root) builds and tests the workspace on Windows for every push that touches `win
   values, which default to zero and must be set), `chunker` (100 ms chunks), `transcript` (segments, translations
   matched to the text they translated, SRT and Markdown exports), `translate` (the `Translator` trait and a
   bounded oldest-dropping job queue), `asr` (the `Recognizer` trait).
-- `engine/` (planned): sherpa-onnx streaming recognition, CTranslate2 translation, flexaudio capture (WASAPI
-  loopback on Windows, Core Audio process tap on the Mac, so it runs on the development machine too).
-- `cli/` (planned): a command-line front for the engine, used by integration tests on the Mac's audio fixtures
-  (`../mac/Tests/EarshotTests/Fixtures`) and for trying things without a window.
+- `engine/` (`earshot-engine`): sherpa-onnx streaming recognition, CTranslate2 translation (Opus-MT, two
+  tokenizers, direction by script), flexaudio capture (WASAPI loopback on Windows, Core Audio process tap on the
+  Mac, so it runs on the development machine too). Integration tests use the Mac's audio fixtures
+  (`../mac/Tests/EarshotTests/Fixtures`) and skip when the models aren't downloaded.
+- `cli/` (`earshot-cli`): `transcribe FILE.wav` and `listen`, both with `--translate`, for trying things without
+  a window.
 - `app/` (planned): the Tauri 2 shell: transparent click-through subtitle window, settings, tray.
 
 ## Rules

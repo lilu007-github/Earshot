@@ -4,4 +4,5 @@
 pub mod capture;
 pub mod models;
 pub mod streaming;
+pub mod translation;
 pub mod wav;

@@ -26,6 +26,10 @@ Mac 版几乎每一层都靠苹果的系统能力（语音识别、翻译、本�
 
 `earshot-engine::capture::Capture::start` 用 flexaudio 打开一路源（`SystemLoopback` 排除自己的进程，或 `Mic`），要求输出 16 kHz 单声道，库负责重采样。一个工作线程轮询 `poll_chunk`，每块原样交给调用方的回调（调用方只该把它塞进队列，识别在别的线程做），没数据时查 `terminal_error`（静默空转会让"采集挂了"和"暂时没声音"看起来一样），再歇 5 毫秒。库的事件里挑出两类通知：权限被拒，和"源在出声却全是静音"（Windows 和 Mac 上权限被拒都可能表现为后者，Mac 版设计文档"被拒绝的权限看起来和没声音一样"有详述）。`Capture` 一 drop 就停。选 flexaudio 而不是 cpal，是因为主场景是抓电脑声音，cpal 做不到，用户得装虚拟声卡。
 
+## 翻译：CTranslate2 跑 Opus-MT
+
+Helsinki-NLP 的 Opus-MT 中英、英中两个 Marian 模型，用 CTranslate2 的转换器转成 int8（每个方向 82 MB），`scripts/convert-mt-models.py` 一次做完，顺便把 Marian 的两个 SentencePiece 词表导成 HF 的 tokenizer.json，因为 ct2rs 的 `sentencepiece` 功能会和 sherpa-onnx 静态库里的 darts-clone 符号冲突（AudioScript 记下的坑），只能用 `tokenizers`。`MarianTokenizer` 用源词表编码并追加 `</s>`（Marian 要靠它知道句子在哪结束），用目标词表解码。方向按句子的文字定（`text::is_mostly_chinese`），所以中英混说也能各翻各的。翻译在一个启动时就建好的线程上跑（`translation::spawn_worker`），从有界队列取任务；Windows 上 CTranslate2 / MKL 初始化之后再建线程可能卡在加载器锁，所以线程必须先建。为什么选 CTranslate2：sherpa-onnx 静态链接了 ONNX Runtime，同一个程序里不能再塞第二份，CTranslate2 自带运行时。Mac 上用 Accelerate + ruy；Windows 先只用 ruy，MKL 更快但要下载大库，等真机测了速度再说。
+
 ## 还没做的
 
-翻译（CTranslate2 + Opus-MT）；Tauri 界面；模型校验；Windows 安装包和自动更新。
+翻译模型放到发布仓库供下载和校验；Tauri 界面；模型校验；Windows 安装包和自动更新。

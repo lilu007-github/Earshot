@@ -13,7 +13,7 @@
 | Core language | Rust | — | Capture, recognition and translation are native libraries; one codebase is developed and tested on the Mac and runs on Windows |
 | Capturing computer audio | flexaudio (WASAPI loopback on Windows, Core Audio process tap on the Mac) | MIT | No virtual sound card to install; runs on the Mac too, so the development machine can test it |
 | Recognition | sherpa-onnx streaming Zipformer (bilingual zh/en model, bundled); Qwen3-ASR and others can follow | Apache-2.0 | Streaming, offline, CPU is enough |
-| Translation | Opus-MT on CTranslate2 (zh↔en) | MIT / models Apache-2.0 (en→zh), CC-BY-4.0 (zh→en, attribution required) | Offline translation on the machine; no NLLB-200 (non-commercial licence) |
+| Translation | Opus-MT on CTranslate2 (zh↔en, int8) | MIT / models Apache-2.0 (en→zh), CC-BY-4.0 (zh→en, attribution to Helsinki-NLP required) | Offline translation on the machine; no NLLB-200 (non-commercial licence) |
 | Interface | Tauri 2 (transparent click-through subtitle window, settings, tray) | MIT / Apache-2.0 | Small, driven directly from Rust |
 
 The choices draw on the practice of the open-source [AudioScript](https://github.com/niyongsheng/AudioScript) project (MIT) and the Windows traps it recorded (see CLAUDE.md); the code is our own.
@@ -22,9 +22,9 @@ The choices draw on the practice of the open-source [AudioScript](https://github
 
 ```
 core/      earshot-core: platform-independent logic, pure Rust, with tests
-engine/    earshot-engine: sherpa-onnx streaming recognition and flexaudio capture (done), CTranslate2 translation (planned)
+engine/    earshot-engine: sherpa-onnx streaming recognition, flexaudio capture, CTranslate2 translation
 cli/       earshot-cli: a command line that transcribes WAV files and listens live, for trying settings
-scripts/   fetch-models.sh downloads the bundled model
+scripts/   fetch-models.sh downloads the bundled recognizer; convert-mt-models.py converts Opus-MT to CTranslate2 (developer tool)
 app/       (planned) the Tauri interface
 docs/      design docs
 ```
@@ -49,10 +49,11 @@ lib.rs          Crate overview
 capture.rs      Captures computer audio or the microphone with flexaudio (WASAPI loopback on Windows, Core Audio process tap on the Mac); a worker thread polls and hands each chunk to the caller; notices a refused permission and silence while the source is active
 models.rs       Where models live (EARSHOT_MODEL_DIR or the user's cache); which files make up the streaming model (int8 encoder and joiner, fp32 decoder)
 streaming.rs    sherpa-onnx streaming recognition: fed in 100 ms chunks, the partial rewritten after each, a final when the endpoint rules end the sentence
+translation.rs  Opus-MT Chinese ↔ English (CTranslate2 int8): Marian's two tokenizers, direction by script, the translation thread
 wav.rs          Reads 16 kHz WAV files (for tests and the command line)
 ```
 
-`engine/tests/streaming.rs` really recognizes the English and Chinese conversations among the Mac version's test audio (`../mac/Tests/EarshotTests/Fixtures`), and skips when the model isn't downloaded. `cli/src/main.rs` is the command line.
+`engine/tests/streaming.rs` really recognizes the English and Chinese conversations among the Mac version's test audio (`../mac/Tests/EarshotTests/Fixtures`), `engine/tests/translation.rs` really translates two sentences; both skip when the models aren't there. `cli/src/main.rs` is the command line.
 
 ## Building and testing
 
@@ -63,9 +64,12 @@ cargo test
 cargo fmt --all && cargo clippy --all-targets -- -D warnings
 cargo run -p earshot-cli -- transcribe ../mac/Tests/EarshotTests/Fixtures/conversation.wav [--srt] [--pause-ms 500] [--max-ms 8000]
 cargo run -p earshot-cli -- listen [--mic] [--seconds 30]   # live recognition of computer audio (or the microphone): partials rewritten on the line, finals kept
+cargo run -p earshot-cli -- transcribe FILE.wav --translate   # either command takes --translate: each final gets its Chinese ↔ English translation under it
 ```
 
-The first build downloads sherpa-onnx's prebuilt static library (needs access to GitHub). On the Mac a 25-second conversation is recognized in about 1.3 seconds.
+The first build downloads sherpa-onnx's prebuilt static library (needs access to GitHub) and compiles CTranslate2 from source (needs CMake and a C++ compiler, `brew install cmake`). On the Mac a 25-second conversation is recognized in about 1.3 seconds.
+
+The translation models are converted once (by a developer; hosting them in the releases repository for download is still to do): with a Python that has ctranslate2, transformers, sentencepiece, torch and protobuf, run `python3 scripts/convert-mt-models.py` to get `opus-mt-en-zh-ct2` and `opus-mt-zh-en-ct2` (82 MB each).
 
 The core is developed and tested on the Mac; after a push, GitHub Actions (`.github/workflows/windows.yml` at the repository root) compiles and tests it on Windows; `gh run list --workflow windows.yml` shows the result.
 

@@ -42,6 +42,20 @@ pub fn restore_case(text: &str) -> String {
     out
 }
 
+/// Whether `text` is mostly Chinese (CJK ideographs), deciding the translation direction.
+pub fn is_mostly_chinese(text: &str) -> bool {
+    let letters: Vec<char> = text.chars().filter(|c| c.is_alphabetic()).collect();
+    if letters.is_empty() {
+        return false;
+    }
+    let cjk = letters.iter().filter(|c| is_cjk(**c)).count();
+    cjk * 2 > letters.len()
+}
+
+fn is_cjk(c: char) -> bool {
+    matches!(c as u32, 0x3400..=0x4DBF | 0x4E00..=0x9FFF | 0xF900..=0xFAFF | 0x20000..=0x2FA1F)
+}
+
 /// At least four Latin letters, nine in ten of them capitals.
 fn is_shouted(text: &str) -> bool {
     let latin: Vec<char> = text.chars().filter(|c| c.is_ascii_alphabetic()).collect();
@@ -69,6 +83,14 @@ mod tests {
         assert_eq!(restore_case("NASA and the EU met"), "NASA and the EU met");
         assert_eq!(restore_case("OK"), "OK");
         assert_eq!(restore_case("今天下午三点开会"), "今天下午三点开会");
+    }
+
+    #[test]
+    fn chinese_is_told_from_english() {
+        assert!(is_mostly_chinese("今天下午三点开会"));
+        assert!(is_mostly_chinese("我们用 zoom 开会"));
+        assert!(!is_mostly_chinese("Let's meet at 3 pm"));
+        assert!(!is_mostly_chinese("123"));
     }
 
     #[test]

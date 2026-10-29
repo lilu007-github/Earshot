@@ -13,7 +13,7 @@
 | 核心语言 | Rust | — | 采集、识别、翻译都是原生库；一份代码在 Mac 上开发、测试，在 Windows 上跑 |
 | 采集电脑声音 | flexaudio（Windows 用 WASAPI loopback，Mac 用 Core Audio process tap） | MIT | 不用装虚拟声卡；Mac 上也能跑，开发机就能测 |
 | 识别 | sherpa-onnx 流式 Zipformer（中英双语模型，内置）；以后可加 Qwen3-ASR 等 | Apache-2.0 | 流式、离线、CPU 就够 |
-| 翻译 | CTranslate2 跑 Opus-MT（中英互译） | MIT / 模型 Apache-2.0（en→zh）、CC-BY-4.0（zh→en，须署名） | 本机离线翻译；不用 NLLB-200（非商业许可） |
+| 翻译 | CTranslate2 跑 Opus-MT（中英互译，int8） | MIT / 模型 Apache-2.0（en→zh）、CC-BY-4.0（zh→en，须署名 Helsinki-NLP） | 本机离线翻译；不用 NLLB-200（非商业许可） |
 | 界面 | Tauri 2（透明穿透的字幕窗、设置、托盘） | MIT / Apache-2.0 | 体积小，Rust 直接驱动 |
 
 选型参考了开源项目 [AudioScript](https://github.com/niyongsheng/AudioScript)（MIT）的实践和它记下的 Windows 坑（见 CLAUDE.md），代码是自己写的。
@@ -22,9 +22,9 @@
 
 ```
 core/      earshot-core：与平台无关的逻辑，纯 Rust，有测试
-engine/    earshot-engine：sherpa-onnx 流式识别、flexaudio 采集（已做），CTranslate2 翻译（计划）
+engine/    earshot-engine：sherpa-onnx 流式识别、flexaudio 采集、CTranslate2 翻译
 cli/       earshot-cli：命令行，转写 WAV 文件、实时听电脑声音，试参数用
-scripts/   fetch-models.sh 下载内置模型
+scripts/   fetch-models.sh 下载内置识别模型；convert-mt-models.py 把 Opus-MT 转成 CTranslate2（开发者用）
 app/       （计划）Tauri 界面
 docs/      设计文档
 ```
@@ -49,10 +49,11 @@ lib.rs          crate 说明
 capture.rs      用 flexaudio 采集电脑声音或麦克风（Windows 是 WASAPI loopback，Mac 是 Core Audio process tap），工作线程轮询，每块交给调用方；权限被拒、源在出声却全是静音时通知
 models.rs       模型存放目录（EARSHOT_MODEL_DIR 或用户缓存）；流式模型要哪几个文件（encoder、joiner 用 int8，decoder 用 fp32）
 streaming.rs    sherpa-onnx 流式识别：每 100 毫秒一块喂进去，预览随之改写，端点规则判定句末就出定稿
+translation.rs  Opus-MT 中英互译（CTranslate2 int8）：Marian 的两套分词器、按文字判断方向、翻译线程
 wav.rs          读 16 kHz 的 WAV 文件（测试和命令行用）
 ```
 
-`engine/tests/streaming.rs` 用 Mac 版的测试音频（`../mac/Tests/EarshotTests/Fixtures`）真的识别英语和中文对话，没下载模型时跳过。`cli/src/main.rs` 是命令行。
+`engine/tests/streaming.rs` 用 Mac 版的测试音频（`../mac/Tests/EarshotTests/Fixtures`）真的识别英语和中文对话，`engine/tests/translation.rs` 真的翻译两句话，没有模型时跳过。`cli/src/main.rs` 是命令行。
 
 ## 构建与测试
 
@@ -63,9 +64,12 @@ cargo test
 cargo fmt --all && cargo clippy --all-targets -- -D warnings
 cargo run -p earshot-cli -- transcribe ../mac/Tests/EarshotTests/Fixtures/conversation.wav [--srt] [--pause-ms 500] [--max-ms 8000]
 cargo run -p earshot-cli -- listen [--mic] [--seconds 30]   # 实时识别电脑声音（或麦克风），预览在行内改写，定稿留下
+cargo run -p earshot-cli -- transcribe FILE.wav --translate   # 两个命令都可加 --translate：每句定稿下面出中英互译
 ```
 
-第一次构建会下载 sherpa-onnx 的预编译静态库（需要能连 GitHub）。Mac 上识别 25 秒的对话约 1.3 秒。
+第一次构建会下载 sherpa-onnx 的预编译静态库（需要能连 GitHub），并从源码编译 CTranslate2（需要 CMake 和 C++ 编译器，`brew install cmake`）。Mac 上识别 25 秒的对话约 1.3 秒。
+
+翻译模型要先转换一次（开发者做，之后放到发布仓库供下载，还没做）：用装了 ctranslate2、transformers、sentencepiece、torch、protobuf 的 Python 运行 `python3 scripts/convert-mt-models.py`，得到 `opus-mt-en-zh-ct2`、`opus-mt-zh-en-ct2`（各 82 MB）。
 
 Mac 上开发、测试核心；推送后 GitHub Actions（仓库根目录 `.github/workflows/windows.yml`）在 Windows 上编译并跑测试，`gh run list --workflow windows.yml` 看结果。
 
