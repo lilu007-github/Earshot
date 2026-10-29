@@ -475,6 +475,8 @@ NVIDIA 的端到端流式模型，直接输出每 80 ms 里 4 个"说话人槽�
 - 能单独测试的逻辑都放成纯函数（`SentenceAligner`、`TextCleaner`），涉及模型的部分用集成测试覆盖。
 - Swift 6 语言模式（2026-10-29 起，以前是 5）：编译器检查跨线程的数据竞争。最要紧的一条规则：在主线程（`@MainActor`）代码里写的、没标 `@Sendable` 的闭包，Swift 6 会在它被调用时检查是不是在主线程，在音频线程上调用就直接崩溃。所以凡是在别的线程上调用的回调（麦克风和电脑声音的每个缓冲、Core Audio 的 IO 块、进度）都标成 `@Sendable`；`MicrophoneCapture`、`SystemAudioCapture` 标成 `@MainActor`，析构用 `isolated deinit`。别人的类型不是 `Sendable`、但我们保证一次只有一个地方用的（`TranslationSession` 由每个语言对的队列串行使用，Sortformer 模型只读，`PCMConverter` 交给唯一用它的音频线程，`NSCache` 本身线程安全），用 `@unchecked Sendable` 或 `nonisolated(unsafe)` 并在旁边写明理由。转写文件里的日期改用 `Date.ISO8601FormatStyle`（`Sendable` 的值类型），不再用 `ISO8601DateFormatter`。只该在主线程调用的回调（流水线事件、设备变化）类型写成 `@MainActor @Sendable`，由编译器保证，而不是靠调用处记得切回主线程。`SortformerModels` 的 `@retroactive` 声明在 FluidAudio 自己标成 `Sendable` 那天会报重复，到时删掉那一行即可。
 
+**模型清单**（`ModelCatalog`）：每个模型的用途、大小、原始仓库、Core ML 转换版、许可和是否须署名写在一处；向导和进度提示的大小从这里取，`ModelCatalogTests` 核对第三方许可声明里有它的名字、原始地址、转换地址和（须署名的）许可名，两份 README 的表里有名字和大小。用 Swift 常量而不是 JSON：类型检查免费，又不用再读文件。来自 AudioScript 的 model-catalog.json。
+
 ## 已知限制
 
 - **外放去重是按文字判断的**：麦克风录到的回声如果识别得太乱（相似度低于 0.7），会漏掉；你说的话如果正好和视频里刚说的一样，会被误删。

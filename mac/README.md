@@ -232,6 +232,7 @@ Sources/Earshot/
   WordReplacements.swift                   自定义词汇
   BlackHoleInstaller.swift                 一键安装 BlackHole（下载官方安装包、校验、输一次密码直接装好）
   ModelSource.swift                        模型下载来源（Hugging Face 或国内镜像），失败时换另一个
+  ModelCatalog.swift                       所有模型的清单：用途、大小、来源、许可；界面里的大小从这里取，测试核对许可声明和 README
   Translator.swift                         翻译（苹果 Translation 框架）
   ClaudePolish.swift, AIBackends.swift    可选 AI：润色翻译、摘要、问答；API key 或 Claude Code / Codex 订阅
   SubtitlePanel.swift                      悬浮字幕

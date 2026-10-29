@@ -192,7 +192,8 @@ file in `~/Library/Preferences` on every run.
   it). Most libraries and models used require attribution: adding one means adding it there (`ThirdPartyNoticesTests`).
 - Other pure helpers with tests: `StatusLine` (which message the status bar shows, in order), `WordReplacements` (custom words), `SpeakerStats`, `SpeakerTimeline`,
   `SidebarGroups`, `CalendarMatcher`, `VocabularyNotebook`, `URLCommand` (earshot:// links),
-  `SilentCaptureDetector` (a refused system audio permission, from silence while an app plays), `NotesFolderSync`
+  `SilentCaptureDetector` (a refused system audio permission, from silence while an app plays), `ModelCatalog` (every
+  model with its size, source and license; tests check the notices and READMEs against it), `NotesFolderSync`
   (Markdown copies in a notes folder, written from `saveNow()` when not recording).
 - `TranscriptStore` (UI state; settings through an injected `UserDefaults`, so tests pass `MemoryDefaults`). All
   stored state is declared in `TranscriptStore.swift`; behaviour lives in `TranscriptStore+<Area>.swift`

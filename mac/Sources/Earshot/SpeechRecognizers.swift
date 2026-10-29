@@ -69,7 +69,7 @@ struct ParakeetRecognizer: SpeechRecognizing {
 /// so the window's text is one unit starting where the window starts and matched to a speaker at its middle;
 /// windows already end where the speaker changes.
 struct SenseVoiceRecognizer: SpeechRecognizing {
-    static let modelSize = "460 MB"
+    static let modelSize = ModelCatalog.senseVoice.sizeText
     /// SenseVoice's text-normalization setting that adds punctuation ("withitn").
     static let punctuatedTextNorm: Int32 = 14
 

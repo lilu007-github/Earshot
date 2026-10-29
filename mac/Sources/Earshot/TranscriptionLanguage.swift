@@ -66,14 +66,8 @@ enum TranscriptionLanguage: String, CaseIterable, Codable, Identifiable {
         }
     }
 
-    /// Approximate first-run download for the language's model.
-    var modelSize: String {
-        switch self {
-        case .english: "450 MB"
-        case .japanese: "610 MB"
-        case .chinese, .korean, .cantonese: SenseVoiceRecognizer.modelSize
-        }
-    }
+    /// Approximate first-run download for the language's model (`ModelCatalog`).
+    var modelSize: String { ModelCatalog.recognizer(for: self).sizeText }
 
     /// The language SenseVoice reports ("zh", "yue", "en", "ja", …), if Earshot supports it.
     static func detected(_ code: String?) -> TranscriptionLanguage? {

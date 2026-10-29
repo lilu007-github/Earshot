@@ -232,6 +232,7 @@ Sources/Earshot/
   WordReplacements.swift                   Custom Words
   BlackHoleInstaller.swift                 One-click BlackHole install (downloads the official package, checks it, installs it after one password prompt)
   ModelSource.swift                        Where models download from (Hugging Face or its mainland China mirror), with fallback
+  ModelCatalog.swift                       The list of every model: purpose, size, source, license; the sizes in the app come from it, and tests check the notices and the READMEs against it
   Translator.swift                         Translation (Apple Translation framework)
   ClaudePolish.swift, AIBackends.swift    Optional AI: translation polishing, summaries, Q&A; API key or Claude Code / Codex subscription
   SubtitlePanel.swift                      Floating subtitles

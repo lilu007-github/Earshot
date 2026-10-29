@@ -71,7 +71,7 @@
 4. （已做，2026-10-29：`LanguageMismatch`，只覆盖 SenseVoice 读的语言，见设计文档“多语言”）**语言不匹配提醒**。它有"选的语言和听到的对不上"事件（`transcript://language-mismatch`）。Earshot 默认 Automatic 所以问题小，但手动选了"中文"去听英语时，SenseVoice 的语言判断已经能发现，提示一句就行。
 5. **Qwen3-ASR 作为多语言离线识别的候选**。Apache-2.0，972 MB，sherpa-onnx 支持，Silero VAD 切句、只出定稿（`src-tauri/src/asr/offline.rs`）。Windows 版没有 Parakeet 时可以用它；"云端识别"一节做对比测试时一起比。NLLB-200 是非商业许可，不用。
 6. **界面多加几种语言**。Hibiki 的用户可能是日语、韩语母语者，加一份日语 Localizable.strings 不难。
-7. **机器可读的模型清单**（`src-tauri/assets/model-catalog.json`）：每个模型的下载地址、sha256、大小、许可和是否要署名写在一个 JSON 里，设置页和许可声明从它生成。Earshot 的 ThirdPartyNotices.txt 是手写的，新加模型容易漏。
+7. （已做，2026-10-29：`ModelCatalog`，用 Swift 常量而不是 JSON，测试核对许可声明和 README）**机器可读的模型清单**（`src-tauri/assets/model-catalog.json`）：每个模型的下载地址、sha256、大小、许可和是否要署名写在一个 JSON 里，设置页和许可声明从它生成。Earshot 的 ThirdPartyNotices.txt 是手写的，新加模型容易漏。
 
 **不借鉴的**：Tauri 悬浮窗为了盖住别人的全屏不得不换类成 NSPanel 并用私有 API，Earshot 是原生 NSPanel 加 fullScreenAuxiliary，早就做到了；它只翻译定稿不翻译预览，Earshot 的灰字实时翻译体验更好；匿名统计和 Earshot 的全本机立场相悖。
 

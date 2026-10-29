@@ -74,7 +74,7 @@ enum SetupAssistant {
 
         var size: String {
             switch self {
-            case .speakers: "250 MB"
+            case .speakers: ModelCatalog.sortformer.sizeText
             case .recognition(let language): language.modelSize
             }
         }
