@@ -90,8 +90,19 @@ struct SenseVoiceRecognizer: SpeechRecognizing {
         let language = Self.language(fixed: fixedLanguage, detected: detected, text: text)
         var recognition = Self.recognition(text: text, language: language, offset: offset,
                                            duration: Double(audio.count) / SpeakerTracker.sampleRate)
-        if fixedLanguage != nil, let detected, detected != language { recognition.heard = detected }
+        recognition.heard = Self.heard(fixed: fixedLanguage, detected: detected)
         return recognition
+    }
+
+    /// The language SenseVoice heard when it disagrees with the fixed one, for the status bar's hint. Compared
+    /// with the fixed language, not the reported one: with 中文 fixed, an English sentence is reported as English
+    /// (code switching), yet it is exactly the case the hint is for. Mandarin and Cantonese count as agreeing:
+    /// SenseVoice labels one as the other often enough to cry wolf.
+    static func heard(fixed: TranscriptionLanguage?, detected: TranscriptionLanguage?) -> TranscriptionLanguage? {
+        guard let fixed, let detected, detected != fixed else { return nil }
+        let chinese: Set<TranscriptionLanguage> = [.chinese, .cantonese]
+        if chinese.contains(fixed), chinese.contains(detected) { return nil }
+        return detected
     }
 
     /// The language a window is reported in. With a fixed language, an English sentence (SenseVoice says English

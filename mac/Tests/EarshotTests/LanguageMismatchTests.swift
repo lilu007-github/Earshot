@@ -56,4 +56,36 @@ struct LanguageMismatchStoreTests {
         for _ in 0..<4 { store.handle(.committed([piece("hello", heard: .english)]), from: .system) }
         #expect(store.languageMismatch == nil)
     }
+
+    /// Chinese spoken into the microphone doesn't hide that the video on system audio is English.
+    @Test func eachSourceIsJudgedOnItsOwn() {
+        let store = makeStore()
+        store.languageChoice = .chinese
+        for _ in 0..<3 {
+            store.handle(.committed([piece("hello there", heard: .english)]), from: .system)
+            store.handle(.committed([piece("你好", heard: nil)]), from: .microphone)
+        }
+        #expect(store.mismatchBySource[.system] == .english)
+        #expect(store.mismatchBySource[.microphone] == nil)
+        #expect(store.languageMismatch == .english)
+        // The video switches to Chinese: that source agrees again and the hint goes.
+        store.handle(.committed([piece("大家好", heard: nil)]), from: .system)
+        #expect(store.languageMismatch == nil)
+    }
+}
+
+/// What SenseVoice reports as heard, compared with the fixed language rather than the reported one.
+struct HeardLanguageTests {
+    @Test func englishUnderAFixedChineseIsHeard() {
+        #expect(SenseVoiceRecognizer.heard(fixed: .chinese, detected: .english) == .english)
+        #expect(SenseVoiceRecognizer.heard(fixed: .korean, detected: .japanese) == .japanese)
+    }
+
+    @Test func agreementAutomaticAndMandarinCantoneseAreNotMismatches() {
+        #expect(SenseVoiceRecognizer.heard(fixed: .chinese, detected: .chinese) == nil)
+        #expect(SenseVoiceRecognizer.heard(fixed: nil, detected: .english) == nil)
+        #expect(SenseVoiceRecognizer.heard(fixed: .chinese, detected: nil) == nil)
+        #expect(SenseVoiceRecognizer.heard(fixed: .chinese, detected: .cantonese) == nil)
+        #expect(SenseVoiceRecognizer.heard(fixed: .cantonese, detected: .chinese) == nil)
+    }
 }

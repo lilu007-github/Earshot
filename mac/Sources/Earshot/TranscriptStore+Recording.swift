@@ -183,8 +183,8 @@ extension TranscriptStore {
             status = .running
             lastActivity = .now
             stoppedForSilence = false
-            mismatchDetector.reset()
-            languageMismatch = nil
+            mismatchDetectors.removeAll()
+            mismatchBySource.removeAll()
             watchLevels()
             // Speaker keys repeat across transcripts (each starts at run 1), so attempts start over.
             liveRecognitionAttempts.removeAll()
@@ -378,6 +378,8 @@ extension TranscriptStore {
         timelines[source] = nil
         levels[source] = nil
         if source == .system { systemAudioBlocked = nil }
+        mismatchDetectors[source] = nil
+        mismatchBySource[source] = nil
         await pipeline.finish()
         // Let the last sentence's events land before letting held text through.
         await Task.yield()
@@ -487,9 +489,10 @@ extension TranscriptStore {
         }
         if case .committed(let pieces) = event, let fixed = languageChoice {
             for piece in pieces {
-                if let heard = mismatchDetector.note(heard: piece.heard) {
-                    Log.recording.info("Language set to \(fixed.rawValue, privacy: .public) but \(heard.rawValue, privacy: .public) keeps being heard")
-                    languageMismatch = heard
+                if piece.heard == nil, mismatchBySource[source] != nil { mismatchBySource[source] = nil }   // agrees again
+                if let heard = mismatchDetectors[source, default: LanguageMismatch()].note(heard: piece.heard) {
+                    Log.recording.info("Language set to \(fixed.rawValue, privacy: .public) but \(source.rawValue, privacy: .public) keeps hearing \(heard.rawValue, privacy: .public)")
+                    mismatchBySource[source] = heard
                 }
             }
         }
