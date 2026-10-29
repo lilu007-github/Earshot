@@ -64,7 +64,7 @@ struct SubtitlesView: View {
                     }
                 }
                 Toggle("Also Make a Copy with the Subtitles in the Picture", isOn: $burnsIn)
-                    .help("For a TV: subtitles drawn into the video show however you cast it, even AirPlay from QuickTime or Safari, which sends no subtitle files. Re-encodes the video, so it takes a few minutes per hour more, and the subtitles can't be turned off")
+                    .help("For a TV: subtitles drawn into the video show however you cast it, even AirPlay from QuickTime or Safari, which sends no subtitle files. Re-encodes the video, which takes about a sixth of its length more (10 minutes for an hour), and the subtitles can't be turned off")
                     .disabled(isMaking)
                 ForEach(Array(made.enumerated()), id: \.offset) { _, item in
                     LabeledContent {

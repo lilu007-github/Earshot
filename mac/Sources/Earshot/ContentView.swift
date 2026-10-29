@@ -421,7 +421,7 @@ struct ContentView: View {
                     }
                 }
                 .disabled(!canMakeSubtitledVideo)
-                .help("A copy of the transcribed video with the subtitles drawn into the picture, for a TV or any player")
+                .help("A copy of the transcribed video with the subtitles drawn into the picture, for a TV or any player; takes about a sixth of the video's length")
                 Button("Plain Text…") { export(.text) }
                 Button("Recording (Audio)…") { exportRecording() }
                     .disabled(store.session.recordings?.isEmpty ?? true)

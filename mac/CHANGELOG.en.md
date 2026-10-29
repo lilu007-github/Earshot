@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- **How long a video with subtitles takes**: measured at about a sixth of the video's length (10 minutes for an hour), now said in the Export menu and in Hibiki, which used to say only "a few minutes".
+
 ## 0.16 (2026-10-21)
 
 - **Version 0.16**: What's New shows "Videos with subtitles in the picture" and "Safer with Codex".
