@@ -61,6 +61,20 @@
 
 计划：先用免费方式做自己用的版本，主打面对面对话（iPhone 只能录麦克风）和查看转写；把能共用的代码拆成共享的 Swift 包。用下来有价值再考虑付费账号和 iCloud 同步。
 
+## 向 AudioScript 借鉴的（2026-10-29）
+
+来源：[AudioScript 声稿](https://github.com/niyongsheng/AudioScript)（niyongsheng，MIT 许可，v0.4.0，2026-10-29 仍在更新）。Tauri 2 + React + Rust，一套代码出 macOS 14.2+、Windows 10+、Ubuntu，只做一件事：监听电脑声音，悬浮窗出"原文 + 译文"双语字幕，定位和 Hibiki 重合。识别用 sherpa-onnx 的流式 Zipformer（中英，58 MB 内置）、可选 Qwen3-ASR 0.6B（多语言、离线、句末出字）、macOS 26 上的 SpeechAnalyzer；翻译用 CTranslate2 跑 Opus-MT（中英互译，内置）、可选 NLLB-200（CC-BY-NC，不能商用）、macOS 26 的系统翻译；采集用 Rust 的 flexaudio 库（Mac 是 Core Audio process tap，Windows 是 WASAPI loopback）。约 1.5 万行 Rust 加 1 万行 TypeScript，只有 Rust 单元测试。没有说话人、历史、搜索、摘要、导入、回放、说给会议听，段落只在内存里、只能导出 Markdown；界面 8 种语言；Aptabase 匿名统计默认开；GitHub Actions 出三个平台的安装包和自动更新。功能上 Earshot 全面得多，它的长处在跨平台和悬浮窗的打磨。下面按价值排序，括号里是它仓库里的位置。
+
+1. **Windows 版的现成参考**。"跨平台"一节第 2 条设想的 Rust + sherpa-onnx 核心，它已经跑起来：flexaudio 做 WASAPI 回环采集并排除自己的声音（`src-tauri/src/audio/mod.rs`）；Zipformer 流式识别加三条端点规则（`src-tauri/src/asr/streaming.rs`；它的 SPEC §4.1 提醒 Rust 侧 `OnlineRecognizerConfig` 三条规则默认值是 0，必须显式赋值，否则"能出字但永不切分"，看起来像成功）；CTranslate2 跑 Opus-MT（`src-tauri/src/translate/local_nmt.rs`）；Tauri 透明悬浮窗。它的 CLAUDE.md 记了 Windows 专属的坑：CTranslate2 / MKL 初始化之后再新建线程会卡在加载器锁，所以所有线程启动时预建，翻译模型启动时预热一次。等 `windows/` 合并进来时对照它的选型和这些坑；MIT 许可，代码可以直接借。
+2. **"录到的是静音"的诊断**。每 5 秒算一次 RMS，低于 1e-4 记警告，只在静音状态变化时通知界面（`src-tauri/src/session.rs`）；检测系统音频权限时先问系统"有没有程序在出声"，再采 5.5 秒，分出"被拒绝 / 在出声却录到静音（多半是权限）/ 本来就没声音 / 无法判断"四种结论（`src-tauri/src/permission/mod.rs` 的 `classify_system_audio`），首次创建 tap 弹出授权窗吃掉采样时自动重测一次。Earshot 有音量条和"没人说话自动停止"，但没有明确告诉用户"电脑在出声、Earshot 却收不到，去查权限"。放进首次设置向导和状态栏。
+3. **字幕窗的锁定穿透模式**。"编辑 / 锁定"两态，锁定后点击穿透到下面的视频，托盘和全局快捷键都能切回（`src-tauri/src/overlay/mod.rs`，SPEC §8）。Earshot 的字幕盖在播放器控制条上时会挡住点击；加一个"锁定"开关，⌃⌥S 已经是全局键。
+4. **语言不匹配提醒**。它有"选的语言和听到的对不上"事件（`transcript://language-mismatch`）。Earshot 默认 Automatic 所以问题小，但手动选了"中文"去听英语时，SenseVoice 的语言判断已经能发现，提示一句就行。
+5. **Qwen3-ASR 作为多语言离线识别的候选**。Apache-2.0，972 MB，sherpa-onnx 支持，Silero VAD 切句、只出定稿（`src-tauri/src/asr/offline.rs`）。Windows 版没有 Parakeet 时可以用它；"云端识别"一节做对比测试时一起比。NLLB-200 是非商业许可，不用。
+6. **界面多加几种语言**。Hibiki 的用户可能是日语、韩语母语者，加一份日语 Localizable.strings 不难。
+7. **机器可读的模型清单**（`src-tauri/assets/model-catalog.json`）：每个模型的下载地址、sha256、大小、许可和是否要署名写在一个 JSON 里，设置页和许可声明从它生成。Earshot 的 ThirdPartyNotices.txt 是手写的，新加模型容易漏。
+
+**不借鉴的**：Tauri 悬浮窗为了盖住别人的全屏不得不换类成 NSPanel 并用私有 API，Earshot 是原生 NSPanel 加 fullScreenAuxiliary，早就做到了；它只翻译定稿不翻译预览，Earshot 的灰字实时翻译体验更好；匿名统计和 Earshot 的全本机立场相悖。
+
 ## 热词增强（让模型直接认对自定义词汇）
 
 现在的"自定义词汇"是定稿后的文字替换：只能改正已知的错法（"lou lee" → "Lu Li"），改不了没见过的错法。FluidAudio 有 `VocabularyBoostingSession`：用一个单独的 CTC 模型（parakeet-ctc-110m，约 100 MB）在音频里找词表里的词，再重新打分改写 Parakeet 的结果。
