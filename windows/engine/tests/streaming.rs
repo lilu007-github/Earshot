@@ -1,5 +1,5 @@
 //! Real recognition of the Mac version's test audio (English and Chinese conversations at 16 kHz), when the
-//! bundled model has been downloaded (`scripts/fetch-models.sh`); skipped with a note otherwise.
+//! bundled model has been downloaded (`earshot-cli fetch-models`); skipped with a note otherwise.
 
 use std::path::PathBuf;
 

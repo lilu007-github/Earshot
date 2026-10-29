@@ -20,7 +20,7 @@ Mac 版几乎每一层都靠苹果的系统能力（语音识别、翻译、本�
 
 ## 识别：sherpa-onnx 流式 Zipformer
 
-`earshot-engine` 的 `StreamingRecognizer` 实现 `Recognizer`：每 100 毫秒一块喂给 sherpa-onnx 的 `OnlineRecognizer`，`is_ready` 就解码，解码后问 `is_endpoint`，是就把当前文字作为定稿交出去并 `reset`，否则当前文字作为预览（文字没变就不重复发）。时间按喂进去的采样数算。内置模型是 k2-fsa 的小号中英双语流式 Zipformer（2023-02-16，Apache-2.0）：encoder 和 joiner 用 int8（体积三分之一，准确率几乎不变），decoder 保持 fp32（量化对它伤害不成比例），`StreamingModelFiles::discover` 按文件名挑。模型不进仓库，`scripts/fetch-models.sh` 下载到用户缓存目录，`models_dir` 由 `EARSHOT_MODEL_DIR` 覆盖。这个模型把英文全写成大写，`text::restore_case` 改回句首大写。Mac 上 25 秒的对话 1.3 秒识别完，所以实时字幕的延迟主要来自句末判定，不是计算。
+`earshot-engine` 的 `StreamingRecognizer` 实现 `Recognizer`：每 100 毫秒一块喂给 sherpa-onnx 的 `OnlineRecognizer`，`is_ready` 就解码，解码后问 `is_endpoint`，是就把当前文字作为定稿交出去并 `reset`，否则当前文字作为预览（文字没变就不重复发）。时间按喂进去的采样数算。内置模型是 k2-fsa 的小号中英双语流式 Zipformer（2023-02-16，Apache-2.0）：encoder 和 joiner 用 int8（体积三分之一，准确率几乎不变），decoder 保持 fp32（量化对它伤害不成比例），`StreamingModelFiles::discover` 按文件名挑。模型不进仓库，`earshot-cli fetch-models` 下载到用户缓存目录，`models_dir` 由 `EARSHOT_MODEL_DIR` 覆盖。这个模型把英文全写成大写，`text::restore_case` 改回句首大写。Mac 上 25 秒的对话 1.3 秒识别完，所以实时字幕的延迟主要来自句末判定，不是计算。
 
 ## 第二遍：SenseVoice 重读每一句
 
