@@ -22,8 +22,8 @@
 
 ```
 core/      earshot-core：与平台无关的逻辑，纯 Rust，有测试
-engine/    earshot-engine：sherpa-onnx 流式识别（已做）、CTranslate2 翻译和 flexaudio 采集（计划）
-cli/       earshot-cli：命令行，转写 WAV 文件，试参数用
+engine/    earshot-engine：sherpa-onnx 流式识别、flexaudio 采集（已做），CTranslate2 翻译（计划）
+cli/       earshot-cli：命令行，转写 WAV 文件、实时听电脑声音，试参数用
 scripts/   fetch-models.sh 下载内置模型
 app/       （计划）Tauri 界面
 docs/      设计文档
@@ -46,6 +46,7 @@ translate.rs    翻译器接口和有界队列（翻译线程跟不上时丢最�
 
 ```
 lib.rs          crate 说明
+capture.rs      用 flexaudio 采集电脑声音或麦克风（Windows 是 WASAPI loopback，Mac 是 Core Audio process tap），工作线程轮询，每块交给调用方；权限被拒、源在出声却全是静音时通知
 models.rs       模型存放目录（EARSHOT_MODEL_DIR 或用户缓存）；流式模型要哪几个文件（encoder、joiner 用 int8，decoder 用 fp32）
 streaming.rs    sherpa-onnx 流式识别：每 100 毫秒一块喂进去，预览随之改写，端点规则判定句末就出定稿
 wav.rs          读 16 kHz 的 WAV 文件（测试和命令行用）
@@ -61,6 +62,7 @@ sh scripts/fetch-models.sh     # 一次：下载内置识别模型（约 60 MB �
 cargo test
 cargo fmt --all && cargo clippy --all-targets -- -D warnings
 cargo run -p earshot-cli -- transcribe ../mac/Tests/EarshotTests/Fixtures/conversation.wav [--srt] [--pause-ms 500] [--max-ms 8000]
+cargo run -p earshot-cli -- listen [--mic] [--seconds 30]   # 实时识别电脑声音（或麦克风），预览在行内改写，定稿留下
 ```
 
 第一次构建会下载 sherpa-onnx 的预编译静态库（需要能连 GitHub）。Mac 上识别 25 秒的对话约 1.3 秒。

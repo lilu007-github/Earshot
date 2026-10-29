@@ -22,6 +22,10 @@ Almost every layer of the Mac version leans on Apple's system features (speech r
 
 `earshot-engine`'s `StreamingRecognizer` implements `Recognizer`: each 100 ms chunk goes to sherpa-onnx's `OnlineRecognizer`, which decodes while `is_ready`; after decoding, `is_endpoint` decides whether the current text becomes a final (then `reset`) or stays the partial (not resent while unchanged). Times come from the number of samples fed. The bundled model is k2-fsa's small bilingual zh/en streaming Zipformer (2023-02-16, Apache-2.0): int8 encoder and joiner (a third of the size, as accurate), fp32 decoder (quantization hurts it out of proportion), picked by file name in `StreamingModelFiles::discover`. Models stay out of the repository; `scripts/fetch-models.sh` downloads them into the user's cache, and `models_dir` can be overridden with `EARSHOT_MODEL_DIR`. The model writes English in capitals; `text::restore_case` restores sentence case. On the Mac a 25-second conversation is recognized in 1.3 s, so live-subtitle latency comes from the endpoint decision, not the computation.
 
+## Capture: flexaudio
+
+`earshot-engine::capture::Capture::start` opens one source with flexaudio (`SystemLoopback` excluding this process, or `Mic`), asking for 16 kHz mono; the library resamples. A worker thread polls `poll_chunk` and hands each chunk unchanged to the caller's callback (which should only queue it; recognition runs on another thread), checks `terminal_error` when there is none (idling silently would make "capture died" look like "nothing playing"), then sleeps 5 ms. Two kinds of the library's events become notices: a refused permission, and "silent while the source is active" (on Windows and the Mac a refused permission can look like that; the Mac design doc's "A refused permission looks like silence" has the details). Dropping the `Capture` stops it. flexaudio rather than cpal because the main case is capturing what the computer plays, which cpal can't do without a virtual sound card.
+
 ## Not done yet
 
-The engine's translation (CTranslate2 + Opus-MT) and capture (flexaudio); the Tauri interface; model verification; the Windows installer and auto-update.
+Translation (CTranslate2 + Opus-MT); the Tauri interface; model verification; the Windows installer and auto-update.

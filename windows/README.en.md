@@ -22,8 +22,8 @@ The choices draw on the practice of the open-source [AudioScript](https://github
 
 ```
 core/      earshot-core: platform-independent logic, pure Rust, with tests
-engine/    earshot-engine: sherpa-onnx streaming recognition (done), CTranslate2 translation and flexaudio capture (planned)
-cli/       earshot-cli: a command line that transcribes WAV files, for trying settings
+engine/    earshot-engine: sherpa-onnx streaming recognition and flexaudio capture (done), CTranslate2 translation (planned)
+cli/       earshot-cli: a command line that transcribes WAV files and listens live, for trying settings
 scripts/   fetch-models.sh downloads the bundled model
 app/       (planned) the Tauri interface
 docs/      design docs
@@ -46,6 +46,7 @@ Files in `engine/src`:
 
 ```
 lib.rs          Crate overview
+capture.rs      Captures computer audio or the microphone with flexaudio (WASAPI loopback on Windows, Core Audio process tap on the Mac); a worker thread polls and hands each chunk to the caller; notices a refused permission and silence while the source is active
 models.rs       Where models live (EARSHOT_MODEL_DIR or the user's cache); which files make up the streaming model (int8 encoder and joiner, fp32 decoder)
 streaming.rs    sherpa-onnx streaming recognition: fed in 100 ms chunks, the partial rewritten after each, a final when the endpoint rules end the sentence
 wav.rs          Reads 16 kHz WAV files (for tests and the command line)
@@ -61,6 +62,7 @@ sh scripts/fetch-models.sh     # once: downloads the bundled recognizer (about 6
 cargo test
 cargo fmt --all && cargo clippy --all-targets -- -D warnings
 cargo run -p earshot-cli -- transcribe ../mac/Tests/EarshotTests/Fixtures/conversation.wav [--srt] [--pause-ms 500] [--max-ms 8000]
+cargo run -p earshot-cli -- listen [--mic] [--seconds 30]   # live recognition of computer audio (or the microphone): partials rewritten on the line, finals kept
 ```
 
 The first build downloads sherpa-onnx's prebuilt static library (needs access to GitHub). On the Mac a 25-second conversation is recognized in about 1.3 seconds.

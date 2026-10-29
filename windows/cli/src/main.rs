@@ -1,6 +1,8 @@
 //! `earshot-cli transcribe FILE.wav [--srt] [--pause-ms N] [--max-ms N]`: recognizes a 16 kHz WAV with the
 //! bundled streaming model and prints the sentences with their times, or an SRT file. The two numbers override
 //! the endpoint rules (silence that ends a sentence, longest sentence) for trying settings out.
+//! `earshot-cli listen [--mic] [--seconds N]`: live recognition of what the computer plays (or the
+//! microphone), partials rewritten on the line, finals kept; stops after N seconds (default 30).
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -9,6 +11,7 @@ use earshot_core::asr::Recognizer;
 use earshot_core::chunker::Chunker;
 use earshot_core::endpoint::EndpointConfig;
 use earshot_core::transcript::{clock_time, SubtitleText, Transcript};
+use earshot_engine::capture::{Capture, Notice, Source};
 use earshot_engine::models::{models_dir, STREAMING_MODEL};
 use earshot_engine::streaming::StreamingRecognizer;
 use earshot_engine::wav::read_mono_16k;
@@ -33,8 +36,21 @@ fn main() -> ExitCode {
                 }
             }
         }
+        Some("listen") => {
+            let source =
+                if args.iter().any(|a| a == "--mic") { Source::Microphone } else { Source::SystemAudio };
+            let seconds = number_after(&args, "--seconds").unwrap_or(30);
+            match listen(source, seconds) {
+                Ok(()) => ExitCode::SUCCESS,
+                Err(error) => {
+                    eprintln!("{error}");
+                    ExitCode::FAILURE
+                }
+            }
+        }
         _ => {
             eprintln!("usage: earshot-cli transcribe FILE.wav [--srt] [--pause-ms N] [--max-ms N]");
+            eprintln!("       earshot-cli listen [--mic] [--seconds N]");
             ExitCode::FAILURE
         }
     }
@@ -65,6 +81,65 @@ fn transcribe(path: &Path, srt: bool, endpoint: EndpointConfig) -> Result<(), St
     } else {
         for segment in transcript.segments().iter().filter(|s| s.is_final()) {
             println!("[{}] {}", clock_time(segment.start_ms), segment.text);
+        }
+    }
+    Ok(())
+}
+
+/// Live recognition: the capture thread sends chunks over a channel; this thread recognizes and prints.
+fn listen(source: Source, seconds: u32) -> Result<(), String> {
+    use std::io::Write as _;
+    use std::sync::mpsc;
+    use std::time::{Duration, Instant};
+
+    let model = models_dir().join(STREAMING_MODEL);
+    let mut recognizer =
+        StreamingRecognizer::new(&model, EndpointConfig::default()).map_err(|e| e.to_string())?;
+    let (sender, receiver) = mpsc::channel::<Vec<f32>>();
+    let (notices, notice_receiver) = mpsc::channel::<Notice>();
+    let mut chunker = Chunker::default();
+    let capture = Capture::start(
+        source,
+        move |samples| {
+            for chunk in chunker.push(samples) {
+                let _ = sender.send(chunk);
+            }
+        },
+        move |notice| {
+            let _ = notices.send(notice);
+        },
+    )
+    .map_err(|e| e.to_string())?;
+    eprintln!("listening to {source:?} at {} Hz for {seconds} s…", capture.native_sample_rate());
+    let deadline = Instant::now() + Duration::from_secs(seconds as u64);
+    let mut transcript = Transcript::new();
+    let mut shown_partial = String::new();
+    while Instant::now() < deadline {
+        while let Ok(notice) = notice_receiver.try_recv() {
+            eprintln!("notice: {notice:?}");
+        }
+        let Ok(chunk) = receiver.recv_timeout(Duration::from_millis(200)) else { continue };
+        for segment in recognizer.feed(&chunk).map_err(|e| e.to_string())? {
+            let is_final = segment.is_final();
+            let text = segment.text.clone();
+            transcript.apply(segment);
+            if is_final {
+                println!(
+                    "\r\x1b[2K[{}] {text}",
+                    clock_time(transcript.segments().last().map_or(0, |s| s.start_ms))
+                );
+                shown_partial.clear();
+            } else if text != shown_partial {
+                print!("\r\x1b[2K… {text}");
+                let _ = std::io::stdout().flush();
+                shown_partial = text;
+            }
+        }
+    }
+    drop(capture);
+    for segment in recognizer.flush().map_err(|e| e.to_string())? {
+        if segment.is_final() {
+            println!("\r\x1b[2K[{}] {}", clock_time(segment.start_ms), segment.text);
         }
     }
     Ok(())

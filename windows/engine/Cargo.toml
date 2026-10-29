@@ -14,3 +14,5 @@ thiserror.workspace = true
 sherpa-onnx = "2.0.1"
 # Reading WAV files, for file transcription and the tests.
 hound = "3.5"
+# Capturing what the computer plays: WASAPI loopback on Windows, Core Audio process taps on the Mac.
+flexaudio = "0.8"

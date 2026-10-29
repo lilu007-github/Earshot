@@ -4,5 +4,6 @@
 
 ## 未发布
 
+- **采集电脑声音**（2026-10-29）：`earshot-engine` 用 flexaudio 采集电脑播放的声音或麦克风（Windows 是 WASAPI loopback，Mac 是 Core Audio process tap），输出 16 kHz 单声道；`earshot-cli listen` 实时识别。Mac 上打开系统声音采集正常（设备 48 kHz）。
 - **流式识别**（2026-10-29）：`earshot-engine` 用 sherpa-onnx 跑内置的中英双语流式 Zipformer（encoder、joiner 用 int8，decoder 用 fp32），端点规则判定句末；`earshot-cli transcribe` 转写 WAV 文件并可试端点参数；集成测试真的识别 Mac 版的英语和中文测试对话。实测对话里的停顿不到 0.7 秒，字幕模式的句末停顿改为 0.5 秒。模型全大写的英文改回正常大小写。
 - **开始做 Windows 版**（2026-10-29）：Rust 工作区和与平台无关的核心 crate `earshot-core`：段落（预览 / 定稿、id 不变）、句子端点参数（字幕 / 听写两套，换算成 sherpa-onnx 的规则）、100 毫秒切块、转写（译文只接受对应当时原文的那份，导出 SRT 和 Markdown）、翻译任务队列（有界、丢最旧）。17 个测试。GitHub Actions 在 Windows 上编译并跑测试。
