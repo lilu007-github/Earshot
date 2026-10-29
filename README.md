@@ -9,7 +9,7 @@
 | 平台 | 目录 | 说明 |
 |---|---|---|
 | macOS | [`mac/`](mac/) | Swift / SwiftUI，用苹果的语音识别、翻译和本机模型。功能、构建和测试见 [mac/README.md](mac/README.md) |
-| Windows | `windows/` | 准备合并进来，独立开发 |
+| Windows | [`windows/`](windows/) | Rust 核心（sherpa-onnx、CTranslate2、flexaudio）加 Tauri 界面，2026-10-29 开始，开发中。见 [windows/README.md](windows/README.md) |
 
 两个版本代码不共用（各自用自己平台的系统能力），分别在自己的目录里开发，互不影响。
 
@@ -17,7 +17,7 @@
 
 ```
 mac/        Mac 版：代码、测试、脚本、文档
-windows/    Windows 版（待合并）
+windows/    Windows 版：Rust 工作区、文档
 shared/     计划中：两边共用、但不是代码的东西（模型清单、测试音频和期望结果、提示词、功能说明）
 ```
 

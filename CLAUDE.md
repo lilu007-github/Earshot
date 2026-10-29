@@ -7,7 +7,8 @@ independently in one repository.
 
 - `mac/`: the Swift / SwiftUI app. Its rules, architecture and commands are in `mac/CLAUDE.md`; run its
   commands from `mac/`.
-- `windows/`: the Windows app (being merged in), with its own rules in `windows/CLAUDE.md`.
+- `windows/`: the Windows app (a Rust workspace, in development), with its own rules in `windows/CLAUDE.md`; run its
+  commands from `windows/`.
 - `shared/` (planned): things both use that aren't code — the models list, test audio with expected results,
   prompts, feature docs.
 

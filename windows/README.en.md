@@ -1,0 +1,57 @@
+# Earshot for Windows
+
+[中文](README.md) | **English**
+
+> This is the Windows version; its code lives in the repository's `windows/` folder. For the repository overview (including the Mac version) see [the README one level up](../README.en.md).
+
+**Status: in development (started 2026-10-29), not usable yet.** The first milestone is the Windows counterpart of the Mac app's simple edition, Hibiki: listen to what the computer plays, show "original + translation" bilingual subtitles in a floating window, write subtitle files for a video file, all on the machine. The full Earshot's features (speakers, history, summaries, Speak to Meeting) come after that.
+
+## Technology choices
+
+| Layer | Choice | Licence | Why |
+|---|---|---|---|
+| Core language | Rust | — | Capture, recognition and translation are native libraries; one codebase is developed and tested on the Mac and runs on Windows |
+| Capturing computer audio | flexaudio (WASAPI loopback on Windows, Core Audio process tap on the Mac) | MIT | No virtual sound card to install; runs on the Mac too, so the development machine can test it |
+| Recognition | sherpa-onnx streaming Zipformer (bilingual zh/en model, bundled); Qwen3-ASR and others can follow | Apache-2.0 | Streaming, offline, CPU is enough |
+| Translation | Opus-MT on CTranslate2 (zh↔en) | MIT / models Apache-2.0 (en→zh), CC-BY-4.0 (zh→en, attribution required) | Offline translation on the machine; no NLLB-200 (non-commercial licence) |
+| Interface | Tauri 2 (transparent click-through subtitle window, settings, tray) | MIT / Apache-2.0 | Small, driven directly from Rust |
+
+The choices draw on the practice of the open-source [AudioScript](https://github.com/niyongsheng/AudioScript) project (MIT) and the Windows traps it recorded (see CLAUDE.md); the code is our own.
+
+## Layout
+
+```
+core/      earshot-core: platform-independent logic, pure Rust, with tests
+engine/    (planned) sherpa-onnx recognition, CTranslate2 translation, flexaudio capture
+cli/       (planned) a command line, for integration tests on the Mac version's audio fixtures
+app/       (planned) the Tauri interface
+docs/      design docs
+```
+
+Files in `core/src`:
+
+```
+lib.rs          Crate overview and the sample-rate constant (16 kHz mono)
+segment.rs      Segments: a "partial" that is rewritten while a sentence is spoken, then a frozen "final", with one id throughout
+endpoint.rs     When a sentence ends: subtitle and dictation profiles, converted to sherpa-onnx's three rules (which default to 0 and must be set)
+chunker.rs      Cuts captured audio of any length into 100 ms chunks
+asr.rs          The recognizer interface (feed audio, get the segments that changed)
+transcript.rs   The transcript: partials replaced in place, finals frozen, a translation accepted only for the text it translated; SRT (original / translation / bilingual) and Markdown exports
+translate.rs    The translator interface and a bounded queue (drops the oldest when the translation thread falls behind)
+```
+
+## Building and testing
+
+```sh
+cd windows
+cargo test
+cargo fmt --all && cargo clippy --all-targets -- -D warnings
+```
+
+The core is developed and tested on the Mac; after a push, GitHub Actions (`.github/workflows/windows.yml` at the repository root) compiles and tests it on Windows; `gh run list --workflow windows.yml` shows the result.
+
+## Docs
+
+- [CHANGELOG.en.md](CHANGELOG.en.md): what changed in each version.
+- [docs/DESIGN.en.md](docs/DESIGN.en.md): design and trade-offs.
+- The Mac version's design doc `../mac/docs/DESIGN.en.md` is the product reference.
