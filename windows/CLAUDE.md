@@ -34,8 +34,8 @@ root) builds and tests the workspace on Windows for every push that touches `win
   (`offline.rs`), CTranslate2 translation (Opus-MT, two tokenizers, direction by script), flexaudio capture (WASAPI loopback on Windows, Core Audio process tap on the
   Mac, so it runs on the development machine too). Integration tests use the Mac's audio fixtures
   (`../mac/Tests/EarshotTests/Fixtures`) and skip when the models aren't downloaded.
-- `cli/` (`earshot-cli`): `transcribe FILE.wav` and `listen`, both with `--translate`, for trying things without
-  a window.
+- `cli/` (`earshot-cli`): `transcribe FILE.wav` and `listen`, both with `--translate`, `subtitles VIDEO` and
+  `fetch-models`, for trying things without a window.
 - `app/` (`earshot-app`): the Tauri 2 shell, no Node toolchain (plain HTML / JS pages using the global API):
   `session.rs` orchestrates capture → recognizer → transcript → translation queue → `snapshot` events; `main.rs`
   holds the commands; `ui/` the two pages; `tauri.conf.json` the two windows. `cargo run -p earshot-app` runs it on

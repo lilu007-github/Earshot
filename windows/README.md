@@ -15,6 +15,7 @@
 | 识别 | 两段式：sherpa-onnx 流式 Zipformer（中英）出预览和句末，SenseVoiceSmall（中、英、日、韩、粤）把说完的句子重读一遍出定稿 | Apache-2.0；SenseVoice 是 FunASR Model Open Source License（须署名，和 Mac 版相同） | 流式、离线、CPU 就够；重读后五种语言都成句、带标点 |
 | 翻译 | CTranslate2 跑 Opus-MT（中英互译，int8） | MIT / 模型 Apache-2.0（en→zh）、CC-BY-4.0（zh→en，须署名 Helsinki-NLP） | 本机离线翻译；不用 NLLB-200（非商业许可） |
 | 界面 | Tauri 2（透明穿透的字幕窗、设置、托盘） | MIT / Apache-2.0 | 体积小，Rust 直接驱动 |
+| 解码视频的声音 | symphonia（MP4/AAC、MKV、MP3、WAV、OGG）+ rubato 重采样 | MPL-2.0（按文件的弱 copyleft，原样使用没问题）/ MIT | 纯 Rust，不用 ffmpeg |
 
 选型参考了开源项目 [AudioScript](https://github.com/niyongsheng/AudioScript)（MIT）的实践和它记下的 Windows 坑（见 CLAUDE.md），代码是自己写的。
 
@@ -38,6 +39,7 @@ endpoint.rs     一句话什么时候结束：字幕和听写两套参数，并�
 chunker.rs      把采集到的任意长度音频切成 100 毫秒一块
 asr.rs          识别器接口（喂音频，返回变化了的段落）
 transcript.rs   转写：预览原地替换、定稿冻结、译文只接受对应当时原文的那份；导出 SRT（原文 / 译文 / 双语）和 Markdown
+subtitle_files.rs 字幕文件的命名（视频名.zh.srt、视频名.en-zh.srt）和内容
 text.rs         把模型全大写的英文改回正常大小写
 translate.rs    翻译器接口和有界队列（翻译线程跟不上时丢最旧的）
 ```
@@ -51,6 +53,8 @@ capture.rs      用 flexaudio 采集电脑声音或麦克风（Windows 是 WASAP
 models.rs       模型存放目录（EARSHOT_MODEL_DIR 或用户缓存）；流式模型要哪几个文件（encoder、joiner 用 int8，decoder 用 fp32）
 streaming.rs    sherpa-onnx 流式识别：每 100 毫秒一块喂进去，预览随之改写，端点规则判定句末就出定稿
 offline.rs      第二遍：SenseVoice 把流式模型切出的每句音频重读一遍，替换定稿的文字（`TwoStageRecognizer`）
+media.rs        用 symphonia 解出视频或音频文件的声音，混成单声道，rubato 重采样到 16 kHz
+subtitles.rs    给文件做字幕：解码、两段式识别、翻译不是目标语言的句子、写两个 SRT
 translation.rs  Opus-MT 中英互译（CTranslate2 int8）：Marian 的两套分词器、按文字判断方向、翻译线程
 wav.rs          读 16 kHz 的 WAV 文件（测试和命令行用）
 ```
@@ -67,7 +71,7 @@ ui/style.css                两个窗口的样式
 icons/           图标（source.png 是占位图，`cargo tauri icon` 生成其余）
 ```
 
-`engine/tests/streaming.rs` 用 Mac 版的测试音频（`../mac/Tests/EarshotTests/Fixtures`）真的识别英语和中文对话，`engine/tests/two_stage.rs` 用两段式识别英、中、日、韩、粤五段，`engine/tests/translation.rs` 真的翻译两句话，没有模型时跳过。`cli/src/main.rs` 是命令行。
+`engine/tests/streaming.rs` 用 Mac 版的测试音频（`../mac/Tests/EarshotTests/Fixtures`）真的识别英语和中文对话，`engine/tests/two_stage.rs` 用两段式识别英、中、日、韩、粤五段，`engine/tests/translation.rs` 真的翻译两句话，`engine/tests/subtitles.rs` 给 Mac 版的 MP4 测试视频做出中文和双语字幕文件，没有模型时跳过。`cli/src/main.rs` 是命令行。
 
 ## 构建与测试
 
@@ -81,6 +85,7 @@ cargo run -p earshot-cli -- listen [--mic] [--seconds 30]   # 实时识别电脑
 cargo run -p earshot-cli -- transcribe FILE.wav --translate   # 两个命令都可加 --translate：每句定稿下面出中英互译
 cargo run -p earshot-cli -- fetch-models                      # 下载两个识别模型（界面里第一次运行也会提示下载）
 cargo run -p earshot-cli -- transcribe FILE.wav --streaming-only   # 只用流式模型，不做第二遍，用来对比
+cargo run -p earshot-cli -- subtitles VIDEO.mp4 [--into zh|en]  # 在视频旁边生成 视频名.zh.srt 和 视频名.en-zh.srt
 cargo run -p earshot-app                                      # 界面：控制窗 + 字幕窗（Mac 上也能跑，用来开发）
 cargo tauri build                                            # 在 app/ 里：打包安装程序（Windows 上出 .msi / .exe）
 ```

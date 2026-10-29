@@ -20,6 +20,7 @@ use earshot_engine::models::SENSE_VOICE_MODEL;
 use earshot_engine::models::{models_dir, STREAMING_MODEL};
 use earshot_engine::offline::TwoStageRecognizer;
 use earshot_engine::streaming::StreamingRecognizer;
+use earshot_engine::subtitles;
 use earshot_engine::translation::{OpusTranslator, Pair};
 use earshot_engine::wav::read_mono_16k;
 
@@ -74,6 +75,33 @@ fn main() -> ExitCode {
                 }
             }
         }
+        Some("subtitles") if args.len() >= 2 => {
+            let target = args
+                .iter()
+                .position(|a| a == "--into")
+                .and_then(|i| args.get(i + 1))
+                .cloned()
+                .unwrap_or("zh".into());
+            match subtitles::make(Path::new(&args[1]), &target, None, &mut |fraction| {
+                eprint!("\r{:3.0}%", fraction * 100.0);
+            }) {
+                Ok(written) => {
+                    eprintln!(
+                        "\rvideo in {}: {}",
+                        written.source_language,
+                        written.names.translated.display()
+                    );
+                    if let Some(bilingual) = written.names.bilingual {
+                        eprintln!("and {}", bilingual.display());
+                    }
+                    ExitCode::SUCCESS
+                }
+                Err(error) => {
+                    eprintln!("\r{error}");
+                    ExitCode::FAILURE
+                }
+            }
+        }
         Some("listen") => {
             let source =
                 if args.iter().any(|a| a == "--mic") { Source::Microphone } else { Source::SystemAudio };
@@ -92,6 +120,7 @@ fn main() -> ExitCode {
                 "usage: earshot-cli transcribe FILE.wav [--srt] [--pause-ms N] [--max-ms N] [--translate] [--streaming-only]"
             );
             eprintln!("       earshot-cli listen [--mic] [--seconds N] [--translate]");
+            eprintln!("       earshot-cli subtitles VIDEO [--into zh|en]      # .zh.srt and .en-zh.srt beside the video");
             eprintln!("       earshot-cli fetch-models");
             ExitCode::FAILURE
         }

@@ -16,6 +16,10 @@ sherpa-onnx = "2.0.1"
 hound = "3.5"
 # Capturing what the computer plays: WASAPI loopback on Windows, Core Audio process taps on the Mac.
 flexaudio = "0.8"
+# Decoding a video or audio file's sound track (MP4/AAC, MKV, MP3, WAV, OGG) for subtitle files, and
+# resampling it to 16 kHz. symphonia is MPL-2.0 (file-level copyleft; using it unmodified is fine).
+symphonia = { version = "0.5", default-features = false, features = ["isomp4", "mkv", "ogg", "wav", "aac", "mp3", "pcm", "vorbis", "flac", "alac"] }
+rubato = "0.16"
 # Downloading the bundled recognizer (a .tar.bz2 on GitHub) on first run.
 ureq = "3"
 bzip2 = "0.6"
