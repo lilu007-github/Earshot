@@ -17,6 +17,8 @@ enum StatusLine: Equatable {
     case stoppedForSilence(minutes: Int)
     /// An app is playing sound but system audio capture hears none of it: the permission is probably off.
     case systemAudioBlocked(app: String)
+    /// The recognizer keeps hearing `heard` while the language is set to `fixed`.
+    case languageMismatch(heard: TranscriptionLanguage, fixed: TranscriptionLanguage)
     case ready
     case saved
     case preparing(String, cancellable: Bool)
@@ -43,6 +45,7 @@ enum StatusLine: Equatable {
         var stoppedForSilence = false
         var autoStopMinutes = 0
         var systemAudioBlocked: String?
+        var languageMismatch: TranscriptionLanguage?
         var hasEntries = false
         var language: TranscriptionLanguage = .english
         var languageDetected = false
@@ -74,6 +77,9 @@ enum StatusLine: Equatable {
         case .running:
             if state.isPaused { return .paused }
             if let app = state.systemAudioBlocked { return .systemAudioBlocked(app: app) }
+            if let heard = state.languageMismatch, !state.languageDetected {
+                return .languageMismatch(heard: heard, fixed: state.language)
+            }
             return .listening(state.language, detected: state.languageDetected)
         case .failed(let message):
             return .problem(message)
@@ -94,7 +100,7 @@ extension StatusLine.State {
                   libraryError: store.library.lastError, unreadable: store.library.unreadable,
                   blockedLinkCommand: store.blockedLinkCommand, updateCheckMessage: store.updateCheckMessage,
                   stoppedForSilence: store.stoppedForSilence, autoStopMinutes: store.autoStopMinutes,
-                  systemAudioBlocked: store.systemAudioBlocked,
+                  systemAudioBlocked: store.systemAudioBlocked, languageMismatch: store.languageMismatch,
                   hasEntries: !store.session.entries.isEmpty, language: store.language,
                   languageDetected: store.languageChoice == nil)
     }

@@ -51,6 +51,17 @@ struct StatusLineTests {
         #expect(StatusLine.make(State(status: .idle, systemAudioBlocked: "Zoom")) == .ready)
     }
 
+    /// A heard-language mismatch shows instead of "Listening", under a blocked capture.
+    @Test func languageMismatchShowsWhileListening() {
+        var state = State(status: .running, languageMismatch: .english, language: .chinese)
+        #expect(StatusLine.make(state) == .languageMismatch(heard: .english, fixed: .chinese))
+        state.systemAudioBlocked = "Music"
+        #expect(StatusLine.make(state) == .systemAudioBlocked(app: "Music"))
+        state.systemAudioBlocked = nil
+        state.languageDetected = true
+        #expect(StatusLine.make(state) == .listening(.chinese, detected: true))
+    }
+
     /// A translation error isn't shown over progress: preparing or importing says what it's doing.
     @Test func translationErrorsWaitWhilePreparing() {
         let state = State(status: .preparing("Loading…"), isImporting: true, translationError: "translation")

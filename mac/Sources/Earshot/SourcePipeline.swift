@@ -122,6 +122,8 @@ final class SourcePipeline: @unchecked Sendable {
         /// Seconds since the pipeline started.
         let start: Double
         var language: TranscriptionLanguage = .english
+        /// The language the recognizer heard when a fixed language overrode it (`Recognition.heard`).
+        var heard: TranscriptionLanguage? = nil
     }
 
     enum Event {
@@ -331,9 +333,14 @@ final class SourcePipeline: @unchecked Sendable {
             let labelled = SentenceAligner.label(recognition.words, turns: turns, fallback: fallback)
             let grouped = SentenceAligner.group(labelled, defaultSpeaker: lastSpeaker, language: language)
             // Apple's text is only in the same language when the preview follows it.
-            pieces = language == previewLanguage
+            let punctuated = language == previewLanguage
                 ? SentenceAligner.borrowFinalPunctuation(grouped, from: appleText, language: language)
                 : grouped
+            pieces = punctuated.map { piece in
+                var piece = piece
+                piece.heard = recognition.heard
+                return piece
+            }
         } else {
             // The recognizer heard nothing; keep Apple's text so nothing is lost.
             pieces = appleText.isEmpty ? [] : [Piece(speaker: fallback, text: appleText, start: start, language: previewLanguage)]

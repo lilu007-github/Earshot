@@ -183,6 +183,8 @@ extension TranscriptStore {
             status = .running
             lastActivity = .now
             stoppedForSilence = false
+            mismatchDetector.reset()
+            languageMismatch = nil
             watchLevels()
             // Speaker keys repeat across transcripts (each starts at run 1), so attempts start over.
             liveRecognitionAttempts.removeAll()
@@ -479,8 +481,17 @@ extension TranscriptStore {
         // A source started mid-recording counts from its own start; move its pieces onto the recording's time.
         if case .committed(let pieces) = event, let offset = sourceOffsets[source], offset != 0 {
             event = .committed(pieces.map {
-                SourcePipeline.Piece(speaker: $0.speaker, text: $0.text, start: $0.start + offset, language: $0.language)
+                SourcePipeline.Piece(speaker: $0.speaker, text: $0.text, start: $0.start + offset, language: $0.language,
+                                     heard: $0.heard)
             })
+        }
+        if case .committed(let pieces) = event, let fixed = languageChoice {
+            for piece in pieces {
+                if let heard = mismatchDetector.note(heard: piece.heard) {
+                    Log.recording.info("Language set to \(fixed.rawValue, privacy: .public) but \(heard.rawValue, privacy: .public) keeps being heard")
+                    languageMismatch = heard
+                }
+            }
         }
         switch event {
         case .preview(let text):

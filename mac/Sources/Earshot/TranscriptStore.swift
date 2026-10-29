@@ -288,6 +288,8 @@ final class TranscriptStore {
     var languageChoice: TranscriptionLanguage? {
         didSet {
             defaults.set(languageChoice?.rawValue ?? "automatic", forKey: "language")
+            mismatchDetector.reset()
+            languageMismatch = nil
             // A fixed language decides at once, either way; Automatic waits for the next sentence.
             if speaker != nil, let languageChoice {
                 passingOwnVoice = !polishSpeech && languageChoice == spokenLanguage
@@ -308,6 +310,10 @@ final class TranscriptStore {
     }
     /// The language being spoken now, as far as Earshot knows.
     var language: TranscriptionLanguage { languageChoice ?? detectedLanguage ?? .english }
+    /// With a fixed language, the language the recognizer keeps hearing instead (`LanguageMismatch`); the
+    /// status bar suggests changing the setting. Nil while all agrees or with Automatic.
+    var languageMismatch: TranscriptionLanguage?
+    @ObservationIgnored var mismatchDetector = LanguageMismatch()
 
     var pipelines: [AudioSource: SourcePipeline] = [:]
     /// Each running source's clock: how much audio it has passed on, so a source started mid-recording knows

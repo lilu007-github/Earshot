@@ -675,6 +675,9 @@ struct ContentView: View {
                 Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow)
                 Text(message).lineLimit(2)
                 Button("Try Again") { Task { await store.installBlackHole() } }.controlSize(.small)
+            case .languageMismatch(let heard, let fixed):
+                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow)
+                Text("Sounds like \(heard.displayName), but the language is set to \(fixed.displayName). Stop and choose \(heard.displayName) or Automatic.").lineLimit(2)
             case .systemAudioBlocked(let app):
                 Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow)
                 Text("\(app) is playing sound, but none of it is being heard. If you can hear it, check Screen & System Audio Recording in Privacy & Security.").lineLimit(2)

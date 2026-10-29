@@ -121,6 +121,8 @@ NVIDIA 的端到端流式模型，直接输出每 80 ms 里 4 个"说话人槽�
 
 模型按需下载：选了某种语言或自动，第一次 Start 时才下载对应的模型。
 
+**选错语言的提醒**（`LanguageMismatch`）：固定语言时 SenseVoice 照样报告它听到的语言，`Recognition.heard` 带出被覆盖的那个（只在不一致时），经 `Piece.heard` 到 store；连续三句都听成同一种别的语言才判定（短词、人名很容易听错），状态栏提示“听起来像英语，但语言设的是中文”，建议停止后改选或用自动识别；换了语言设置或重新开始就清掉。只覆盖 SenseVoice 读的中文、韩语、粤语：选英语、日语时跑的是 Parakeet，它不判断语言，要提醒就得再跑一次 SenseVoice，不值得。日志只记语言代码，不记文字。
+
 ### 抓电脑声音：Core Audio process tap
 
 用 macOS 14.2 起提供的 `CATapDescription` + `AudioHardwareCreateProcessTap`，建一个私有的聚合设备，在它的 IO 回调里拿到所有进程混合后的声音。

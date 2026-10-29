@@ -5,6 +5,9 @@ import Foundation
 struct Recognition {
     var words: [SentenceAligner.Word]
     var language: TranscriptionLanguage
+    /// With a fixed language, the language SenseVoice heard instead, when it disagreed; nil when it agreed, when
+    /// the language is detected automatically, or with Parakeet, which detects nothing (English and Japanese).
+    var heard: TranscriptionLanguage? = nil
 }
 
 /// Turns one sentence window of 16 kHz mono audio into words. Word times are in session time
@@ -84,8 +87,11 @@ struct SenseVoiceRecognizer: SpeechRecognizing {
 
     func recognize(_ audio: [Float], offset: Double) async -> Recognition? {
         guard let (text, detected) = await detect(audio) else { return nil }
-        return Self.recognition(text: text, language: Self.language(fixed: fixedLanguage, detected: detected, text: text),
-                                offset: offset, duration: Double(audio.count) / SpeakerTracker.sampleRate)
+        let language = Self.language(fixed: fixedLanguage, detected: detected, text: text)
+        var recognition = Self.recognition(text: text, language: language, offset: offset,
+                                           duration: Double(audio.count) / SpeakerTracker.sampleRate)
+        if fixedLanguage != nil, let detected, detected != language { recognition.heard = detected }
+        return recognition
     }
 
     /// The language a window is reported in. With a fixed language, an English sentence (SenseVoice says English

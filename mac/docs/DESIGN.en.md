@@ -121,6 +121,8 @@ Final recognizers (`SpeechRecognizing`):
 
 Models download on demand: when a language or Automatic is selected, its models are downloaded on the first Start.
 
+**The wrong-language hint** (`LanguageMismatch`): with a fixed language SenseVoice still reports what it heard; `Recognition.heard` carries the overridden guess (only when it disagrees) through `Piece.heard` to the store; three sentences in a row heard as the same other language are needed (short words and names are misheard easily), then the status bar says "Sounds like English, but the language is set to 中文" and suggests stopping to choose it or Automatic; a changed language setting or a new recording clears it. It covers only the languages SenseVoice reads, Chinese, Korean and Cantonese: English and Japanese run Parakeet, which detects no language, and running SenseVoice as well just for the hint isn't worth it. The log records language codes only, never text.
+
 ### Capturing system audio: Core Audio process tap
 
 Uses `CATapDescription` + `AudioHardwareCreateProcessTap`, available since macOS 14.2, to build a private aggregate device. Its IO callback receives the mixed audio of all processes.
