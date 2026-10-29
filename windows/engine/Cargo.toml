@@ -1,0 +1,16 @@
+[package]
+name = "earshot-engine"
+description = "Earshot for Windows: recognition (sherpa-onnx), later translation and capture"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+earshot-core.workspace = true
+thiserror.workspace = true
+# Streaming recognition; the build script downloads the prebuilt static library for the host.
+sherpa-onnx = "2.0.1"
+# Reading WAV files, for file transcription and the tests.
+hound = "3.5"

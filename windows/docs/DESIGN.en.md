@@ -16,8 +16,12 @@ Almost every layer of the Mac version leans on Apple's system features (speech r
 
 **A translation is accepted only for the text it translated**: a partial is rewritten every 100 ms, so by the time a translation returns the text may have changed; each job records the text it was given and `Transcript::set_translation` drops a result that no longer matches (the Mac version's `translationSource` idea).
 
-**Sentence endpoints**: only finals are translated, so the longest sentence bounds the translation delay. The subtitle profile cuts at a 0.7 s pause or 8 s; dictation at 1.2 s or 20 s. sherpa-onnx's Rust config defaults all three rules to 0, and turning endpointing on without thresholds "produces words but never cuts", so `recognizer_rules` sets all three and the integration test must assert that an endpoint fires.
+**Sentence endpoints**: only finals are translated, so the longest sentence bounds the translation delay. The subtitle profile cuts at a 0.5 s pause or 8 s (the 0.7 s first chosen never fired on the test conversation, every cut came from the 8 s limit; breaths in conversation are around half a second); dictation at 1.2 s or 20 s. sherpa-onnx's Rust config defaults all three rules to 0, and turning endpointing on without thresholds "produces words but never cuts", so `recognizer_rules` sets all three and the integration test must assert that an endpoint fires.
+
+## Recognition: sherpa-onnx streaming Zipformer
+
+`earshot-engine`'s `StreamingRecognizer` implements `Recognizer`: each 100 ms chunk goes to sherpa-onnx's `OnlineRecognizer`, which decodes while `is_ready`; after decoding, `is_endpoint` decides whether the current text becomes a final (then `reset`) or stays the partial (not resent while unchanged). Times come from the number of samples fed. The bundled model is k2-fsa's small bilingual zh/en streaming Zipformer (2023-02-16, Apache-2.0): int8 encoder and joiner (a third of the size, as accurate), fp32 decoder (quantization hurts it out of proportion), picked by file name in `StreamingModelFiles::discover`. Models stay out of the repository; `scripts/fetch-models.sh` downloads them into the user's cache, and `models_dir` can be overridden with `EARSHOT_MODEL_DIR`. The model writes English in capitals; `text::restore_case` restores sentence case. On the Mac a 25-second conversation is recognized in 1.3 s, so live-subtitle latency comes from the endpoint decision, not the computation.
 
 ## Not done yet
 
-The engine crate (recognition, translation, capture); the command line; the Tauri interface; model download and verification; the Windows installer and auto-update.
+The engine's translation (CTranslate2 + Opus-MT) and capture (flexaudio); the Tauri interface; model verification; the Windows installer and auto-update.

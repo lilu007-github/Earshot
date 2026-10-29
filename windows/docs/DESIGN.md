@@ -16,8 +16,12 @@ Mac 版几乎每一层都靠苹果的系统能力（语音识别、翻译、本�
 
 **译文只接受对应当时原文的那份**：预览每 100 毫秒整句改写一次，翻译回来时原文可能已经变了，所以每个翻译任务记下当时的原文，`Transcript::set_translation` 对不上就丢掉（Mac 版 `translationSource` 的同一思路）。
 
-**句子端点**：定稿才翻译，所以一句话的最长时长就是译文滞后的上界。字幕模式停顿 0.7 秒、最长 8 秒；听写模式 1.2 秒、20 秒。sherpa-onnx 的 Rust 配置三条规则默认全是 0，只开开关不设阈值会"能出字永不切分"，所以 `recognizer_rules` 三条都给值，集成测试要断言端点确实触发。
+**句子端点**：定稿才翻译，所以一句话的最长时长就是译文滞后的上界。字幕模式停顿 0.5 秒、最长 8 秒（先定的 0.7 秒在测试对话上一次也没触发，每句都是被 8 秒上限切开的，对话里换气的停顿多在半秒上下）；听写模式 1.2 秒、20 秒。sherpa-onnx 的 Rust 配置三条规则默认全是 0，只开开关不设阈值会"能出字永不切分"，所以 `recognizer_rules` 三条都给值，集成测试要断言端点确实触发。
+
+## 识别：sherpa-onnx 流式 Zipformer
+
+`earshot-engine` 的 `StreamingRecognizer` 实现 `Recognizer`：每 100 毫秒一块喂给 sherpa-onnx 的 `OnlineRecognizer`，`is_ready` 就解码，解码后问 `is_endpoint`，是就把当前文字作为定稿交出去并 `reset`，否则当前文字作为预览（文字没变就不重复发）。时间按喂进去的采样数算。内置模型是 k2-fsa 的小号中英双语流式 Zipformer（2023-02-16，Apache-2.0）：encoder 和 joiner 用 int8（体积三分之一，准确率几乎不变），decoder 保持 fp32（量化对它伤害不成比例），`StreamingModelFiles::discover` 按文件名挑。模型不进仓库，`scripts/fetch-models.sh` 下载到用户缓存目录，`models_dir` 由 `EARSHOT_MODEL_DIR` 覆盖。这个模型把英文全写成大写，`text::restore_case` 改回句首大写。Mac 上 25 秒的对话 1.3 秒识别完，所以实时字幕的延迟主要来自句末判定，不是计算。
 
 ## 还没做的
 
-识别、翻译、采集的 engine crate；命令行；Tauri 界面；模型下载与校验；Windows 安装包和自动更新。
+翻译（CTranslate2 + Opus-MT）和采集（flexaudio）的 engine 部分；Tauri 界面；模型校验；Windows 安装包和自动更新。

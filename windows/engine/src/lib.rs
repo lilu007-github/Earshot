@@ -1,0 +1,6 @@
+//! The engines behind Earshot for Windows: speech recognition with sherpa-onnx now; translation with
+//! CTranslate2 and audio capture with flexaudio to follow. Each implements a trait from `earshot-core`.
+
+pub mod models;
+pub mod streaming;
+pub mod wav;

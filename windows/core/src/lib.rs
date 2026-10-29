@@ -7,6 +7,7 @@ pub mod asr;
 pub mod chunker;
 pub mod endpoint;
 pub mod segment;
+pub mod text;
 pub mod transcript;
 pub mod translate;
 

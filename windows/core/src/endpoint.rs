@@ -15,7 +15,8 @@ pub struct EndpointConfig {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Profile {
-    /// Live subtitles: cut at natural pauses, never let a sentence run long, so translations keep up.
+    /// Live subtitles: cut at natural pauses, never let a sentence run long, so translations keep up. Half a
+    /// second: at 0.7 s a conversation's pauses were never long enough and every cut came from the 8 s limit.
     Subtitles,
     /// Notes of a talk: longer sentences, fewer cuts mid-thought.
     Dictation,
@@ -31,7 +32,7 @@ impl EndpointConfig {
 
     pub fn for_profile(profile: Profile) -> Self {
         match profile {
-            Profile::Subtitles => Self { trailing_silence_ms: 700, max_utterance_ms: 8_000 },
+            Profile::Subtitles => Self { trailing_silence_ms: 500, max_utterance_ms: 8_000 },
             Profile::Dictation => Self { trailing_silence_ms: 1_200, max_utterance_ms: 20_000 },
         }
     }
@@ -91,7 +92,7 @@ mod tests {
     fn rules_are_in_seconds_and_never_zero() {
         let (empty, trailing, max) = EndpointConfig::default().recognizer_rules();
         assert!(empty > 0.0 && trailing > 0.0 && max > 0.0);
-        assert_eq!(trailing, 0.7);
+        assert_eq!(trailing, 0.5);
         assert_eq!(max, 8.0);
     }
 }

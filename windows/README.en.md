@@ -22,8 +22,9 @@ The choices draw on the practice of the open-source [AudioScript](https://github
 
 ```
 core/      earshot-core: platform-independent logic, pure Rust, with tests
-engine/    (planned) sherpa-onnx recognition, CTranslate2 translation, flexaudio capture
-cli/       (planned) a command line, for integration tests on the Mac version's audio fixtures
+engine/    earshot-engine: sherpa-onnx streaming recognition (done), CTranslate2 translation and flexaudio capture (planned)
+cli/       earshot-cli: a command line that transcribes WAV files, for trying settings
+scripts/   fetch-models.sh downloads the bundled model
 app/       (planned) the Tauri interface
 docs/      design docs
 ```
@@ -37,16 +38,32 @@ endpoint.rs     When a sentence ends: subtitle and dictation profiles, converted
 chunker.rs      Cuts captured audio of any length into 100 ms chunks
 asr.rs          The recognizer interface (feed audio, get the segments that changed)
 transcript.rs   The transcript: partials replaced in place, finals frozen, a translation accepted only for the text it translated; SRT (original / translation / bilingual) and Markdown exports
+text.rs         Restores normal casing to the model's all-capitals English
 translate.rs    The translator interface and a bounded queue (drops the oldest when the translation thread falls behind)
 ```
+
+Files in `engine/src`:
+
+```
+lib.rs          Crate overview
+models.rs       Where models live (EARSHOT_MODEL_DIR or the user's cache); which files make up the streaming model (int8 encoder and joiner, fp32 decoder)
+streaming.rs    sherpa-onnx streaming recognition: fed in 100 ms chunks, the partial rewritten after each, a final when the endpoint rules end the sentence
+wav.rs          Reads 16 kHz WAV files (for tests and the command line)
+```
+
+`engine/tests/streaming.rs` really recognizes the English and Chinese conversations among the Mac version's test audio (`../mac/Tests/EarshotTests/Fixtures`), and skips when the model isn't downloaded. `cli/src/main.rs` is the command line.
 
 ## Building and testing
 
 ```sh
 cd windows
+sh scripts/fetch-models.sh     # once: downloads the bundled recognizer (about 60 MB of used files) into ~/Library/Caches/earshot-windows/models
 cargo test
 cargo fmt --all && cargo clippy --all-targets -- -D warnings
+cargo run -p earshot-cli -- transcribe ../mac/Tests/EarshotTests/Fixtures/conversation.wav [--srt] [--pause-ms 500] [--max-ms 8000]
 ```
+
+The first build downloads sherpa-onnx's prebuilt static library (needs access to GitHub). On the Mac a 25-second conversation is recognized in about 1.3 seconds.
 
 The core is developed and tested on the Mac; after a push, GitHub Actions (`.github/workflows/windows.yml` at the repository root) compiles and tests it on Windows; `gh run list --workflow windows.yml` shows the result.
 

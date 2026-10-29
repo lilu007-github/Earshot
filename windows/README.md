@@ -22,8 +22,9 @@
 
 ```
 core/      earshot-core：与平台无关的逻辑，纯 Rust，有测试
-engine/    （计划）sherpa-onnx 识别、CTranslate2 翻译、flexaudio 采集
-cli/       （计划）命令行，用 Mac 版的测试音频做集成测试
+engine/    earshot-engine：sherpa-onnx 流式识别（已做）、CTranslate2 翻译和 flexaudio 采集（计划）
+cli/       earshot-cli：命令行，转写 WAV 文件，试参数用
+scripts/   fetch-models.sh 下载内置模型
 app/       （计划）Tauri 界面
 docs/      设计文档
 ```
@@ -37,16 +38,32 @@ endpoint.rs     一句话什么时候结束：字幕和听写两套参数，并�
 chunker.rs      把采集到的任意长度音频切成 100 毫秒一块
 asr.rs          识别器接口（喂音频，返回变化了的段落）
 transcript.rs   转写：预览原地替换、定稿冻结、译文只接受对应当时原文的那份；导出 SRT（原文 / 译文 / 双语）和 Markdown
+text.rs         把模型全大写的英文改回正常大小写
 translate.rs    翻译器接口和有界队列（翻译线程跟不上时丢最旧的）
 ```
+
+`engine/src` 里的文件：
+
+```
+lib.rs          crate 说明
+models.rs       模型存放目录（EARSHOT_MODEL_DIR 或用户缓存）；流式模型要哪几个文件（encoder、joiner 用 int8，decoder 用 fp32）
+streaming.rs    sherpa-onnx 流式识别：每 100 毫秒一块喂进去，预览随之改写，端点规则判定句末就出定稿
+wav.rs          读 16 kHz 的 WAV 文件（测试和命令行用）
+```
+
+`engine/tests/streaming.rs` 用 Mac 版的测试音频（`../mac/Tests/EarshotTests/Fixtures`）真的识别英语和中文对话，没下载模型时跳过。`cli/src/main.rs` 是命令行。
 
 ## 构建与测试
 
 ```sh
 cd windows
+sh scripts/fetch-models.sh     # 一次：下载内置识别模型（约 60 MB 有用文件）到 ~/Library/Caches/earshot-windows/models
 cargo test
 cargo fmt --all && cargo clippy --all-targets -- -D warnings
+cargo run -p earshot-cli -- transcribe ../mac/Tests/EarshotTests/Fixtures/conversation.wav [--srt] [--pause-ms 500] [--max-ms 8000]
 ```
+
+第一次构建会下载 sherpa-onnx 的预编译静态库（需要能连 GitHub）。Mac 上识别 25 秒的对话约 1.3 秒。
 
 Mac 上开发、测试核心；推送后 GitHub Actions（仓库根目录 `.github/workflows/windows.yml`）在 Windows 上编译并跑测试，`gh run list --workflow windows.yml` 看结果。
 
