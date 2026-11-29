@@ -109,22 +109,56 @@ struct SubtitlesView: View {
         }
     }
 
+    /// The same status line as Earshot's status bar (`StatusLine`), so a failed translation says why: Hibiki used
+    /// to pick its text from `status` alone and said nothing when the language packs were missing, so the
+    /// original came without a translation and without a word about it.
     @ViewBuilder private var statusText: some View {
-        switch store.status {
-        case .preparing(let message): Text(message).font(.callout).foregroundStyle(.secondary).lineLimit(2)
-        case .failed(let message): Text(message).font(.callout).foregroundStyle(.orange).lineLimit(3)
-        case .running:
-            if let app = store.systemAudioBlocked {
-                HStack(spacing: 6) {
-                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow)
-                    Text("\(app) is playing sound, but none of it is being heard. If you can hear it, check Screen & System Audio Recording in Privacy & Security.")
-                        .font(.callout).lineLimit(3)
+        let line = StatusLine.make(StatusLine.State(store: store))
+        if HibikiStatus.shows(line) {
+            HStack(spacing: 6) {
+                switch line {
+                case .languagePacksMissing(let message):
+                    warning(message)
+                    Button("Open Translation Languages") { SystemSettingsLink.openTranslationLanguages() }.controlSize(.small)
+                case .problem(let message), .blackHoleFailed(let message):
+                    warning(message)
+                case .systemAudioBlocked(let app):
+                    warning(String(localized: "\(app) is playing sound, but none of it is being heard. If you can hear it, check Screen & System Audio Recording in Privacy & Security."))
                     Button("Open Privacy Settings") { SystemSettingsLink.openPrivacy() }.controlSize(.small)
+                case .languageMismatch(let heard, let fixed):
+                    warning(String(localized: "Sounds like \(heard.displayName), but the language is set to \(fixed.displayName). Stop and choose \(heard.displayName) or Automatic."))
+                case .preparing(let message, _):
+                    Text(message).font(.callout).foregroundStyle(.secondary).lineLimit(2)
+                case .paused:
+                    Text("Paused").font(.callout).foregroundStyle(.secondary)
+                case .listening:
+                    Text("Listening…").font(.callout).foregroundStyle(.secondary)
+                default:
+                    EmptyView()
                 }
-            } else {
-                Text("Listening…").font(.callout).foregroundStyle(.secondary)
             }
-        case .idle: EmptyView()
+        }
+    }
+
+    private func warning(_ message: String) -> some View {
+        HStack(alignment: .top, spacing: 6) {
+            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow)
+            Text(message).font(.callout).lineLimit(3)
+        }
+    }
+}
+
+/// Which entries of the status line Hibiki's window shows: problems the user must fix and what is happening
+/// now, not Earshot's "Ready", "Saved", updates or the transcript library.
+enum HibikiStatus {
+    static func shows(_ line: StatusLine) -> Bool {
+        switch line {
+        case .languagePacksMissing, .problem, .blackHoleFailed, .systemAudioBlocked, .languageMismatch, .preparing,
+             .paused, .listening:
+            true
+        case .summarizing, .updateAvailable, .unreadableTranscripts, .blockedLink, .updateChecked, .stoppedForSilence,
+             .ready, .saved:
+            false
         }
     }
 }

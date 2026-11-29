@@ -467,6 +467,8 @@ NVIDIA 的端到端流式模型，直接输出每 80 ms 里 4 个"说话人槽�
 
 设置存在它自己的偏好设置里（不同的标识），转写放在单独的文件夹，模型和 Earshot 共用：模型已经在磁盘上时，加载提示不再写"第一次使用要下载"（`Storage.hasModel`），因为 Hibiki 会以为要重新下载。但 Core ML 为神经网络引擎编译的缓存按程序分开存（`~/Library/Caches/<标识>`，约 0.5 GB），每个程序第一次用某个模型时都要编译一次。说话人区分模型（Sortformer）仍然要用，因为切句子靠它判断停顿和换人。
 
+窗口里的状态文字和 Earshot 的状态栏用同一个 `StatusLine`，只是不显示“就绪”“已保存”、更新和转写库那几条（`HibikiStatus.shows`）：以前 Hibiki 自己按 `status` 挑文字，翻译出错一个字都不说，缺语言包时只见原文不见译文，也不知道为什么。
+
 ### 工程
 
 - 只有 Command Line Tools，没有 Xcode：用 SwiftPM 构建可执行文件，`scripts/build.sh` 包成 `.app`（放进 Info.plist 里的权限说明），再签名。

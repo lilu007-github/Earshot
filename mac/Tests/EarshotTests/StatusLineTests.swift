@@ -96,3 +96,20 @@ struct StatusLineTests {
         #expect(StatusLine.make(State(status: .failed("No microphone"))) == .problem("No microphone"))
     }
 }
+
+/// What Hibiki's window shows of the status line.
+struct HibikiStatusTests {
+    /// Missing language packs and other translation problems are shown even after the subtitles stop: that is
+    /// when someone looks for the reason. "Ready", "Saved" and updates are Earshot's.
+    @Test func problemsAreShownWhileReadyAndSavedAreNot() {
+        let packs = StatusLine.make(StatusLine.State(translationNeedsLanguagePacks: true, translationError: "packs"))
+        #expect(packs == .languagePacksMissing("packs"))
+        #expect(HibikiStatus.shows(packs))
+        #expect(HibikiStatus.shows(StatusLine.make(StatusLine.State(translationError: "failed"))))
+        #expect(HibikiStatus.shows(.systemAudioBlocked(app: "Safari")))
+        #expect(HibikiStatus.shows(.listening(.japanese, detected: true)))
+        #expect(!HibikiStatus.shows(.ready))
+        #expect(!HibikiStatus.shows(StatusLine.make(StatusLine.State(hasEntries: true))))
+        #expect(!HibikiStatus.shows(.updateAvailable(version: "1", url: URL(string: "https://example.com")!)))
+    }
+}

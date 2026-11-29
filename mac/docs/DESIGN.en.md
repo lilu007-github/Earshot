@@ -467,6 +467,8 @@ Underneath, the simple app is the same `TranscriptStore`; `SubtitlesApp.configur
 
 Its settings live in its own preferences (a different identifier), its transcripts in a separate folder, and the models are shared with Earshot: when a model is already on disk the loading message no longer says the first run downloads it (`Storage.hasModel`), which made Hibiki look like it was downloading again. Core ML's compiled Neural Engine cache is per app, though (`~/Library/Caches/<identifier>`, about 0.5 GB), so each app compiles a model the first time it uses it. The speaker-separation model (Sortformer) is still needed, because it finds the pauses and speaker changes that sentences are cut at.
 
+The status text in its window comes from the same `StatusLine` as Earshot's status bar, minus "Ready", "Saved", updates and the transcript library (`HibikiStatus.shows`): Hibiki used to pick its text from `status` alone and said nothing when a translation failed, so a missing language pack meant the original without a translation and no word why.
+
 ### Engineering
 
 - Only Command Line Tools, no Xcode: SwiftPM builds the executable, and `scripts/build.sh` packages it into a `.app` (adding the permission descriptions to Info.plist) and signs it.
