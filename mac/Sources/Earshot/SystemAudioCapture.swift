@@ -49,6 +49,8 @@ final class SystemAudioCapture {
     /// The rate the audio arrives at: the output device's, which the aggregate device follows; the tap's own
     /// format keeps saying the rate the device had when the tap was made.
     private(set) var sampleRate: Double = 0
+    /// The tap's buffers alone, filled from each IO cycle's list (see `tapBuffers`); allocated once per capture.
+    private var tapList: UnsafeMutableAudioBufferListPointer?
     /// How many times capture was rebuilt, on a new output device or a new sample rate; for diagnostics.
     private(set) var reconnections = 0
     /// Called on the main queue when capture could not be rebuilt on the new output device, after the retry.
@@ -154,8 +156,19 @@ final class SystemAudioCapture {
             throw CoreAudioError(step: "read tap format", status: -1)
         }
 
+        // The IO list holds the tap's buffers last, after any input streams of the output device itself (BlackHole,
+        // a USB interface, a headset): wrapping the whole list fails for those devices, and every cycle was dropped
+        // without a word (LESSONS #58). `tapList` is only touched on `queue`, the IO proc's.
+        let tapBufferCount = format.isInterleaved ? 1 : Int(format.channelCount)
+        let tapList = AudioBufferList.allocate(maximumBuffers: tapBufferCount)
+        self.tapList = tapList
+        nonisolated(unsafe) let list = tapList
         try check("create IO proc", AudioDeviceCreateIOProcIDWithBlock(&procID, aggregateID, queue) { @Sendable _, inputData, inputTime, _, _ in
-            guard let buffer = AVAudioPCMBuffer(pcmFormat: format, bufferListNoCopy: inputData, deallocator: nil) else { return }
+            let buffers = Self.tapBuffers(in: inputData, count: tapBufferCount)
+            guard buffers.count == tapBufferCount else { return }
+            list.count = buffers.count
+            for (index, buffer) in buffers.enumerated() { list[index] = buffer }
+            guard let buffer = AVAudioPCMBuffer(pcmFormat: format, bufferListNoCopy: list.unsafePointer, deallocator: nil) else { return }
             let time = inputTime.pointee
             onBuffer(buffer, time.mFlags.contains(.hostTimeValid) ? time.mHostTime : mach_absolute_time())
         })
@@ -163,6 +176,15 @@ final class SystemAudioCapture {
         rateObserver = AudioDeviceObserver(object: outputID, selectors: [kAudioDevicePropertyNominalSampleRate]) { [weak self] in
             self?.outputDeviceChanged()
         }
+    }
+
+    /// The tap's own buffers out of an IO cycle's list: the last `count`. An aggregate device lists its
+    /// sub-device's input streams first and the tap's after them, so with an output device that also records
+    /// (BlackHole, a USB interface, a headset) the list has more buffers than the tap format says.
+    nonisolated static func tapBuffers(in list: UnsafePointer<AudioBufferList>, count: Int) -> [AudioBuffer] {
+        let buffers = UnsafeMutableAudioBufferListPointer(UnsafeMutablePointer(mutating: list))
+        guard buffers.count >= count else { return [] }
+        return Array(buffers.suffix(count))
     }
 
     /// Earshot's own process as a Core Audio object, if the audio server knows it yet.
@@ -194,6 +216,8 @@ final class SystemAudioCapture {
         procID = nil
         aggregateID = AudioObjectID(kAudioObjectUnknown)
         tapID = AudioObjectID(kAudioObjectUnknown)
+        if let tapList { queue.sync { free(tapList.unsafeMutablePointer) } }   // after the IO proc's last cycle
+        tapList = nil
     }
 
     private func tapFormat() throws -> AudioStreamBasicDescription {

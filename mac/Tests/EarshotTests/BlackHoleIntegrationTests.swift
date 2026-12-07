@@ -221,8 +221,8 @@ struct BlackHoleIntegrationTests {
     /// sets its devices) changes what the aggregate device delivers, but the tap's own format still said the old
     /// rate: in a Zoom call the other side came out three times too fast, chopped up with silence (LESSONS #58).
     /// Here BlackHole stands in for the output device: already at another rate when capture starts, then changed
-    /// under a running capture. A 440 Hz tone must still be heard at 440 Hz each time. Skipped when the tap
-    /// delivers nothing to the test host, which it does from some terminals even with the permission (LESSONS #58).
+    /// under a running capture. A 440 Hz tone must still be heard at 440 Hz each time. BlackHole also records, so
+    /// this covers the tap's buffers being picked out of the IO list (`tapBuffers`).
     @Test(.timeLimit(.minutes(2))) @MainActor
     func systemAudioFollowsTheOutputDeviceSampleRate() async throws {
         guard let blackHole = AudioOutputDevices.all().first(where: { $0.name.localizedCaseInsensitiveContains("BlackHole") }) else { return }
@@ -242,10 +242,7 @@ struct BlackHoleIntegrationTests {
         try capture.start { heard.add($0) }
         try await Task.sleep(for: .seconds(1))
         try await Self.playTone(440, seconds: 1.5, on: blackHole.id)
-        guard heard.buffers > 0 else {
-            print("The test host gets no system audio from the tap (see LESSONS #58, unresolved); tone check skipped")
-            return
-        }
+        try #require(heard.buffers > 0, "the tap delivered nothing to the test host")
         let atStart = heard.dominantFrequency()
         #expect(abs(atStart - 440) < 15, "capture started with the device at 44.1 kHz: heard \(atStart) Hz in \(heard.count) samples")
 

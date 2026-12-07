@@ -377,3 +377,23 @@ struct AudioLevelTests {
         #expect(quietSpeech > 0.3 && quietSpeech < 0.6)
     }
 }
+
+
+/// Which buffers of an IO cycle are the tap's: the last ones, after the output device's own input streams.
+struct TapBufferTests {
+    @Test func takesTheLastBuffersOfTheList() {
+        let list = AudioBufferList.allocate(maximumBuffers: 3)
+        defer { free(list.unsafeMutablePointer) }
+        var data = [Float](repeating: 0, count: 3 * 8)
+        data.withUnsafeMutableBufferPointer { storage in
+            for index in 0..<3 {
+                list[index] = AudioBuffer(mNumberChannels: 2, mDataByteSize: 32, mData: storage.baseAddress! + index * 8)
+            }
+            let one = SystemAudioCapture.tapBuffers(in: list.unsafePointer, count: 1)
+            #expect(one.map(\.mData) == [list[2].mData])
+            let two = SystemAudioCapture.tapBuffers(in: list.unsafePointer, count: 2)
+            #expect(two.map(\.mData) == [list[1].mData, list[2].mData])
+            #expect(SystemAudioCapture.tapBuffers(in: list.unsafePointer, count: 4).isEmpty)   // fewer than the tap needs
+        }
+    }
+}

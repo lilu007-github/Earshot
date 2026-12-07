@@ -92,7 +92,9 @@ file in `~/Library/Preferences` on every run.
   (`TranscriptStore.prepareToQuit`).
 - `MicrophoneCapture` / `SystemAudioCapture` (Core Audio process tap) deliver `AVAudioPCMBuffer`s.
   `SystemAudioCapture` rebuilds itself when the default output device or its sample rate changes (`AudioDeviceObserver`),
-  and takes the rate from the aggregate device, not the tap's format, which does not follow the device (LESSONS #58).
+  and takes the rate from the aggregate device, not the tap's format, which does not follow the device; each IO cycle it
+  keeps only the tap's own buffers, the last in the list, since an output device that also records (BlackHole, a headset)
+  puts its input streams first (`tapBuffers`, LESSONS #58).
   Both pass each buffer's capture host time; `CaptureTimeline` fills audio that never arrived with silence so
   times stay on the clock (LESSONS #47).
   `MicrophoneCapture` records from `AudioInputDevices.choose` (built-in mic instead of a Bluetooth or virtual default,
