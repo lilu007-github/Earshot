@@ -217,6 +217,170 @@ struct BlackHoleIntegrationTests {
         print("Through BlackHole after a reconfiguration:", text)
     }
 
+    /// A call app moving the output device to another sample rate (AirPods in call mode run at 16 or 24 kHz, Zoom
+    /// sets its devices) changes what the aggregate device delivers, but the tap's own format still said the old
+    /// rate: in a Zoom call the other side came out three times too fast, chopped up with silence (LESSONS #58).
+    /// Here BlackHole stands in for the output device: already at another rate when capture starts, then changed
+    /// under a running capture. A 440 Hz tone must still be heard at 440 Hz each time. Skipped when the tap
+    /// delivers nothing to the test host, which it does from some terminals even with the permission (LESSONS #58).
+    @Test(.timeLimit(.minutes(2))) @MainActor
+    func systemAudioFollowsTheOutputDeviceSampleRate() async throws {
+        guard let blackHole = AudioOutputDevices.all().first(where: { $0.name.localizedCaseInsensitiveContains("BlackHole") }) else { return }
+        let original = try #require(Self.sampleRate(of: blackHole.id))
+        let defaultOutput = try #require(Self.defaultOutputDevice())
+        try #require(Self.setDefaultOutputDevice(blackHole.id))
+        defer {
+            Self.setDefaultOutputDevice(defaultOutput)
+            Self.setSampleRate(original, of: blackHole.id)
+        }
+        Self.setSampleRate(44_100, of: blackHole.id)
+        try await Task.sleep(for: .seconds(1))
+
+        let heard = HeardAudio()
+        let capture = SystemAudioCapture()
+        defer { capture.stop() }
+        try capture.start { heard.add($0) }
+        try await Task.sleep(for: .seconds(1))
+        try await Self.playTone(440, seconds: 1.5, on: blackHole.id)
+        guard heard.buffers > 0 else {
+            print("The test host gets no system audio from the tap (see LESSONS #58, unresolved); tone check skipped")
+            return
+        }
+        let atStart = heard.dominantFrequency()
+        #expect(abs(atStart - 440) < 15, "capture started with the device at 44.1 kHz: heard \(atStart) Hz in \(heard.count) samples")
+
+        heard.clear()
+        Self.setSampleRate(48_000, of: blackHole.id)
+        try await Task.sleep(for: .seconds(2))   // capture rebuilds on the new rate
+        try await Self.playTone(440, seconds: 1.5, on: blackHole.id)
+        let afterChange = heard.dominantFrequency()
+        #expect(abs(afterChange - 440) < 15, "device changed to 48 kHz while capturing: heard \(afterChange) Hz in \(heard.count) samples")
+        print("System audio at 44.1 kHz then 48 kHz: heard \(atStart) Hz and \(afterChange) Hz")
+    }
+
+    /// The part of that fix which needs no audio permission to check: the capture takes the output device's current
+    /// rate rather than the tap's format, and a rate change under a running capture rebuilds it at the new rate.
+    @Test(.timeLimit(.minutes(1))) @MainActor
+    func captureUsesTheOutputDeviceRateAndFollowsChanges() async throws {
+        guard let blackHole = AudioOutputDevices.all().first(where: { $0.name.localizedCaseInsensitiveContains("BlackHole") }) else { return }
+        let original = try #require(Self.sampleRate(of: blackHole.id))
+        let defaultOutput = try #require(Self.defaultOutputDevice())
+        try #require(Self.setDefaultOutputDevice(blackHole.id))
+        defer {
+            Self.setDefaultOutputDevice(defaultOutput)
+            Self.setSampleRate(original, of: blackHole.id)
+        }
+        Self.setSampleRate(44_100, of: blackHole.id)
+        try await Task.sleep(for: .seconds(1))
+
+        let capture = SystemAudioCapture()
+        defer { capture.stop() }
+        try capture.start { _ in }
+        #expect(capture.sampleRate == 44_100, "the tap's format, not the device's rate: \(capture.sampleRate)")
+
+        Self.setSampleRate(48_000, of: blackHole.id)
+        for _ in 0..<50 where capture.reconnections == 0 { try await Task.sleep(for: .milliseconds(100)) }
+        #expect(capture.reconnections == 1, "capture was not rebuilt when the device changed its rate")
+        #expect(capture.sampleRate == 48_000, "\(capture.sampleRate)")
+    }
+
+    /// Captured system audio as 16 kHz mono, converted the way the pipeline does (from the buffer's own format).
+    private final class HeardAudio: @unchecked Sendable {
+        private let lock = NSLock()
+        private var samples: [Float] = []
+        private let converter = PCMConverter.float16kMono()
+
+        func add(_ buffer: AVAudioPCMBuffer) {
+            lock.lock(); defer { lock.unlock() }
+            buffers += 1
+            samples += converter.samples(from: buffer) ?? []
+        }
+        var buffers = 0
+
+        func clear() {
+            lock.lock(); defer { lock.unlock() }
+            samples.removeAll()
+        }
+
+        var count: Int {
+            lock.lock(); defer { lock.unlock() }
+            return samples.count
+        }
+
+        /// The frequency of the loudest half second heard, from its zero crossings: a sine at the wrong rate
+        /// comes out at the wrong pitch.
+        func dominantFrequency() -> Double {
+            lock.lock(); defer { lock.unlock() }
+            let window = 8_000   // 0.5 s
+            guard samples.count >= window, samples.contains(where: { abs($0) > 0.05 }) else { return 0 }
+            var best = 0..<window, bestEnergy: Float = -1
+            for start in stride(from: 0, to: samples.count - window, by: 1_600) {
+                let energy = samples[start..<start + window].reduce(0) { $0 + $1 * $1 }
+                if energy > bestEnergy { (best, bestEnergy) = (start..<start + window, energy) }
+            }
+            let piece = Array(samples[best])
+            var crossings = 0
+            for i in 1..<piece.count where (piece[i - 1] < 0) != (piece[i] < 0) { crossings += 1 }
+            return Double(crossings) / 2 / (Double(window) / 16_000)
+        }
+    }
+
+    /// Plays a sine on a device from a separate process, as a meeting app would: the tap leaves out this
+    /// process's own sound (spoken translation must not be transcribed), so the tone can't come from here.
+    /// Compiling the script takes a few seconds before the tone starts; returns once it has finished.
+    private static func playTone(_ frequency: Double, seconds: Double, on device: AudioObjectID) async throws {
+        let script = FileManager.default.temporaryDirectory.appending(path: "EarshotTone-\(UUID().uuidString).swift")
+        defer { try? FileManager.default.removeItem(at: script) }
+        try """
+        import AVFoundation
+        let engine = AVAudioEngine()
+        var device = AudioObjectID(CommandLine.arguments[1])!
+        AudioUnitSetProperty(engine.outputNode.audioUnit!, kAudioOutputUnitProperty_CurrentDevice, kAudioUnitScope_Global, 0,
+                             &device, UInt32(MemoryLayout<AudioObjectID>.size))
+        let format = engine.outputNode.inputFormat(forBus: 0)
+        let step = 2 * Double.pi * \(frequency) / format.sampleRate
+        var phase = 0.0
+        let source = AVAudioSourceNode(format: format) { _, _, frameCount, audioBufferList -> OSStatus in
+            let buffers = UnsafeMutableAudioBufferListPointer(audioBufferList)
+            for frame in 0..<Int(frameCount) {
+                let value = Float(sin(phase)) * 0.5
+                phase += step
+                for buffer in buffers { buffer.mData!.assumingMemoryBound(to: Float.self)[frame] = value }
+            }
+            return noErr
+        }
+        engine.attach(source)
+        engine.connect(source, to: engine.mainMixerNode, format: format)
+        try! engine.start()
+        Thread.sleep(forTimeInterval: \(seconds))
+        engine.stop()
+        """.write(to: script, atomically: true, encoding: .utf8)
+        let process = Process()
+        process.executableURL = URL(filePath: "/usr/bin/swift")
+        process.arguments = [script.path(percentEncoded: false), String(device)]
+        process.standardOutput = FileHandle.nullDevice
+        process.standardError = FileHandle.nullDevice
+        try process.run()
+        while process.isRunning { try await Task.sleep(for: .milliseconds(100)) }
+        try #require(process.terminationStatus == 0, "the tone script failed")
+    }
+
+    private static func defaultOutputDevice() -> AudioObjectID? {
+        var address = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyDefaultOutputDevice,
+                                                 mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+        var device = AudioObjectID(0)
+        var size = UInt32(MemoryLayout<AudioObjectID>.size)
+        return AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &address, 0, nil, &size, &device) == noErr ? device : nil
+    }
+
+    @discardableResult private static func setDefaultOutputDevice(_ device: AudioObjectID) -> Bool {
+        var address = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyDefaultOutputDevice,
+                                                 mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+        var value = device
+        return AudioObjectSetPropertyData(AudioObjectID(kAudioObjectSystemObject), &address, 0, nil,
+                                         UInt32(MemoryLayout<AudioObjectID>.size), &value) == noErr
+    }
+
     private static func sampleRateAddress() -> AudioObjectPropertyAddress {
         AudioObjectPropertyAddress(mSelector: kAudioDevicePropertyNominalSampleRate, mScope: kAudioObjectPropertyScopeGlobal,
                                    mElement: kAudioObjectPropertyElementMain)

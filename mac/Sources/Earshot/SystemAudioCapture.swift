@@ -27,7 +27,9 @@ struct AppNotRunningError: LocalizedError {
 ///
 /// The aggregate device is clocked by the current output device. When that changes (AirPods connect or
 /// disconnect, or the user picks other speakers) the old device stops delivering audio, so capture is
-/// rebuilt on the new device automatically.
+/// rebuilt on the new device automatically. The same when the device's sample rate changes (a call app
+/// switching it): the audio then arrives at the new rate while the tap's own format still says the old one,
+/// and once came out one and a half times too fast, chopped with silence (LESSONS #58).
 /// Used on the main actor; the IO block runs on `queue`, so it and the buffer callback are `@Sendable`.
 @MainActor
 final class SystemAudioCapture {
@@ -42,7 +44,12 @@ final class SystemAudioCapture {
     /// Capture only this app (and its helper processes); nil captures every app except Earshot.
     private var appBundleID: String?
     private var outputObserver: AudioDeviceObserver?
-    /// How many times capture moved to a new output device; for diagnostics.
+    /// The output device's sample rate while capturing; `nil` before `start`.
+    private var rateObserver: AudioDeviceObserver?
+    /// The rate the audio arrives at: the output device's, which the aggregate device follows; the tap's own
+    /// format keeps saying the rate the device had when the tap was made.
+    private(set) var sampleRate: Double = 0
+    /// How many times capture was rebuilt, on a new output device or a new sample rate; for diagnostics.
     private(set) var reconnections = 0
     /// Called on the main queue when capture could not be rebuilt on the new output device, after the retry.
     var onFailure: ((Error) -> Void)?
@@ -68,14 +75,15 @@ final class SystemAudioCapture {
         disconnect()
     }
 
-    /// Rebuilds capture on the new output device. Called on the main queue.
+    /// Rebuilds capture on the new output device, or on the same device at its new sample rate. Called on the
+    /// main queue.
     func outputDeviceChanged() {
         guard onBuffer != nil else { return }
         disconnect()
         do {
             try connect()
             reconnections += 1
-            Log.audio.info("System audio moved to the new output device")
+            Log.audio.info("System audio capture rebuilt on the output device at \(self.sampleRate, privacy: .public) Hz")
         } catch {
             Log.audio.error("System audio reconnect failed, retrying: \(error.localizedDescription, privacy: .public)")
             // The new device may still be coming up (Bluetooth takes a moment); try once more shortly.
@@ -117,7 +125,7 @@ final class SystemAudioCapture {
 
         try check("create tap", AudioHardwareCreateProcessTap(description, &tapID))
 
-        let outputUID = try defaultOutputDeviceUID()
+        let (outputID, outputUID) = try defaultOutputDevice()
         let aggregate: [String: Any] = [
             kAudioAggregateDeviceNameKey: Self.deviceName,
             kAudioAggregateDeviceUIDKey: UUID().uuidString,
@@ -134,6 +142,14 @@ final class SystemAudioCapture {
         try check("create aggregate device", AudioHardwareCreateAggregateDevice(aggregate as CFDictionary, &aggregateID))
 
         var streamDescription = try tapFormat()
+        // The audio comes at the aggregate device's rate, its clock device's current one; the tap's format only
+        // says what the device ran at when the tap was created, and a call app may have changed it since.
+        let rate = try nominalSampleRate(of: aggregateID)
+        if rate > 0, rate != streamDescription.mSampleRate {
+            Log.audio.info("System audio: the tap says \(streamDescription.mSampleRate, privacy: .public) Hz but the output device runs at \(rate, privacy: .public) Hz")
+            streamDescription.mSampleRate = rate
+        }
+        sampleRate = streamDescription.mSampleRate
         guard let format = AVAudioFormat(streamDescription: &streamDescription) else {
             throw CoreAudioError(step: "read tap format", status: -1)
         }
@@ -144,6 +160,9 @@ final class SystemAudioCapture {
             onBuffer(buffer, time.mFlags.contains(.hostTimeValid) ? time.mHostTime : mach_absolute_time())
         })
         try check("start device", AudioDeviceStart(aggregateID, procID))
+        rateObserver = AudioDeviceObserver(object: outputID, selectors: [kAudioDevicePropertyNominalSampleRate]) { [weak self] in
+            self?.outputDeviceChanged()
+        }
     }
 
     /// Earshot's own process as a Core Audio object, if the audio server knows it yet.
@@ -162,6 +181,8 @@ final class SystemAudioCapture {
     }
 
     private func disconnect() {
+        rateObserver?.invalidate()
+        rateObserver = nil
         if aggregateID != kAudioObjectUnknown {
             AudioDeviceStop(aggregateID, procID)
             if let procID { AudioDeviceDestroyIOProcID(aggregateID, procID) }
@@ -187,7 +208,19 @@ final class SystemAudioCapture {
         return description
     }
 
-    private func defaultOutputDeviceUID() throws -> String {
+    private func nominalSampleRate(of device: AudioObjectID) throws -> Double {
+        var address = AudioObjectPropertyAddress(
+            mSelector: kAudioDevicePropertyNominalSampleRate,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        var rate = 0.0
+        var size = UInt32(MemoryLayout<Double>.size)
+        try check("read device sample rate", AudioObjectGetPropertyData(device, &address, 0, nil, &size, &rate))
+        return rate
+    }
+
+    private func defaultOutputDevice() throws -> (id: AudioObjectID, uid: String) {
         var address = AudioObjectPropertyAddress(
             mSelector: kAudioHardwarePropertyDefaultOutputDevice,
             mScope: kAudioObjectPropertyScopeGlobal,
@@ -203,7 +236,7 @@ final class SystemAudioCapture {
         size = UInt32(MemoryLayout<Unmanaged<CFString>?>.size)
         try check("read output device UID", AudioObjectGetPropertyData(deviceID, &address, 0, nil, &size, &uid))
         guard let uid else { throw CoreAudioError(step: "read output device UID", status: -1) }
-        return uid.takeRetainedValue() as String
+        return (deviceID, uid.takeRetainedValue() as String)
     }
 
     private func check(_ step: String, _ status: OSStatus) throws {

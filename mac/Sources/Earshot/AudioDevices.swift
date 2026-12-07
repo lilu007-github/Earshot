@@ -1,10 +1,11 @@
 import CoreAudio
 import Foundation
 
-/// Watches system-wide audio device settings, such as the default output changing when AirPods connect.
-/// Core Audio often reports one change several times in a row, so notifications are coalesced and
-/// `onChange` runs once, on the main queue, after things settle.
+/// Watches audio device settings: system-wide ones such as the default output changing when AirPods connect,
+/// or one device's, such as its sample rate. Core Audio often reports one change several times in a row, so
+/// notifications are coalesced and `onChange` runs once, on the main queue, after things settle.
 final class AudioDeviceObserver: @unchecked Sendable {
+    private let object: AudioObjectID
     private let selectors: [AudioObjectPropertySelector]
     private let delay: TimeInterval
     private let onChange: @MainActor @Sendable () -> Void
@@ -12,7 +13,9 @@ final class AudioDeviceObserver: @unchecked Sendable {
     private var listener: AudioObjectPropertyListenerBlock?
     private var pending: DispatchWorkItem?
 
-    init(selectors: [AudioObjectPropertySelector], delay: TimeInterval = 0.3, onChange: @escaping @MainActor @Sendable () -> Void) {
+    init(object: AudioObjectID = AudioObjectID(kAudioObjectSystemObject), selectors: [AudioObjectPropertySelector],
+         delay: TimeInterval = 0.3, onChange: @escaping @MainActor @Sendable () -> Void) {
+        self.object = object
         self.selectors = selectors
         self.delay = delay
         self.onChange = onChange
@@ -20,7 +23,7 @@ final class AudioDeviceObserver: @unchecked Sendable {
         self.listener = listener
         for selector in selectors {
             var address = Self.address(selector)
-            AudioObjectAddPropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &address, queue, listener)
+            AudioObjectAddPropertyListenerBlock(object, &address, queue, listener)
         }
     }
 
@@ -32,7 +35,7 @@ final class AudioDeviceObserver: @unchecked Sendable {
         guard let listener else { return }
         for selector in selectors {
             var address = Self.address(selector)
-            AudioObjectRemovePropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &address, queue, listener)
+            AudioObjectRemovePropertyListenerBlock(object, &address, queue, listener)
         }
         self.listener = nil
         queue.sync { pending?.cancel() }

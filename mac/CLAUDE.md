@@ -91,7 +91,8 @@ file in `~/Library/Preferences` on every run.
   Both apps install `AppDelegate` (in `EarshotApp.swift`): quitting stops a recording in progress and saves first
   (`TranscriptStore.prepareToQuit`).
 - `MicrophoneCapture` / `SystemAudioCapture` (Core Audio process tap) deliver `AVAudioPCMBuffer`s.
-  `SystemAudioCapture` rebuilds itself when the default output device changes (`AudioDeviceObserver`).
+  `SystemAudioCapture` rebuilds itself when the default output device or its sample rate changes (`AudioDeviceObserver`),
+  and takes the rate from the aggregate device, not the tap's format, which does not follow the device (LESSONS #58).
   Both pass each buffer's capture host time; `CaptureTimeline` fills audio that never arrived with silence so
   times stay on the clock (LESSONS #47).
   `MicrophoneCapture` records from `AudioInputDevices.choose` (built-in mic instead of a Bluetooth or virtual default,
