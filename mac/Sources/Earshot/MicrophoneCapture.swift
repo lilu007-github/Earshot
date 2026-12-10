@@ -162,7 +162,9 @@ final class MicrophoneCapture {
             chosenDeviceID = nil
         }
 
-        let format = input.outputFormat(forBus: 0)
+        // The device's own format, read after it was chosen: the output side still reports the previous
+        // microphone's rate after a switch, and a tap in that format is refused with an exception that ends the app.
+        let format = input.inputFormat(forBus: 0)
         guard format.sampleRate > 0, format.channelCount > 0 else { throw MicrophoneError.noInput }
         input.installTap(onBus: 0, bufferSize: 4096, format: format) { @Sendable buffer, time in
             onBuffer(buffer, time.isHostTimeValid ? time.hostTime : mach_absolute_time())

@@ -169,12 +169,18 @@ struct BlackHoleIntegrationTests {
         #expect(store.passThroughSlot.current == nil)
     }
 
-    /// Choosing another microphone mid-recording moves capture there without stopping, and buffers keep coming.
+    /// Choosing another microphone mid-recording moves capture there without stopping, and buffers keep coming. The
+    /// two run at different sample rates, as the built-in microphone and a USB one or AirPods often do: the tap
+    /// used to be installed in the old microphone's format, which AVAudioEngine answers with an exception that
+    /// ends the app (it crashed here once BlackHole had been left at 44.1 kHz).
     @Test(.timeLimit(.minutes(1))) @MainActor
     func captureSwitchesMicrophonesWithoutStopping() async throws {
         let inputs = AudioInputDevices.all()
         guard let builtIn = inputs.first(where: { $0.name.contains("MacBook") || $0.uid.contains("BuiltIn") }),
-              let blackHole = inputs.first(where: { $0.name.contains("BlackHole") }) else { return }
+              let blackHole = inputs.first(where: { $0.name.contains("BlackHole") }),
+              let builtInRate = Self.sampleRate(of: builtIn.id), let original = Self.sampleRate(of: blackHole.id) else { return }
+        defer { Self.setSampleRate(original, of: blackHole.id) }
+        Self.setSampleRate(builtInRate == 48_000 ? 44_100 : 48_000, of: blackHole.id)
         let capture = MicrophoneCapture()
         var chosen = builtIn.id
         let counter = BufferCounter()
