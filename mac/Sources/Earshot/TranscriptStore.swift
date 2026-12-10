@@ -200,6 +200,8 @@ final class TranscriptStore {
     @ObservationIgnored var recordingBar: (any RecordingBarPresenting)?
     /// Loads the models a recording needs; replaced in tests.
     @ObservationIgnored var modelPreparer = ModelPreparer.live
+    /// How long loading may take before the status line explains why it is slow; shortened in tests.
+    @ObservationIgnored var slowLoadingAfter: Duration = .seconds(10)
 
 
     /// What summaries emphasize.

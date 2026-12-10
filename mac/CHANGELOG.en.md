@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- **Says why loading is slow**: after a macOS update the models compile again for a few minutes, and the status line used to sit at "Loading language detection…" looking stuck; after 10 seconds it now says "Preparing the speech models for this Mac. After a macOS update this takes a few minutes, once". Hibiki too.
 - **Fix: switching to a microphone with another sample rate while recording crashed the app**: from the built-in microphone to a USB one or AirPods, say. Capture installed its tap in the old microphone's format and the system ended the app; it now uses the new microphone's own format.
 - **Less waiting after Start**: Apple's speech model, the recognizer and the speaker model used to load one after another; now they load at the same time, so Start waits for the slowest instead of the sum.
 - **Fix: no system audio at all when the output device also records**: with BlackHole, a USB interface or a headset with a microphone as the default output, each IO cycle of the aggregate device lists the device's own input streams first and the tap's after them; Earshot wrapped the whole list in the tap's format, which fails, and dropped every cycle without a word, so system audio stayed silent. Now only the tap's own buffers, the last ones, are taken. The integration test plays a 440 Hz tone with BlackHole as the output device and hears 440 Hz back.

@@ -80,3 +80,55 @@ struct ModelPreparerStoreTests {
         #expect(!store.isRunning)
     }
 }
+
+/// After a macOS update the models compile for minutes; the status line says so instead of just "Loading…".
+@MainActor
+struct SlowLoadingTests {
+    private static let slowLine = TranscriptStore.Status.preparing(
+        String(localized: "Preparing the speech models for this Mac. After a macOS update this takes a few minutes, once…"))
+
+    private func makeStore() -> TranscriptStore {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
+        let store = TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: directory), translator: FakeTranslator())
+        store.slowLoadingAfter = .milliseconds(50)
+        return store
+    }
+
+    @Test func aSlowLoadSaysWhy() async throws {
+        let store = makeStore()
+        store.captureMicrophone = true
+        let release = StartedLoads()
+        store.modelPreparer = ModelPreparer(prepareSpeech: { _ in }, loadRecognition: { _, _ in
+            try await release.waitForAll(1, timeout: .seconds(30))   // until the test has seen the notice
+            throw LoadFailed()
+        }, loadSpeakers: { _ in })
+        let start = Task { await store.start() }
+        let deadline = ContinuousClock.now + .seconds(10)
+        while store.status != Self.slowLine, ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(store.status == Self.slowLine)
+        await release.start("seen")
+        await start.value
+        #expect(store.status == .failed("The model would not load"))
+    }
+
+    @Test func aQuickLoadSaysNothingMore() async throws {
+        let store = makeStore()
+        store.captureMicrophone = true
+        store.modelPreparer = ModelPreparer(prepareSpeech: { _ in }, loadRecognition: { _, _ in throw LoadFailed() },
+                                            loadSpeakers: { _ in })
+        await store.start()
+        try await Task.sleep(for: .milliseconds(150))
+        #expect(store.status == .failed("The model would not load"))
+    }
+
+    @Test func aDownloadInProgressIsLeftAlone() async throws {
+        let store = makeStore()
+        store.status = .preparing("Loading language detection…")
+        let notice = store.explainSlowLoading()
+        store.status = .preparing("Downloading SenseVoice… 12%")
+        await notice.value
+        #expect(store.status == .preparing("Downloading SenseVoice… 12%"))
+    }
+}

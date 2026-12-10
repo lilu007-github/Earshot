@@ -745,3 +745,4 @@
 "Clicks pass through the subtitles to the video under them; unlock here" = "クリックが字幕を通り抜けて下のビデオに届きます。解除はここで";
 
 "Sounds like %1$@, but the language is set to %2$@. Stop and choose %1$@ or Automatic." = "%1$@ のようですが、言語は %2$@ に設定されています。停止して %1$@ か「自動」を選んでください。";
+"Preparing the speech models for this Mac. After a macOS update this takes a few minutes, once…" = "この Mac 用に音声モデルを準備しています。macOS のアップデート後は一度だけ数分かかります…";

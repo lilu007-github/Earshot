@@ -128,10 +128,13 @@ extension TranscriptStore {
                     ? String(localized: "Loading language detection…")
                     : String(localized: "Loading language detection (the first run downloads about \(SenseVoiceRecognizer.modelSize))…"))
             }
+            let slowNotice = explainSlowLoading()
+            defer { slowNotice.cancel() }
             let recognition = try await modelPreparer.prepare(
                 choice: choice, previewLanguage: previewLanguage,
                 recognitionProgress: modelProgress((choice ?? .chinese).modelName),
                 speakerProgress: modelProgress(SpeakerTracker.modelName))
+            slowNotice.cancel()
             let recognizers: [AudioSource: any SpeechRecognizing]
             switch recognition {
             case .fixed(let shared):
@@ -200,6 +203,20 @@ extension TranscriptStore {
             Log.recording.error("Could not start: \(error.localizedDescription, privacy: .public)")
             await teardown()
             status = .failed(error.localizedDescription)
+        }
+    }
+
+    /// After a macOS update the Neural Engine compiles every model again before it can be used, which takes
+    /// minutes with nothing to show for it: the loading line used to sit there unexplained (it happened at the start
+    /// of a meeting). When the line set before loading is still showing after `slowLoadingAfter`, it says why.
+    /// A download in progress has replaced the line by then and is left alone.
+    func explainSlowLoading() -> Task<Void, Never> {
+        let shown = status
+        let delay = slowLoadingAfter
+        return Task { [weak self] in
+            try? await Task.sleep(for: delay)
+            guard !Task.isCancelled, let self, self.status == shown else { return }
+            self.status = .preparing(String(localized: "Preparing the speech models for this Mac. After a macOS update this takes a few minutes, once…"))
         }
     }
 
