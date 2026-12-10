@@ -222,7 +222,8 @@ Sources/Earshot/
   TranscriptionLanguage.swift              支持的语言及各自的模型
   MicrophoneCapture.swift, SystemAudioCapture.swift, AudioDevices.swift   采集声音、设备
   CaptureTimeline.swift                    采集中断时补静音，让时间对得上
-  SourcePipeline.swift                     每路声音的处理流程
+  SourcePipeline.swift                     每路声音的处理流程（含 ModelLibrary：模型只加载一次）
+  ModelPreparer.swift                      开始录音前同时加载苹果语音模型、识别模型和说话人模型
   LiveTranscriber.swift                    苹果 SpeechAnalyzer，实时预览
   SpeakerTracker.swift                     Sortformer 区分说话人
   SpeechRecognizers.swift                  定稿识别：Parakeet、SenseVoice、自动识别语言

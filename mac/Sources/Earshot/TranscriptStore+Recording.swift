@@ -117,22 +117,26 @@ extension TranscriptStore {
             let choice = languageChoice
             let previewLanguage = language
             let sources = AudioSource.allCases.filter { $0 == .microphone ? captureMicrophone : captureSystemAudio }
-            status = .preparing(String(localized: "Loading Apple speech model for \(previewLanguage.displayName)…"))
-            _ = try await LiveTranscriber.prepare(localeID: previewLanguage.appleLocaleID)
-
-            let recognizers: [AudioSource: any SpeechRecognizing]
+            // Apple's speech model, the recognizer and Sortformer load at once (`ModelPreparer`); the line names
+            // the recognizer, the slowest after a macOS update and the only one that may need a download.
             if let choice {
                 status = .preparing(Storage.hasModel(for: choice)
                     ? String(localized: "Loading \(choice.displayName) models…")
                     : String(localized: "Loading \(choice.displayName) models (the first run downloads about \(choice.modelSize))…"))
-                let shared = try await ModelLibrary.shared.recognizer(for: choice, progress: modelProgress(choice.modelName))
-                recognizers = Self.recognizers(for: sources) { shared }
             } else {
-                // Language detection is SenseVoice, the Chinese model.
                 status = .preparing(Storage.hasModel(for: .chinese)
                     ? String(localized: "Loading language detection…")
                     : String(localized: "Loading language detection (the first run downloads about \(SenseVoiceRecognizer.modelSize))…"))
-                let senseVoice = try await ModelLibrary.shared.senseVoiceManager(progress: modelProgress(TranscriptionLanguage.chinese.modelName))
+            }
+            let recognition = try await modelPreparer.prepare(
+                choice: choice, previewLanguage: previewLanguage,
+                recognitionProgress: modelProgress((choice ?? .chinese).modelName),
+                speakerProgress: modelProgress(SpeakerTracker.modelName))
+            let recognizers: [AudioSource: any SpeechRecognizing]
+            switch recognition {
+            case .fixed(let shared):
+                recognizers = Self.recognizers(for: sources) { shared }
+            case .automatic(let senseVoice):
                 let allowed = automaticLanguages
                 recognizers = Self.recognizers(for: sources) {
                     AutomaticRecognizer(senseVoice: senseVoice, initialLanguage: previewLanguage, allowed: allowed)

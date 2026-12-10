@@ -198,6 +198,8 @@ final class TranscriptStore {
     }
     /// Shows the bar; nil in Hibiki and in tests that don't check it.
     @ObservationIgnored var recordingBar: (any RecordingBarPresenting)?
+    /// Loads the models a recording needs; replaced in tests.
+    @ObservationIgnored var modelPreparer = ModelPreparer.live
 
 
     /// What summaries emphasize.

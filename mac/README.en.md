@@ -222,7 +222,8 @@ Sources/Earshot/
   TranscriptionLanguage.swift              Supported languages and their models
   MicrophoneCapture.swift, SystemAudioCapture.swift, AudioDevices.swift   Audio capture, devices
   CaptureTimeline.swift                    Fills dropped capture with silence so times match the clock
-  SourcePipeline.swift                     Processing pipeline for each audio source
+  SourcePipeline.swift                     Processing pipeline for each audio source (and ModelLibrary: each model loaded once)
+  ModelPreparer.swift                      Loads Apple's speech model, the recognizer and speakers at once before recording
   LiveTranscriber.swift                    Apple SpeechAnalyzer, live preview
   SpeakerTracker.swift                     Sortformer speaker separation
   SpeechRecognizers.swift                  Final recognition: Parakeet, SenseVoice, automatic language detection

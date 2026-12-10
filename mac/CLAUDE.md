@@ -110,6 +110,9 @@ file in `~/Library/Preferences` on every run.
   - Commit loop: when confirmed diarization shows a pause or a speaker change (`SentenceAligner.nextCut`),
     cut the audio at the quietest point (windows never overlap), transcribe it with Parakeet, and assign
     words to speakers. Do not segment by Apple's final results: in Japanese they can span 10+ seconds.
+- `ModelPreparer`: `start()` loads Apple's speech model, the recognizer (`PreparedRecognition`) and Sortformer at once;
+  `TranscriptStore.modelPreparer` is replaced in tests. The models themselves are loaded once per app run by
+  `ModelLibrary` (`LoadOnce`).
 - `TranscriptionLanguage`: per-language settings (Apple locale, final model, word spacing, punctuation).
   `TranscriptStore.languageChoice` nil means automatic detection, choosing among `automaticLanguages` (default:
   system language + English; all in Hibiki); a guess outside them is re-read by a language-bound SenseVoice
