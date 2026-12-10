@@ -132,3 +132,61 @@ struct SlowLoadingTests {
         #expect(store.status == .preparing("Downloading SenseVoice… 12%"))
     }
 }
+
+/// The apps load the next recording's models in the background, so Start finds them ready.
+@MainActor
+struct PrewarmTests {
+    private func makeStore(onDisk: Bool = true) -> (TranscriptStore, StartedLoads) {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
+        let store = TranscriptStore(defaults: MemoryDefaults(), library: SessionLibrary(directory: directory), translator: FakeTranslator())
+        let loads = StartedLoads()
+        store.modelsOnDisk = { _ in onDisk }
+        store.modelPreparer = ModelPreparer(prepareSpeech: { await loads.start("speech \($0)") },
+                                            loadRecognition: { choice, _ in
+                                                await loads.start("recognizer \(choice?.rawValue ?? "automatic")")
+                                                return .fixed(FakeRecognizer())
+                                            },
+                                            loadSpeakers: { _ in await loads.start("speakers") })
+        return (store, loads)
+    }
+
+    @Test func launchLoadsTheChosenLanguagesModels() async {
+        let (store, loads) = makeStore()
+        store.languageChoice = .japanese
+        store.startPrewarming(after: .zero)
+        await store.prewarmTask?.value
+        #expect(Set(await loads.started) == ["speech \(TranscriptionLanguage.japanese.appleLocaleID)", "recognizer japanese", "speakers"])
+    }
+
+    @Test func changingTheLanguageLoadsItsModels() async {
+        let (store, loads) = makeStore()
+        store.languageChoice = .english
+        store.startPrewarming(after: .zero)
+        await store.prewarmTask?.value
+        store.languageChoice = nil
+        await store.prewarmTask?.value
+        #expect(await loads.started.contains("recognizer automatic"))
+    }
+
+    @Test func nothingIsLoadedBeforeTheAppAsks() async {
+        let (store, loads) = makeStore()
+        store.languageChoice = .english
+        #expect(store.prewarmModels() == nil)
+        #expect(await loads.started.isEmpty)
+    }
+
+    /// A first download is Start's or the setup assistant's to announce, not something done unasked at launch.
+    @Test func modelsNotYetDownloadedAreLeftForStart() async {
+        let (store, loads) = makeStore(onDisk: false)
+        store.startPrewarming(after: .zero)
+        #expect(store.prewarmTask == nil)
+        #expect(await loads.started.isEmpty)
+    }
+
+    @Test func nothingIsLoadedWhileRecording() {
+        let (store, _) = makeStore()
+        store.prewarms = true
+        store.status = .running
+        #expect(store.prewarmModels() == nil)
+    }
+}

@@ -24,6 +24,7 @@ struct EarshotApp: App {
             store.applySubtitleVisibility()
             store.watchForMeetings()
             store.deleteOldRecordings()
+            store.startPrewarming()
             URLCommandHandler.shared.install(for: store)
         }
     }

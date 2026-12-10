@@ -61,6 +61,11 @@ struct DownloadedModelTests {
         #expect(Storage.hasModel(for: .chinese, in: directory) && Storage.hasModel(for: .korean, in: directory))
         #expect(Storage.hasModel(for: .english, in: directory))
         #expect(!Storage.hasModel(for: .japanese, in: directory))
+        #expect(!Storage.hasSpeakerModel(in: directory))
+        let sortformer = directory.appending(path: "sortformer")
+        try FileManager.default.createDirectory(at: sortformer, withIntermediateDirectories: true)
+        try Data(count: 10).write(to: sortformer.appending(path: "model.bin"))
+        #expect(Storage.hasSpeakerModel(in: directory))
     }
 }
 

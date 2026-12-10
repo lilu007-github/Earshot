@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- **Start no longer waits for the models**: Earshot and Hibiki load the next recording's models in the background after launch, and the new language's when it changes, so they are ready when Start is pressed. The compiling after a system update moves to just after launch instead of the start of a meeting (a recording started right after launch still waits for it). Only models already downloaded are loaded.
 - **Says why loading is slow**: after a macOS update the models compile again for a few minutes, and the status line used to sit at "Loading language detection…" looking stuck; after 10 seconds it now says "Preparing the speech models for this Mac. After a macOS update this takes a few minutes, once". Hibiki too.
 - **Fix: switching to a microphone with another sample rate while recording crashed the app**: from the built-in microphone to a USB one or AirPods, say. Capture installed its tap in the old microphone's format and the system ended the app; it now uses the new microphone's own format.
 - **Less waiting after Start**: Apple's speech model, the recognizer and the speaker model used to load one after another; now they load at the same time, so Start waits for the slowest instead of the sum.

@@ -206,6 +206,38 @@ extension TranscriptStore {
         }
     }
 
+    /// Called once by each app at launch. The models the next recording needs are loaded in the background a
+    /// moment later, and again when the language changes, so Start finds them ready: each app run used to load
+    /// them only when Start was pressed, and after a macOS update the compiling took minutes at the start of a meeting.
+    func startPrewarming(after delay: Duration = .seconds(2)) {
+        prewarms = true
+        prewarmModels(after: delay)
+    }
+
+    /// Loads, without a word in the status line, what `start()` would load for the current language, through the
+    /// same `ModelLibrary`, so a Start during it waits for the same load rather than starting another (LESSONS #33).
+    /// Only models already on disk: a first download is announced by Start or the setup assistant, not done unasked.
+    @discardableResult
+    func prewarmModels(after delay: Duration = .zero) -> Task<Void, Never>? {
+        guard prewarms, isIdle, modelsOnDisk(languageChoice) else { return nil }
+        let choice = languageChoice
+        let preview = language
+        let preparer = modelPreparer
+        prewarmTask?.cancel()   // only a wait that hasn't started loading; a load under way finishes in ModelLibrary
+        prewarmTask = Task.detached(priority: .utility) {
+            try? await Task.sleep(for: delay)
+            guard !Task.isCancelled else { return }
+            let started = ContinuousClock.now
+            do {
+                _ = try await preparer.prepare(choice: choice, previewLanguage: preview)
+                Log.models.info("Models ready ahead of Start (\(choice?.rawValue ?? "automatic", privacy: .public)) in \(started.duration(to: .now), privacy: .public)")
+            } catch {
+                Log.models.error("Loading models ahead of Start failed: \(error.localizedDescription, privacy: .public)")
+            }
+        }
+        return prewarmTask
+    }
+
     /// After a macOS update the Neural Engine compiles every model again before it can be used, which takes
     /// minutes with nothing to show for it: the loading line used to sit there unexplained (it happened at the start
     /// of a meeting). When the line set before loading is still showing after `slowLoadingAfter`, it says why.

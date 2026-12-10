@@ -56,6 +56,11 @@ enum Storage {
         return models(in: directory).contains { $0.folder.lastPathComponent.lowercased().hasPrefix(prefix) && $0.bytes > 0 }
     }
 
+    /// Whether Sortformer, the speaker model every recording loads, is on disk.
+    static func hasSpeakerModel(in directory: URL = modelsDirectory) -> Bool {
+        models(in: directory).contains { $0.folder.lastPathComponent.lowercased().hasPrefix("sortformer") && $0.bytes > 0 }
+    }
+
     /// Total size of the files under `url`.
     static func size(of url: URL) -> Int64 {
         guard let enumerator = FileManager.default.enumerator(at: url, includingPropertiesForKeys: [.fileSizeKey, .isRegularFileKey])

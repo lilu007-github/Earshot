@@ -202,6 +202,13 @@ final class TranscriptStore {
     @ObservationIgnored var modelPreparer = ModelPreparer.live
     /// How long loading may take before the status line explains why it is slow; shortened in tests.
     @ObservationIgnored var slowLoadingAfter: Duration = .seconds(10)
+    /// Set by `startPrewarming` in the apps (never in tests): models are then loaded ahead of Start.
+    @ObservationIgnored var prewarms = false
+    @ObservationIgnored var prewarmTask: Task<Void, Never>?
+    /// Whether the models a recording in this language (nil: Automatic) needs are on disk; replaced in tests.
+    @ObservationIgnored var modelsOnDisk: (TranscriptionLanguage?) -> Bool = {
+        Storage.hasModel(for: $0 ?? .chinese) && Storage.hasSpeakerModel()
+    }
 
 
     /// What summaries emphasize.
@@ -294,6 +301,7 @@ final class TranscriptStore {
             defaults.set(languageChoice?.rawValue ?? "automatic", forKey: "language")
             mismatchDetectors.removeAll()
             mismatchBySource.removeAll()
+            if languageChoice != oldValue { prewarmModels() }
             // A fixed language decides at once, either way; Automatic waits for the next sentence.
             if speaker != nil, let languageChoice {
                 passingOwnVoice = !polishSpeech && languageChoice == spokenLanguage

@@ -18,6 +18,7 @@ struct SubtitlesApp: App {
         Self.configure(store)
         _store = State(initialValue: store)
         AppDelegate.store = store
+        store.startPrewarming()
     }
 
     /// Set once languages became the user's choice: before that Japanese was fixed (and saved).
