@@ -278,3 +278,9 @@ With recognition in the cloud, the hardest layer to port — the models — no l
 Going fully to the cloud, the interface could be one web or Electron codebase for both platforms, with a few hundred lines of recording and playback helper per platform. The cost: no offline use, every meeting uploaded (losing today's main selling point), ongoing usage fees; and without users' own keys, our own servers, accounts and billing.
 
 **Middle way (leaning)**: the Mac version keeps on-device recognition and adds the optional cloud recognition; the Windows version can start on cloud recognition if on-device models are hard there; both agree on the same cloud services and data format so transcripts can be shared.
+
+## A Hibiki demo for the README (2026-12-16)
+
+The demo GIF and the video with sound on the repository's front page show only Earshot. Earshot can start and stop itself through `earshot://start` and `earshot://stop`, so it could be recorded unattended; Hibiki has no link control, and starting subtitles needs a click, so it wasn't recorded then.
+
+Plan: take the repository's synthesized foreign-language test audio, put a plain picture to it as the "video" (no real meeting content and no copyrighted film), and record the subtitles floating over it. The start click is made by a person, or with computer use. As with the Earshot demo, make a GIF at 2× speed (in `mac/docs/images/`) and an MP4 at normal speed with sound (uploaded in the README editor on github.com), and put both in the English and the Chinese parts. Back up the settings and switch the sound output to BlackHole before recording, and restore both afterwards.
