@@ -1,3 +1,7 @@
+
+
+https://github.com/user-attachments/assets/628f1966-4931-4314-bcc5-fb64db36607b
+
 # Earshot
 
 **English** | [中文](#中文)
