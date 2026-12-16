@@ -1,7 +1,5 @@
 
 
-https://github.com/user-attachments/assets/628f1966-4931-4314-bcc5-fb64db36607b
-
 # Earshot
 
 **English** | [中文](#中文)
@@ -13,6 +11,10 @@ It handles English, Japanese, Mandarin, Korean and Cantonese, including several 
 ![Earshot transcribing a Japanese, Mandarin and English conversation live, with an English translation under each sentence](mac/docs/images/earshot-demo.gif)
 
 *A synthesized conversation in Japanese, then Mandarin, then English, played through the Mac (shown at 2× speed). Each sentence is recognized in its own language, given a speaker, and translated into English, all on the device.*
+
+The same run at normal speed, with sound:
+
+https://github.com/user-attachments/assets/628f1966-4931-4314-bcc5-fb64db36607b
 
 ## What it does
 
@@ -114,6 +116,10 @@ Earshot builds on [FluidAudio](https://github.com/FluidInference/FluidAudio) (Pa
 ![Earshot 实时转写一段日语、普通话和英语混说的对话，每句下面是英文翻译](mac/docs/images/earshot-demo.gif)
 
 *一段合成的对话，先日语、再普通话、最后英语，从 Mac 上播放（两倍速）。每句按它自己的语言识别、标上说话人、翻译成英文，全部在本机完成。*
+
+同一段的原速版本，带声音：
+
+https://github.com/user-attachments/assets/628f1966-4931-4314-bcc5-fb64db36607b
 
 ## 能做什么
 
