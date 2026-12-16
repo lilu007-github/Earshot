@@ -6,6 +6,10 @@
 
 It handles English, Japanese, Mandarin, Korean and Cantonese, including several languages in one conversation. The Mac app is in use and handed out to testers; the Windows version is in development.
 
+![Earshot transcribing a Japanese, Mandarin and English conversation live, with an English translation under each sentence](mac/docs/images/earshot-demo.gif)
+
+*A synthesized conversation in Japanese, then Mandarin, then English, played through the Mac (shown at 2× speed). Each sentence is recognized in its own language, given a speaker, and translated into English, all on the device.*
+
 ## What it does
 
 - **Live transcript of both sides of a call.** The microphone and system audio (Zoom, Teams, FaceTime, a browser tab) are captured separately, so "me" and "them" never mix. A grey preview appears as people speak, and each sentence is finalized about a second after it ends.
@@ -102,6 +106,10 @@ Earshot builds on [FluidAudio](https://github.com/FluidInference/FluidAudio) (Pa
 **Earshot 是一个在本机运行的会议转写和翻译工具，有 macOS 和 Windows 两个版本：它同时听麦克风和电脑自己的声音，分清是谁在说话，实时翻译，音频和文字都不离开这台电脑。**
 
 支持英语、日语、普通话、韩语和粤语，一段对话里混着几种语言也行。Mac 版已在日常使用并发给测试用户；Windows 版在开发中。
+
+![Earshot 实时转写一段日语、普通话和英语混说的对话，每句下面是英文翻译](mac/docs/images/earshot-demo.gif)
+
+*一段合成的对话，先日语、再普通话、最后英语，从 Mac 上播放（两倍速）。每句按它自己的语言识别、标上说话人、翻译成英文，全部在本机完成。*
 
 ## 能做什么
 
