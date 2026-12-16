@@ -18,4 +18,6 @@ independently in one repository.
    `shared/` go through a pull request both developers review.
 2. **One feature per commit, and push after every commit** (details in each platform's CLAUDE.md).
 3. **Docs are bilingual**: each Chinese file has an English twin next to it (`README.md` / `README.en.md`) with
-   the same headings, including the top-level README. Update both in the same commit.
+   the same headings. Update both in the same commit. The exception is the top-level README: one file with
+   English first (GitHub shows it, and readers of the public repository are mostly English-speaking) and the
+   Chinese after it, under `# 中文`, with the same sections.

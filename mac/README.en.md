@@ -2,7 +2,7 @@
 
 [中文](README.md) | **English**
 
-> This is the Mac version; its code lives in the repository's `mac/` folder. For the repository overview (including the Windows version), see the [top-level README](../README.en.md).
+> This is the Mac version; its code lives in the repository's `mac/` folder. For the repository overview (including the Windows version), see the [top-level README](../README.md).
 
 Earshot turns English, Japanese, Chinese, Korean, and Cantonese conversations into text on your Mac in real time. It tells speakers apart and translates into the language you need. The idea comes from [Otter.ai](https://otter.ai), but everything runs on your Mac: no audio or text is uploaded, and you need no account or API key. (The one exception is the optional AI features for polishing translations, writing summaries, and answering questions. They are off by default.)
 

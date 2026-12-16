@@ -2,7 +2,7 @@
 
 [中文](README.md) | **English**
 
-> This is the Windows version; its code lives in the repository's `windows/` folder. For the repository overview (including the Mac version) see [the README one level up](../README.en.md).
+> This is the Windows version; its code lives in the repository's `windows/` folder. For the repository overview (including the Mac version) see [the README one level up](../README.md).
 
 **Status: in development (started 2026-10-29); it runs, nothing released yet.** The first milestone is the Windows counterpart of the Mac app's simple edition, Hibiki: listen to what the computer plays, show "original + translation" bilingual subtitles in a floating window, write subtitle files for a video file, all on the machine. The full Earshot's features (speakers, history, summaries, Speak to Meeting) come after that.
 

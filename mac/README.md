@@ -2,7 +2,7 @@
 
 **中文** | [English](README.en.md)
 
-> 这是 Mac 版，代码都在仓库的 `mac/` 目录里。仓库总览（包括 Windows 版）见[上一级的 README](../README.md)。
+> 这是 Mac 版，代码都在仓库的 `mac/` 目录里。仓库总览（包括 Windows 版）见[上一级的 README](../README.md#中文)。
 
 在 Mac 上实时把英语、日语、中文、韩语、粤语对话转成文字，分清是谁在说话，并翻译成你需要的语言。思路参考 [Otter.ai](https://otter.ai)，但全部在本机运行：音频、文字都不上传，也不需要任何账号或 API key（唯一的例外是可选的 AI 功能：润色翻译、写摘要和回答问题，默认关闭）。
 
