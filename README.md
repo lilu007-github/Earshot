@@ -97,7 +97,7 @@ The two versions share no code and are developed in their own folders. This READ
 
 ## License
 
-MIT. See [LICENSE](LICENSE). The models and libraries Earshot downloads or links keep their own licences, listed in the third-party notices below.
+Apache License 2.0. See [LICENSE](LICENSE). The models and libraries Earshot downloads or links keep their own licences, listed in the third-party notices below.
 
 ## Acknowledgments
 
@@ -202,7 +202,7 @@ windows/    Windows 版：Rust 工作区（core、engine、cli、Tauri 界面）
 
 ## 授权协议
 
-MIT，见 [LICENSE](LICENSE)。Earshot 下载或链接的模型和库保留各自的许可，列在下面的第三方声明里。
+Apache License 2.0，见 [LICENSE](LICENSE)。Earshot 下载或链接的模型和库保留各自的许可，列在下面的第三方声明里。
 
 ## 致谢
 
