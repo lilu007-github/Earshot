@@ -133,6 +133,8 @@ file in `~/Library/Preferences` on every run.
   grey live text a rough translation, one request per source at a time.
 - `SubtitlePanel` / `SubtitlePanelController`: floating subtitles in a non-activating `NSPanel` that must never
   take focus (some video sites pause when the browser loses focus). Keep `canBecomeKey == false`.
+  Left out of screen sharing, recordings and screenshots (`sharingType = .none`) unless
+  `subtitlesVisibleWhenSharing` is on.
 - `RecordingBar` (`RecordingBarController`, behind `RecordingBarPresenting`): a non-activating panel with the time,
   Pause, Stop and Open Earshot while recording (`showRecordingBar`; nil presenter in Hibiki and tests). Times shown to
   the user come from `RecordingClock`, which leaves out pauses; `pipelineStart` stays audio time.

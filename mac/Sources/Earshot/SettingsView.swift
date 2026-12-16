@@ -338,6 +338,8 @@ private struct SubtitleSettings: View {
                 .help("A coloured dot for each speaker, with their name once they have one")
             Toggle("Lock Subtitles", isOn: $store.subtitlesLocked)
                 .help("Clicks pass through the subtitles to the video under them; unlock here or in the menu bar")
+            Toggle("Show Subtitles When Sharing the Screen", isOn: $store.subtitlesVisibleWhenSharing)
+                .help("When off, people you share your screen with, screen recordings and screenshots don't see the subtitles")
         }
         .formStyle(.grouped)
     }

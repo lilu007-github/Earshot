@@ -594,6 +594,14 @@ final class TranscriptStore {
             SubtitlePanelController.shared.setLocked(subtitlesLocked)
         }
     }
+    /// Off by default: sharing the screen in a meeting, recording it or taking a screenshot leaves the subtitles
+    /// out, so the other side doesn't see them.
+    var subtitlesVisibleWhenSharing: Bool {
+        didSet {
+            defaults.set(subtitlesVisibleWhenSharing, forKey: "subtitlesVisibleWhenSharing")
+            SubtitlePanelController.shared.setVisibleWhenSharing(subtitlesVisibleWhenSharing)
+        }
+    }
     let translator: any Translating
     /// Translates what Speak to Meeting says, on its own sessions: behind the transcript's queue (live text is
     /// retranslated as it changes) a sentence to be spoken waited seconds (LESSONS #37).
@@ -688,6 +696,7 @@ final class TranscriptStore {
         self.translationTarget = TranscriptionLanguage(rawValue: defaults.string(forKey: "translationTarget") ?? "") ?? .chinese
         self.showSubtitles = defaults.bool(forKey: "showSubtitles")
         self.subtitlesLocked = defaults.bool(forKey: "subtitlesLocked")
+        self.subtitlesVisibleWhenSharing = defaults.bool(forKey: "subtitlesVisibleWhenSharing")
         self.showRecordingBar = defaults.object(forKey: "showRecordingBar") as? Bool ?? true
         self.library = library
         self.translator = translator

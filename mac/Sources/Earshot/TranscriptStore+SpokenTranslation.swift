@@ -10,6 +10,7 @@ extension TranscriptStore {
     /// because subtitles can be toggled from the menu bar or a shortcut while the main window is closed.
     func applySubtitleVisibility() {
         if showSubtitles {
+            SubtitlePanelController.shared.setVisibleWhenSharing(subtitlesVisibleWhenSharing)
             SubtitlePanelController.shared.show(store: self)
             SubtitlePanelController.shared.setLocked(subtitlesLocked)
         } else {

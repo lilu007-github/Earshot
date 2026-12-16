@@ -743,6 +743,8 @@
 "Clicks pass through the subtitles to the video under them; unlock here or in Settings → Subtitles" = "点击会穿过字幕落到下面的视频上；在这里或 设置 → 字幕 里解锁";
 "Clicks pass through the subtitles to the video under them; unlock here or in the menu bar" = "点击会穿过字幕落到下面的视频上；在这里或菜单栏里解锁";
 "Clicks pass through the subtitles to the video under them; unlock here" = "点击会穿过字幕落到下面的视频上；在这里解锁";
+"Show Subtitles When Sharing the Screen" = "共享屏幕时显示字幕";
+"When off, people you share your screen with, screen recordings and screenshots don't see the subtitles" = "关闭时，共享屏幕的对方、录屏和截图都看不到字幕";
 
 "Sounds like %1$@, but the language is set to %2$@. Stop and choose %1$@ or Automatic." = "听起来像%1$@，但语言设的是%2$@。停止后改选%1$@或自动识别。";
 "Preparing the speech models for this Mac. After a macOS update this takes a few minutes, once…" = "正在为这台 Mac 准备语音模型。macOS 更新后要几分钟，只有这一次…";

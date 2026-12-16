@@ -36,3 +36,35 @@ struct SubtitleLockTests {
         #expect(!SubtitleHint.isShown(controlsFound: true, locked: false))
     }
 }
+
+/// Screen sharing, recordings and screenshots leave the subtitles out unless the user turns that off.
+@MainActor
+struct SubtitleSharingTests {
+    private func makeStore(defaults: MemoryDefaults = MemoryDefaults()) -> TranscriptStore {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "EarshotTests-\(UUID().uuidString)")
+        return TranscriptStore(defaults: defaults, library: SessionLibrary(directory: directory), translator: FakeTranslator())
+    }
+
+    @Test func hiddenFromSharingByDefaultAndRemembered() {
+        let defaults = MemoryDefaults()
+        let store = makeStore(defaults: defaults)
+        #expect(!store.subtitlesVisibleWhenSharing)
+        #expect(!SubtitlePanelController.shared.isVisibleWhenSharing)
+        store.subtitlesVisibleWhenSharing = true
+        defer { store.subtitlesVisibleWhenSharing = false }   // the shared controller must not stay visible for other tests
+        #expect(SubtitlePanelController.shared.isVisibleWhenSharing)
+        #expect(defaults.bool(forKey: "subtitlesVisibleWhenSharing"))
+        #expect(makeStore(defaults: defaults).subtitlesVisibleWhenSharing)
+    }
+
+    @Test func theWindowIsLeftOutOfCapturesUnlessAskedFor() {
+        #expect(SubtitlePanelController.sharingType(visibleWhenSharing: false) == .none)
+        #expect(SubtitlePanelController.sharingType(visibleWhenSharing: true) == .readOnly)
+    }
+
+    /// A new panel starts out of captures; never shown, so no window opens during the tests.
+    @Test func aNewPanelIsLeftOutOfCaptures() {
+        #expect(SubtitlePanel().sharingType == .none)
+        #expect(SubtitlePanel(visibleWhenSharing: true).sharingType == .readOnly)
+    }
+}

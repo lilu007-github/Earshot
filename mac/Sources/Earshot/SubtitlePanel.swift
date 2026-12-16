@@ -100,7 +100,7 @@ extension Caption {
 /// stays active. Clicking or dragging it does not activate Earshot. The window is transparent; only the
 /// caption text has a background, and the window's height follows the text with its bottom edge fixed.
 final class SubtitlePanel: NSPanel {
-    init() {
+    init(visibleWhenSharing: Bool = false) {
         super.init(contentRect: NSRect(x: 0, y: 0, width: 760, height: 120),
                    styleMask: [.borderless, .nonactivatingPanel, .resizable],
                    backing: .buffered, defer: false)
@@ -112,6 +112,7 @@ final class SubtitlePanel: NSPanel {
         backgroundColor = .clear
         hasShadow = false
         minSize = NSSize(width: 320, height: 40)
+        sharingType = SubtitlePanelController.sharingType(visibleWhenSharing: visibleWhenSharing)
     }
 
     override var canBecomeKey: Bool { false }
@@ -168,6 +169,14 @@ final class SubtitlePanelController {
     static let shared = SubtitlePanelController()
     private var panel: SubtitlePanel?
     private var locked = false
+    private var visibleWhenSharing = false
+
+    /// What screen sharing, recording and screenshots get of the window: nothing, unless the user asked for the
+    /// subtitles to show there. Checked on macOS 26 against `screencapture` and a ScreenCaptureKit capture of the
+    /// display, which is what meeting apps share.
+    static func sharingType(visibleWhenSharing: Bool) -> NSWindow.SharingType {
+        visibleWhenSharing ? .readOnly : .none
+    }
 
     var isVisible: Bool { panel?.isVisible ?? false }
     /// Whether the panel ignores the mouse right now.
@@ -180,9 +189,18 @@ final class SubtitlePanelController {
         panel?.ignoresMouseEvents = locked
     }
 
+    /// Whether the window shows up when the screen is shared or recorded.
+    var isVisibleWhenSharing: Bool { visibleWhenSharing }
+
+    /// Off: people the screen is shared with, screen recordings and screenshots don't see the subtitles.
+    func setVisibleWhenSharing(_ visible: Bool) {
+        visibleWhenSharing = visible
+        panel?.sharingType = Self.sharingType(visibleWhenSharing: visible)
+    }
+
     func show(store: TranscriptStore) {
         if panel == nil {
-            let panel = SubtitlePanel()
+            let panel = SubtitlePanel(visibleWhenSharing: visibleWhenSharing)
             let actions = SubtitleWindowActions(
                 fitHeight: { [weak panel] in panel?.fitHeight($0) },
                 drag: { [weak panel] in panel?.drag(to: $0) },

@@ -283,7 +283,7 @@ Going fully to the cloud, the interface could be one web or Electron codebase fo
 
 The demo GIF and the video with sound on the repository's front page show only Earshot. Earshot can start and stop itself through `earshot://start` and `earshot://stop`, so it could be recorded unattended; Hibiki has no link control, and starting subtitles needs a click, so it wasn't recorded then.
 
-Plan: take the repository's synthesized foreign-language test audio, put a plain picture to it as the "video" (no real meeting content and no copyrighted film), and record the subtitles floating over it. The start click is made by a person, or with computer use. As with the Earshot demo, make a GIF at 2× speed (in `mac/docs/images/`) and an MP4 at normal speed with sound (uploaded in the README editor on github.com), and put both in the English and the Chinese parts. Back up the settings and switch the sound output to BlackHole before recording, and restore both afterwards.
+Plan: take the repository's synthesized foreign-language test audio, put a plain picture to it as the "video" (no real meeting content and no copyrighted film), and record the subtitles floating over it. The start click is made by a person, or with computer use. As with the Earshot demo, make a GIF at 2× speed (in `mac/docs/images/`) and an MP4 at normal speed with sound (uploaded in the README editor on github.com), and put both in the English and the Chinese parts. Back up the settings, switch the sound output to BlackHole and turn on "Show Subtitles When Sharing the Screen" (or the recording misses the subtitles) before recording, and restore them afterwards.
 
 ## Competitor: Cicada (知了) (2026-12-16)
 
@@ -309,7 +309,7 @@ Plan: take the repository's synthesized foreign-language test audio, put a plain
 **Conclusion**: don't compete head-on on "free live subtitles and interpreting for Chinese users"; Cicada is already free, open source, on every platform and has momentum. Earshot's place is "fully offline and accurate": people who can't send meeting content out, users in mainland China, Japanese, Korean and Cantonese, subtitles for video. For job hunting it makes a good trade-off story: a similar open-source product depends on the cloud; Earshot chose on-device and accuracy first, at what cost, and which tests prove it.
 
 **Ideas worth borrowing (ideas only, no code), in order of worth**:
-1. Hide the subtitle and notes windows from screen sharing, recording and screenshots (the window's `sharingType = .none`), with a setting to let others see them when sharing. Cheap and useful in meetings.
+1. (Done for the subtitles, 2026-12-16: `subtitlesVisibleWhenSharing`, hidden by default, can be turned on in Settings → Subtitles and Hibiki; the meeting prompt is hidden too. The main window still shows) Hide the subtitle and notes windows from screen sharing, recording and screenshots (the window's `sharingType = .none`), with a setting to let others see them when sharing. Cheap and useful in meetings.
 2. A "network list" in the README: which addresses the app connects to, and when.
 3. Play a sample meeting in onboarding, so results show at once.
 4. Interpreting with hold-to-talk, or hands-free with the meeting volume lowered while speaking.

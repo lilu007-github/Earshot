@@ -743,6 +743,8 @@
 "Clicks pass through the subtitles to the video under them; unlock here or in Settings → Subtitles" = "クリックが字幕を通り抜けて下のビデオに届きます。解除はここか「設定 → 字幕」で";
 "Clicks pass through the subtitles to the video under them; unlock here or in the menu bar" = "クリックが字幕を通り抜けて下のビデオに届きます。解除はここかメニューバーで";
 "Clicks pass through the subtitles to the video under them; unlock here" = "クリックが字幕を通り抜けて下のビデオに届きます。解除はここで";
+"Show Subtitles When Sharing the Screen" = "画面共有中も字幕を表示";
+"When off, people you share your screen with, screen recordings and screenshots don't see the subtitles" = "オフのときは、画面共有の相手、画面収録、スクリーンショットに字幕は映りません";
 
 "Sounds like %1$@, but the language is set to %2$@. Stop and choose %1$@ or Automatic." = "%1$@ のようですが、言語は %2$@ に設定されています。停止して %1$@ か「自動」を選んでください。";
 "Preparing the speech models for this Mac. After a macOS update this takes a few minutes, once…" = "この Mac 用に音声モデルを準備しています。macOS のアップデート後は一度だけ数分かかります…";
