@@ -76,6 +76,8 @@ struct SenseVoiceRecognizer: SpeechRecognizing {
     let manager: SenseVoiceManager
     /// Report every window as this language instead of the detected one.
     var fixedLanguage: TranscriptionLanguage?
+    /// SenseVoice told to read one language, for re-reading a sentence it took for another (as `AutomaticRecognizer`).
+    var forced: (@Sendable (TranscriptionLanguage) async -> SenseVoiceManager?)? = nil
 
     /// The text and the language SenseVoice detected, if it is one Earshot supports.
     func detect(_ audio: [Float]) async -> (text: String, language: TranscriptionLanguage?)? {
@@ -86,8 +88,14 @@ struct SenseVoiceRecognizer: SpeechRecognizing {
     }
 
     func recognize(_ audio: [Float], offset: Double) async -> Recognition? {
-        guard let (text, detected) = await detect(audio) else { return nil }
+        guard var (text, detected) = await detect(audio) else { return nil }
         let language = Self.language(fixed: fixedLanguage, detected: detected, text: text)
+        // Korean set, yet SenseVoice took a sentence for Japanese and wrote kana: read it again as Korean.
+        if Self.needsReread(fixed: fixedLanguage, detected: detected, reported: language), let fixedLanguage,
+           let manager = await forced?(fixedLanguage),
+           let reread = await SenseVoiceRecognizer(manager: manager).detect(audio) {
+            text = reread.text
+        }
         var recognition = Self.recognition(text: text, language: language, offset: offset,
                                            duration: Double(audio.count) / SpeakerTracker.sampleRate)
         recognition.heard = Self.heard(fixed: fixedLanguage, detected: detected)
@@ -98,6 +106,15 @@ struct SenseVoiceRecognizer: SpeechRecognizing {
     /// with the fixed language, not the reported one: with 中文 fixed, an English sentence is reported as English
     /// (code switching), yet it is exactly the case the hint is for. Mandarin and Cantonese count as agreeing:
     /// SenseVoice labels one as the other often enough to cry wolf.
+    /// Whether a sentence must be read again bound to the fixed language: SenseVoice heard another language (or one
+    /// Earshot doesn't support) and the sentence is still reported in the fixed one, so its text is in the wrong
+    /// script. Not English that stays English (code switching), nor Mandarin and Cantonese taken for each other.
+    static func needsReread(fixed: TranscriptionLanguage?, detected: TranscriptionLanguage?,
+                            reported: TranscriptionLanguage) -> Bool {
+        guard let fixed, reported == fixed else { return false }
+        return detected == nil || heard(fixed: fixed, detected: detected) != nil
+    }
+
     static func heard(fixed: TranscriptionLanguage?, detected: TranscriptionLanguage?) -> TranscriptionLanguage? {
         guard let fixed, let detected, detected != fixed else { return nil }
         let chinese: Set<TranscriptionLanguage> = [.chinese, .cantonese]

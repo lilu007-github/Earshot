@@ -66,7 +66,8 @@ actor ModelLibrary {
         if language.parakeetModel != nil {
             return ParakeetRecognizer(language: language, asr: try await asrManager(for: language, progress: progress))
         }
-        return SenseVoiceRecognizer(manager: try await senseVoiceManager(progress: progress), fixedLanguage: language)
+        return SenseVoiceRecognizer(manager: try await senseVoiceManager(progress: progress), fixedLanguage: language,
+                                    forced: { try? await ModelLibrary.shared.senseVoiceManager(language: $0) })
     }
 
     /// Sortformer, shared by every `SpeakerTracker` (the trackers keep their own state; the models are read-only).

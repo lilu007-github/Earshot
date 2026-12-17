@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- **Fixed: Japanese kana with Korean or Chinese set**: when the recognizer took a sentence for another language, it used to write it in that language ("フロンタウンスはそのだ" with Korean set); it is now read again in the chosen language. English is still recorded as English.
 - **Docs: network use**: the README gains "Network use", listing when Earshot goes online, where to and what it sends (model downloads, the update check, installing BlackHole, optional Claude; audio never). A test checks that every address in the code is in the list, so adding one without listing it fails. The idea comes from Cicada (backlog "Competitor: Cicada", item 2).
 - **Internal: accuracy measured**: `./scripts/test.sh --benchmark` gives the test conversations (clean and with noise) to Apple's recognizer alone and to Earshot and compares error rates. With noise the mean error falls from 7.7% to 5.3% and Mandarin's halves; Korean and Cantonese do better with Apple alone (design doc, "Accuracy measured").
 - **Subtitles hidden from screen sharing**: when you share your screen in a meeting, record it or take a screenshot, the floating subtitles and the meeting prompt are left out by default and the floating recording bar always, so the other side doesn't see you reading translations. To include the subtitles (recording a demo with them, say), turn on "Show Subtitles When Sharing the Screen" in Settings → Subtitles or Hibiki. The idea comes from Cicada (backlog "Competitor: Cicada", item 1).

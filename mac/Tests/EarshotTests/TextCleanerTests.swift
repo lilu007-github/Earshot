@@ -118,6 +118,22 @@ struct LanguageTests {
         #expect(SenseVoiceRecognizer.language(fixed: .korean, detected: .english, text: "OK, see you then.") == .english)
     }
 
+    /// With a fixed language, a sentence SenseVoice took for another language is read again bound to the fixed one
+    /// (Korean came out as Japanese kana in the accuracy benchmark); English that stays English, and Mandarin and
+    /// Cantonese taken for each other, are not.
+    @Test func aSentenceHeardInAnotherLanguageIsReadAgain() {
+        let reread = SenseVoiceRecognizer.needsReread
+        #expect(reread(.korean, .japanese, .korean))
+        #expect(reread(.chinese, .japanese, .chinese))
+        #expect(reread(.korean, nil, .korean))
+        #expect(reread(.chinese, .english, .chinese))   // called English, but not Latin text: reported Chinese
+        #expect(!reread(.chinese, .english, .english))  // code switching: stays English
+        #expect(!reread(.korean, .korean, .korean))
+        #expect(!reread(.chinese, .cantonese, .chinese))
+        #expect(!reread(.cantonese, .chinese, .cantonese))
+        #expect(!reread(nil, .japanese, .japanese))
+    }
+
     /// Automatic: a short "uh" or "yeah" keeps the language before it instead of SenseVoice's guess (a real
     /// English meeting had 34 of 239 sentences turned into Japanese or Cantonese); longer sentences switch.
     @Test func shortWindowsKeepThePreviousLanguage() {
