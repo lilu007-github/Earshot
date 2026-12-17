@@ -91,6 +91,22 @@ enum SentenceAligner {
         return nil
     }
 
+    /// Apple's final words whose middle falls in a window, as words to label with speakers: each run of a final
+    /// result is a word with its own times, spaces included (they are joined as they are). By the middle, so a word
+    /// straddling a cut goes to one window, not to neither. Nil when there are none.
+    static func appleWords(_ finals: [TimedText], from start: Double, to cut: Double) -> [Word]? {
+        let words = finals
+            .filter { !$0.text.trimmingCharacters(in: .whitespaces).isEmpty }
+            .map { Word(text: $0.text, time: ($0.start + $0.end) / 2, start: $0.start) }
+            .filter { $0.time >= start && $0.time < cut }
+        return words.isEmpty ? nil : words
+    }
+
+    /// Whether Apple has finalized everything up to `cut`: no live (volatile) text still begins before it.
+    static func appleFinished(through cut: Double, volatile: [TimedText]) -> Bool {
+        !volatile.contains { $0.start < cut - 0.1 && !$0.text.trimmingCharacters(in: .whitespaces).isEmpty }
+    }
+
     /// Apple's live text that has not been finalized yet, i.e. everything after `cut`. Final results carry
     /// per-word times; volatile ones only a start and end, so a run that straddles the cut is trimmed in
     /// proportion to the time already committed.

@@ -10,7 +10,7 @@ Earshot turns English, Japanese, Chinese, Korean, and Cantonese conversations in
 
 **Live transcription**
 - Transcribes the **microphone** (in-person conversations) and **computer audio** (Zoom, YouTube, phone on speaker, and so on) at the same time. Computer audio can also be limited to a single app.
-- A gray preview appears as people speak, and each sentence is finalized about 1 second after it ends. The preview uses Apple's speech recognition. The final text is recognized again with NVIDIA Parakeet (English, Japanese) or SenseVoice (Chinese, Korean, Cantonese), which is more accurate.
+- A gray preview appears as people speak, and each sentence is finalized about 1 second after it ends. The preview uses Apple's speech recognition. The final text is recognized again with NVIDIA Parakeet (English, Japanese) or SenseVoice (Chinese, Cantonese), which is more accurate; Korean takes Apple's own final text, which measured more accurate than SenseVoice.
 - **English, Japanese, Chinese, Korean, Cantonese**, or **Automatic**: the language of each sentence is detected on its own (it can tell Cantonese from Mandarin), so one recording can mix languages. Translation can go into Chinese, English, or Japanese. When Chinese, Korean or Cantonese is chosen but another language keeps being heard, the status bar suggests choosing that language or Automatic.
 - **Speaker separation**: speakers are labeled Speaker 1, 2, … by their voice. You can rename and merge them. After you register your own voice, everything you say is always labeled "Me".
 - **Recognize people by voice**: rename a speaker once, and Earshot will recognize that person in later recordings (it stores only a voiceprint, not audio).

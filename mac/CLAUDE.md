@@ -123,7 +123,8 @@ file in `~/Library/Preferences` on every run.
   (`ModelLibrary.senseVoiceManager(language:)`, sharing the loaded models).
 - `SpeechRecognizers`: `ParakeetRecognizer` (English, Japanese; word times; one transcription at a time through a
   `SerialQueue`, since both pipelines share one `AsrManager`), `SenseVoiceRecognizer` (Chinese,
-  Korean, Cantonese; text-norm 14 for punctuation; no word times), `AutomaticRecognizer` (SenseVoice detects each sentence's
+  Korean, Cantonese; text-norm 14 for punctuation; no word times; with Korean set, `SourcePipeline` replaces its text with
+  Apple's final words, `finalTextFromApple`, waiting up to `appleFinalWait` for them), `AutomaticRecognizer` (SenseVoice detects each sentence's
   language, then Parakeet re-reads English/Japanese; one per source, since it remembers the previous sentence's
   language). Pieces carry their language; in automatic mode the
   pipeline restarts Apple's preview in a new language after two sentences in it.

@@ -325,11 +325,32 @@ final class SourcePipeline: @unchecked Sendable {
         if let language = pieces.last?.language { await noteLanguage(language) }
     }
 
+    /// How long a commit waits for Apple to finalize its window before keeping the second pass's text.
+    static let appleFinalWait: Duration = .seconds(3)
+
+    /// Apple's final words for the window once Apple has finalized all of it, or nil after `appleFinalWait`.
+    private func appleFinalWords(from start: Double, to cut: Double) async -> [SentenceAligner.Word]? {
+        let deadline = ContinuousClock.now + Self.appleFinalWait
+        while true {
+            let (finals, volatile) = lock.withLock { (finalRuns, volatileRuns) }
+            if SentenceAligner.appleFinished(through: cut, volatile: volatile) {
+                return SentenceAligner.appleWords(finals, from: start, to: cut)
+            }
+            guard ContinuousClock.now < deadline else { return nil }
+            try? await Task.sleep(for: .milliseconds(50))
+        }
+    }
+
     private func transcribe(_ audio: [Float], from start: Double, to cut: Double, turns: [SpeakerTurn],
                             appleText: String) async -> [Piece] {
         let fallback = SentenceAligner.dominantSpeaker(in: turns, from: start, to: cut) ?? lastSpeaker
         let pieces: [Piece]
-        if let recognition = await recognizer.recognize(audio, offset: start) {
+        if var recognition = await recognizer.recognize(audio, offset: start) {
+            // Korean set: Apple's final words replace the second pass's, unless the sentence was English.
+            if !automatic, recognition.language == previewLanguage, previewLanguage.finalTextFromApple,
+               let words = await appleFinalWords(from: start, to: cut) {
+                recognition.words = words
+            }
             let language = recognition.language
             let labelled = SentenceAligner.label(recognition.words, turns: turns, fallback: fallback)
             let grouped = SentenceAligner.group(labelled, defaultSpeaker: lastSpeaker, language: language)

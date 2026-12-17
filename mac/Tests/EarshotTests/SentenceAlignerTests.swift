@@ -297,3 +297,34 @@ struct SilentWindowTests {
         #expect(SentenceAligner.isSilent(click))
     }
 }
+
+/// Korean takes its final text from Apple's own final results (DESIGN "Accuracy measured").
+struct AppleFinalWordsTests {
+    private func run(_ text: String, _ start: Double, _ end: Double) -> SentenceAligner.TimedText {
+        SentenceAligner.TimedText(text: text, start: start, end: end)
+    }
+
+    @Test func onlyKoreanTakesApplesText() {
+        #expect(TranscriptionLanguage.korean.finalTextFromApple)
+        #expect(TranscriptionLanguage.allCases.filter(\.finalTextFromApple) == [.korean])
+    }
+
+    @Test func takesTheWordsThatBeginInTheWindow() throws {
+        let finals = [run("안녕하세요 ", 0.2, 0.9), run("이번 ", 1.0, 1.3), run("주 ", 1.3, 1.5), run(" ", 1.5, 1.6),
+                      run("회의를 ", 3.6, 4.2), run("다음 ", 4.1, 4.4)]
+        let words = try #require(SentenceAligner.appleWords(finals, from: 0, to: 3.8))
+        #expect(words.map(\.text) == ["안녕하세요 ", "이번 ", "주 "])
+        #expect(words[0].start == 0.2)
+        #expect(words[0].time == 0.55)
+        // A word straddling the cut belongs to the window its middle is in.
+        #expect(try #require(SentenceAligner.appleWords(finals, from: 3.8, to: 6)).map(\.text) == ["회의를 ", "다음 "])
+        #expect(SentenceAligner.appleWords(finals, from: 2, to: 3.5) == nil)
+    }
+
+    @Test func waitsUntilNothingBeforeTheCutIsStillLive() {
+        #expect(SentenceAligner.appleFinished(through: 3, volatile: []))
+        #expect(SentenceAligner.appleFinished(through: 3, volatile: [run("다음", 3.5, 4.2)]))
+        #expect(!SentenceAligner.appleFinished(through: 3, volatile: [run("이번 주 회의", 1.0, 3.4)]))
+        #expect(SentenceAligner.appleFinished(through: 3, volatile: [run(" ", 1.0, 3.4)]))
+    }
+}

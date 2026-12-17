@@ -86,6 +86,11 @@ enum TranscriptionLanguage: String, CaseIterable, Codable, Identifiable {
         self == .english || self == .korean
     }
 
+    /// Whether the final text comes from Apple's own final results rather than the second pass, with the language
+    /// set. Korean: in the accuracy benchmark SenseVoice repeated syllables in noise and made more errors than Apple
+    /// alone in every condition (DESIGN "Accuracy measured").
+    var finalTextFromApple: Bool { self == .korean }
+
     /// SenseVoice's id for reading this language without guessing (its language embedding; 0 is automatic).
     var senseVoiceLanguageID: Int32 {
         switch self {

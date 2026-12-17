@@ -69,15 +69,15 @@ Some similar apps (Cicada, for one) use only Apple's results. `AccuracyBenchmark
 |---|---|---|---|---|
 | English (222 words) | clean / noise / phone | 2.3% / 1.4% / 2.3% | 0.0% / 0.9% / 0.0% | 0.0% / 0.9% / 0.0% |
 | Japanese (449 characters) | clean / noise / phone | 1.6% / 1.6% / 1.3% | 3.6% / 3.6% / 3.3% | 1.3% / 1.3% / 1.1% |
-| Mandarin (294 characters) | clean / noise / phone | 1.4% / 2.0% / 2.0% | 1.4% / 1.0% / 1.0% | 1.4% / 1.0% / 1.0% |
-| Korean (355 characters) | clean / noise / phone | 1.4% / 3.1% / 1.7% | 3.4% / 11.8% / 4.5% | 3.4% / 11.8% / 4.5% |
+| Mandarin (294 characters) | clean / noise / phone | 1.7% / 2.0% / 2.0% | 1.4% / 1.0% / 1.0% | 1.4% / 1.0% / 1.0% |
+| Korean (355 characters) | clean / noise / phone | 1.4% / 2.8% / 1.7% | 1.4% / 6.8% / 2.3% (before Apple's final text: 3.4% / 11.8% / 4.5%) | 3.4% / 11.3% / 4.5% |
 | Cantonese (32 characters) | clean / noise / phone | 0% / 0% / 0% | 0% / 3.1% / 0% | 0% / 3.1% / 0% |
-| **Mean** | clean / noise / phone | **1.3% / 1.6% / 1.5%** | **1.7% / 4.1% / 1.8%** | 1.2% / 3.6% / 1.3% |
+| **Mean** | clean / noise / phone | **1.4% / 1.6% / 1.5%** | **1.3% / 3.1% / 1.3%** | 1.2% / 3.5% / 1.3% |
 
 **Conclusions**:
-- **For clear speech in standard voices, Apple alone is already accurate and on average no worse than Earshot.** The first run, with 3–6 sentences per language, concluded that "with noise Earshot cuts the mean error from 7.7% to 5.3%"; with 24 sentences that no longer holds: it rested on a sentence or two.
+- **For clear speech in standard voices, Apple alone is already accurate, about level with Earshot on average** (clean 1.4% against 1.3%, phone 1.5% against 1.3%, noise 1.6% against 3.1%). The first run, with 3–6 sentences per language, concluded that "with noise Earshot cuts the mean error from 7.7% to 5.3%"; with 24 sentences that no longer holds: it rested on a sentence or two.
 - **Earshot is better at English and Mandarin**, never worse than Apple and with fewer errors in noise and over the phone; and Earshot's text comes in punctuated sentences, while Apple's final results often run several sentences together without punctuation (which the error rates, ignoring punctuation, don't show).
-- **Korean is where Earshot is clearly worse**: SenseVoice repeats syllables in noise ("시 시작하 하겠습니다습니다"), 11.8% against Apple's 3.1%. That is the first thing to improve (backlog "Accuracy", item 1).
+- **Korean was where Earshot was clearly worse**: SenseVoice repeats syllables in noise ("시 시작하 하겠습니다습니다"), 11.8% against Apple's 3.1%. So with Korean set, Apple's own final text is now used (see "Languages"): clean 3.4% → 1.4% (the same as Apple), phone 4.5% → 2.3%, noise 11.8% → 3.9%–6.8% (two runs). The rest of the gap in noise is a few sentences Apple hadn't finalized within 3 seconds (its final results ran past Earshot's cut), which fell back to SenseVoice.
 - **Japanese with the language set loses on the first sentence**: Parakeet's Japanese model drops the opening "おはようございます" (a short sentence followed by only 0.2 s of pause, backlog "Accuracy", item 3), which is most of its 3.6%; otherwise it matches Apple. Automatic, which reads with SenseVoice first, doesn't have the problem.
 - **Feeding speed doesn't matter**: the same Japanese run at 4x and at real time gave identical results in all three columns, so the test feeds at 4x.
 - **The synthetic voice matters a lot**: macOS also has Reed, Flo, Eddy and Grandma in every language, and they sound so synthetic that both sides miss many words (Mandarin 36% for Apple, 13% for Earshot), which measures the voices rather than the recognizers, so they aren't used. Real people, room echo and people talking over each other aren't measured yet; read the results for direction.
@@ -124,6 +124,7 @@ Final recognizers (`SpeechRecognizing`):
 |---|---|---|
 | English, Japanese | Parakeet (`ParakeetRecognizer`) | Every word has a time, so two speakers in one segment can be split apart |
 | Chinese, Korean, Cantonese | SenseVoice (`SenseVoiceRecognizer`) | No per-character times. The whole segment is one unit: the paragraph starts where the window starts, and the speaker is whoever is talking at the window's middle (windows are already cut at speaker changes). The paragraph time used to be the middle too, so a 12 s Chinese sentence was stamped 6 s late, and subtitles and playback with it |
+| Korean (language set) | Apple's own final results (`SourcePipeline.appleFinalWords`), SenseVoice still run first | In the accuracy benchmark SenseVoice repeated syllables in Korean noise (11.8%), Apple alone 3.1%. Committing a sentence waits until Apple has finalized all of its window (`SentenceAligner.appleFinished`: no grey text left in it), at most 3 seconds (`appleFinalWait`), and takes Apple's final words, each with its own times, placed in windows and with speakers by their middles (`SentenceAligner.appleWords`); without them in time, SenseVoice's text stays. SenseVoice's reading still decides the language: an English sentence is still recorded as English, and the "sounds like another language" hint still works. Automatic is unchanged |
 | Automatic | `AutomaticRecognizer` | SenseVoice first detects each sentence's language. English and Japanese are then re-recognized by Parakeet (more accurate, with per-word times). Chinese uses SenseVoice's result directly |
 
 - SenseVoice adds no punctuation by default (`woitn`). Text-norm 14 (`withitn`) is needed to get "，？。".
