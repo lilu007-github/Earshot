@@ -210,7 +210,7 @@ gh repo create lilu007-github/Earshot-releases --public   # 只需一次
 
 界面截图（不需要屏幕，比如在没人看的机器上检查布局）：`EARSHOT_SNAPSHOTS=<文件夹> ./scripts/test.sh --filter SnapshotRender`，主窗口、设置、生词本、说话统计等会存成 PNG。
 
-集成测试用 `Tests/EarshotTests/Fixtures/` 里系统 `say` 合成的对话（英语、日语、中文、韩语和三种语言混合，都是两个人；粤语一个人，另有一段视频）跑真实模型，检查关键句子识别出来、两个人分对、每句的语言判断正确。还有一个 3 小时、3000 段转写的性能测试。`./scripts/test.sh --benchmark` 把同样的对话（干净的和加噪声的）分别交给苹果单独识别和 Earshot，比较错误率，结果见设计文档"准确度实测"。
+集成测试用 `Tests/EarshotTests/Fixtures/` 里系统 `say` 合成的对话（英语、日语、中文、韩语和三种语言混合，都是两个人；粤语一个人，另有一段视频）跑真实模型，检查关键句子识别出来、两个人分对、每句的语言判断正确。还有一个 3 小时、3000 段转写的性能测试。`./scripts/test.sh --benchmark`（约 11 分钟）为每种语言合成 24 句会议用语，干净、加噪声、电话音质各一遍，分别交给苹果单独识别和 Earshot，比较错误率，结果见设计文档"准确度实测"。
 
 ## 项目结构
 

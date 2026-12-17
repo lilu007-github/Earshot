@@ -68,7 +68,8 @@ transcript text or translations; mark device names, languages, and error message
   decisions), `docs/LESSONS.md` (dead ends), `docs/BACKLOG.md`, `CHANGELOG.md`. Kept in sync with the code by rule 4.
 - Screenshots without a screen: `EARSHOT_SNAPSHOTS=<folder> ./scripts/test.sh --filter SnapshotRender`.
 - Accuracy benchmark: `./scripts/test.sh --benchmark` (`AccuracyBenchmarkTests`: Apple alone against Earshot over the
-  fixtures, clean and with noise, scored by `ErrorRate`; table in `build/accuracy.md`, results in DESIGN "Accuracy measured").
+  meeting sentences synthesized with `say`, clean, noisy and at phone quality, scored by `ErrorRate`; about 11 minutes;
+  `EARSHOT_BENCHMARK_LANGUAGES=korean,japanese` runs some; table in `build/accuracy.md`, results in DESIGN "Accuracy measured").
 - Unit + integration tests: `./scripts/test.sh --integration` (real models over
   `Tests/EarshotTests/Fixtures/conversation.wav`; downloads models on first run, about three minutes). A full run
   goes in two passes, the BlackHole suite on its own last; timing limits there scale by `TestLoad.factor` (LESSONS #51).

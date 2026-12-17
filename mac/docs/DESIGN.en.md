@@ -63,28 +63,24 @@ Why not use Parakeet for everything: it recognizes whole segments and cannot out
 
 ### Accuracy measured: how much two passes add over Apple alone (2026-12-17)
 
-Some similar apps (Cicada, for one) use only Apple's results. `AccuracyBenchmarkTests` (`./scripts/test.sh --benchmark`, about 2 minutes, the table written to `build/accuracy.md`) runs each of the five test conversations three ways: Apple alone (the final results of the same `LiveTranscriber`), Earshot with the language set, and Earshot on automatic detection; and each again with pink noise (10 dB below the speech, measured over the parts with speech, fixed seed, the same every run). English is scored by word error rate (WER), the others by character error rate (CER); punctuation, spaces, case, traditional and simplified characters, and "3" against "三" don't count, nor a few other correct spellings listed with the scripts (なんようび and 何曜日, 倾偈 and 倾计).
+Some similar apps (Cicada, for one) use only Apple's results. `AccuracyBenchmarkTests` (`./scripts/test.sh --benchmark`, about 11 minutes, the table and every transcript written to `build/accuracy.md`) runs meeting talk in each language three ways: Apple alone (the final results of the same `LiveTranscriber`), Earshot with the language set, and Earshot on automatic detection; and each again under two conditions: pink noise (10 dB below the speech, measured over the parts with speech, fixed seed) and phone quality (down to 8 kHz and back). English, Japanese, Mandarin and Korean have 24 everyday meeting sentences each, synthesized when the test runs with the system's standard voices (Samantha, Kyoko, Tingting, Yuna); this Mac has no Cantonese voice, so Cantonese has only the earlier three-sentence recording. English is scored by word error rate (WER), the others by character error rate (CER); punctuation, spaces, case, traditional and simplified characters, and "3" against "三" don't count, nor a few other correct spellings listed with the scripts (分かりました and わかりました, 2个 and 两个, and so on).
 
-| Recording | Audio | Apple alone | Earshot | Earshot, automatic |
+| Language | Audio | Apple alone | Earshot | Earshot, automatic |
 |---|---|---|---|---|
-| English (69 words, WER) | clean | 0.0% | 0.0% | 0.0% |
-| | noise, 10 dB | 2.9% | 0.0% | 1.4% |
-| Japanese (90 characters, CER) | clean | 0.0% | 1.1% | 1.1% |
-| | noise, 10 dB | 5.6% | 2.2% | 2.2% |
-| Mandarin (59 characters, CER) | clean | 3.4% | 0.0% | 0.0% |
-| | noise, 10 dB | 23.7% | 11.9% | 15.3% |
-| Korean (64 characters, CER) | clean | 0.0% | 1.6% | 1.6% |
-| | noise, 10 dB | 6.2% | 9.4% | 9.4% |
-| Cantonese (32 characters, CER) | clean | 0.0% | 0.0% | 0.0% |
-| | noise, 10 dB | 0.0% | 3.1% | 3.1% |
-| **Mean of the five** | clean | **0.7%** | **0.5%** | 0.5% |
-| | noise, 10 dB | **7.7%** | **5.3%** | 6.3% |
+| English (222 words) | clean / noise / phone | 2.3% / 1.4% / 2.3% | 0.0% / 0.9% / 0.0% | 0.0% / 0.9% / 0.0% |
+| Japanese (449 characters) | clean / noise / phone | 1.6% / 1.6% / 1.3% | 3.6% / 3.6% / 3.3% | 1.3% / 1.3% / 1.1% |
+| Mandarin (294 characters) | clean / noise / phone | 1.4% / 2.0% / 2.0% | 1.4% / 1.0% / 1.0% | 1.4% / 1.0% / 1.0% |
+| Korean (355 characters) | clean / noise / phone | 1.4% / 3.1% / 1.7% | 3.4% / 11.8% / 4.5% | 3.4% / 11.8% / 4.5% |
+| Cantonese (32 characters) | clean / noise / phone | 0% / 0% / 0% | 0% / 3.1% / 0% | 0% / 3.1% / 0% |
+| **Mean** | clean / noise / phone | **1.3% / 1.6% / 1.5%** | **1.7% / 4.1% / 1.8%** | 1.2% / 3.6% / 1.3% |
 
 **Conclusions**:
-- On clean synthesized speech Apple is already nearly perfect; two passes pay off with noise: the mean error falls from 7.7% to 5.3%, and Mandarin's halves (23.7% → 11.9%; Apple heard "我想把下周的会议" as "我家老西亚洲约会议"), with fewer errors in Japanese and English too.
-- Korean and Cantonese do better with Apple alone (6.2% against 9.4%, 0% against 3.1% with noise): both are finalized by SenseVoice, which holds up worse than Apple in noise. That is the next thing to improve (backlog "Accuracy").
-- Automatic detection is a little worse than a set language in noise (Mandarin 15.3%), since it has to guess the language first.
-- The sample is small (32–90 units per language, so one error is 1–3 points) and it is clean speech synthesized by `say`, not real people or a meeting room; the same recording differs by a word or two between runs (Apple's noisy English was 1.4% once and 2.9% once). Read it for direction, not as exact numbers. Real recordings will be harder, and the gap may be larger or smaller.
+- **For clear speech in standard voices, Apple alone is already accurate and on average no worse than Earshot.** The first run, with 3–6 sentences per language, concluded that "with noise Earshot cuts the mean error from 7.7% to 5.3%"; with 24 sentences that no longer holds: it rested on a sentence or two.
+- **Earshot is better at English and Mandarin**, never worse than Apple and with fewer errors in noise and over the phone; and Earshot's text comes in punctuated sentences, while Apple's final results often run several sentences together without punctuation (which the error rates, ignoring punctuation, don't show).
+- **Korean is where Earshot is clearly worse**: SenseVoice repeats syllables in noise ("시 시작하 하겠습니다습니다"), 11.8% against Apple's 3.1%. That is the first thing to improve (backlog "Accuracy", item 1).
+- **Japanese with the language set loses on the first sentence**: Parakeet's Japanese model drops the opening "おはようございます" (a short sentence followed by only 0.2 s of pause, backlog "Accuracy", item 3), which is most of its 3.6%; otherwise it matches Apple. Automatic, which reads with SenseVoice first, doesn't have the problem.
+- **Feeding speed doesn't matter**: the same Japanese run at 4x and at real time gave identical results in all three columns, so the test feeds at 4x.
+- **The synthetic voice matters a lot**: macOS also has Reed, Flo, Eddy and Grandma in every language, and they sound so synthetic that both sides miss many words (Mandarin 36% for Apple, 13% for Earshot), which measures the voices rather than the recognizers, so they aren't used. Real people, room echo and people talking over each other aren't measured yet; read the results for direction.
 
 ### Speaker separation: Sortformer
 

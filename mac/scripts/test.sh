@@ -8,7 +8,7 @@ if [[ "${1:-}" == "--integration" ]]; then
     export EARSHOT_INTEGRATION=1
     shift
 fi
-# --benchmark: only the accuracy comparison with Apple's recognizer alone (several minutes; the table is printed and
+# --benchmark: only the accuracy comparison with Apple's recognizer alone (about 11 minutes; the table is printed and
 # written to build/accuracy.md).
 if [[ "${1:-}" == "--benchmark" ]]; then
     export EARSHOT_BENCHMARK=1 EARSHOT_BENCHMARK_REPORT="$PWD/build/accuracy.md"
