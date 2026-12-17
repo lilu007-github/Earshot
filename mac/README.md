@@ -79,6 +79,22 @@
 - "从链接转写"需要 yt-dlp（`brew install yt-dlp`，它会用到 ffmpeg）。
 - "说给会议听"需要安装 BlackHole：在说给会议听菜单里点"安装 BlackHole"，Earshot 下载官方安装包（先从 Earshot 的发布页，再从开发者官网）并直接安装，只需输一次电脑密码（也可以 `brew install blackhole-2ch`），装完看不到就**重启 Mac**；再在会议软件里把麦克风选成 BlackHole。微信这类没有麦克风设置的程序，打开说给会议听菜单里的"设为系统麦克风"：说给会议听期间系统麦克风自动换成 BlackHole（AirPods 中途连上也会换回来），结束后换回你原来的麦克风；Earshot 的麦克风设成"自动"时不会选虚拟设备，照样用 Mac 自带的麦克风听你说话。
 
+## 联网清单
+
+Earshot 只在下面这些时候联网。**声音从不离开这台 Mac**，没有统计、没有埋点、没有崩溃上报，也没有我们自己的服务器。
+
+| 什么 | 连到哪里 | 什么时候 | 发出去什么 |
+|---|---|---|---|
+| 下载识别、区分说话人、语音模型 | `huggingface.co`，中国大陆用 `hf-mirror.com` | 第一次用到某种语言或功能，下完就不再连 | 只是下载文件 |
+| 苹果的语音识别和翻译语言包 | 苹果的服务器，由 macOS 自己下载 | 第一次用到某种语言 | 由系统处理 |
+| 检查更新 | `github.com`（`lilu007-github/Earshot-releases` 的 `latest.json`） | 最多一天一次；设置 → 通用 →"自动检查更新"可以关 | 普通的下载请求 |
+| 安装 BlackHole | 先 `github.com`（Earshot 发布页的镜像），再 `existential.audio` | 只在你点"安装 BlackHole"时 | 只是下载文件，装前核对 SHA-256 |
+| 用 Claude 润色翻译、摘要、问答（可选，默认关） | `api.anthropic.com` | 只在设置 → AI 里打开以后 | 转写文字 |
+| 用 Claude Code / Codex 订阅（可选，默认关） | 这两个命令行工具自己连 Anthropic / OpenAI | 只在设置 → AI 里选了以后 | 转写文字 |
+| 从链接转写 | 视频所在的网站（通过 yt-dlp） | 只在你粘贴链接时 | 那个链接 |
+
+翻译用的是苹果的本机翻译，摘要默认用本机的 Apple 智能，都不联网。
+
 ## 构建与运行
 
 ```sh

@@ -310,7 +310,7 @@ Plan: take the repository's synthesized foreign-language test audio, put a plain
 
 **Ideas worth borrowing (ideas only, no code), in order of worth**:
 1. (Done for the subtitles, 2026-12-16: `subtitlesVisibleWhenSharing`, hidden by default, can be turned on in Settings → Subtitles and Hibiki; the meeting prompt and the floating recording bar are hidden too. The main window still shows) Hide the subtitle and notes windows from screen sharing, recording and screenshots (the window's `sharingType = .none`), with a setting to let others see them when sharing. Cheap and useful in meetings.
-2. A "network list" in the README: which addresses the app connects to, and when.
+2. (Done 2026-12-17: "Network use" in the README, addresses checked by `NetworkListTests`) A "network list" in the README: which addresses the app connects to, and when.
 3. Play a sample meeting in onboarding, so results show at once.
 4. Interpreting with hold-to-talk, or hands-free with the meeting volume lowered while speaking.
 5. Save each meeting automatically as Markdown with frontmatter into a folder the user picks (such as an Obsidian vault), updated when renamed.

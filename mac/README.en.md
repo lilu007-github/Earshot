@@ -79,6 +79,22 @@ Its settings and transcripts are kept apart from Earshot's; the models are share
 - "Transcribe from a link" needs yt-dlp (`brew install yt-dlp`, which uses ffmpeg).
 - "Speak to Meeting" needs BlackHole: choose Install BlackHole in the Speak to Meeting menu, and Earshot downloads the official installer (first from Earshot's releases page, then from the developer's site) and installs it, asking only for your password (or `brew install blackhole-2ch`); restart your Mac if it doesn't appear. Then choose BlackHole as the microphone in your meeting app. For apps without a microphone setting, such as WeChat, turn on "Make It the System Microphone" in the Speak to Meeting menu: while speaking into a meeting the system microphone becomes BlackHole (switched back if AirPods connect meanwhile), and yours comes back afterwards; with its microphone on Automatic, Earshot never picks a virtual device and still hears you through the Mac's built-in microphone.
 
+## Network use
+
+Earshot goes online only for the things below. **Audio never leaves the Mac**; there are no analytics, no tracking, no crash reports, and no server of our own.
+
+| What | Where | When | What is sent |
+|---|---|---|---|
+| Downloading the recognition, diarization and voice models | `huggingface.co`, or `hf-mirror.com` in mainland China | The first time a language or feature needs them; never again once downloaded | Only file downloads |
+| Apple's speech recognition and translation language packs | Apple's servers, downloaded by macOS itself | The first time a language is used | Handled by the system |
+| Checking for updates | `github.com` (`latest.json` in `lilu007-github/Earshot-releases`) | At most once a day; Settings → General → "Check for Updates Automatically" turns it off | An ordinary download request |
+| Installing BlackHole | `github.com` first (a mirror on Earshot's releases), then `existential.audio` | Only when you click "Install BlackHole" | Only a file download, checked against its SHA-256 before installing |
+| Polishing translations, summaries and questions with Claude (optional, off by default) | `api.anthropic.com` | Only once turned on in Settings → AI | Transcript text |
+| A Claude Code / Codex subscription (optional, off by default) | Those command-line tools connect to Anthropic / OpenAI themselves | Only once chosen in Settings → AI | Transcript text |
+| Transcribing from a link | The video's website (through yt-dlp) | Only when you paste a link | That link |
+
+Translation uses Apple's on-device translation, and summaries use on-device Apple Intelligence by default; neither goes online.
+
 ## Build and run
 
 ```sh
