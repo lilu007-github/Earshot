@@ -36,7 +36,8 @@ protocol RecordingBarPresenting: AnyObject {
 
 /// A small bar that floats over every window while recording, like Otter's: whether Earshot is recording,
 /// for how long, and buttons to pause, stop or open Earshot without leaving the call. A non-activating panel,
-/// so clicking it never takes focus from the app in use.
+/// so clicking it never takes focus from the app in use. Left out of screen sharing, recordings and screenshots: it
+/// is the user's own control, and sharing the screen in the call it records shouldn't show it.
 final class RecordingBarPanel: NSPanel {
     init() {
         super.init(contentRect: NSRect(x: 0, y: 0, width: 220, height: 40),
@@ -49,6 +50,7 @@ final class RecordingBarPanel: NSPanel {
         isOpaque = false
         backgroundColor = .clear
         hasShadow = true
+        sharingType = .none
     }
 
     override var canBecomeKey: Bool { false }

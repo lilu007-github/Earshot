@@ -86,4 +86,9 @@ struct RecordingBarTests {
         #expect(!store.isPaused && store.recordingClock.pausedSince == nil)
         #expect(store.recordingClock.pausedTotal >= 0)
     }
+
+    /// Sharing the screen in the call being recorded leaves the bar out; never shown, so no window opens.
+    @Test func theBarIsLeftOutOfScreenSharing() {
+        #expect(RecordingBarPanel().sharingType == .none)
+    }
 }
