@@ -194,7 +194,7 @@ What doesn't work: calls answered on the iPhone itself (the Mac can't get their 
 
 Interface screenshots (no screen needed, for example to check layout on an unattended machine): `EARSHOT_SNAPSHOTS=<folder> ./scripts/test.sh --filter SnapshotRender` saves the main window, Settings, Vocabulary Notebook, Speaking Stats, and more as PNG files.
 
-The integration tests run the real models on conversations in `Tests/EarshotTests/Fixtures/` synthesized with the system `say` command (English, Japanese, Chinese, Korean, and a mix of three languages, each with two people; Cantonese with one person, plus a video). They check that key sentences are recognized, the two speakers are told apart, and each sentence's language is detected correctly. There is also a performance test with a 3-hour, 3000-paragraph transcript.
+The integration tests run the real models on conversations in `Tests/EarshotTests/Fixtures/` synthesized with the system `say` command (English, Japanese, Chinese, Korean, and a mix of three languages, each with two people; Cantonese with one person, plus a video). They check that key sentences are recognized, the two speakers are told apart, and each sentence's language is detected correctly. There is also a performance test with a 3-hour, 3000-paragraph transcript. `./scripts/test.sh --benchmark` gives the same conversations (clean and with noise) to Apple's recognizer alone and to Earshot and compares their error rates; the results are in the design doc, "Accuracy measured".
 
 ## Project structure
 

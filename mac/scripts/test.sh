@@ -8,6 +8,13 @@ if [[ "${1:-}" == "--integration" ]]; then
     export EARSHOT_INTEGRATION=1
     shift
 fi
+# --benchmark: only the accuracy comparison with Apple's recognizer alone (several minutes; the table is printed and
+# written to build/accuracy.md).
+if [[ "${1:-}" == "--benchmark" ]]; then
+    export EARSHOT_BENCHMARK=1 EARSHOT_BENCHMARK_REPORT="$PWD/build/accuracy.md"
+    shift
+    set -- --filter AccuracyBenchmarkTests "$@"
+fi
 
 # Without Xcode, Swift Testing lives inside the Command Line Tools and must be put on the search paths.
 FLAGS=()

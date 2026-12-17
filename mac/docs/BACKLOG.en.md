@@ -302,7 +302,7 @@ Plan: take the repository's synthesized foreign-language test audio, put a plain
 | Tests | Unit tests only for the pure parts; real sound checked by a person or a skill | 650+ unit tests, plus integration tests with the real models and BlackHole end to end |
 | Revenue | Free client; every AI feature points to Ling (¥10 free credit a month), which looks like bringing users to Ling | Not decided |
 
-**Where Earshot is stronger**: the text stays on the Mac too (Cicada sends text to Google by default, and its notes need a cloud model), which suits people who can't send meeting content out; it works in mainland China without a proxy (Google Translate is blocked there, and Cicada's README has a section on proxies); two passes should make Japanese, Korean and Cantonese more accurate (to be measured); microphone and computer audio kept apart and speakers separated live; video to subtitles; depth of tests and docs.
+**Where Earshot is stronger**: the text stays on the Mac too (Cicada sends text to Google by default, and its notes need a cloud model), which suits people who can't send meeting content out; it works in mainland China without a proxy (Google Translate is blocked there, and Cicada's README has a section on proxies); two passes are more accurate in noise (measured 2026-12-17: mean error 7.7% → 5.3%, Mandarin halved; but Korean and Cantonese do better with Apple alone, see the design doc, "Accuracy measured"); microphone and computer audio kept apart and speakers separated live; video to subtitles; depth of tests and docs.
 
 **Where Earshot is clearly weaker**: Mac only, macOS 26 and Apple silicon required, not notarized, no website and no users; no live notes during the meeting; a high bar to start (up to 1.8 GB of models); interpreting lacks hold-to-talk, hands-free with the meeting volume lowered, and voice cloning; it can't match the pace of one person plus AI making 800-odd commits in six weeks.
 
@@ -315,3 +315,10 @@ Plan: take the repository's synthesized foreign-language test audio, put a plain
 4. Interpreting with hold-to-talk, or hands-free with the meeting volume lowered while speaking.
 5. Save each meeting automatically as Markdown with frontmatter into a folder the user picks (such as an Obsidian vault), updated when renamed.
 6. Live notes during the meeting, with conclusions and action items jumping back to the sentence; done with the on-device model, so it stays fully local.
+
+## Accuracy (after the 2026-12-17 measurement)
+
+See the design doc, "Accuracy measured". In order of worth:
+1. **Korean and Cantonese do worse than Apple alone in noise** (9.4% against 6.2%, 3.1% against 0%): both are finalized by SenseVoice. To try: use Apple's final results for Korean and Cantonese (Earshot already runs Apple's preview), or pick one when both are there; make the sample bigger before changing anything, so the decision doesn't rest on a character or two.
+2. **A bigger, more real sample**: each language has only 32–90 characters or words, synthesized by `say`. More sentences, different voices, real recordings (our own, with consent), room echo and phone quality would make the results usable as numbers.
+3. **Automatic detection is worse in noise** (Mandarin 15.3% against 11.9%): it guesses the language before recognizing, and a wrong guess loses the whole sentence. Look at where language detection goes wrong in noise.

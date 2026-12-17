@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- **Internal: accuracy measured**: `./scripts/test.sh --benchmark` gives the test conversations (clean and with noise) to Apple's recognizer alone and to Earshot and compares error rates. With noise the mean error falls from 7.7% to 5.3% and Mandarin's halves; Korean and Cantonese do better with Apple alone (design doc, "Accuracy measured").
 - **Subtitles hidden from screen sharing**: when you share your screen in a meeting, record it or take a screenshot, the floating subtitles and the meeting prompt are left out by default, so the other side doesn't see you reading translations. To include the subtitles (recording a demo with them, say), turn on "Show Subtitles When Sharing the Screen" in Settings → Subtitles or Hibiki. The idea comes from Cicada (backlog "Competitor: Cicada", item 1).
 - **Start no longer waits for the models**: Earshot and Hibiki load the next recording's models in the background after launch, and the new language's when it changes, so they are ready when Start is pressed. The compiling after a system update moves to just after launch instead of the start of a meeting (a recording started right after launch still waits for it). Only models already downloaded are loaded.
 - **Says why loading is slow**: after a macOS update the models compile again for a few minutes, and the status line used to sit at "Loading language detection…" looking stuck; after 10 seconds it now says "Preparing the speech models for this Mac. After a macOS update this takes a few minutes, once". Hibiki too.

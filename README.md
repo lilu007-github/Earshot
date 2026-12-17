@@ -52,6 +52,7 @@ Each audio source has its own pipeline: a fast preview from Apple's speech recog
 ## Engineering practice
 
 - **Tests with every change.** The Mac app has about 16,000 lines of Swift and 10,000 lines of tests: more than 650 unit tests, plus integration tests that run the real models over synthesized multilingual conversations and play audio through a virtual device (BlackHole) to test capture end to end. Every bug fix comes with the test that would have caught it.
+- **Claims measured, including the unflattering results.** A benchmark runs the test conversations, clean and with noise, through Apple's recognizer alone and through Earshot, and scores the error rates. With noise the second pass cuts the mean error from 7.7% to 5.3% and halves Mandarin's (23.7% → 11.9%); on clean speech Apple alone is already near perfect, and for Korean and Cantonese it does better than Earshot's second pass, which is now the next thing to fix ([details](mac/docs/DESIGN.en.md#accuracy-measured-how-much-two-passes-add-over-apple-alone-2026-12-17)).
 - **Real-world failures turned into fixes and written down.** Examples from the [lessons log](mac/docs/LESSONS.en.md) (58 entries): a Zoom call switched the output device to 32 kHz while the Core Audio tap kept reporting 48 kHz, so the other side was recorded fast and chopped (diagnosed from the recording, repaired, then fixed by following the device's rate); two simultaneous loads of one Core ML model corrupted memory (every model now loads once through a single gate); dropped capture buffers shifted every later timestamp (capture now carries host times and fills gaps with silence).
 - **Design decisions in writing.** [DESIGN](mac/docs/DESIGN.en.md) explains how each part works and why, with measurements; [BACKLOG](mac/docs/BACKLOG.en.md) and the changelogs track what is done and deferred. All docs are kept in English and Chinese.
 - **Built with an AI pair programmer.** Development uses Claude Code; the architecture, trade-offs and test strategy are the author's, and the instructions it works under are in the repository (`CLAUDE.md`).
@@ -157,6 +158,7 @@ https://github.com/user-attachments/assets/628f1966-4931-4314-bcc5-fb64db36607b
 ## 工程做法
 
 - **每次改动都带测试。** Mac 版约 16,000 行 Swift 代码、10,000 行测试：650 多个单元测试，加上集成测试：用真模型跑合成的多语言对话，并通过虚拟声卡（BlackHole）放音来端到端测试采集。每个修复都带上本来能发现它的测试。
+- **用数字说话，不好看的结果也写出来。** 一个对比测试把测试对话（干净的和加噪声的）分别交给苹果单独识别和 Earshot，算错误率。加噪声时第二遍把平均错误从 7.7% 降到 5.3%，普通话减半（23.7% → 11.9%）；干净语音苹果单独本来就几乎全对，韩语和粤语还是苹果单独更好，这成了下一步要改的地方（[详情](mac/docs/DESIGN.md#准确度实测两遍比苹果单独好多少2026-12-17)）。
 - **真实使用中的故障变成修复，并写下来。** [开发记录](mac/docs/LESSONS.md)（58 条）里的例子：一次 Zoom 通话把输出设备切到 32 kHz，Core Audio tap 却仍报告 48 kHz，对方的声音录成了快进加断续（从录音文件诊断、修复录音，再改成跟随设备的采样率）；同一个 Core ML 模型同时加载两次会破坏内存（现在每个模型都经同一个入口只加载一次）；采集丢的缓冲让后面所有时间都错位（现在采集带上硬件时间，缺口补静音）。
 - **设计决定都写成文档。** [DESIGN](mac/docs/DESIGN.md) 说明每部分怎么工作、为什么这样做，附实测数据；[BACKLOG](mac/docs/BACKLOG.md) 和更新日志记录做完和推迟的事。所有文档都有中英两份。
 - **和 AI 结对开发。** 开发中使用 Claude Code；架构、取舍和测试策略由作者决定，它遵守的开发规则就在仓库里（`CLAUDE.md`）。
