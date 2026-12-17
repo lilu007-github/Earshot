@@ -107,3 +107,53 @@ struct NotesFolderTests {
         #expect(files().count == 1)
     }
 }
+
+/// The notes folder's Markdown starts with YAML properties that Obsidian can sort and filter by.
+struct NotesFrontmatterTests {
+    @Test func listsTheTranscriptsFacts() throws {
+        var session = TranscriptSession()
+        session.name = #"Q3 "plan": final"#
+        let start = Date(timeIntervalSince1970: 1_790_000_000)
+        session.startedAt = start
+        session.sourceLink = URL(string: "https://example.com/v?id=1")
+        let alice = SpeakerKey(run: 1, source: .system, slot: 0), me = SpeakerKey(run: 1, source: .microphone, slot: 0)
+        session.speakers = [alice: Speaker(number: 1, name: "Alice"), me: Speaker(number: 2)]
+        session.entries = [
+            TranscriptEntry(speaker: me, startedAt: start, text: "   ", lastUpdate: start),
+            TranscriptEntry(speaker: alice, startedAt: start, text: "Hello.", lastUpdate: start.addingTimeInterval(100)),
+            TranscriptEntry(speaker: me, startedAt: start, text: "こんにちは。", lastUpdate: start.addingTimeInterval(1500),
+                            spokenLanguage: .japanese),
+            TranscriptEntry(speaker: alice, startedAt: start, text: "Bye.", lastUpdate: start.addingTimeInterval(1510)),
+        ]
+        let yaml = NotesFolderSync.frontmatter(for: session)
+        let lines = yaml.components(separatedBy: "\n")
+        #expect(lines.first == "---")
+        #expect(lines.contains(#"title: "Q3 \"plan\": final""#))
+        #expect(lines.contains { $0.hasPrefix("date: 2026-09-21T") })
+        #expect(lines.contains("duration: 25"))
+        #expect(lines.contains(#"languages: ["en-US", "ja-JP"]"#))
+        #expect(lines.contains(#"speakers: ["Alice", "Speaker 2"]"#))
+        #expect(lines.contains(#"source: "https://example.com/v?id=1""#))
+        #expect(lines.contains("tags: [earshot]"))
+        #expect(lines.contains("earshot-id: " + session.id.uuidString))
+        #expect(yaml.hasSuffix("---\n\n"))
+    }
+
+    @Test func anEmptyTranscriptHasOnlyItsTitleAndID() {
+        let session = TranscriptSession()
+        let lines = NotesFolderSync.frontmatter(for: session).components(separatedBy: "\n")
+        #expect(!lines.contains { $0.hasPrefix("speakers:") || $0.hasPrefix("languages:") || $0.hasPrefix("duration:") })
+        #expect(lines.contains("earshot-id: " + session.id.uuidString))
+    }
+
+    @MainActor @Test func theNoteFileStartsWithIt() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "EarshotNotes-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        var session = TranscriptSession()
+        session.name = "Standup"
+        let name = try NotesFolderSync.write(session, to: folder, clean: false, previous: nil)
+        let text = try String(contentsOf: folder.appending(path: name), encoding: .utf8)
+        #expect(text.hasPrefix("---\ntitle: \"Standup\"\n"))
+        #expect(text.contains("---\n\n# Standup"))
+    }
+}

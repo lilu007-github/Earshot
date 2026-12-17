@@ -47,7 +47,7 @@ Earshot turns English, Japanese, Chinese, Korean, and Cantonese conversations in
 - **Import files**: drag audio or video into the window (or press ⌘O) to transcribe offline. You can drag several at once and they are transcribed one after another.
 - **Transcribe from a link**: paste a YouTube or other video link (⇧⌘O, or drag the link into the window). Only the audio is downloaded, then transcribed and translated on your Mac. You can play it back and export bilingual subtitles. Requires yt-dlp (`brew install yt-dlp`).
 - **Export and share**: Markdown notes, Word documents, PDF, SRT / WebVTT subtitles (original, translation, or bilingual), and plain text; for a transcribed video file, also a copy of the video with the subtitles drawn into the picture (they show when casting to a TV). You can also share via AirDrop, Mail, or Notes.
-- **Sync to a notes folder**: pick a folder (an Obsidian vault, an iCloud Drive folder…) and every transcript is saved there as a Markdown file, updated when recording stops, after summaries and edits, and when renamed or deleted.
+- **Sync to a notes folder**: pick a folder (an Obsidian vault, an iCloud Drive folder…) and every transcript is saved there as a Markdown file (starting with properties Obsidian can filter by: title, date, minutes, languages, speakers, source link), updated when recording stops, after summaries and edits, and when renamed or deleted.
 
 **Interface**: Chinese, English and Japanese interface (follows the system, or you can choose one for Earshot only; the Japanese is a machine first pass awaiting a native speaker's check), a Settings window (⌘,), and a welcome page on first launch.
 

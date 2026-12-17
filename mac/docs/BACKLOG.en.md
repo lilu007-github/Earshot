@@ -313,7 +313,7 @@ Plan: take the repository's synthesized foreign-language test audio, put a plain
 2. (Done 2026-12-17: "Network use" in the README, addresses checked by `NetworkListTests`) A "network list" in the README: which addresses the app connects to, and when.
 3. Play a sample meeting in onboarding, so results show at once.
 4. Interpreting with hold-to-talk, or hands-free with the meeting volume lowered while speaking.
-5. Save each meeting automatically as Markdown with frontmatter into a folder the user picks (such as an Obsidian vault), updated when renamed.
+5. (Done 2026-12-17: the notes folder already synced automatically and followed renames; files now start with YAML properties, `NotesFolderSync.frontmatter`) Save each meeting automatically as Markdown with frontmatter into a folder the user picks (such as an Obsidian vault), updated when renamed.
 6. Live notes during the meeting, with conclusions and action items jumping back to the sentence; done with the on-device model, so it stays fully local.
 
 ## Accuracy (after the 2026-12-17 measurement)

@@ -209,7 +209,7 @@ file in `~/Library/Preferences` on every run.
   `SidebarGroups`, `CalendarMatcher`, `VocabularyNotebook`, `URLCommand` (earshot:// links),
   `SilentCaptureDetector` (a refused system audio permission, from silence while an app plays), `ModelCatalog` (every
   model with its size, source and license; tests check the notices and READMEs against it), `NotesFolderSync`
-  (Markdown copies in a notes folder, written from `saveNow()` when not recording).
+  (Markdown copies in a notes folder, with YAML properties up top, written from `saveNow()` when not recording).
 - `TranscriptStore` (UI state; settings through an injected `UserDefaults`, so tests pass `MemoryDefaults`). All
   stored state is declared in `TranscriptStore.swift`; behaviour lives in `TranscriptStore+<Area>.swift`
   extensions (Recording, Translation, AI, Voices, Editing, Import, Meetings, SpokenTranslation, ReadingAloud, Updates). Members the

@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- **Properties on notes-folder Markdown**: each file now starts with properties Obsidian can sort and filter by (title, date, minutes, languages, speakers, source link, tag earshot). Export → Markdown is unchanged.
 - **More accurate Korean**: with Korean set, the final text now comes from Apple's own recognition instead of SenseVoice. Measured on 24 sentences per language, SenseVoice repeated syllables in noise, 11.8% errors; now 3.9%–6.8%, clean speech from 3.4% to 1.4%, phone quality from 4.5% to 2.3%. English is still recorded as English. Automatic is unchanged.
 - **Fixed: Japanese kana with Korean or Chinese set**: when the recognizer took a sentence for another language, it used to write it in that language ("フロンタウンスはそのだ" with Korean set); it is now read again in the chosen language. English is still recorded as English.
 - **Docs: network use**: the README gains "Network use", listing when Earshot goes online, where to and what it sends (model downloads, the update check, installing BlackHole, optional Claude; audio never). A test checks that every address in the code is in the list, so adding one without listing it fails. The idea comes from Cicada (backlog "Competitor: Cicada", item 2).
